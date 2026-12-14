@@ -853,50 +853,6 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
 
 .auth-hint { font-size: .76rem; color: var(--muted); text-align: center; }
 
-/* ---------- Configurazione Supabase ---------- */
-.setup-screen {
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background:
-    radial-gradient(circle at 20% 10%, rgba(30, 64, 175, .08), transparent 40%),
-    var(--bg);
-}
-
-.setup-card {
-  width: 100%;
-  max-width: 580px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: 30px;
-  box-shadow: var(--shadow);
-}
-
-.setup-card h2 { margin: 6px 0 4px; letter-spacing: -.02em; }
-
-.setup-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.steps {
-  padding-left: 20px;
-  color: var(--muted);
-  font-size: .9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 16px 0;
-}
-.steps strong { color: var(--ink); }
-
-#setup-form { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
-
 /* ---------- Finestre (modali) ---------- */
 .modal-backdrop {
   position: fixed;
@@ -1122,7 +1078,7 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; }
-  #app, #auth-screen, #setup-screen, #splash,
+  #app, #auth-screen, #splash,
   .modal-backdrop, .toasts, .bottomnav { display: none !important; }
   #print-area { display: block !important; }
 }

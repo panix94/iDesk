@@ -218,7 +218,7 @@
           <div class="view-head">
             <div>
               <h2>Impostazioni</h2>
-              <p class="muted">Collega il database e personalizza l'app.</p>
+              <p class="muted">Personalizza l'app e gestisci il tuo account.</p>
             </div>
           </div>
 
@@ -238,30 +238,13 @@
             <section class="panel">
               <h3>Stato collegamento</h3>
               <div id="connection-info"></div>
+              <p class="hint-box">
+                Il collegamento al database è configurato dall'amministratore dell'app.
+                Gli utenti normali non possono modificarlo.
+              </p>
               <div class="btn-row">
                 <button type="button" class="btn ghost" id="btn-logout-settings">Esci</button>
-                <button type="button" class="btn ghost danger" id="btn-disconnect">Scollega Supabase</button>
               </div>
-            </section>
-
-            <section class="panel panel-wide">
-              <h3>Supabase (database online)</h3>
-              <p class="muted small">Incolla qui l'indirizzo e la chiave pubblica del tuo progetto Supabase. Così i dati si sincronizzano tra PC e telefono.</p>
-              <form id="supabase-form">
-                <label for="sb-url">Indirizzo del progetto (Project URL)</label>
-                <input id="sb-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false">
-                <label for="sb-key">Chiave pubblica (anon public key)</label>
-                <input id="sb-key" type="text" placeholder="eyJhbGci…" autocomplete="off" spellcheck="false">
-                <div class="btn-row">
-                  <button type="submit" class="btn primary">Salva collegamento</button>
-                  <button type="button" class="btn ghost" id="btn-test">Verifica collegamento</button>
-                </div>
-              </form>
-              <p class="hint-box">
-                Dove trovarle: nel tuo progetto Supabase apri <strong>Project Settings → API</strong>.
-                La chiave “anon” è pubblica: serve all'app per collegarsi e non è una password.
-                La protezione dei dati è affidata alle regole SQL (RLS) che crei con lo schema fornito.
-              </p>
             </section>
 
             <section class="panel panel-wide">
@@ -341,53 +324,8 @@
         <div class="or"><span>oppure</span></div>
 
         <button type="button" class="btn ghost btn-block" id="btn-local">Prova locale (senza account)</button>
-        <p class="auth-hint">La prova locale salva i dati solo su questo dispositivo. Per ritrovarli su PC e telefono, collega Supabase.</p>
-        <button type="button" class="link-btn center" id="btn-open-setup">Collega Supabase</button>
+        <p class="auth-hint">La prova locale salva i dati solo su questo dispositivo. Per ritrovarli su PC e telefono, accedi con la tua email e password.</p>
       </div>
-    </div>
-  </div>
-
-  <!-- ================= CONFIGURAZIONE SUPABASE ================= -->
-  <div id="setup-screen" class="setup-screen" hidden>
-    <div class="setup-card">
-      <div class="setup-head">
-        <button type="button" class="icon-btn" id="setup-back" aria-label="Torna indietro">
-          <span data-icon="arrowLeft"></span>
-        </button>
-        <div class="brand">
-          <span class="logo-mark">iD</span>
-          <span class="brand-name">iDesk</span>
-        </div>
-      </div>
-
-      <h2>Collega Supabase</h2>
-      <p class="muted">Supabase è il “cassetto online” dove iDesk salva i tuoi dati. In pochi minuti colleghi tutto, senza installare niente sul PC.</p>
-
-      <ol class="steps">
-        <li>Crea un account gratuito su <strong>supabase.com</strong> e un nuovo progetto.</li>
-        <li>Nel progetto apri <strong>Project Settings → API</strong>.</li>
-        <li>Copia <strong>Project URL</strong> e <strong>anon public key</strong> qui sotto.</li>
-        <li>Apri <strong>SQL Editor</strong>, incolla il codice SQL fornito con l'app e premi <strong>Run</strong>.</li>
-      </ol>
-
-      <form id="setup-form" novalidate>
-        <div class="field">
-          <label for="setup-url">Project URL</label>
-          <input id="setup-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="field">
-          <label for="setup-key">Anon public key</label>
-          <input id="setup-key" type="text" placeholder="eyJhbGci…" autocomplete="off" spellcheck="false">
-        </div>
-        <p id="setup-error" class="form-error" hidden></p>
-        <p id="setup-info" class="form-success" hidden></p>
-        <div class="btn-row">
-          <button type="submit" class="btn primary">Salva e continua</button>
-          <button type="button" class="btn ghost" id="setup-test">Verifica</button>
-        </div>
-      </form>
-
-      <button type="button" class="link-btn center" id="setup-local">Per ora provo in locale →</button>
     </div>
   </div>
 

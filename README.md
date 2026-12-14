@@ -30,12 +30,14 @@ e provare tutte le funzioni. I dati della prova restano sul dispositivo.
 
 ---
 
-## Collegare Supabase (per sincronizzare PC e telefono)
+## Cambiare il database (solo amministratore)
 
-> **Questa app è già collegata al progetto Supabase dell'artigiano**
-> tramite il file [`js/config.js`](js/config.js). Su un PC o un telefono nuovi
-> non devi reinserire nulla: apri il link e accedi con la tua email e password.
-> I passaggi qui sotto servono solo se in futuro cambi progetto o ricrei il database.
+> **Il collegamento a Supabase è fisso nel file [`js/config.js`](js/config.js).**
+> Nell'app non ci sono più pulsanti per cambiarlo: un utente normale non può
+> modificare il database. Può farlo solo l'amministratore, cioè chi ha accesso
+> al repository GitHub e quindi può modificare quel file.
+
+Se in futuro devi cambiare progetto o ricreare il database:
 
 1. Crea un account gratuito su [supabase.com](https://supabase.com) e un nuovo progetto.
 2. Nel progetto apri **SQL Editor**, incolla tutto il contenuto di
@@ -43,14 +45,19 @@ e provare tutte le funzioni. I dati della prova restano sul dispositivo.
 3. Apri **Project Settings → API** e copia:
    - **Project URL**
    - **chiave pubblica** (`anon public key` oppure `publishable key`)
-4. Aggiorna i valori in [`js/config.js`](js/config.js) oppure, dall'app,
-   tocca **“Collega Supabase”**, incolla i due valori e salva.
-5. Crea il tuo account con email e password (oppure accedi se ce l'hai già).
+4. Su GitHub apri [`js/config.js`](js/config.js), premi l'icona della matita,
+   sostituisci i due valori e salva con **Commit changes**.
+5. Attendi un minuto che GitHub Pages si aggiorni, poi accedi con email e password.
 
 > La chiave pubblica è pensata per stare nell'app: **non è una password**.
 > I dati sono protetti dall'accesso e dalle regole **RLS** incluse nello schema SQL:
 > ogni utente vede e modifica soltanto i propri clienti, preventivi e lavori.
 > **Non inserire mai la chiave segreta** (`service_role` / `secret key`).
+
+**Consiglio per l'amministratore:** se vuoi che solo tu possa creare account,
+nelle impostazioni di Supabase apri la sezione **Authentication** e disattiva
+la possibilità di registrare nuovi utenti. È una protezione applicata da
+Supabase stesso, quindi vale anche per chi prova a ignorare l'app.
 
 **Consiglio:** quando crei l'account, Supabase potrebbe chiederti di confermare
 l'email. Controlla la posta e clicca il link. Per le prove puoi anche disattivare

@@ -72,8 +72,6 @@ function hydrateIcons(root = document) {
 
 /* ---------- Memoria locale ---------- */
 const LS = {
-  config: 'idesk_supabase_config',
-  off: 'idesk_supabase_off',
   mode: 'idesk_mode',
   local: 'idesk_local_data',
   business: 'idesk_business_name'
@@ -92,7 +90,6 @@ const state = {
   quoteFilter: 'all',
   jobFilter: 'all',
   clientSearch: '',
-  setupReturn: 'auth',
   installPrompt: null,
   editingQuote: null
 };
@@ -141,17 +138,11 @@ function friendlyError(err) {
   return 'Qualcosa non ha funzionato. Riprova tra un momento.';
 }
 
-/* ---------- Impostazioni del collegamento Supabase ---------- */
+/* ---------- Impostazioni del collegamento Supabase ----------
+   Il collegamento è FISSO nel file js/config.js.
+   Solo chi può modificare i file del progetto (l'amministratore
+   su GitHub) può cambiarlo. Gli utenti normali non possono. */
 function getConfig() {
-  try {
-    const c = JSON.parse(localStorage.getItem(LS.config) || 'null');
-    if (c && c.url && c.key) return c;
-  } catch (e) {
-    /* configurazione rovinata: provo con quella predefinita */
-  }
-
-  if (localStorage.getItem(LS.off) === '1') return null;
-
   const defaults = window.IDESK_DEFAULTS;
   if (defaults && defaults.supabaseUrl && defaults.supabaseKey) {
     return {
@@ -159,41 +150,7 @@ function getConfig() {
       key: defaults.supabaseKey
     };
   }
-
   return null;
-}
-
-function saveConfig(url, key) {
-  localStorage.setItem(LS.config, JSON.stringify({ url: url.replace(/\/+$/, ''), key }));
-  localStorage.removeItem(LS.off);
-}
-
-function clearConfig() {
-  localStorage.removeItem(LS.config);
-  localStorage.setItem(LS.off, '1');
-}
-
-function validateSupabase(url, key) {
-  if (!url || !key) return 'Compila tutti e due i campi: indirizzo e chiave.';
-  if (!/^https?:\/\/.+/i.test(url)) return 'L’indirizzo deve iniziare con https:// (es. https://xxxx.supabase.co).';
-  if (key.length < 30) return 'La chiave pubblica sembra troppo corta. Copiala di nuovo da Project Settings → API.';
-  return null;
-}
-
-async function testConnection(url, key) {
-  const base = url.replace(/\/+$/, '');
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(base + '/auth/v1/health', {
-      headers: { apikey: key },
-      signal: ctrl.signal
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return true;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /* ---------- Dati della prova locale ---------- */
@@ -398,7 +355,6 @@ function showScreen(name) {
   $('#splash').hidden = name !== 'splash';
   $('#app').hidden = name !== 'app';
   $('#auth-screen').hidden = name !== 'auth';
-  $('#setup-screen').hidden = name !== 'setup';
   window.scrollTo({ top: 0 });
 }
 
@@ -414,7 +370,7 @@ function showAuth(notice = '') {
     el.innerHTML = notice;
     el.hidden = false;
   } else if (!getConfig()) {
-    el.innerHTML = 'Supabase non è ancora collegato. Puoi <strong>provare l’app in locale</strong> oppure usare il pulsante <strong>“Collega Supabase”</strong> qui sotto.';
+    el.innerHTML = 'Il database non è configurato. Contatta l’amministratore dell’app oppure usa la <strong>Prova locale</strong>.';
     el.hidden = false;
   } else {
     el.hidden = true;
@@ -523,32 +479,6 @@ async function logout() {
   showAuth();
 }
 
-async function disconnectSupabase() {
-  if (!getConfig()) {
-    toast('Nessun collegamento Supabase da rimuovere.', 'error');
-    return;
-  }
-
-  const ok = await askConfirm({
-    title: 'Scollegare Supabase?',
-    message: 'L’app tornerà alla Prova locale. I dati sul tuo progetto Supabase non vengono cancellati: restano al sicuro online.',
-    confirmLabel: 'Scollega',
-    danger: true
-  });
-  if (!ok) return;
-
-  if (state.supa) {
-    try { await state.supa.auth.signOut(); } catch (e) { /* niente */ }
-  }
-
-  clearConfig();
-  state.supa = null;
-  state.user = null;
-  state.mode = null;
-  localStorage.removeItem(LS.mode);
-  showAuth('Supabase scollegato. Puoi ricollegarlo quando vuoi.');
-}
-
 /* ---------- Accesso con email e password ---------- */
 async function handleAuthSubmit(event) {
   event.preventDefault();
@@ -562,12 +492,22 @@ async function handleAuthSubmit(event) {
   if (password.length < 6) { authError('La password deve avere almeno 6 caratteri.'); return; }
 
   if (!state.supa) {
-    if (!getConfig()) {
-      authError('Prima collega Supabase con il pulsante “Collega Supabase”, oppure usa la Prova locale.');
-    } else {
-      authError('La libreria Supabase non si è caricata. Controlla la connessione e ricarica la pagina.');
+    const cfg = getConfig();
+    if (!cfg) {
+      authError('Il collegamento al database non è configurato. Contatta l’amministratore oppure usa la Prova locale.');
+      return;
     }
-    return;
+    if (!window.supabase) {
+      authError('La libreria Supabase non si è caricata. Controlla la connessione e ricarica la pagina.');
+      return;
+    }
+    try {
+      state.supa = window.supabase.createClient(cfg.url, cfg.key);
+    } catch (err) {
+      console.error(err);
+      authError('Non riesco a collegarmi al database. Controlla la connessione e ricarica la pagina.');
+      return;
+    }
   }
 
   const btn = $('#auth-submit');
@@ -602,97 +542,6 @@ async function handleAuthSubmit(event) {
   } finally {
     btn.disabled = false;
     btn.textContent = state.authTab === 'login' ? 'Accedi' : 'Crea account';
-  }
-}
-
-/* ---------- Schermata di configurazione ---------- */
-function openSetup(returnTo) {
-  state.setupReturn = returnTo;
-  const defaults = window.IDESK_DEFAULTS;
-  const cfg = getConfig() || (defaults && defaults.supabaseUrl
-    ? { url: defaults.supabaseUrl.replace(/\/+$/, ''), key: defaults.supabaseKey }
-    : null);
-  $('#setup-url').value = cfg ? cfg.url : '';
-  $('#setup-key').value = cfg ? cfg.key : '';
-  $('#setup-error').hidden = true;
-  $('#setup-info').hidden = true;
-  showScreen('setup');
-}
-
-function setupError(msg) {
-  const el = $('#setup-error');
-  el.textContent = msg;
-  el.hidden = false;
-  $('#setup-info').hidden = true;
-}
-
-async function handleSetupSubmit(event) {
-  event.preventDefault();
-  $('#setup-error').hidden = true;
-  $('#setup-info').hidden = true;
-
-  const url = $('#setup-url').value.trim();
-  const key = $('#setup-key').value.trim();
-  const problem = validateSupabase(url, key);
-  if (problem) { setupError(problem); return; }
-
-  saveConfig(url, key);
-
-  if (state.mode === 'local') {
-    const go = await askConfirm({
-      title: 'Collegamento salvato',
-      message: 'Vuoi uscire dalla Prova locale e accedere con Supabase? I dati della prova restano salvati su questo dispositivo.',
-      confirmLabel: 'Vai al login',
-      danger: false
-    });
-    if (!go) {
-      showScreen('app');
-      showView('settings');
-      toast('Collegamento salvato. Puoi passare al cloud quando vuoi.', 'success');
-      return;
-    }
-    localStorage.removeItem(LS.mode);
-    state.mode = null;
-  }
-
-  if (window.supabase) {
-    try {
-      state.supa = window.supabase.createClient(url.replace(/\/+$/, ''), key);
-      const { data } = await state.supa.auth.getSession();
-      if (data && data.session && data.session.user) {
-        state.user = data.session.user;
-        await enterCloud();
-        return;
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  showAuth('Supabase collegato! Ora accedi con la tua email o crea un nuovo account.');
-}
-
-async function handleSetupTest() {
-  const url = $('#setup-url').value.trim();
-  const key = $('#setup-key').value.trim();
-  const problem = validateSupabase(url, key);
-  if (problem) { setupError(problem); return; }
-
-  const btn = $('#setup-test');
-  btn.disabled = true;
-  $('#setup-error').hidden = true;
-  $('#setup-info').textContent = 'Controllo il collegamento…';
-  $('#setup-info').hidden = false;
-
-  try {
-    await testConnection(url, key);
-    $('#setup-info').textContent = 'Collegamento riuscito! Ora puoi salvare.';
-  } catch (err) {
-    console.error(err);
-    $('#setup-info').hidden = true;
-    setupError('Non riesco a raggiungere Supabase con questi dati. Controlla l’indirizzo e la chiave, e la connessione a internet.');
-  } finally {
-    btn.disabled = false;
   }
 }
 
@@ -1147,7 +996,6 @@ function renderSettingsInfo() {
   const box = $('#connection-info');
   if (!box) return;
 
-  const cfg = getConfig();
   const isLocal = state.mode === 'local';
   const modeLabel = isLocal ? 'Prova locale' : 'Supabase (online)';
   const account = state.user && state.user.email ? state.user.email : (isLocal ? 'Nessun account (prova)' : '—');
@@ -1156,20 +1004,11 @@ function renderSettingsInfo() {
     '<div class="connection-line"><span>Modalità</span><strong>' + esc(modeLabel) + '</strong></div>' +
     '<div class="connection-line"><span>Account</span><strong>' + esc(account) + '</strong></div>' +
     '<div class="connection-line"><span>Dove sono i dati</span><strong>' + (isLocal ? 'Solo su questo dispositivo' : 'Sincronizzati online') + '</strong></div>' +
-    '<div class="connection-line"><span>Progetto Supabase</span><strong>' + esc(cfg ? cfg.url : 'Non collegato') + '</strong></div>';
-
-  const disconnect = $('#btn-disconnect');
-  if (disconnect) disconnect.disabled = !cfg;
+    '<div class="connection-line"><span>Database</span><strong>' + (getConfig() ? 'Collegato' : 'Non configurato') + '</strong></div>';
 }
 
 function fillSettingsForms() {
-  const cfg = getConfig();
-  const urlEl = $('#sb-url');
-  const keyEl = $('#sb-key');
   const bizEl = $('#business-name');
-
-  if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg ? cfg.url : '';
-  if (keyEl && document.activeElement !== keyEl) keyEl.value = cfg ? cfg.key : '';
   if (bizEl && document.activeElement !== bizEl) bizEl.value = state.business || '';
 }
 
@@ -1739,74 +1578,6 @@ async function onDocumentChange(event) {
   }
 }
 
-async function handleSettingsSupabase(event) {
-  event.preventDefault();
-
-  const url = $('#sb-url').value.trim();
-  const key = $('#sb-key').value.trim();
-  const problem = validateSupabase(url, key);
-  if (problem) {
-    toast(problem, 'error');
-    return;
-  }
-
-  const old = getConfig();
-  const normalized = url.replace(/\/+$/, '');
-  saveConfig(normalized, key);
-  renderSettingsInfo();
-
-  if (old && old.url === normalized && old.key === key) {
-    toast('Collegamento già salvato.', 'success');
-    return;
-  }
-
-  if (state.mode === 'local') {
-    const go = await askConfirm({
-      title: 'Collegamento salvato',
-      message: 'Vuoi uscire dalla Prova locale e accedere con Supabase? L’app si ricaricherà.',
-      confirmLabel: 'Vai al login',
-      danger: false
-    });
-    if (go) {
-      localStorage.removeItem(LS.mode);
-      location.reload();
-    }
-    return;
-  }
-
-  const go = await askConfirm({
-    title: 'Collegamento aggiornato',
-    message: 'Per usare il nuovo collegamento l’app deve ricaricarsi. Vuoi farlo ora?',
-    confirmLabel: 'Ricarica',
-    danger: false
-  });
-  if (go) location.reload();
-  else toast('Ricarica l’app quando vuoi per usare il nuovo collegamento.', 'success');
-}
-
-async function handleSettingsTest() {
-  const url = $('#sb-url').value.trim();
-  const key = $('#sb-key').value.trim();
-  const problem = validateSupabase(url, key);
-  if (problem) {
-    toast(problem, 'error');
-    return;
-  }
-
-  const btn = $('#btn-test');
-  btn.disabled = true;
-
-  try {
-    await testConnection(url, key);
-    toast('Collegamento riuscito! Puoi salvare.', 'success');
-  } catch (err) {
-    console.error(err);
-    toast('Non riesco a raggiungere Supabase con questi dati. Controlla indirizzo, chiave e connessione.', 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
 function bindEvents() {
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('input', onDocumentInput);
@@ -1825,19 +1596,6 @@ function bindEvents() {
 
   $('#auth-form').addEventListener('submit', handleAuthSubmit);
   $('#btn-local').addEventListener('click', () => enterLocal(true));
-  $('#btn-open-setup').addEventListener('click', () => openSetup('auth'));
-
-  $('#setup-form').addEventListener('submit', handleSetupSubmit);
-  $('#setup-test').addEventListener('click', handleSetupTest);
-  $('#setup-back').addEventListener('click', () => {
-    if (state.setupReturn === 'app' && state.mode) {
-      showScreen('app');
-      showView('settings');
-    } else {
-      showAuth();
-    }
-  });
-  $('#setup-local').addEventListener('click', () => enterLocal(true));
 
   $('#business-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -1850,11 +1608,8 @@ function bindEvents() {
     }
   });
 
-  $('#supabase-form').addEventListener('submit', handleSettingsSupabase);
-  $('#btn-test').addEventListener('click', handleSettingsTest);
   $('#btn-logout').addEventListener('click', logout);
   $('#btn-logout-settings').addEventListener('click', logout);
-  $('#btn-disconnect').addEventListener('click', disconnectSupabase);
 
   $('#client-form').addEventListener('submit', handleClientSubmit);
 
