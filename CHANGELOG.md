@@ -1,0 +1,74 @@
+# Changelog — iDesk
+
+Tutte le modifiche importanti del progetto.
+Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/);
+versioni con [Semantic Versioning](https://semver.org/lang/it/).
+
+## [Unreleased]
+
+### Added
+- Niente per ora.
+
+### Changed
+- Niente per ora.
+
+### Fixed
+- Niente per ora.
+
+---
+
+## [1.2.0] — 15 dicembre 2026
+
+### Changed
+- Il collegamento a Supabase è fisso in `js/config.js` e non è più modificabile
+  dall'interfaccia.
+- Rimossi il pulsante “Collega Supabase”, la schermata di configurazione e i
+  campi/pulsante “Scollega” dalle impostazioni.
+- Le impostazioni mostrano solo lo stato del database, senza permettere modifiche.
+
+### Fixed
+- Il passaggio da Prova locale al login non mostra più l'errore “libreria
+  Supabase non caricata”: il client viene creato al momento del login.
+
+### Documentation
+- Aggiunti `HANDOFF.md`, `DIARIO.md`, `CONTRIBUTING.md`, `SECURITY.md`.
+- Aggiunti `docs/ARCHITECTURE.md`, `docs/CODE-MAP.md`, `docs/DATA-MODEL.md`,
+  `docs/TESTING.md`, `docs/DECISIONS.md`.
+- Aggiunto il test automatico `tests/smoke.mjs`.
+- Aggiunto il controllo di sintassi GitHub Actions.
+
+### Removed
+- Configurazione del database salvata nel browser.
+
+---
+
+## [1.1.0] — 15 dicembre 2026
+
+### Added
+- `js/config.js` con URL e chiave pubblica del progetto Supabase.
+- L'app usa il collegamento predefinito su ogni dispositivo.
+
+### Changed
+- Non serve più reinserire URL e chiave su PC/telefono nuovi.
+- La chiave pubblica è documentata come non segreta.
+
+---
+
+## [1.0.0] — 14 dicembre 2026
+
+### Added
+- Prima versione completa di iDesk:
+  - login con email/password e Prova locale;
+  - Riepilogo;
+  - Clienti con ricerca, telefono, WhatsApp, indirizzo e note;
+  - Preventivi con righe, IVA, totali automatici, stati e stampa/PDF;
+  - Lavori con stato di avanzamento e note;
+  - Impostazioni con nome attività e installazione.
+- PWA con `manifest.json`, service worker e icone.
+- Schema SQL Supabase con RLS.
+- Pubblicazione su GitHub Pages.
+
+[Unreleased]: https://github.com/panix94/iDesk/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/panix94/iDesk/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/panix94/iDesk/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/panix94/iDesk/releases/tag/v1.0.0

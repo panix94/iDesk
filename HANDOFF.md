@@ -1,88 +1,139 @@
-# HANDOFF — iDesk
+# Handoff — iDesk
 
-> Fotografia del progetto per riprendere il lavoro con poco contesto.
-> **Ultimo aggiornamento:** 15 dicembre 2026
+> **Fotografia del progetto.** Si legge all'inizio di ogni sessione di lavoro.
+> La storia delle modifiche è in [`DIARIO.md`](DIARIO.md); i dettagli tecnici
+> sono indicizzati in [`docs/README.md`](docs/README.md).
 
-## Come riprendere
+| | |
+|---|---|
+| **Ultimo aggiornamento** | 15 dicembre 2026 |
+| **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
+| **Stato** | Online e stabile; nessun bug noto |
+| **Ultima modifica all'app** | commit `bb5f126` — configurazione Supabase bloccata |
+| **Ultimi test** | Smoke test 22/22 superati il 15 dicembre 2026 |
 
-1. Leggi questo file.
-2. Leggi le **ultime 2 voci** di [`DIARIO.md`](DIARIO.md).
-3. Apri solo i file che servono davvero al compito.
+## 1. In sintesi
 
----
+iDesk è una **PWA per artigiani** scritta in HTML, CSS e JavaScript puri.
+Gestisce clienti, preventivi con IVA e stampa, lavori e riepilogo. Funziona su
+PC (menu laterale) e telefono (barra in basso, pulsanti grandi), si installa
+come app e usa Supabase per login e dati condivisi. La modalità **Prova locale**
+permette di usarla senza account, con dati solo su quel dispositivo.
 
-## In una frase
+## 2. Stato del progetto
 
-iDesk è una **PWA per artigiani**: clienti, preventivi con IVA e stampa,
-lavori e riepilogo. È online su GitHub Pages ed è collegata a Supabase.
+| Voce | Valore |
+|---|---|
+| Sito online | https://panix94.github.io/iDesk/ |
+| Repository | https://github.com/panix94/iDesk (pubblico) |
+| Database | Supabase, progetto `brnmxombgeaxcdtubfcr` |
+| Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
+| Pubblicazione | push su `main` → GitHub Pages |
+| Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
+| Cache PWA | `idesk-v3` in [`service-worker.js`](service-worker.js) |
 
-## Stato attuale
+## 3. Cosa funziona
 
-- **Sito online:** https://panix94.github.io/iDesk/
-- **Repository:** https://github.com/panix94/iDesk (pubblico)
-- **Database:** progetto Supabase `brnmxombgeaxcdtubfcr`
-- **Collegamento database:** fisso in `js/config.js`; nessun pulsante nell'app per cambiarlo
-- **Ultimo intervento sull'app:** commit `bb5f126` — configurazione Supabase bloccata (solo amministratore). I documenti di lavoro non modificano l'app.
-- **Bug noti:** nessuno
-
-### Cosa funziona
-
-- Login con email e password; creazione account con Supabase Auth
-- **Prova locale** senza account (dati solo su quel dispositivo)
-- **Clienti:** ricerca, telefono cliccabile (Chiama/WhatsApp), indirizzo, note, modifica, elimina
+- Login con email e password; creazione account con Supabase Auth.
+- **Prova locale** senza account, con dati salvati nel browser.
+- **Clienti:** ricerca, telefono cliccabile (Chiama/WhatsApp), indirizzo, note,
+  modifica ed eliminazione.
 - **Preventivi:** righe con descrizione/quantità/prezzo/IVA, totali automatici,
-  stati Bozza/Inviato/Accettato/Rifiutato, stampa o PDF
-- **Lavori:** collegati al cliente, stato di avanzamento, note
-- **Riepilogo:** incassi da preventivi accettati, preventivi in attesa, lavori in corso
-- **Impostazioni:** nome attività, installazione app, esci
-- **PWA installabile** su PC e telefono (manifest + service worker)
-- **Sicurezza:** regole RLS; ogni account vede e modifica solo i propri dati
+  stati Bozza/Inviato/Accettato/Rifiutato, stampa o salvataggio in PDF.
+- **Lavori:** collegati al cliente, stato di avanzamento e note.
+- **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
+  lavori in corso.
+- **Impostazioni:** nome attività, installazione dell'app, uscita.
+- **PWA installabile** su PC e telefono.
+- **Sicurezza:** regole RLS; ogni account vede e modifica solo i propri dati.
 
-### Cosa non è stato verificato
+## 4. Limiti e cose non verificate
 
-- Primo accesso reale dell'artigiano su PC e telefono (dipende dal suo account)
-- Eventuale disattivazione delle registrazioni su Supabase
+- Il **primo accesso reale** dell'artigiano su PC e telefono non è stato
+  verificato: dipende dal suo account.
+- Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
+  chiuderle.
+- I dati della **Prova locale** non vengono migrati automaticamente al cloud.
+- La **numerazione dei preventivi** è proposta dal browser: due dispositivi
+  potrebbero proporre lo stesso numero.
+- Lo **smoke test non gira in CI** (richiede Chrome); in CI c'è solo il
+  controllo di sintassi.
+- La **procedura di backup** del database non è ancora definita e testata.
 
-## Prossimi passi possibili
+## 5. Prossimi passi
 
-1. Confermare l'accesso reale dell'utente su PC e telefono.
-2. Se l'app deve essere solo sua: disattivare la creazione di nuovi account in Supabase.
-3. Concordare eventuali miglioramenti futuri (backup, numerazione automatica, ecc.).
+| Priorità | Attività | Note |
+|---|---|---|
+| Alta | Prova reale su PC e telefono | Confermare login e sincronizzazione tra dispositivi |
+| Media | Decidere se chiudere le registrazioni Supabase | Se l'app deve essere usata solo dall'artigiano |
+| Media | Definire un backup periodico dei dati | Supabase → Database → Backups, oppure export manuale |
+| Bassa | Raccogliere le esigenze dopo il primo uso reale | Evitare funzioni inventate prima di usarle |
 
-## File importanti
+## 6. File e documentazione
 
-```
-index.html            schermate e struttura
-css/style.css         grafica responsive e stampa
-js/app.js             logica completa (clienti, preventivi, lavori, login)
-js/config.js          URL + chiave pubblica Supabase (unico punto da modificare)
-supabase/schema.sql   tabelle + regole di sicurezza RLS
-service-worker.js     cache offline (versione attuale: idesk-v3)
-manifest.json         installazione PWA
-README.md             istruzioni per l'utente
-AGENTS.md             regole di lavoro
-DIARIO.md             cronologia delle sessioni
-```
+### Applicazione
 
-## Come provare
+| File | Responsabilità |
+|---|---|
+| [`index.html`](index.html) | Schermate, modali e area di stampa |
+| [`css/style.css`](css/style.css) | Grafica responsive (PC/telefono) e stampa |
+| [`js/app.js`](js/app.js) | Tutta la logica: stato, auth, dati, rendering, stampa |
+| [`js/config.js`](js/config.js) | URL e chiave pubblica Supabase (unico punto da modificare) |
+| [`service-worker.js`](service-worker.js) | Cache offline e aggiornamenti PWA |
+| [`manifest.json`](manifest.json) | Nome, icone e colori per l'installazione |
+| [`supabase/schema.sql`](supabase/schema.sql) | Schema completo del database + RLS |
+| [`supabase/migrations/`](supabase/migrations/README.md) | Migrazioni per database già esistenti |
+
+### Documentazione
+
+L'indice completo, con l'ordine di lettura per un programmatore esterno, è in
+[`docs/README.md`](docs/README.md). I documenti principali:
+
+| Documento | A cosa serve |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Come è fatta l'app e come funziona |
+| [`docs/CODE-MAP.md`](docs/CODE-MAP.md) | Dove si trova ogni funzione; ricette per modifiche comuni |
+| [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | Tabelle, campi e regole di sicurezza |
+| [`docs/TESTING.md`](docs/TESTING.md) | Checklist manuale e test automatico |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Perché sono state prese certe scelte (ADR) |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, convenzioni e cosa aggiornare |
+| [`SECURITY.md`](SECURITY.md) | Sicurezza, chiavi e checklist prima di pubblicare |
+| [`CHANGELOG.md`](CHANGELOG.md) | Storia delle versioni |
+| [`DIARIO.md`](DIARIO.md) | Storia delle sessioni di lavoro |
+| [`tests/`](tests/README.md) | Smoke test dei flussi principali |
+
+## 7. Come provare e verificare
 
 - **In locale:** apri `index.html`, oppure dalla cartella lancia
   `python -m http.server 8765` e apri http://127.0.0.1:8765/
 - **Prova locale:** premi “Prova locale (senza account)”.
 - **Cloud:** accedi con l'account dell'artigiano.
-- **Controllo sintassi:** `node --check js/app.js`
-- **Pubblicazione:** commit + push su `main`; attendere GitHub Pages e verificare il sito.
+- **Sintassi:** `node --check js/app.js` (e gli altri file JavaScript).
+- **Smoke test:** `node tests/smoke.mjs` con Chrome in debug remoto; istruzioni
+  complete in [`tests/README.md`](tests/README.md).
+- **Pubblicazione:** commit + push su `main`; attendere GitHub Pages, poi
+  verificare il sito e i documenti online.
 
-## Decisioni e vincoli
+## 8. Vincoli e decisioni
 
 - Solo **HTML, CSS e JavaScript**, Supabase via CDN, nessun sistema di build.
 - Deve funzionare su **GitHub Pages** con percorsi relativi.
 - **PC:** menu laterale. **Telefono:** barra in basso e pulsanti grandi.
 - La configurazione del database si cambia **solo** in `js/config.js`.
 - Usare solo la **chiave pubblica**; mai la chiave segreta (`service_role`).
+- Tutti i dati passano da `Store`; i dati utente passano sempre da `esc()`.
 - `HANDOFF.md` e `DIARIO.md` sono pubblici: **niente password o dati personali**.
+- Le motivazioni complete sono in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-## Domande aperte
+## 9. Domande aperte
 
 - L'artigiano vuole impedire la creazione di nuovi account?
-- Ci sono altri miglioramenti da fare dopo il primo uso reale?
+- Con quale frequenza serve un backup dei dati?
+- Dopo il primo uso reale, quali funzioni mancano davvero?
+
+## 10. Come aggiornare questo file
+
+- Aggiornalo a fine sessione, **sostituendo** le informazioni vecchie.
+- Qui va solo lo **stato attuale**: la storia cronologica va in `DIARIO.md`.
+- Non inserire segreti, password o dati personali.
+- Mantienilo breve: se un dettaglio è tecnico e stabile, mettilo in `docs/`.

@@ -38,6 +38,15 @@ Se torni sul progetto dopo un po', non serve rileggere tutto. Basta partire da:
   cosa resta da fare e quali file contano.
 - [`DIARIO.md`](DIARIO.md) — cronologia delle sessioni, con date, test e decisioni.
 
+Per il lavoro tecnico:
+
+- [`docs/README.md`](docs/README.md) — indice della documentazione: architettura,
+  mappa del codice, database, test e decisioni.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — come modificare il progetto e cosa
+  aggiornare.
+- [`SECURITY.md`](SECURITY.md) — sicurezza e gestione delle chiavi.
+- [`CHANGELOG.md`](CHANGELOG.md) — storia delle versioni.
+
 Questo metodo serve a **lavorare con poco contesto**: si legge solo ciò che serve,
 si aggiornano i due documenti a fine sessione e si riparte senza perdere informazioni.
 
@@ -111,6 +120,11 @@ manifest.json         le informazioni per installare l'app
 service-worker.js     fa funzionare l'app anche senza connessione
 icons/                le icone dell'app
 supabase/schema.sql   il codice SQL da incollare su Supabase
+docs/                 documentazione tecnica (architettura, codice, dati, test)
+tests/                test automatico dei flussi principali
+CONTRIBUTING.md       come lavorare sul progetto e cosa aggiornare
+SECURITY.md           sicurezza, chiavi e checklist
+CHANGELOG.md          storia delle versioni
 HANDOFF.md            stato attuale del progetto (per riprendere il lavoro)
 DIARIO.md             diario delle sessioni di lavoro
 AGENTS.md             regole di lavoro per l'agente

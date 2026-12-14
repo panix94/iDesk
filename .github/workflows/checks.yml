@@ -1,0 +1,26 @@
+name: Controlli
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sintassi:
+    name: Sintassi JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4
+
+      - name: Prepara Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Controlla la sintassi
+        run: |
+          node --check js/app.js
+          node --check js/config.js
+          node --check service-worker.js
+          node --check tests/smoke.mjs

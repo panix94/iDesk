@@ -1,0 +1,177 @@
+# Test — iDesk
+
+> Come verificare che l'app funzioni prima di pubblicare una modifica.
+
+## 1. Requisiti
+
+- Un browser moderno (Chrome, Edge, Firefox, Safari).
+- Per il server locale: Python 3 (già disponibile su molti PC) oppure apertura
+  diretta di `index.html`.
+- Per il test automatico: Node.js 22+ e Google Chrome.
+
+## 2. Avvio in locale
+
+Dalla cartella del progetto:
+
+```bash
+python -m http.server 8765
+```
+
+Poi apri http://127.0.0.1:8765/
+
+In alternativa, apri direttamente `index.html`: alcune funzioni PWA
+(service worker, installazione) richiedono però http/https.
+
+## 3. Controlli di sintassi
+
+```bash
+node --check js/app.js
+node --check js/config.js
+node --check service-worker.js
+node --check tests/smoke.mjs
+```
+
+## 4. Checklist manuale
+
+Segna ogni voce prima di considerare finita una modifica.
+
+### Avvio e login
+
+- [ ] La schermata di login appare senza errori.
+- [ ] Non c'è l'avviso giallo “database non configurato”.
+- [ ] Non ci sono pulsanti o campi per cambiare Supabase.
+- [ ] “Prova locale” apre l'app.
+- [ ] Le credenziali sbagliate mostrano un messaggio chiaro.
+- [ ] Il login corretto entra nell'app (serve un account Supabase).
+
+### Prova locale — clienti
+
+- [ ] Creo un cliente con nome, telefono, indirizzo e note.
+- [ ] Il cliente appare nella lista.
+- [ ] La ricerca lo trova.
+- [ ] Modifico il cliente e le modifiche restano.
+- [ ] I pulsanti Chiama/WhatsApp compaiono col telefono.
+- [ ] Elimino il cliente e i suoi preventivi/lavori restano senza nome.
+
+### Prova locale — preventivi
+
+- [ ] Creo un preventivo scegliendo il cliente.
+- [ ] Aggiungo una riga con quantità 2, prezzo 100, IVA 22%.
+- [ ] L'anteprima mostra subtotale 200, IVA 44, totale 244.
+- [ ] Aggiungo/rimuovo righe e i totali si aggiornano.
+- [ ] Quantità/prezzi negativi non producono totali negativi.
+- [ ] Salvo e il preventivo appare nella lista.
+- [ ] Cambio stato (Bozza/Inviato/Accettato/Rifiutato).
+- [ ] I filtri funzionano.
+- [ ] “Stampa / PDF” genera un foglio leggibile.
+
+### Prova locale — lavori
+
+- [ ] Creo un lavoro collegato a un cliente.
+- [ ] Cambio stato in “In corso” e poi “Completato”.
+- [ ] La barra di avanzamento e il badge si aggiornano.
+- [ ] Le note vengono salvate.
+
+### Riepilogo
+
+- [ ] Gli incassi sommano solo i preventivi “Accettato”.
+- [ ] I preventivi in attesa escludono gli accettati.
+- [ ] I lavori in corso contano solo “In corso”.
+- [ ] Le righe “ultimi preventivi” e “lavori attivi” sono corrette.
+
+### Persistenza
+
+- [ ] Ricarico la pagina in Prova locale: i dati restano.
+- [ ] Dopo “Esci” il login è pulito e la password è vuota.
+
+### Telefono
+
+- [ ] Layout a 390×844 senza scroll orizzontale.
+- [ ] Barra di navigazione in basso visibile.
+- [ ] Pulsanti e modali facili da toccare.
+- [ ] Il form preventivo è utilizzabile.
+
+### PWA
+
+- [ ] Il manifest viene caricato.
+- [ ] Il service worker si registra (DevTools → Application).
+- [ ] L'app è installabile (icona nella barra degli indirizzi o menu browser).
+- [ ] Dopo una modifica ai file, la nuova versione arriva (cache aggiornata).
+
+### Cloud e sicurezza
+
+- [ ] Con un account A vedo solo i dati di A.
+- [ ] Con un account B vedo solo i dati di B.
+- [ ] Senza login l'API non restituisce righe.
+- [ ] Le operazioni CRUD funzionano in modalità cloud.
+- [ ] La chiave `service_role` non compare da nessuna parte nel repository.
+
+## 5. Test automatico (smoke test)
+
+Il test `tests/smoke.mjs` usa Chrome in modalità headless e il protocollo CDP.
+Non installa nulla: usa solo Node e Chrome.
+
+### Avvio
+
+Terminale 1:
+
+```bash
+python -m http.server 8765
+```
+
+Terminale 2 (Windows):
+
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" `
+  --headless=new --disable-gpu --remote-debugging-port=9222 `
+  --user-data-dir="$env:TEMP\idesk-smoke" about:blank
+```
+
+Terminale 3:
+
+```bash
+node tests/smoke.mjs
+```
+
+Variabili opzionali:
+
+- `IDESK_URL` — indirizzo dell'app (default `http://127.0.0.1:8765/`).
+- `IDESK_CDP` — indirizzo CDP (default `http://127.0.0.1:9222`).
+
+Il test:
+
+1. pulisce `localStorage`;
+2. entra in Prova locale;
+3. crea cliente, preventivo (2 × 100 + IVA 22%) e lavoro;
+4. verifica i totali (200 / 44 / 244);
+5. cambia stato al lavoro e accetta il preventivo;
+6. controlla il Riepilogo (incassi 244, in attesa 0);
+7. ricarica e verifica la persistenza;
+8. pulisce tutto e ricontrolla il login.
+
+Esce con codice 1 se un controllo fallisce.
+
+## 6. Test su GitHub Pages
+
+Dopo il push:
+
+1. Attendi che il build di GitHub Pages sia `built`.
+2. Apri il sito online.
+3. Ripeti almeno: login, Prova locale, creazione cliente, preventivo,
+   stampa, vista mobile.
+4. Se hai cambiato il service worker, verifica che la cache sia la nuova.
+
+## 7. Definition of Done
+
+Una modifica è finita quando:
+
+- [ ] funziona in Prova locale;
+- [ ] funziona in cloud (se tocca i dati);
+- [ ] funziona su PC e telefono;
+- [ ] i test di sintassi passano;
+- [ ] lo smoke test passa (se pertinente);
+- [ ] `CHANGELOG.md` è aggiornato;
+- [ ] `DIARIO.md` e `HANDOFF.md` sono aggiornati;
+- [ ] i documenti tecnici toccati sono aggiornati;
+- [ ] il commit è chiaro;
+- [ ] il sito online è verificato (se pubblicato).

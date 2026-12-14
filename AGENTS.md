@@ -52,8 +52,9 @@ Usa **solo HTML, CSS e JavaScript semplici**:
 
 1. Aggiungi una voce in fondo a `DIARIO.md`: data, obiettivo, cosa hai fatto, test, problemi, prossimi passi.
 2. Aggiorna `HANDOFF.md` sostituendo lo stato vecchio con quello nuovo, senza allungarlo troppo.
-3. Se hai pubblicato, verifica il sito online e scrivilo nel diario.
-4. Salva con un commit dal messaggio chiaro.
+3. Se la modifica cambia il comportamento, aggiorna `CHANGELOG.md` e i documenti indicati in `CONTRIBUTING.md`.
+4. Se hai pubblicato, verifica il sito online e scrivilo nel diario.
+5. Salva con un commit dal messaggio chiaro.
 
 ### Quando fare handoff
 

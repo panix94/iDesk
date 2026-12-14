@@ -1,0 +1,177 @@
+# Mappa del codice — iDesk
+
+> Serve a rispondere alla domanda: **“dove devo mettere le mani?”**
+> Le righe cambiano nel tempo: cerca i nomi di funzione/sezione, non i numeri.
+
+## 1. `index.html`
+
+| Zona | Cosa contiene |
+|---|---|
+| `<head>` | Manifest, icone, CSS, meta tag |
+| `#splash` | Schermata di avvio |
+| `#app` | App vera e propria |
+| `.sidebar` | Menu laterale desktop + utente + Esci |
+| `#view-dashboard` | Riepilogo (statistiche e ultimi elementi) |
+| `#view-clients` | Clienti (ricerca, elenco, nuovo cliente) |
+| `#view-quotes` | Preventivi (filtri, elenco, nuovo preventivo) |
+| `#view-jobs` | Lavori (filtri, elenco, nuovo lavoro) |
+| `#view-settings` | Nome attività, stato collegamento, installazione |
+| `.bottomnav` | Barra di navigazione mobile |
+| `#auth-screen` | Login / Crea account / Prova locale |
+| `#client-modal` | Form cliente |
+| `#quote-modal` | Form preventivo con righe |
+| `#job-modal` | Form lavoro |
+| `#confirm-modal` | Conferma eliminazione/uscita |
+| `#print-area` | Documento temporaneo per la stampa |
+| `#toasts` | Messaggi a comparsa |
+
+Gli script sono caricati in quest'ordine:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+```
+
+## 2. `js/app.js` — sezioni e funzioni
+
+| Area | Funzioni / elementi | Note |
+|---|---|---|
+| Aiuti | `$`, `$$`, `esc`, `eurFmt`, `fmtMoney`, `round2`, `numVal`, `uid`, `todayISO`, `fmtDate` | `esc` è obbligatorio per i dati utente |
+| Icone | `svgWrap`, `ICONS`, `hydrateIcons` | Icone inline, nessuna libreria |
+| Memoria locale | `LS`, `state` | Chiavi `idesk_mode`, `idesk_local_data`, `idesk_business_name` |
+| Messaggi | `toast` | Notifiche in basso |
+| Errori | `friendlyAuthError`, `friendlyError` | Traducono gli errori in italiano semplice |
+| Config | `getConfig` | Legge solo `window.IDESK_DEFAULTS` |
+| Dati locali | `localData`, `saveLocalData` | JSON in localStorage |
+| Adapter dati | `Store.*` | Unico punto di accesso ai dati |
+| Schermate | `showScreen`, `hideAuthMessages`, `showAuth`, `setAuthTab`, `authError` | Login e cambio schermata |
+| Ingresso | `enterLocal`, `enterCloud`, `loadAndRender` | Caricano i dati e mostrano l'app |
+| Uscita | `logout` | Sign out + reset stato |
+| Auth | `handleAuthSubmit` | Login e registrazione |
+| Attività | `saveBusinessName`, `updateModeUI` | Nome in stampa e badge modalità |
+| PWA | `setupInstallPrompt`, `registerServiceWorker` | Installazione e cache |
+| Avvio | `boot` | Chiamata in fondo al file |
+| Navigazione | `showView`, `renderAll` | Nessun router |
+| Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
+| Rendering | `renderDashboard`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML |
+| Modali | `openModal`, `closeModal`, `askConfirm` | Focus e conferme |
+| Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
+| Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
+| Lavoro | `openJobModal`, `handleJobSubmit` | Form lavoro |
+| Azioni | `handleAction` | Smista i `data-action` |
+| Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |
+| Eventi | `onDocumentClick`, `onDocumentInput`, `onDocumentChange`, `bindEvents` | Delegazione eventi |
+
+### Metodi di `Store`
+
+| Metodo | Dati coinvolti |
+|---|---|
+| `loadAll()` | Tutti e tre gli archivi |
+| `saveClient()` | `clients` |
+| `deleteClient()` | `clients` + scollega `quotes`/`jobs` |
+| `saveQuote()` | `quotes` |
+| `deleteQuote()` | `quotes` |
+| `saveJob()` | `jobs` |
+| `updateJobStatus()` | `jobs.status` + `updated_at` |
+| `deleteJob()` | `jobs` |
+
+## 3. Azioni (`data-action`)
+
+| Azione | Effetto |
+|---|---|
+| `new-client` / `edit-client` / `delete-client` | Gestione cliente |
+| `new-quote` / `edit-quote` / `delete-quote` / `print-quote` | Gestione preventivo |
+| `new-job` / `edit-job` / `delete-job` | Gestione lavoro |
+| `clear-client-search` | Azzera la ricerca clienti |
+| `clear-quote-filter` / `clear-job-filter` | Azzera i filtri |
+
+## 4. `css/style.css` — sezioni
+
+| Sezione | Contenuto |
+|---|---|
+| Variabili e base | Colori, tipografia, reset |
+| Logo / Bottoni / Campi | Componenti riutilizzabili |
+| Struttura dell'app | Layout, sidebar, main, topbar |
+| Intestazioni sezioni | Titoli e azioni |
+| Riepilogo | Statistiche e righe mini |
+| Badge di stato | Colori per stati preventivi/lavori |
+| Clienti / Preventivi / Lavori | Schede e liste |
+| Stato vuoto | Messaggi “nessun dato” |
+| Impostazioni | Pannelli e righe di stato |
+| Avvio / Login | Splash e schermata auth |
+| Finestre (modali) | Backdrop, dialog, focus |
+| Righe preventivo | Editor delle righe |
+| Messaggi in basso | Toast |
+| Barra inferiore | Navigazione mobile |
+| Stampa | `#print-area` e `@media print` |
+| Adattamento telefono | Breakpoint e safe-area |
+| Meno animazioni | `prefers-reduced-motion` |
+
+## 5. `service-worker.js`
+
+| Elemento | Note |
+|---|---|
+| `CACHE_NAME` | Va incrementato a ogni modifica dell'app shell |
+| `FILES` | Elenco dei file da salvare alla prima visita |
+| `install` | Scarica i file e attiva subito la nuova versione |
+| `activate` | Cancella le cache vecchie |
+| `fetch` | Network-first, fallback alla cache |
+
+## 6. `supabase/schema.sql`
+
+| Blocco | Contenuto |
+|---|---|
+| Tabelle | `clients`, `quotes`, `jobs` |
+| Indici | Ricerca per utente e per cliente |
+| RLS | Policy `*_owner_all` per ogni tabella |
+
+Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
+
+## 7. Ricette per modifiche comuni
+
+### Aggiungere un campo al cliente
+
+1. Aggiungi il campo in `#client-modal` (`index.html`).
+2. Compila il campo in `openClientModal()`.
+3. Leggilo in `handleClientSubmit()`.
+4. Aggiungilo al `payload` di `Store.saveClient()`.
+5. Mostralo in `renderClients()`.
+6. Nel database: `alter table public.clients add column ...;`
+7. Aggiorna `supabase/schema.sql` e `docs/DATA-MODEL.md`.
+8. Testa sia Prova locale sia cloud; aggiorna `CHANGELOG.md`.
+
+### Aggiungere una sezione nuova
+
+1. Aggiungi i pulsanti in `.side-nav` e `.bottomnav` (`data-nav="nome"`).
+2. Aggiungi `<section class="view" id="view-nome" hidden>`.
+3. Aggiungi il titolo in `VIEW_TITLES`.
+4. Aggiungi il ramo `if (name === 'nome') renderNome();` in `showView`.
+5. Scrivi `renderNome()`.
+6. Aggiungi gli stili in `css/style.css`.
+7. Aggiorna `CODE-MAP.md` e `CHANGELOG.md`.
+
+### Aggiungere uno stato preventivo
+
+1. Aggiorna il vincolo `check` nella tabella `quotes` (migrazione SQL).
+2. Aggiungi l'opzione nel `<select id="quote-status">`.
+3. Aggiungi la classe in `statusBadge()`.
+4. Aggiungi il filtro in `#quote-filters` se serve.
+5. Aggiorna `DATA-MODEL.md` e testa i totali del Riepilogo.
+
+### Cambiare un testo o uno stile
+
+1. Modifica `index.html`, `js/app.js` o `css/style.css`.
+2. Se cambi l'app shell, incrementa `CACHE_NAME`.
+3. Aggiorna `CHANGELOG.md` (sezione `[Unreleased]`).
+4. Verifica su PC e telefono.
+
+## 8. Regole d'oro
+
+- **Tutti i dati passano da `Store`**: niente chiamate Supabase sparse nel codice.
+- **Escape sempre** i dati utente con `esc()`.
+- **Non cambiare** i valori di stato senza aggiornare SQL, UI e documentazione.
+- **Aggiorna `schema.sql`** quando cambia il database.
+- **Incrementa `CACHE_NAME`** quando cambiano i file dell'app.
+- **Testa locale e cloud**, non solo la modalità che stai usando.
+- **Aggiorna i documenti** indicati in [`CONTRIBUTING.md`](../CONTRIBUTING.md).

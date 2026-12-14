@@ -1,0 +1,83 @@
+# Test automatico — iDesk
+
+`smoke.mjs` verifica i flussi principali dell'app in un browser Chrome
+headless. Non installa pacchetti: usa solo Node 22+ e Chrome.
+
+## Requisiti
+
+- Node.js 22 o superiore
+- Google Chrome
+- Python 3 (per il server locale) oppure un altro server statico
+
+## Avvio
+
+### 1. Server locale
+
+Dalla cartella del progetto:
+
+```bash
+python -m http.server 8765
+```
+
+### 2. Chrome con debug remoto
+
+Windows (PowerShell):
+
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" `
+  --headless=new --disable-gpu --remote-debugging-port=9222 `
+  --user-data-dir="$env:TEMP\idesk-smoke" about:blank
+```
+
+macOS:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --headless=new --disable-gpu --remote-debugging-port=9222 \
+  --user-data-dir=/tmp/idesk-smoke about:blank
+```
+
+Linux:
+
+```bash
+google-chrome --headless=new --disable-gpu --remote-debugging-port=9222 \
+  --user-data-dir=/tmp/idesk-smoke about:blank
+```
+
+### 3. Test
+
+```bash
+node tests/smoke.mjs
+```
+
+## Variabili opzionali
+
+| Variabile | Default | Significato |
+|---|---|---|
+| `IDESK_URL` | `http://127.0.0.1:8765/` | Indirizzo dell'app |
+| `IDESK_CDP` | `http://127.0.0.1:9222` | Indirizzo del debug Chrome |
+
+Esempio:
+
+```bash
+IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
+```
+
+## Cosa controlla
+
+1. Login visibile, nessun avviso di database mancante.
+2. Nessun pulsante per cambiare la configurazione Supabase.
+3. Prova locale funzionante.
+4. Creazione cliente.
+5. Creazione preventivo (2 × 100 + IVA 22%).
+6. Totali: subtotale 200, IVA 44, totale 244.
+7. Creazione lavoro e cambio stato.
+8. Riepilogo: preventivi in attesa, lavori in corso, incassi.
+9. Accettazione preventivo e aggiornamento incassi.
+10. Persistenza dopo ricarica.
+11. Generazione del documento di stampa.
+12. Pulizia finale e ritorno al login.
+13. Nessun errore JavaScript.
+
+Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
+non il tuo profilo personale.

@@ -1,0 +1,325 @@
+#!/usr/bin/env node
+/* ============================================================
+   iDesk — Smoke test
+   ------------------------------------------------------------
+   Verifica i flussi principali in un browser Chrome headless.
+   Non installa dipendenze: usa Node 22+ e Chrome.
+
+   Uso:
+     1. python -m http.server 8765
+     2. Chrome con --remote-debugging-port=9222
+     3. node tests/smoke.mjs
+   ============================================================ */
+
+const BASE_URL = process.env.IDESK_URL || 'http://127.0.0.1:8765/';
+const CDP_URL = (process.env.IDESK_CDP || 'http://127.0.0.1:9222').replace(/\/+$/, '');
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let ws = null;
+let messageId = 0;
+const pending = new Map();
+const runtimeErrors = [];
+const results = [];
+
+function check(name, ok, detail = '') {
+  const passed = !!ok;
+  results.push({ name, passed, detail });
+  console.log(`${passed ? 'OK  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+}
+
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++messageId;
+    pending.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+}
+
+async function evaluate(expression) {
+  const result = await send('Runtime.evaluate', {
+    expression,
+    awaitPromise: true,
+    returnByValue: true
+  });
+
+  if (result.exceptionDetails) {
+    const description = result.exceptionDetails.exception && result.exceptionDetails.exception.description;
+    throw new Error(description || result.exceptionDetails.text || 'Errore JavaScript nella pagina');
+  }
+
+  return result.result.value;
+}
+
+async function connect() {
+  let list;
+  try {
+    const response = await fetch(`${CDP_URL}/json/list`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    list = await response.json();
+  } catch (err) {
+    throw new Error(
+      `Chrome non raggiungibile su ${CDP_URL}. Avvialo con --remote-debugging-port=9222. (${err.message})`
+    );
+  }
+
+  const page = list.find((target) => target.type === 'page');
+  if (!page) throw new Error('Nessuna scheda Chrome trovata. Apri about:blank.');
+
+  ws = new WebSocket(page.webSocketDebuggerUrl);
+
+  ws.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+
+    if (message.id && pending.has(message.id)) {
+      const { resolve, reject } = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(JSON.stringify(message.error)));
+      else resolve(message.result);
+      return;
+    }
+
+    if (message.method === 'Runtime.exceptionThrown') {
+      runtimeErrors.push(message.params.exceptionDetails.text || 'Eccezione');
+    }
+
+    if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      const text = (message.params.args || [])
+        .map((arg) => arg.value || arg.description || '')
+        .join(' ');
+      runtimeErrors.push(text || 'console.error');
+    }
+  };
+
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = () => reject(new Error('Connessione CDP fallita'));
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Log.enable');
+}
+
+async function run() {
+  console.log(`iDesk smoke test\nApp: ${BASE_URL}\nCDP: ${CDP_URL}\n`);
+
+  await send('Page.navigate', { url: BASE_URL });
+  await sleep(3500);
+
+  const start = await evaluate(`({
+    login: !document.querySelector('#auth-screen').hidden,
+    notice: !document.querySelector('#auth-notice').hidden,
+    setupButton: !!document.querySelector('#btn-open-setup'),
+    config: typeof getConfig === 'function' ? getConfig() : null
+  })`);
+
+  check('Schermata di login visibile', start.login);
+  check('Nessun avviso di database mancante', !start.notice);
+  check('Nessun pulsante per cambiare database', !start.setupButton);
+  check('Configurazione Supabase presente', !!(start.config && start.config.url));
+
+  // Parto da uno stato pulito
+  await evaluate('localStorage.clear()');
+  await send('Page.reload', { ignoreCache: true });
+  await sleep(3500);
+
+  await evaluate(`document.querySelector('#btn-local').click()`);
+  await sleep(900);
+  check('Prova locale aperta', await evaluate(`!document.querySelector('#app').hidden`));
+
+  // Cliente
+  await evaluate(`document.querySelector('[data-action="new-client"]').click()`);
+  await sleep(250);
+  await evaluate(`(() => {
+    document.querySelector('#client-name').value = 'Mario Rossi';
+    document.querySelector('#client-phone').value = '333 1234567';
+    document.querySelector('#client-address').value = 'Via Roma 1';
+    document.querySelector('#client-notes').value = 'Cliente di prova';
+    document.querySelector('#client-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(800);
+
+  const client = await evaluate(`({
+    count: state.clients.length,
+    name: state.clients[0] && state.clients[0].name
+  })`);
+  check('Cliente creato', client.count === 1 && client.name === 'Mario Rossi');
+
+  // Preventivo: 2 x 100 + IVA 22% = 244
+  await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
+  await sleep(300);
+  await evaluate(`(() => {
+    const select = document.querySelector('#quote-client');
+    select.value = select.options[1].value;
+
+    const row = document.querySelector('#quote-lines .line-row');
+    row.querySelector('.line-desc').value = 'Riparazione porta';
+
+    const qty = row.querySelector('.line-qty');
+    qty.value = '2';
+    qty.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const price = row.querySelector('.line-price');
+    price.value = '100';
+    price.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const vat = row.querySelector('.line-vat');
+    vat.value = '22';
+    vat.dispatchEvent(new Event('change', { bubbles: true }));
+
+    document.querySelector('#quote-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const quote = await evaluate(`(() => {
+    const q = state.quotes[0];
+    return {
+      count: state.quotes.length,
+      subtotal: q && q.subtotal,
+      vat: q && q.vat_total,
+      total: q && q.total,
+      status: q && q.status
+    };
+  })()`);
+
+  check('Preventivo creato', quote.count === 1);
+  check('Subtotale = 200', quote.subtotal === 200, String(quote.subtotal));
+  check('IVA = 44', quote.vat === 44, String(quote.vat));
+  check('Totale = 244', quote.total === 244, String(quote.total));
+  check('Stato iniziale = Bozza', quote.status === 'Bozza', quote.status);
+
+  // Lavoro
+  await evaluate(`document.querySelector('[data-action="new-job"]').click()`);
+  await sleep(300);
+  await evaluate(`(() => {
+    document.querySelector('#job-title').value = 'Tapparella camera';
+    const select = document.querySelector('#job-client');
+    select.value = select.options[1].value;
+    document.querySelector('#job-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const job = await evaluate(`({
+    count: state.jobs.length,
+    status: state.jobs[0] && state.jobs[0].status
+  })`);
+  check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
+
+  await evaluate(`(() => {
+    const select = document.querySelector('[data-job-status]');
+    select.value = 'In corso';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(900);
+  check('Stato lavoro = In corso', (await evaluate('state.jobs[0].status')) === 'In corso');
+
+  // Riepilogo prima dell'accettazione
+  await evaluate(`showView('dashboard')`);
+  await sleep(400);
+
+  const dashboard1 = await evaluate(`({
+    pending: document.querySelector('#stat-pending').textContent.trim(),
+    jobs: document.querySelector('#stat-jobs').textContent.trim(),
+    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, '')
+  })`);
+
+  check('Preventivi in attesa = 1', dashboard1.pending === '1', dashboard1.pending);
+  check('Lavori in corso = 1', dashboard1.jobs === '1', dashboard1.jobs);
+  check('Incassi iniziali = 0', /0,00/.test(dashboard1.revenue), dashboard1.revenue);
+
+  // Accetto il preventivo
+  await evaluate(`showView('quotes')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="edit-quote"]').click()`);
+  await sleep(350);
+  await evaluate(`(() => {
+    document.querySelector('#quote-status').value = 'Accettato';
+    document.querySelector('#quote-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  await evaluate(`showView('dashboard')`);
+  await sleep(400);
+
+  const dashboard2 = await evaluate(`({
+    pending: document.querySelector('#stat-pending').textContent.trim(),
+    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, '')
+  })`);
+
+  check('Preventivi in attesa dopo accettazione = 0', dashboard2.pending === '0', dashboard2.pending);
+  check('Incassi dopo accettazione = 244', /244,00/.test(dashboard2.revenue), dashboard2.revenue);
+
+  // Persistenza dopo ricarica
+  await send('Page.reload', { ignoreCache: true });
+  await sleep(3500);
+
+  const persisted = await evaluate(`({
+    app: !document.querySelector('#app').hidden,
+    clients: state.clients.length,
+    quotes: state.quotes.length,
+    jobs: state.jobs.length,
+    total: state.quotes[0] && state.quotes[0].total
+  })`);
+
+  check(
+    'Dati persistono dopo ricarica',
+    persisted.app && persisted.clients === 1 && persisted.quotes === 1 && persisted.jobs === 1 && persisted.total === 244
+  );
+
+  // Stampa: genero il documento senza aprire la finestra di stampa
+  const printed = await evaluate(`(() => {
+    window.print = () => {};
+    printQuote(state.quotes[0].id);
+    const html = document.querySelector('#print-area').innerHTML;
+    return {
+      length: html.length,
+      hasClient: html.includes('Mario Rossi'),
+      hasTotal: html.includes('244,00')
+    };
+  })()`);
+
+  check('Documento di stampa generato', printed.length > 500 && printed.hasClient && printed.hasTotal);
+
+  // Pulizia e ritorno al login
+  await evaluate('localStorage.clear()');
+  await send('Page.reload', { ignoreCache: true });
+  await sleep(3000);
+  check('Login pulito dopo il test', await evaluate(`!document.querySelector('#auth-screen').hidden`));
+
+  check('Nessun errore JavaScript', runtimeErrors.length === 0, runtimeErrors.join(' | ').slice(0, 300));
+}
+
+let exitCode = 0;
+
+try {
+  await connect();
+  await run();
+} catch (err) {
+  console.error(`\nERRORE: ${err.message}`);
+  exitCode = 1;
+} finally {
+  const failed = results.filter((result) => !result.passed);
+  console.log(`\n${results.length - failed.length}/${results.length} controlli superati`);
+
+  if (failed.length) {
+    console.log('Controlli falliti:');
+    failed.forEach((result) => console.log(`- ${result.name}${result.detail ? ': ' + result.detail : ''}`));
+    exitCode = 1;
+  }
+
+  try {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      await evaluate('localStorage.clear()').catch(() => {});
+      ws.close();
+    }
+  } catch (err) {
+    /* niente: la pulizia è facoltativa */
+  }
+}
+
+process.exit(exitCode);
