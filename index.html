@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e40af">
+  <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">
+  <title>iDesk — Il tuo banco di lavoro</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ================= SCHERMATA DI AVVIO ================= -->
+  <div id="splash" class="splash">
+    <div class="brand brand-big">
+      <span class="logo-mark">iD</span>
+      <span class="brand-name">iDesk</span>
+    </div>
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="muted">Preparo il tuo banco di lavoro…</p>
+  </div>
+
+  <!-- ================= APP ================= -->
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo-mark">iD</span>
+        <span class="brand-name">iDesk</span>
+      </div>
+
+      <nav class="side-nav" aria-label="Menu principale">
+        <button type="button" class="nav-item" data-nav="dashboard">
+          <span data-icon="grid"></span><span>Riepilogo</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="clients">
+          <span data-icon="users"></span><span>Clienti</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="quotes">
+          <span data-icon="file"></span><span>Preventivi</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="jobs">
+          <span data-icon="briefcase"></span><span>Lavori</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="settings">
+          <span data-icon="settings"></span><span>Impostazioni</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <span class="avatar" id="side-avatar">i</span>
+          <div class="user-meta">
+            <span id="side-user-name">Prova locale</span>
+            <span class="mode-tag" id="side-mode">Dati su questo dispositivo</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-logout" title="Esci" aria-label="Esci">
+          <span data-icon="logout"></span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand brand-mobile">
+            <span class="logo-mark">iD</span>
+            <span class="brand-name">iDesk</span>
+          </div>
+          <h1 id="page-title">Riepilogo</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="mode-pill" id="mode-pill" hidden>Prova locale</span>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ---------- RIEPILOGO ---------- -->
+        <section class="view" id="view-dashboard">
+          <div class="hello-row">
+            <div>
+              <h2 class="hello-title" id="hello-title">Ciao!</h2>
+              <p class="muted" id="hello-sub">Ecco come sta andando il tuo lavoro.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-icon green"><span data-icon="euro"></span></div>
+              <div>
+                <p class="stat-label">Incassi totali</p>
+                <p class="stat-value" id="stat-revenue">0,00 €</p>
+                <p class="stat-hint">Preventivi accettati</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon blue"><span data-icon="clock"></span></div>
+              <div>
+                <p class="stat-label">Preventivi in attesa</p>
+                <p class="stat-value" id="stat-pending">0</p>
+                <p class="stat-hint">Bozze e inviati</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon amber"><span data-icon="briefcase"></span></div>
+              <div>
+                <p class="stat-label">Lavori in corso</p>
+                <p class="stat-value" id="stat-jobs">0</p>
+                <p class="stat-hint">Da iniziare o in corso</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="quick-actions">
+            <button type="button" class="btn primary" data-action="new-quote">
+              <span data-icon="plus"></span> Nuovo preventivo
+            </button>
+            <button type="button" class="btn ghost" data-action="new-client">
+              <span data-icon="plus"></span> Nuovo cliente
+            </button>
+            <button type="button" class="btn ghost" data-action="new-job">
+              <span data-icon="plus"></span> Nuovo lavoro
+            </button>
+          </div>
+
+          <div class="dash-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Ultimi preventivi</h3>
+                <button type="button" class="link-btn" data-nav="quotes">Vedi tutti</button>
+              </div>
+              <div id="dash-quotes" class="mini-list"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Lavori in corso</h3>
+                <button type="button" class="link-btn" data-nav="jobs">Vedi tutti</button>
+              </div>
+              <div id="dash-jobs" class="mini-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ---------- CLIENTI ---------- -->
+        <section class="view" id="view-clients" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Clienti</h2>
+              <p class="muted">La tua rubrica: telefono, indirizzo e note.</p>
+            </div>
+            <button type="button" class="btn primary" data-action="new-client">
+              <span data-icon="plus"></span> Nuovo cliente
+            </button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input type="search" id="client-search" placeholder="Cerca per nome, telefono o indirizzo…" aria-label="Cerca cliente">
+            </div>
+            <span class="count-pill" id="client-count">0 clienti</span>
+          </div>
+
+          <div id="clients-list" class="card-grid"></div>
+        </section>
+
+        <!-- ---------- PREVENTIVI ---------- -->
+        <section class="view" id="view-quotes" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Preventivi</h2>
+              <p class="muted">Crea, invia e stampa i tuoi preventivi.</p>
+            </div>
+            <button type="button" class="btn primary" data-action="new-quote">
+              <span data-icon="plus"></span> Nuovo preventivo
+            </button>
+          </div>
+
+          <div class="chips" id="quote-filters">
+            <button type="button" class="chip active" data-filter="all">Tutti</button>
+            <button type="button" class="chip" data-filter="Bozza">Bozza</button>
+            <button type="button" class="chip" data-filter="Inviato">Inviato</button>
+            <button type="button" class="chip" data-filter="Accettato">Accettato</button>
+            <button type="button" class="chip" data-filter="Rifiutato">Rifiutato</button>
+          </div>
+
+          <div id="quotes-list" class="stack"></div>
+        </section>
+
+        <!-- ---------- LAVORI ---------- -->
+        <section class="view" id="view-jobs" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Lavori svolti</h2>
+              <p class="muted">Tieni traccia dell'avanzamento e delle note.</p>
+            </div>
+            <button type="button" class="btn primary" data-action="new-job">
+              <span data-icon="plus"></span> Nuovo lavoro
+            </button>
+          </div>
+
+          <div class="chips" id="job-filters">
+            <button type="button" class="chip active" data-filter="all">Tutti</button>
+            <button type="button" class="chip" data-filter="Da iniziare">Da iniziare</button>
+            <button type="button" class="chip" data-filter="In corso">In corso</button>
+            <button type="button" class="chip" data-filter="Completato">Completato</button>
+          </div>
+
+          <div id="jobs-list" class="stack"></div>
+        </section>
+
+        <!-- ---------- IMPOSTAZIONI ---------- -->
+        <section class="view" id="view-settings" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Impostazioni</h2>
+              <p class="muted">Collega il database e personalizza l'app.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <section class="panel">
+              <h3>La tua attività</h3>
+              <p class="muted small">Il nome appare in alto sui preventivi stampati.</p>
+              <form id="business-form">
+                <label for="business-name">Nome attività</label>
+                <input id="business-name" type="text" placeholder="Es. Falegnameria Rossi" autocomplete="organization">
+                <div class="btn-row">
+                  <button type="submit" class="btn primary">Salva nome</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel">
+              <h3>Stato collegamento</h3>
+              <div id="connection-info"></div>
+              <div class="btn-row">
+                <button type="button" class="btn ghost" id="btn-logout-settings">Esci</button>
+                <button type="button" class="btn ghost danger" id="btn-disconnect">Scollega Supabase</button>
+              </div>
+            </section>
+
+            <section class="panel panel-wide">
+              <h3>Supabase (database online)</h3>
+              <p class="muted small">Incolla qui l'indirizzo e la chiave pubblica del tuo progetto Supabase. Così i dati si sincronizzano tra PC e telefono.</p>
+              <form id="supabase-form">
+                <label for="sb-url">Indirizzo del progetto (Project URL)</label>
+                <input id="sb-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false">
+                <label for="sb-key">Chiave pubblica (anon public key)</label>
+                <input id="sb-key" type="text" placeholder="eyJhbGci…" autocomplete="off" spellcheck="false">
+                <div class="btn-row">
+                  <button type="submit" class="btn primary">Salva collegamento</button>
+                  <button type="button" class="btn ghost" id="btn-test">Verifica collegamento</button>
+                </div>
+              </form>
+              <p class="hint-box">
+                Dove trovarle: nel tuo progetto Supabase apri <strong>Project Settings → API</strong>.
+                La chiave “anon” è pubblica: serve all'app per collegarsi e non è una password.
+                La protezione dei dati è affidata alle regole SQL (RLS) che crei con lo schema fornito.
+              </p>
+            </section>
+
+            <section class="panel panel-wide">
+              <h3>Installa sul telefono o sul PC</h3>
+              <p class="muted small">Puoi aggiungere iDesk alla schermata Home, come una vera app.</p>
+              <div class="btn-row">
+                <button type="button" class="btn ghost" id="btn-install" hidden>
+                  <span data-icon="download"></span> Installa iDesk
+                </button>
+              </div>
+              <p class="hint-box">
+                Su iPhone: apri l'app in Safari → “Condividi” → “Aggiungi alla schermata Home”.
+                Su Android: menu del browser → “Installa app”.
+                Sul PC: icona di installazione nella barra degli indirizzi di Chrome o Edge.
+              </p>
+            </section>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <nav class="bottomnav" aria-label="Menu inferiore">
+      <button type="button" data-nav="dashboard"><span data-icon="grid"></span><span>Riepilogo</span></button>
+      <button type="button" data-nav="clients"><span data-icon="users"></span><span>Clienti</span></button>
+      <button type="button" data-nav="quotes"><span data-icon="file"></span><span>Preventivi</span></button>
+      <button type="button" data-nav="jobs"><span data-icon="briefcase"></span><span>Lavori</span></button>
+      <button type="button" data-nav="settings"><span data-icon="settings"></span><span>Altro</span></button>
+    </nav>
+  </div>
+
+  <!-- ================= LOGIN ================= -->
+  <div id="auth-screen" class="auth-screen" hidden>
+    <div class="auth-art">
+      <div class="brand light">
+        <span class="logo-mark">iD</span>
+        <span class="brand-name">iDesk</span>
+      </div>
+      <h2>Il banco di lavoro del tuo mestiere.</h2>
+      <p>Clienti, preventivi e lavori sempre con te, sul PC in bottega e sul telefono in cantiere.</p>
+      <ul class="auth-points">
+        <li><span class="dot" data-icon="check"></span> Tutti i clienti in una rubrica sola</li>
+        <li><span class="dot" data-icon="check"></span> Preventivi con totali calcolati da soli</li>
+        <li><span class="dot" data-icon="check"></span> Stampa o salva in PDF con un tocco</li>
+        <li><span class="dot" data-icon="check"></span> Dati sincronizzati tra PC e telefono</li>
+      </ul>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-box">
+        <div class="brand brand-auth">
+          <span class="logo-mark">iD</span>
+          <span class="brand-name">iDesk</span>
+        </div>
+
+        <div id="auth-notice" class="notice" hidden></div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-auth-tab="login" role="tab" aria-selected="true">Accedi</button>
+          <button type="button" class="tab" data-auth-tab="signup" role="tab" aria-selected="false">Crea account</button>
+        </div>
+
+        <form id="auth-form" novalidate>
+          <div class="field">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" placeholder="nome@esempio.it" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" placeholder="Almeno 6 caratteri" autocomplete="current-password" minlength="6" required>
+          </div>
+          <p id="auth-error" class="form-error" hidden></p>
+          <p id="auth-info" class="form-success" hidden></p>
+          <button type="submit" class="btn primary btn-block" id="auth-submit">Accedi</button>
+        </form>
+
+        <div class="or"><span>oppure</span></div>
+
+        <button type="button" class="btn ghost btn-block" id="btn-local">Prova locale (senza account)</button>
+        <p class="auth-hint">La prova locale salva i dati solo su questo dispositivo. Per ritrovarli su PC e telefono, collega Supabase.</p>
+        <button type="button" class="link-btn center" id="btn-open-setup">Collega Supabase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIGURAZIONE SUPABASE ================= -->
+  <div id="setup-screen" class="setup-screen" hidden>
+    <div class="setup-card">
+      <div class="setup-head">
+        <button type="button" class="icon-btn" id="setup-back" aria-label="Torna indietro">
+          <span data-icon="arrowLeft"></span>
+        </button>
+        <div class="brand">
+          <span class="logo-mark">iD</span>
+          <span class="brand-name">iDesk</span>
+        </div>
+      </div>
+
+      <h2>Collega Supabase</h2>
+      <p class="muted">Supabase è il “cassetto online” dove iDesk salva i tuoi dati. In pochi minuti colleghi tutto, senza installare niente sul PC.</p>
+
+      <ol class="steps">
+        <li>Crea un account gratuito su <strong>supabase.com</strong> e un nuovo progetto.</li>
+        <li>Nel progetto apri <strong>Project Settings → API</strong>.</li>
+        <li>Copia <strong>Project URL</strong> e <strong>anon public key</strong> qui sotto.</li>
+        <li>Apri <strong>SQL Editor</strong>, incolla il codice SQL fornito con l'app e premi <strong>Run</strong>.</li>
+      </ol>
+
+      <form id="setup-form" novalidate>
+        <div class="field">
+          <label for="setup-url">Project URL</label>
+          <input id="setup-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="setup-key">Anon public key</label>
+          <input id="setup-key" type="text" placeholder="eyJhbGci…" autocomplete="off" spellcheck="false">
+        </div>
+        <p id="setup-error" class="form-error" hidden></p>
+        <p id="setup-info" class="form-success" hidden></p>
+        <div class="btn-row">
+          <button type="submit" class="btn primary">Salva e continua</button>
+          <button type="button" class="btn ghost" id="setup-test">Verifica</button>
+        </div>
+      </form>
+
+      <button type="button" class="link-btn center" id="setup-local">Per ora provo in locale →</button>
+    </div>
+  </div>
+
+  <!-- ================= FINESTRA CLIENTE ================= -->
+  <div class="modal-backdrop" id="client-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
+      <div class="modal-head">
+        <h2 id="client-modal-title">Nuovo cliente</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="client-form" novalidate>
+        <input type="hidden" id="client-id">
+        <div class="field">
+          <label for="client-name">Nome e cognome *</label>
+          <input id="client-name" type="text" placeholder="Es. Mario Rossi" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="client-phone">Telefono</label>
+          <input id="client-phone" type="tel" placeholder="Es. 333 1234567" autocomplete="tel" inputmode="tel">
+        </div>
+        <div class="field">
+          <label for="client-address">Indirizzo</label>
+          <input id="client-address" type="text" placeholder="Via, numero, città" autocomplete="street-address">
+        </div>
+        <div class="field">
+          <label for="client-notes">Note</label>
+          <textarea id="client-notes" rows="3" placeholder="Es. preferisce essere chiamato la sera"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary">Salva cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FINESTRA PREVENTIVO ================= -->
+  <div class="modal-backdrop" id="quote-modal" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="quote-modal-title">
+      <div class="modal-head">
+        <h2 id="quote-modal-title">Nuovo preventivo</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="quote-form" novalidate>
+        <input type="hidden" id="quote-id">
+        <div class="quote-meta">
+          <div class="field">
+            <label for="quote-number">Numero preventivo</label>
+            <input id="quote-number" type="text" placeholder="2026-001">
+          </div>
+          <div class="field">
+            <label for="quote-date">Data</label>
+            <input id="quote-date" type="date">
+          </div>
+          <div class="field">
+            <label for="quote-client">Cliente *</label>
+            <select id="quote-client" required></select>
+          </div>
+          <div class="field">
+            <label for="quote-status">Stato</label>
+            <select id="quote-status">
+              <option value="Bozza">Bozza</option>
+              <option value="Inviato">Inviato</option>
+              <option value="Accettato">Accettato</option>
+              <option value="Rifiutato">Rifiutato</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lines-box">
+          <div class="lines-head">
+            <h3>Righe del preventivo</h3>
+            <button type="button" class="btn small ghost" id="add-line">
+              <span data-icon="plus"></span> Aggiungi riga
+            </button>
+          </div>
+          <div id="quote-lines"></div>
+        </div>
+
+        <div class="totals-box">
+          <div class="totals-row"><span>Subtotale (senza IVA)</span><span id="quote-subtotal">0,00 €</span></div>
+          <div class="totals-row"><span>IVA</span><span id="quote-vat">0,00 €</span></div>
+          <div class="totals-row grand"><span>Totale</span><span id="quote-total">0,00 €</span></div>
+        </div>
+
+        <div class="field">
+          <label for="quote-notes">Note per il cliente</label>
+          <textarea id="quote-notes" rows="2" placeholder="Es. preventivo valido 30 giorni, tempi di consegna…"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary">Salva preventivo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FINESTRA LAVORO ================= -->
+  <div class="modal-backdrop" id="job-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="job-modal-title">
+      <div class="modal-head">
+        <h2 id="job-modal-title">Nuovo lavoro</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="job-form" novalidate>
+        <input type="hidden" id="job-id">
+        <div class="field">
+          <label for="job-title">Titolo del lavoro *</label>
+          <input id="job-title" type="text" placeholder="Es. Riparazione tapparella camera" required>
+        </div>
+        <div class="field">
+          <label for="job-client">Cliente</label>
+          <select id="job-client"></select>
+        </div>
+        <div class="field">
+          <label for="job-status">Avanzamento</label>
+          <select id="job-status">
+            <option value="Da iniziare">Da iniziare</option>
+            <option value="In corso">In corso</option>
+            <option value="Completato">Completato</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="job-notes">Note</label>
+          <textarea id="job-notes" rows="3" placeholder="Es. materiali da ordinare, misure, appuntamento…"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary">Salva lavoro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= CONFERMA ================= -->
+  <div class="modal-backdrop" id="confirm-modal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Sei sicuro?</h2>
+      <p id="confirm-message" class="muted"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="confirm-cancel">Annulla</button>
+        <button type="button" class="btn danger" id="confirm-ok">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AREA DI STAMPA ================= -->
+  <div id="print-area"></div>
+
+  <!-- ================= MESSAGGI ================= -->
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

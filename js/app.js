@@ -1,0 +1,1861 @@
+/* ============================================================
+   iDesk — Logica dell'app
+   HTML + CSS + JavaScript semplici, senza installazioni.
+   ============================================================ */
+
+'use strict';
+
+/* ---------- Piccoli aiuti ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const eurFmt = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+const fmtMoney = (n) => eurFmt.format(Number(n) || 0);
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const numVal = (v) => {
+  const n = parseFloat(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const uid = () => (crypto.randomUUID
+  ? crypto.randomUUID()
+  : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+
+const todayISO = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+
+const fmtDate = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/* ---------- Icone (disegni semplici) ---------- */
+const svgWrap = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+
+const ICONS = {
+  grid: svgWrap('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  users: svgWrap('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  file: svgWrap('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/>'),
+  briefcase: svgWrap('<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>'),
+  settings: svgWrap('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+  logout: svgWrap('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'),
+  plus: svgWrap('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  search: svgWrap('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  phone: svgWrap('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+  chat: svgWrap('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'),
+  pin: svgWrap('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+  pencil: svgWrap('<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'),
+  trash: svgWrap('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+  print: svgWrap('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
+  x: svgWrap('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  arrowLeft: svgWrap('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
+  download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
+  check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
+  clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
+  euro: svgWrap('<path d="M14.5 6.5A5.5 5.5 0 1 0 14.5 17.5"/><path d="M4 10h9"/><path d="M4 14h8"/>')
+};
+
+function hydrateIcons(root = document) {
+  $$('[data-icon]', root).forEach((el) => {
+    const name = el.getAttribute('data-icon');
+    if (ICONS[name]) el.innerHTML = ICONS[name];
+  });
+}
+
+/* ---------- Memoria locale ---------- */
+const LS = {
+  config: 'idesk_supabase_config',
+  mode: 'idesk_mode',
+  local: 'idesk_local_data',
+  business: 'idesk_business_name'
+};
+
+const state = {
+  mode: null,          // 'local' oppure 'cloud'
+  supa: null,          // collegamento a Supabase
+  user: null,          // utente collegato
+  business: localStorage.getItem(LS.business) || '',
+  clients: [],
+  quotes: [],
+  jobs: [],
+  view: 'dashboard',
+  authTab: 'login',
+  quoteFilter: 'all',
+  jobFilter: 'all',
+  clientSearch: '',
+  setupReturn: 'auth',
+  installPrompt: null,
+  editingQuote: null
+};
+
+/* ---------- Messaggi a comparsa ---------- */
+function toast(message, type = 'info') {
+  const box = $('#toasts');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = message;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 3800);
+}
+
+/* ---------- Errori spiegati in parole semplici ---------- */
+function friendlyAuthError(err) {
+  const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  if (msg.includes('invalid login credentials')) return 'Email o password non corretti. Riprova.';
+  if (msg.includes('email not confirmed')) return 'Devi prima confermare la tua email: controlla la posta e clicca il link ricevuto.';
+  if (msg.includes('user already registered')) return 'Questa email è già registrata. Passa alla scheda “Accedi”.';
+  if (msg.includes('password should be at least')) return 'La password è troppo corta: servono almeno 6 caratteri.';
+  if (msg.includes('rate limit')) return 'Troppi tentativi in poco tempo. Aspetta qualche minuto e riprova.';
+  if (msg.includes('failed to fetch') || msg.includes('network')) return 'Non riesco a collegarmi a Supabase. Controlla internet e l’indirizzo del progetto.';
+  return 'Non sono riuscito a completare l’accesso. Controlla i dati e riprova.';
+}
+
+function friendlyError(err) {
+  const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  if (msg.includes('relation') && msg.includes('does not exist')) {
+    return 'Le tabelle non esistono ancora su Supabase. Incolla il codice SQL fornito nell’SQL Editor.';
+  }
+  if (msg.includes('row-level security')) {
+    return 'Permesso negato da Supabase. Controlla le regole di sicurezza (RLS) create con il codice SQL.';
+  }
+  if (msg.includes('jwt') || msg.includes('token')) {
+    return 'La sessione è scaduta. Esci e accedi di nuovo.';
+  }
+  if (msg.includes('failed to fetch') || msg.includes('network')) {
+    return 'Impossibile collegarsi a internet o a Supabase. Riprova.';
+  }
+  return 'Qualcosa non ha funzionato. Riprova tra un momento.';
+}
+
+/* ---------- Impostazioni del collegamento Supabase ---------- */
+function getConfig() {
+  try {
+    const c = JSON.parse(localStorage.getItem(LS.config) || 'null');
+    return c && c.url && c.key ? c : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveConfig(url, key) {
+  localStorage.setItem(LS.config, JSON.stringify({ url: url.replace(/\/+$/, ''), key }));
+}
+
+function clearConfig() {
+  localStorage.removeItem(LS.config);
+}
+
+function validateSupabase(url, key) {
+  if (!url || !key) return 'Compila tutti e due i campi: indirizzo e chiave.';
+  if (!/^https?:\/\/.+/i.test(url)) return 'L’indirizzo deve iniziare con https:// (es. https://xxxx.supabase.co).';
+  if (key.length < 30) return 'La chiave pubblica sembra troppo corta. Copiala di nuovo da Project Settings → API.';
+  return null;
+}
+
+async function testConnection(url, key) {
+  const base = url.replace(/\/+$/, '');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(base + '/auth/v1/health', {
+      headers: { apikey: key },
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ---------- Dati della prova locale ---------- */
+function localData() {
+  try {
+    const raw = localStorage.getItem(LS.local);
+    const d = raw ? JSON.parse(raw) : null;
+    if (d && Array.isArray(d.clients) && Array.isArray(d.quotes) && Array.isArray(d.jobs)) return d;
+  } catch (e) { /* dati rovinati: riparto da zero */ }
+  return { clients: [], quotes: [], jobs: [] };
+}
+
+function saveLocalData(d) {
+  localStorage.setItem(LS.local, JSON.stringify(d));
+}
+
+/* ---------- Magazziniere dei dati (locale o Supabase) ---------- */
+const Store = {
+  async loadAll() {
+    if (state.mode === 'local') {
+      const d = localData();
+      state.clients = d.clients.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'it'));
+      state.quotes = d.quotes.slice().sort((a, b) =>
+        String(b.date || '').localeCompare(String(a.date || '')) ||
+        String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      state.jobs = d.jobs.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      return;
+    }
+
+    if (!state.supa) throw new Error('Supabase non collegato');
+
+    const [clients, quotes, jobs] = await Promise.all([
+      state.supa.from('clients').select('*').order('name', { ascending: true }),
+      state.supa.from('quotes').select('*').order('date', { ascending: false }),
+      state.supa.from('jobs').select('*').order('created_at', { ascending: false })
+    ]);
+
+    if (clients.error) throw clients.error;
+    if (quotes.error) throw quotes.error;
+    if (jobs.error) throw jobs.error;
+
+    state.clients = clients.data || [];
+    state.quotes = quotes.data || [];
+    state.jobs = jobs.data || [];
+  },
+
+  async saveClient(client) {
+    const payload = {
+      name: client.name.trim(),
+      phone: (client.phone || '').trim(),
+      address: (client.address || '').trim(),
+      notes: (client.notes || '').trim()
+    };
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (client.id) {
+        const i = d.clients.findIndex((c) => c.id === client.id);
+        if (i === -1) throw new Error('Cliente non trovato');
+        d.clients[i] = { ...d.clients[i], ...payload };
+      } else {
+        d.clients.push({ id: uid(), created_at: new Date().toISOString(), ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (client.id) {
+        const { error } = await state.supa.from('clients').update(payload).eq('id', client.id);
+        if (error) throw error;
+      } else {
+        const { error } = await state.supa.from('clients').insert({ ...payload, user_id: state.user.id });
+        if (error) throw error;
+      }
+    }
+
+    await this.loadAll();
+  },
+
+  async deleteClient(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.clients = d.clients.filter((c) => c.id !== id);
+      d.quotes = d.quotes.map((q) => (q.client_id === id ? { ...q, client_id: null } : q));
+      d.jobs = d.jobs.map((j) => (j.client_id === id ? { ...j, client_id: null } : j));
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('clients').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async saveQuote(quote) {
+    const payload = {
+      client_id: quote.client_id || null,
+      number: quote.number,
+      date: quote.date,
+      status: quote.status,
+      lines: quote.lines,
+      subtotal: quote.subtotal,
+      vat_total: quote.vat_total,
+      total: quote.total,
+      notes: quote.notes || ''
+    };
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (quote.id) {
+        const i = d.quotes.findIndex((q) => q.id === quote.id);
+        if (i === -1) throw new Error('Preventivo non trovato');
+        d.quotes[i] = { ...d.quotes[i], ...payload };
+      } else {
+        d.quotes.push({ id: uid(), created_at: new Date().toISOString(), ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (quote.id) {
+        const { error } = await state.supa.from('quotes').update(payload).eq('id', quote.id);
+        if (error) throw error;
+      } else {
+        const { error } = await state.supa.from('quotes').insert({ ...payload, user_id: state.user.id });
+        if (error) throw error;
+      }
+    }
+
+    await this.loadAll();
+  },
+
+  async deleteQuote(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.quotes = d.quotes.filter((q) => q.id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('quotes').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async saveJob(job) {
+    const now = new Date().toISOString();
+    const payload = {
+      client_id: job.client_id || null,
+      title: job.title.trim(),
+      status: job.status,
+      notes: (job.notes || '').trim(),
+      updated_at: now
+    };
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (job.id) {
+        const i = d.jobs.findIndex((j) => j.id === job.id);
+        if (i === -1) throw new Error('Lavoro non trovato');
+        d.jobs[i] = { ...d.jobs[i], ...payload };
+      } else {
+        d.jobs.push({ id: uid(), created_at: now, ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (job.id) {
+        const { error } = await state.supa.from('jobs').update(payload).eq('id', job.id);
+        if (error) throw error;
+      } else {
+        const { error } = await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id });
+        if (error) throw error;
+      }
+    }
+
+    await this.loadAll();
+  },
+
+  async updateJobStatus(id, status) {
+    const now = new Date().toISOString();
+    if (state.mode === 'local') {
+      const d = localData();
+      const job = d.jobs.find((j) => j.id === id);
+      if (job) { job.status = status; job.updated_at = now; }
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('jobs').update({ status, updated_at: now }).eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async deleteJob(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.jobs = d.jobs.filter((j) => j.id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('jobs').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  }
+};
+
+/* ---------- Passaggio tra le schermate ---------- */
+function showScreen(name) {
+  $('#splash').hidden = name !== 'splash';
+  $('#app').hidden = name !== 'app';
+  $('#auth-screen').hidden = name !== 'auth';
+  $('#setup-screen').hidden = name !== 'setup';
+  window.scrollTo({ top: 0 });
+}
+
+function hideAuthMessages() {
+  $('#auth-error').hidden = true;
+  $('#auth-info').hidden = true;
+}
+
+function showAuth(notice = '') {
+  showScreen('auth');
+  const el = $('#auth-notice');
+  if (notice) {
+    el.innerHTML = notice;
+    el.hidden = false;
+  } else if (!getConfig()) {
+    el.innerHTML = 'Supabase non è ancora collegato. Puoi <strong>provare l’app in locale</strong> oppure usare il pulsante <strong>“Collega Supabase”</strong> qui sotto.';
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+  hideAuthMessages();
+  const pass = $('#auth-password');
+  if (pass) pass.value = '';
+  setAuthTab('login');
+}
+
+function setAuthTab(tab) {
+  state.authTab = tab;
+  $$('[data-auth-tab]').forEach((b) => {
+    const on = b.getAttribute('data-auth-tab') === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const submit = $('#auth-submit');
+  if (submit) submit.textContent = tab === 'login' ? 'Accedi' : 'Crea account';
+  const pass = $('#auth-password');
+  if (pass) pass.setAttribute('autocomplete', tab === 'login' ? 'current-password' : 'new-password');
+  hideAuthMessages();
+}
+
+function authError(msg) {
+  const el = $('#auth-error');
+  el.textContent = msg;
+  el.hidden = false;
+  $('#auth-info').hidden = true;
+}
+
+/* ---------- Entrare nell'app ---------- */
+async function enterLocal(showMessage = true) {
+  state.mode = 'local';
+  state.user = null;
+  state.supa = null;
+  localStorage.setItem(LS.mode, 'local');
+
+  try {
+    await Store.loadAll();
+  } catch (err) {
+    console.error(err);
+  }
+
+  renderAll();
+  showScreen('app');
+  showView('dashboard');
+  updateModeUI();
+
+  if (showMessage) toast('Prova locale attiva: i dati restano su questo dispositivo.', 'success');
+}
+
+async function enterCloud() {
+  state.mode = 'cloud';
+  localStorage.removeItem(LS.mode);
+
+  const meta = state.user && state.user.user_metadata ? state.user.user_metadata : {};
+  if (meta.business_name) {
+    state.business = meta.business_name;
+    localStorage.setItem(LS.business, state.business);
+  }
+
+  try {
+    await Store.loadAll();
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  }
+
+  renderAll();
+  showScreen('app');
+  showView('dashboard');
+  updateModeUI();
+}
+
+async function loadAndRender() {
+  try {
+    await Store.loadAll();
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  }
+  renderAll();
+}
+
+/* ---------- Uscire ---------- */
+async function logout() {
+  const ok = await askConfirm({
+    title: 'Vuoi uscire?',
+    message: 'Potrai rientrare quando vuoi con la tua email e la tua password.',
+    confirmLabel: 'Esci',
+    danger: false
+  });
+  if (!ok) return;
+
+  if (state.mode === 'cloud' && state.supa) {
+    try { await state.supa.auth.signOut(); } catch (e) { /* niente: esco comunque */ }
+  }
+
+  localStorage.removeItem(LS.mode);
+  state.mode = null;
+  state.user = null;
+  state.clients = [];
+  state.quotes = [];
+  state.jobs = [];
+  showAuth();
+}
+
+async function disconnectSupabase() {
+  if (!getConfig()) {
+    toast('Nessun collegamento Supabase da rimuovere.', 'error');
+    return;
+  }
+
+  const ok = await askConfirm({
+    title: 'Scollegare Supabase?',
+    message: 'L’app tornerà alla Prova locale. I dati sul tuo progetto Supabase non vengono cancellati: restano al sicuro online.',
+    confirmLabel: 'Scollega',
+    danger: true
+  });
+  if (!ok) return;
+
+  if (state.supa) {
+    try { await state.supa.auth.signOut(); } catch (e) { /* niente */ }
+  }
+
+  clearConfig();
+  state.supa = null;
+  state.user = null;
+  state.mode = null;
+  localStorage.removeItem(LS.mode);
+  showAuth('Supabase scollegato. Puoi ricollegarlo quando vuoi.');
+}
+
+/* ---------- Accesso con email e password ---------- */
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  hideAuthMessages();
+
+  const email = $('#auth-email').value.trim();
+  const password = $('#auth-password').value;
+
+  if (!email || !password) { authError('Scrivi la tua email e la tua password.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { authError('Scrivi un indirizzo email valido, per esempio nome@esempio.it.'); return; }
+  if (password.length < 6) { authError('La password deve avere almeno 6 caratteri.'); return; }
+
+  if (!state.supa) {
+    if (!getConfig()) {
+      authError('Prima collega Supabase con il pulsante “Collega Supabase”, oppure usa la Prova locale.');
+    } else {
+      authError('La libreria Supabase non si è caricata. Controlla la connessione e ricarica la pagina.');
+    }
+    return;
+  }
+
+  const btn = $('#auth-submit');
+  btn.disabled = true;
+  btn.textContent = 'Attendo…';
+
+  try {
+    if (state.authTab === 'login') {
+      const { data, error } = await state.supa.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      state.user = data.user;
+      $('#auth-password').value = '';
+      await enterCloud();
+    } else {
+      const { data, error } = await state.supa.auth.signUp({ email, password });
+      if (error) throw error;
+
+      if (data.session) {
+        state.user = data.user;
+        $('#auth-password').value = '';
+        await enterCloud();
+      } else {
+        $('#auth-password').value = '';
+        $('#auth-info').textContent = 'Account creato! Controlla la tua email e clicca il link di conferma, poi torna qui ad accedere.';
+        $('#auth-info').hidden = false;
+        setAuthTab('login');
+        $('#auth-info').hidden = false;
+      }
+    }
+  } catch (err) {
+    authError(friendlyAuthError(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = state.authTab === 'login' ? 'Accedi' : 'Crea account';
+  }
+}
+
+/* ---------- Schermata di configurazione ---------- */
+function openSetup(returnTo) {
+  state.setupReturn = returnTo;
+  const cfg = getConfig();
+  $('#setup-url').value = cfg ? cfg.url : '';
+  $('#setup-key').value = cfg ? cfg.key : '';
+  $('#setup-error').hidden = true;
+  $('#setup-info').hidden = true;
+  showScreen('setup');
+}
+
+function setupError(msg) {
+  const el = $('#setup-error');
+  el.textContent = msg;
+  el.hidden = false;
+  $('#setup-info').hidden = true;
+}
+
+async function handleSetupSubmit(event) {
+  event.preventDefault();
+  $('#setup-error').hidden = true;
+  $('#setup-info').hidden = true;
+
+  const url = $('#setup-url').value.trim();
+  const key = $('#setup-key').value.trim();
+  const problem = validateSupabase(url, key);
+  if (problem) { setupError(problem); return; }
+
+  saveConfig(url, key);
+
+  if (state.mode === 'local') {
+    const go = await askConfirm({
+      title: 'Collegamento salvato',
+      message: 'Vuoi uscire dalla Prova locale e accedere con Supabase? I dati della prova restano salvati su questo dispositivo.',
+      confirmLabel: 'Vai al login',
+      danger: false
+    });
+    if (!go) {
+      showScreen('app');
+      showView('settings');
+      toast('Collegamento salvato. Puoi passare al cloud quando vuoi.', 'success');
+      return;
+    }
+    localStorage.removeItem(LS.mode);
+    state.mode = null;
+  }
+
+  if (window.supabase) {
+    try {
+      state.supa = window.supabase.createClient(url.replace(/\/+$/, ''), key);
+      const { data } = await state.supa.auth.getSession();
+      if (data && data.session && data.session.user) {
+        state.user = data.session.user;
+        await enterCloud();
+        return;
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  showAuth('Supabase collegato! Ora accedi con la tua email o crea un nuovo account.');
+}
+
+async function handleSetupTest() {
+  const url = $('#setup-url').value.trim();
+  const key = $('#setup-key').value.trim();
+  const problem = validateSupabase(url, key);
+  if (problem) { setupError(problem); return; }
+
+  const btn = $('#setup-test');
+  btn.disabled = true;
+  $('#setup-error').hidden = true;
+  $('#setup-info').textContent = 'Controllo il collegamento…';
+  $('#setup-info').hidden = false;
+
+  try {
+    await testConnection(url, key);
+    $('#setup-info').textContent = 'Collegamento riuscito! Ora puoi salvare.';
+  } catch (err) {
+    console.error(err);
+    $('#setup-info').hidden = true;
+    setupError('Non riesco a raggiungere Supabase con questi dati. Controlla l’indirizzo e la chiave, e la connessione a internet.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Nome dell'attività ---------- */
+async function saveBusinessName(name) {
+  state.business = name.trim();
+  localStorage.setItem(LS.business, state.business);
+
+  if (state.mode === 'cloud' && state.supa) {
+    const { error } = await state.supa.auth.updateUser({ data: { business_name: state.business } });
+    if (error) throw error;
+  }
+
+  renderDashboard();
+}
+
+/* ---------- Stato grafico della modalità ---------- */
+function updateModeUI() {
+  const isLocal = state.mode === 'local';
+  $('#mode-pill').hidden = !isLocal;
+  $('#side-mode').textContent = isLocal ? 'Dati su questo dispositivo' : 'Dati sincronizzati online';
+
+  const name = state.user && state.user.email ? state.user.email : 'Prova locale';
+  $('#side-user-name').textContent = name;
+  $('#side-user-name').title = name;
+  $('#side-avatar').textContent = (name[0] || 'i').toUpperCase();
+}
+
+/* ---------- Installazione come app ---------- */
+function setupInstallPrompt() {
+  const btn = $('#btn-install');
+  if (!btn) return;
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    state.installPrompt = event;
+    btn.hidden = false;
+  });
+
+  btn.addEventListener('click', async () => {
+    if (!state.installPrompt) return;
+    state.installPrompt.prompt();
+    try { await state.installPrompt.userChoice; } catch (e) { /* ignorato */ }
+    state.installPrompt = null;
+    btn.hidden = true;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    state.installPrompt = null;
+    btn.hidden = true;
+    toast('iDesk installata! La trovi tra le tue app.', 'success');
+  });
+}
+
+/* ---------- Service worker (per installare l'app) ---------- */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (!location.protocol.startsWith('http')) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch((err) => {
+      console.warn('Service worker non attivo:', err);
+    });
+  });
+}
+
+/* ---------- Avvio ---------- */
+async function boot() {
+  hydrateIcons();
+  registerServiceWorker();
+  setupInstallPrompt();
+  bindEvents();
+
+  const localMode = localStorage.getItem(LS.mode) === 'local';
+  const cfg = getConfig();
+
+  if (localMode) {
+    await enterLocal(false);
+    return;
+  }
+
+  if (cfg) {
+    if (!window.supabase) {
+      showAuth('La libreria Supabase non si è caricata. Controlla la connessione e ricarica la pagina, oppure usa la Prova locale.');
+      return;
+    }
+
+    try {
+      state.supa = window.supabase.createClient(cfg.url, cfg.key);
+      const { data } = await state.supa.auth.getSession();
+      if (data && data.session && data.session.user) {
+        state.user = data.session.user;
+        await enterCloud();
+        return;
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  showAuth();
+}
+
+/* ============================================================
+   VISUALIZZAZIONE DELLE SEZIONI
+   ============================================================ */
+
+const VIEW_TITLES = {
+  dashboard: 'Riepilogo',
+  clients: 'Clienti',
+  quotes: 'Preventivi',
+  jobs: 'Lavori svolti',
+  settings: 'Impostazioni'
+};
+
+function showView(name) {
+  if (!VIEW_TITLES[name]) name = 'dashboard';
+  state.view = name;
+
+  $$('.view').forEach((view) => { view.hidden = view.id !== 'view-' + name; });
+
+  $$('.side-nav .nav-item, .bottomnav button').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-nav') === name);
+  });
+
+  const title = $('#page-title');
+  if (title) title.textContent = VIEW_TITLES[name];
+
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'clients') renderClients();
+  if (name === 'quotes') renderQuotes();
+  if (name === 'jobs') renderJobs();
+  if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
+
+  window.scrollTo({ top: 0 });
+}
+
+function renderAll() {
+  renderDashboard();
+  renderClients();
+  renderQuotes();
+  renderJobs();
+  renderSettingsInfo();
+  updateModeUI();
+}
+
+function normalizeText(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function clientById(id) {
+  return state.clients.find((c) => c.id === id) || null;
+}
+
+function clientName(id) {
+  const c = clientById(id);
+  return c ? c.name : 'Cliente eliminato';
+}
+
+function statusBadge(status) {
+  const classes = {
+    'Bozza': 'badge-gray',
+    'Inviato': 'badge-blue',
+    'Accettato': 'badge-green',
+    'Rifiutato': 'badge-red',
+    'Da iniziare': 'badge-gray',
+    'In corso': 'badge-amber',
+    'Completato': 'badge-green'
+  };
+  return '<span class="badge ' + (classes[status] || 'badge-gray') + '">' + esc(status) + '</span>';
+}
+
+function phoneHref(phone) {
+  const clean = String(phone || '').replace(/[^\d+]/g, '');
+  return 'tel:' + clean;
+}
+
+function whatsappHref(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '#';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0') || digits.startsWith('3')) digits = '39' + digits;
+  return 'https://wa.me/' + digits;
+}
+
+function nextQuoteNumber() {
+  const year = new Date().getFullYear();
+  let max = 0;
+  state.quotes.forEach((q) => {
+    const m = String(q.number || '').match(/(\d+)\s*$/);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  });
+  return year + '-' + String(max + 1).padStart(3, '0');
+}
+
+function emptyState(title, text, actionLabel, actionName) {
+  return '<div class="empty">' +
+    '<h3>' + esc(title) + '</h3>' +
+    '<p>' + esc(text) + '</p>' +
+    (actionLabel && actionName
+      ? '<button type="button" class="btn primary" data-action="' + actionName + '">' + esc(actionLabel) + '</button>'
+      : '') +
+    '</div>';
+}
+
+/* ---------- Riepilogo ---------- */
+function renderDashboard() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Buongiorno' : (hour < 18 ? 'Buon pomeriggio' : 'Buonasera');
+  $('#hello-title').textContent = greeting + '!';
+
+  const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const sub = state.business
+    ? 'Ecco come sta andando ' + state.business + '. Oggi è ' + today + '.'
+    : 'Ecco come sta andando il tuo lavoro. Oggi è ' + today + '.';
+  $('#hello-sub').textContent = sub;
+
+  const accepted = state.quotes.filter((q) => q.status === 'Accettato');
+  const revenue = accepted.reduce((sum, q) => sum + Number(q.total || 0), 0);
+  const pending = state.quotes.filter((q) => q.status === 'Bozza' || q.status === 'Inviato').length;
+  const activeJobs = state.jobs.filter((j) => j.status !== 'Completato').length;
+
+  $('#stat-revenue').textContent = fmtMoney(revenue);
+  $('#stat-pending').textContent = String(pending);
+  $('#stat-jobs').textContent = String(activeJobs);
+
+  const latestQuotes = state.quotes.slice(0, 4);
+  const quotesBox = $('#dash-quotes');
+  if (!latestQuotes.length) {
+    quotesBox.innerHTML = '<p class="mini-empty">Nessun preventivo ancora.<br>Creane uno con “Nuovo preventivo”.</p>';
+  } else {
+    quotesBox.innerHTML = latestQuotes.map((q) => {
+      return '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(clientName(q.client_id)) + '</span>' +
+          '<span class="mini-sub">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + '</span>' +
+        '</span>' +
+        statusBadge(q.status) +
+        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  const active = state.jobs.filter((j) => j.status !== 'Completato').slice(0, 4);
+  const jobsBox = $('#dash-jobs');
+  if (!active.length) {
+    jobsBox.innerHTML = '<p class="mini-empty">Nessun lavoro in corso.<br>Quando inizi un lavoro, lo trovi qui.</p>';
+  } else {
+    jobsBox.innerHTML = active.map((j) => {
+      return '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(j.title) + '</span>' +
+          '<span class="mini-sub">' + esc(clientName(j.client_id)) + '</span>' +
+        '</span>' +
+        statusBadge(j.status) +
+      '</button>';
+    }).join('');
+  }
+}
+
+/* ---------- Clienti ---------- */
+function renderClients() {
+  const list = $('#clients-list');
+  const count = $('#client-count');
+  if (!list || !count) return;
+
+  const query = normalizeText(state.clientSearch);
+  const filtered = state.clients.filter((c) => {
+    if (!query) return true;
+    return normalizeText(c.name).includes(query) ||
+      normalizeText(c.phone).includes(query) ||
+      normalizeText(c.address).includes(query) ||
+      normalizeText(c.notes).includes(query);
+  });
+
+  const total = state.clients.length;
+  count.textContent = query
+    ? filtered.length + ' di ' + total + ' clienti'
+    : total + (total === 1 ? ' cliente' : ' clienti');
+
+  if (!total) {
+    list.innerHTML = emptyState(
+      'Nessun cliente ancora',
+      'Aggiungi il primo cliente: potrai chiamarlo, scrivergli su WhatsApp e collegarci preventivi e lavori.',
+      'Aggiungi il primo cliente',
+      'new-client'
+    );
+    return;
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = emptyState(
+      'Nessun cliente trovato',
+      'Prova a cercare con un altro nome, numero o indirizzo.',
+      'Cancella la ricerca',
+      'clear-client-search'
+    );
+    return;
+  }
+
+  list.innerHTML = filtered.map((c) => {
+    const initial = (c.name || '?').trim().charAt(0).toUpperCase();
+    const phone = (c.phone || '').trim();
+    return '<article class="client-card">' +
+      '<div class="client-top">' +
+        '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
+        '<div class="client-title">' +
+          '<h3>' + esc(c.name) + '</h3>' +
+          (phone ? '<p class="muted">' + esc(phone) + '</p>' : '<p class="muted">Nessun telefono</p>') +
+        '</div>' +
+        '<div class="card-tools">' +
+          '<button type="button" class="icon-btn" data-action="edit-client" data-id="' + esc(c.id) + '" aria-label="Modifica cliente">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-client" data-id="' + esc(c.id) + '" aria-label="Elimina cliente">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>' +
+      (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
+      (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
+      (phone
+        ? '<div class="client-actions">' +
+            '<a class="btn small ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
+            '<a class="btn small wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>' +
+          '</div>'
+        : '') +
+    '</article>';
+  }).join('');
+}
+
+/* ---------- Preventivi ---------- */
+function renderQuotes() {
+  const list = $('#quotes-list');
+  if (!list) return;
+
+  $$('#quote-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.getAttribute('data-filter') === state.quoteFilter);
+  });
+
+  const filtered = state.quoteFilter === 'all'
+    ? state.quotes
+    : state.quotes.filter((q) => q.status === state.quoteFilter);
+
+  if (!state.quotes.length) {
+    list.innerHTML = emptyState(
+      'Nessun preventivo ancora',
+      'Crea il tuo primo preventivo: scegli il cliente, aggiungi le righe e i totali si calcolano da soli.',
+      'Crea il primo preventivo',
+      'new-quote'
+    );
+    return;
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = emptyState(
+      'Nessun preventivo in questo stato',
+      'Cambia filtro qui sopra per vedere gli altri preventivi.',
+      'Mostra tutti',
+      'clear-quote-filter'
+    );
+    return;
+  }
+
+  list.innerHTML = filtered.map((q) => {
+    const righe = Array.isArray(q.lines) ? q.lines.length : 0;
+    return '<article class="quote-card">' +
+      '<div class="quote-main">' +
+        '<div class="quote-top">' +
+          '<span class="quote-number">Preventivo n. ' + esc(q.number || '—') + '</span>' +
+          statusBadge(q.status) +
+        '</div>' +
+        '<p class="quote-client"><strong>Cliente:</strong> ' + esc(clientName(q.client_id)) + '</p>' +
+        '<p class="quote-sub">' + esc(fmtDate(q.date)) + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
+      '</div>' +
+      '<div class="quote-side">' +
+        '<p class="quote-total">' + esc(fmtMoney(q.total)) + '</p>' +
+        '<div class="quote-actions">' +
+          '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>' +
+          '<button type="button" class="icon-btn" data-action="edit-quote" data-id="' + esc(q.id) + '" aria-label="Modifica preventivo">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-quote" data-id="' + esc(q.id) + '" aria-label="Elimina preventivo">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+/* ---------- Lavori ---------- */
+function renderJobs() {
+  const list = $('#jobs-list');
+  if (!list) return;
+
+  $$('#job-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.getAttribute('data-filter') === state.jobFilter);
+  });
+
+  const filtered = state.jobFilter === 'all'
+    ? state.jobs
+    : state.jobs.filter((j) => j.status === state.jobFilter);
+
+  if (!state.jobs.length) {
+    list.innerHTML = emptyState(
+      'Nessun lavoro ancora',
+      'Aggiungi un lavoro per tenere traccia dell’avanzamento, del cliente e delle note.',
+      'Aggiungi il primo lavoro',
+      'new-job'
+    );
+    return;
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = emptyState(
+      'Nessun lavoro in questo stato',
+      'Cambia filtro qui sopra per vedere gli altri lavori.',
+      'Mostra tutti',
+      'clear-job-filter'
+    );
+    return;
+  }
+
+  list.innerHTML = filtered.map((j) => {
+    const progress = j.status === 'Completato'
+      ? { width: '100%', cls: 'p-green' }
+      : (j.status === 'In corso'
+        ? { width: '55%', cls: 'p-amber' }
+        : { width: '15%', cls: 'p-gray' });
+
+    return '<article class="job-card">' +
+      '<div class="job-head">' +
+        '<div>' +
+          '<h3>' + esc(j.title) + '</h3>' +
+          '<p class="muted">' + esc(clientName(j.client_id)) + ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
+        '</div>' +
+        statusBadge(j.status) +
+      '</div>' +
+      '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
+      (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
+      '<div class="job-foot">' +
+        '<label class="inline-select">Avanzamento' +
+          '<select data-job-status data-id="' + esc(j.id) + '">' +
+            ['Da iniziare', 'In corso', 'Completato'].map((s) =>
+              '<option value="' + s + '"' + (j.status === s ? ' selected' : '') + '>' + s + '</option>'
+            ).join('') +
+          '</select>' +
+        '</label>' +
+        '<div class="card-tools">' +
+          '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(j.id) + '" aria-label="Modifica lavoro">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-job" data-id="' + esc(j.id) + '" aria-label="Elimina lavoro">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+/* ---------- Impostazioni ---------- */
+function renderSettingsInfo() {
+  const box = $('#connection-info');
+  if (!box) return;
+
+  const cfg = getConfig();
+  const isLocal = state.mode === 'local';
+  const modeLabel = isLocal ? 'Prova locale' : 'Supabase (online)';
+  const account = state.user && state.user.email ? state.user.email : (isLocal ? 'Nessun account (prova)' : '—');
+
+  box.innerHTML =
+    '<div class="connection-line"><span>Modalità</span><strong>' + esc(modeLabel) + '</strong></div>' +
+    '<div class="connection-line"><span>Account</span><strong>' + esc(account) + '</strong></div>' +
+    '<div class="connection-line"><span>Dove sono i dati</span><strong>' + (isLocal ? 'Solo su questo dispositivo' : 'Sincronizzati online') + '</strong></div>' +
+    '<div class="connection-line"><span>Progetto Supabase</span><strong>' + esc(cfg ? cfg.url : 'Non collegato') + '</strong></div>';
+
+  const disconnect = $('#btn-disconnect');
+  if (disconnect) disconnect.disabled = !cfg;
+}
+
+function fillSettingsForms() {
+  const cfg = getConfig();
+  const urlEl = $('#sb-url');
+  const keyEl = $('#sb-key');
+  const bizEl = $('#business-name');
+
+  if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg ? cfg.url : '';
+  if (keyEl && document.activeElement !== keyEl) keyEl.value = cfg ? cfg.key : '';
+  if (bizEl && document.activeElement !== bizEl) bizEl.value = state.business || '';
+}
+
+/* ============================================================
+   FINESTRE (MODALI)
+   ============================================================ */
+
+let lastFocused = null;
+
+function openModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  lastFocused = document.activeElement;
+  modal.hidden = false;
+  document.body.classList.add('modal-open');
+  setTimeout(() => {
+    const first = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
+    if (first) first.focus();
+  }, 60);
+}
+
+function closeModal(modal) {
+  if (!modal) return;
+  modal.hidden = true;
+  const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
+  if (!anyOpen) document.body.classList.remove('modal-open');
+  if (lastFocused && document.contains(lastFocused)) {
+    try { lastFocused.focus(); } catch (e) { /* niente */ }
+  }
+}
+
+function askConfirm(options) {
+  const opts = options || {};
+  return new Promise((resolve) => {
+    $('#confirm-title').textContent = opts.title || 'Sei sicuro?';
+    $('#confirm-message').textContent = opts.message || '';
+    const ok = $('#confirm-ok');
+    const cancel = $('#confirm-cancel');
+    ok.textContent = opts.confirmLabel || 'Conferma';
+    ok.classList.remove('primary', 'danger');
+    ok.classList.add(opts.danger ? 'danger' : 'primary');
+
+    const modal = $('#confirm-modal');
+    const finish = (result) => {
+      ok.onclick = null;
+      cancel.onclick = null;
+      closeModal(modal);
+      resolve(result);
+    };
+
+    ok.onclick = () => finish(true);
+    cancel.onclick = () => finish(false);
+    openModal('confirm-modal');
+  });
+}
+
+/* ---------- Cliente ---------- */
+function openClientModal(client) {
+  const form = $('#client-form');
+  form.reset();
+  $('#client-id').value = client ? client.id : '';
+  $('#client-name').value = client ? client.name : '';
+  $('#client-phone').value = client ? (client.phone || '') : '';
+  $('#client-address').value = client ? (client.address || '') : '';
+  $('#client-notes').value = client ? (client.notes || '') : '';
+  $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
+  openModal('client-modal');
+}
+
+async function handleClientSubmit(event) {
+  event.preventDefault();
+
+  const client = {
+    id: $('#client-id').value || null,
+    name: $('#client-name').value.trim(),
+    phone: $('#client-phone').value.trim(),
+    address: $('#client-address').value.trim(),
+    notes: $('#client-notes').value.trim()
+  };
+
+  if (!client.name) {
+    toast('Scrivi almeno il nome del cliente.', 'error');
+    return;
+  }
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await Store.saveClient(client);
+    closeModal($('#client-modal'));
+    renderAll();
+    toast(client.id ? 'Cliente aggiornato.' : 'Cliente aggiunto.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Preventivo ---------- */
+function fillClientSelect(select, selectedId, placeholder) {
+  if (!select) return;
+  const text = placeholder || 'Scegli un cliente…';
+  const options = ['<option value="">' + esc(text) + '</option>'];
+
+  state.clients.forEach((c) => {
+    options.push('<option value="' + esc(c.id) + '"' + (c.id === selectedId ? ' selected' : '') + '>' + esc(c.name) + '</option>');
+  });
+
+  select.innerHTML = options.join('');
+}
+
+function lineTemplate(line) {
+  const l = line || {};
+  const vatOptions = [0, 4, 5, 10, 22];
+  const vat = Number(l.vat);
+  const vatValue = vatOptions.includes(vat) ? vat : 22;
+  const qty = l.qty === undefined || l.qty === null ? 1 : l.qty;
+  const price = l.price === undefined || l.price === null ? 0 : l.price;
+
+  return '<div class="line-row">' +
+    '<input type="text" class="line-desc" placeholder="Descrizione (es. Riparazione porta)" value="' + esc(l.description || '') + '">' +
+    '<div class="line-fields">' +
+      '<div class="field"><label>Quantità</label>' +
+        '<input type="number" class="line-qty" min="0" step="0.01" inputmode="decimal" value="' + esc(qty) + '"></div>' +
+      '<div class="field"><label>Prezzo €</label>' +
+        '<input type="number" class="line-price" min="0" step="0.01" inputmode="decimal" value="' + esc(price) + '"></div>' +
+      '<div class="field"><label>IVA %</label>' +
+        '<select class="line-vat">' + vatOptions.map((v) =>
+          '<option value="' + v + '"' + (v === vatValue ? ' selected' : '') + '>' + v + '%</option>'
+        ).join('') + '</select></div>' +
+      '<button type="button" class="icon-btn danger" data-remove-line aria-label="Rimuovi riga">' + ICONS.trash + '</button>' +
+    '</div>' +
+    '<p class="line-total">Totale riga: <strong class="line-total-value">0,00 €</strong></p>' +
+  '</div>';
+}
+
+function addLineRow(line) {
+  const box = $('#quote-lines');
+  if (!box) return;
+  box.insertAdjacentHTML('beforeend', lineTemplate(line));
+}
+
+function readQuoteLines() {
+  return $$('#quote-lines .line-row').map((row) => ({
+    description: row.querySelector('.line-desc').value.trim(),
+    qty: Math.max(0, numVal(row.querySelector('.line-qty').value)),
+    price: Math.max(0, numVal(row.querySelector('.line-price').value)),
+    vat: Math.min(100, Math.max(0, numVal(row.querySelector('.line-vat').value)))
+  }));
+}
+
+function calculateTotals(lines) {
+  let subtotal = 0;
+  let vatTotal = 0;
+
+  lines.forEach((line) => {
+    const net = round2(line.qty * line.price);
+    subtotal = round2(subtotal + net);
+    vatTotal = round2(vatTotal + round2(net * line.vat / 100));
+  });
+
+  return { subtotal, vatTotal, total: round2(subtotal + vatTotal) };
+}
+
+function recalcQuoteTotals() {
+  let subtotal = 0;
+  let vatTotal = 0;
+
+  $$('#quote-lines .line-row').forEach((row) => {
+    const qty = Math.max(0, numVal(row.querySelector('.line-qty').value));
+    const price = Math.max(0, numVal(row.querySelector('.line-price').value));
+    const vat = Math.min(100, Math.max(0, numVal(row.querySelector('.line-vat').value)));
+    const net = round2(qty * price);
+    const lineVat = round2(net * vat / 100);
+
+    subtotal = round2(subtotal + net);
+    vatTotal = round2(vatTotal + lineVat);
+
+    const label = row.querySelector('.line-total-value');
+    if (label) label.textContent = fmtMoney(round2(net + lineVat));
+  });
+
+  $('#quote-subtotal').textContent = fmtMoney(subtotal);
+  $('#quote-vat').textContent = fmtMoney(vatTotal);
+  $('#quote-total').textContent = fmtMoney(round2(subtotal + vatTotal));
+}
+
+function openQuoteModal(quote) {
+  const form = $('#quote-form');
+  form.reset();
+
+  $('#quote-id').value = quote ? quote.id : '';
+  $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
+  $('#quote-date').value = quote ? (quote.date || todayISO()) : todayISO();
+  $('#quote-status').value = quote ? quote.status : 'Bozza';
+  $('#quote-notes').value = quote ? (quote.notes || '') : '';
+  fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
+
+  const box = $('#quote-lines');
+  box.innerHTML = '';
+  const lines = quote && Array.isArray(quote.lines) && quote.lines.length ? quote.lines : [{}];
+  lines.forEach((line) => addLineRow(line));
+
+  recalcQuoteTotals();
+  $('#quote-modal-title').textContent = quote ? 'Modifica preventivo' : 'Nuovo preventivo';
+  openModal('quote-modal');
+}
+
+async function handleQuoteSubmit(event) {
+  event.preventDefault();
+
+  const clientId = $('#quote-client').value;
+  if (!clientId) {
+    toast('Scegli il cliente del preventivo.', 'error');
+    return;
+  }
+
+  const lines = readQuoteLines().filter((line) =>
+    line.description || line.qty > 0 || line.price > 0
+  );
+
+  if (!lines.length) {
+    toast('Aggiungi almeno una riga con descrizione e prezzo.', 'error');
+    return;
+  }
+
+  const totals = calculateTotals(lines);
+  const quote = {
+    id: $('#quote-id').value || null,
+    client_id: clientId,
+    number: $('#quote-number').value.trim() || nextQuoteNumber(),
+    date: $('#quote-date').value || todayISO(),
+    status: $('#quote-status').value,
+    lines,
+    subtotal: totals.subtotal,
+    vat_total: totals.vatTotal,
+    total: totals.total,
+    notes: $('#quote-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await Store.saveQuote(quote);
+    closeModal($('#quote-modal'));
+    renderAll();
+    toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Lavoro ---------- */
+function openJobModal(job) {
+  const form = $('#job-form');
+  form.reset();
+
+  $('#job-id').value = job ? job.id : '';
+  $('#job-title').value = job ? job.title : '';
+  $('#job-status').value = job ? job.status : 'Da iniziare';
+  $('#job-notes').value = job ? (job.notes || '') : '';
+  fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
+
+  $('#job-modal-title').textContent = job ? 'Modifica lavoro' : 'Nuovo lavoro';
+  openModal('job-modal');
+}
+
+async function handleJobSubmit(event) {
+  event.preventDefault();
+
+  const job = {
+    id: $('#job-id').value || null,
+    client_id: $('#job-client').value || null,
+    title: $('#job-title').value.trim(),
+    status: $('#job-status').value,
+    notes: $('#job-notes').value.trim()
+  };
+
+  if (!job.title) {
+    toast('Scrivi il titolo del lavoro.', 'error');
+    return;
+  }
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await Store.saveJob(job);
+    closeModal($('#job-modal'));
+    renderAll();
+    toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============================================================
+   AZIONI DEI PULSANTI
+   ============================================================ */
+
+async function handleAction(action, id) {
+  if (action === 'new-client') { openClientModal(null); return; }
+
+  if (action === 'edit-client') {
+    openClientModal(state.clients.find((c) => c.id === id) || null);
+    return;
+  }
+
+  if (action === 'delete-client') {
+    const client = state.clients.find((c) => c.id === id);
+    if (!client) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il cliente?',
+      message: 'Vuoi eliminare “' + client.name + '”? I preventivi e i lavori collegati resteranno, ma senza il nome del cliente.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteClient(id);
+      renderAll();
+      toast('Cliente eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-quote') { openQuoteModal(null); return; }
+
+  if (action === 'edit-quote') {
+    openQuoteModal(state.quotes.find((q) => q.id === id) || null);
+    return;
+  }
+
+  if (action === 'print-quote') { printQuote(id); return; }
+
+  if (action === 'delete-quote') {
+    const quote = state.quotes.find((q) => q.id === id);
+    if (!quote) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il preventivo?',
+      message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteQuote(id);
+      renderAll();
+      toast('Preventivo eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-job') { openJobModal(null); return; }
+
+  if (action === 'edit-job') {
+    openJobModal(state.jobs.find((j) => j.id === id) || null);
+    return;
+  }
+
+  if (action === 'delete-job') {
+    const job = state.jobs.find((j) => j.id === id);
+    if (!job) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il lavoro?',
+      message: 'Vuoi eliminare “' + job.title + '”? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteJob(id);
+      renderAll();
+      toast('Lavoro eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'clear-client-search') {
+    state.clientSearch = '';
+    const input = $('#client-search');
+    if (input) input.value = '';
+    renderClients();
+    return;
+  }
+
+  if (action === 'clear-quote-filter') {
+    state.quoteFilter = 'all';
+    renderQuotes();
+    return;
+  }
+
+  if (action === 'clear-job-filter') {
+    state.jobFilter = 'all';
+    renderJobs();
+    return;
+  }
+}
+
+/* ============================================================
+   STAMPA DEL PREVENTIVO (stampa o salva in PDF)
+   ============================================================ */
+
+function printQuote(id) {
+  const quote = state.quotes.find((q) => q.id === id);
+  if (!quote) {
+    toast('Preventivo non trovato.', 'error');
+    return;
+  }
+
+  const client = clientById(quote.client_id);
+  const lines = Array.isArray(quote.lines) ? quote.lines : [];
+  const business = state.business || 'La mia attività';
+
+  const rows = lines.map((line) => {
+    const qty = numVal(line.qty);
+    const price = numVal(line.price);
+    const vat = numVal(line.vat);
+    const net = round2(qty * price);
+    const lineTotal = round2(net + round2(net * vat / 100));
+
+    return '<tr>' +
+      '<td>' + esc(line.description || '—') + '</td>' +
+      '<td class="num">' + esc(String(qty).replace('.', ',')) + '</td>' +
+      '<td class="num">' + esc(fmtMoney(price)) + '</td>' +
+      '<td class="num">' + esc(vat) + '%</td>' +
+      '<td class="num">' + esc(fmtMoney(lineTotal)) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const clientBlock = client
+    ? '<strong>' + esc(client.name) + '</strong>' +
+      (client.address ? '\n' + esc(client.address) : '') +
+      (client.phone ? '\n' + esc(client.phone) : '')
+    : '<strong>Cliente eliminato</strong>';
+
+  $('#print-area').innerHTML =
+    '<div class="print-doc">' +
+      '<div class="print-head">' +
+        '<div>' +
+          '<div class="print-business">' + esc(business) + '</div>' +
+          '<div class="print-meta">Documento generato con iDesk</div>' +
+        '</div>' +
+        '<div class="print-title">' +
+          '<h1>Preventivo</h1>' +
+          '<div class="print-meta">N. ' + esc(quote.number || '—') + '<br>' + esc(fmtDate(quote.date)) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="print-parties">' +
+        '<div class="print-block"><h4>Cliente</h4><p>' + clientBlock + '</p></div>' +
+        '<div class="print-block"><h4>Stato</h4><p>' + esc(quote.status) + '</p></div>' +
+      '</div>' +
+      '<table class="print-table">' +
+        '<thead><tr>' +
+          '<th>Descrizione</th><th class="num">Qtà</th><th class="num">Prezzo</th><th class="num">IVA</th><th class="num">Totale riga</th>' +
+        '</tr></thead>' +
+        '<tbody>' + (rows || '<tr><td colspan="5">Nessuna riga</td></tr>') + '</tbody>' +
+      '</table>' +
+      '<div class="print-totals">' +
+        '<div class="row"><span>Subtotale</span><span>' + esc(fmtMoney(quote.subtotal)) + '</span></div>' +
+        '<div class="row"><span>IVA</span><span>' + esc(fmtMoney(quote.vat_total)) + '</span></div>' +
+        '<div class="row grand"><span>Totale</span><span>' + esc(fmtMoney(quote.total)) + '</span></div>' +
+      '</div>' +
+      (quote.notes ? '<div class="print-notes"><strong>Note:</strong>\n' + esc(quote.notes) + '</div>' : '') +
+      '<div class="print-foot">Preventivo generato con iDesk · ' + esc(new Date().toLocaleDateString('it-IT')) + '</div>' +
+    '</div>';
+
+  setTimeout(() => window.print(), 80);
+}
+
+/* ============================================================
+   COLLEGAMENTO DEI COMANDI
+   ============================================================ */
+
+function onDocumentClick(event) {
+  const nav = event.target.closest('[data-nav]');
+  if (nav) {
+    event.preventDefault();
+    showView(nav.getAttribute('data-nav'));
+    return;
+  }
+
+  const closeBtn = event.target.closest('[data-close]');
+  if (closeBtn) {
+    closeModal(closeBtn.closest('.modal-backdrop'));
+    return;
+  }
+
+  const actionEl = event.target.closest('[data-action]');
+  if (actionEl) {
+    event.preventDefault();
+    handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));
+    return;
+  }
+
+  const filterBtn = event.target.closest('#quote-filters .chip, #job-filters .chip');
+  if (filterBtn) {
+    const filter = filterBtn.getAttribute('data-filter');
+    if (filterBtn.closest('#quote-filters')) {
+      state.quoteFilter = filter;
+      renderQuotes();
+    } else {
+      state.jobFilter = filter;
+      renderJobs();
+    }
+    return;
+  }
+
+  const removeLine = event.target.closest('[data-remove-line]');
+  if (removeLine) {
+    const rows = $$('#quote-lines .line-row');
+    if (rows.length <= 1) {
+      toast('Il preventivo deve avere almeno una riga.', 'error');
+      return;
+    }
+    removeLine.closest('.line-row').remove();
+    recalcQuoteTotals();
+    return;
+  }
+
+  if (event.target.classList.contains('modal-backdrop') && event.target.id !== 'confirm-modal') {
+    closeModal(event.target);
+  }
+}
+
+function onDocumentInput(event) {
+  if (event.target.closest('#quote-lines')) recalcQuoteTotals();
+}
+
+async function onDocumentChange(event) {
+  if (event.target.closest('#quote-lines')) recalcQuoteTotals();
+
+  const select = event.target.closest('[data-job-status]');
+  if (!select) return;
+
+  const id = select.getAttribute('data-id');
+  select.disabled = true;
+
+  try {
+    await Store.updateJobStatus(id, select.value);
+    renderAll();
+    toast('Avanzamento aggiornato.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    select.disabled = false;
+  }
+}
+
+async function handleSettingsSupabase(event) {
+  event.preventDefault();
+
+  const url = $('#sb-url').value.trim();
+  const key = $('#sb-key').value.trim();
+  const problem = validateSupabase(url, key);
+  if (problem) {
+    toast(problem, 'error');
+    return;
+  }
+
+  const old = getConfig();
+  const normalized = url.replace(/\/+$/, '');
+  saveConfig(normalized, key);
+  renderSettingsInfo();
+
+  if (old && old.url === normalized && old.key === key) {
+    toast('Collegamento già salvato.', 'success');
+    return;
+  }
+
+  if (state.mode === 'local') {
+    const go = await askConfirm({
+      title: 'Collegamento salvato',
+      message: 'Vuoi uscire dalla Prova locale e accedere con Supabase? L’app si ricaricherà.',
+      confirmLabel: 'Vai al login',
+      danger: false
+    });
+    if (go) {
+      localStorage.removeItem(LS.mode);
+      location.reload();
+    }
+    return;
+  }
+
+  const go = await askConfirm({
+    title: 'Collegamento aggiornato',
+    message: 'Per usare il nuovo collegamento l’app deve ricaricarsi. Vuoi farlo ora?',
+    confirmLabel: 'Ricarica',
+    danger: false
+  });
+  if (go) location.reload();
+  else toast('Ricarica l’app quando vuoi per usare il nuovo collegamento.', 'success');
+}
+
+async function handleSettingsTest() {
+  const url = $('#sb-url').value.trim();
+  const key = $('#sb-key').value.trim();
+  const problem = validateSupabase(url, key);
+  if (problem) {
+    toast(problem, 'error');
+    return;
+  }
+
+  const btn = $('#btn-test');
+  btn.disabled = true;
+
+  try {
+    await testConnection(url, key);
+    toast('Collegamento riuscito! Puoi salvare.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast('Non riesco a raggiungere Supabase con questi dati. Controlla indirizzo, chiave e connessione.', 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function bindEvents() {
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('input', onDocumentInput);
+  document.addEventListener('change', onDocumentChange);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
+    const top = openModals[openModals.length - 1];
+    if (top && top.id !== 'confirm-modal') closeModal(top);
+  });
+
+  $$('[data-auth-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => setAuthTab(btn.getAttribute('data-auth-tab')));
+  });
+
+  $('#auth-form').addEventListener('submit', handleAuthSubmit);
+  $('#btn-local').addEventListener('click', () => enterLocal(true));
+  $('#btn-open-setup').addEventListener('click', () => openSetup('auth'));
+
+  $('#setup-form').addEventListener('submit', handleSetupSubmit);
+  $('#setup-test').addEventListener('click', handleSetupTest);
+  $('#setup-back').addEventListener('click', () => {
+    if (state.setupReturn === 'app' && state.mode) {
+      showScreen('app');
+      showView('settings');
+    } else {
+      showAuth();
+    }
+  });
+  $('#setup-local').addEventListener('click', () => enterLocal(true));
+
+  $('#business-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await saveBusinessName($('#business-name').value);
+      toast('Nome attività salvato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+  });
+
+  $('#supabase-form').addEventListener('submit', handleSettingsSupabase);
+  $('#btn-test').addEventListener('click', handleSettingsTest);
+  $('#btn-logout').addEventListener('click', logout);
+  $('#btn-logout-settings').addEventListener('click', logout);
+  $('#btn-disconnect').addEventListener('click', disconnectSupabase);
+
+  $('#client-form').addEventListener('submit', handleClientSubmit);
+
+  $('#quote-form').addEventListener('submit', handleQuoteSubmit);
+  $('#add-line').addEventListener('click', () => {
+    addLineRow({});
+    recalcQuoteTotals();
+  });
+
+  $('#job-form').addEventListener('submit', handleJobSubmit);
+
+  const search = $('#client-search');
+  if (search) {
+    search.addEventListener('input', (event) => {
+      state.clientSearch = event.target.value;
+      renderClients();
+    });
+  }
+}
+
+/* ---------- Via! ---------- */
+boot();

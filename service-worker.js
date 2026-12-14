@@ -1,0 +1,69 @@
+/* ============================================================
+   iDesk — Service worker
+   Serve a far funzionare l'app anche senza connessione
+   e a renderla installabile su PC e telefono.
+   ============================================================ */
+
+const CACHE_NAME = 'idesk-v1';
+
+const FILES = [
+  'index.html',
+  'css/style.css',
+  'js/app.js',
+  'manifest.json',
+  'icons/icon-192.png',
+  'icons/icon-512.png'
+];
+
+/* Quando installo l'app, salvo una copia dei file. */
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(
+        FILES.map((file) => new URL(file, self.registration.scope).toString())
+      ))
+      .then(() => self.skipWaiting())
+  );
+});
+
+/* Quando aggiorno l'app, cancello le vecchie copie. */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+/* Prima provo internet (per avere sempre l'ultima versione),
+   se non c'è uso la copia salvata. I dati di Supabase passano
+   direttamente dalla rete e non vengono salvati qui. */
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          if (request.mode === 'navigate') {
+            return caches.match(new URL('index.html', self.registration.scope).toString());
+          }
+          return Response.error();
+        })
+      )
+  );
+});
