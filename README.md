@@ -32,18 +32,25 @@ e provare tutte le funzioni. I dati della prova restano sul dispositivo.
 
 ## Collegare Supabase (per sincronizzare PC e telefono)
 
+> **Questa app è già collegata al progetto Supabase dell'artigiano**
+> tramite il file [`js/config.js`](js/config.js). Su un PC o un telefono nuovi
+> non devi reinserire nulla: apri il link e accedi con la tua email e password.
+> I passaggi qui sotto servono solo se in futuro cambi progetto o ricrei il database.
+
 1. Crea un account gratuito su [supabase.com](https://supabase.com) e un nuovo progetto.
 2. Nel progetto apri **SQL Editor**, incolla tutto il contenuto di
    [`supabase/schema.sql`](supabase/schema.sql) e premi **Run**.
 3. Apri **Project Settings → API** e copia:
    - **Project URL**
-   - **anon public key**
-4. Nell'app tocca **“Collega Supabase”**, incolla i due valori e salva.
+   - **chiave pubblica** (`anon public key` oppure `publishable key`)
+4. Aggiorna i valori in [`js/config.js`](js/config.js) oppure, dall'app,
+   tocca **“Collega Supabase”**, incolla i due valori e salva.
 5. Crea il tuo account con email e password (oppure accedi se ce l'hai già).
 
-> La chiave “anon” è pubblica: serve all'app per collegarsi e **non è una password**.
-> La sicurezza dei dati è garantita dalle regole **RLS** incluse nello schema SQL:
+> La chiave pubblica è pensata per stare nell'app: **non è una password**.
+> I dati sono protetti dall'accesso e dalle regole **RLS** incluse nello schema SQL:
 > ogni utente vede e modifica soltanto i propri clienti, preventivi e lavori.
+> **Non inserire mai la chiave segreta** (`service_role` / `secret key`).
 
 **Consiglio:** quando crei l'account, Supabase potrebbe chiederti di confermare
 l'email. Controlla la posta e clicca il link. Per le prove puoi anche disattivare
@@ -78,6 +85,7 @@ Non serve compilare niente: sono solo file HTML, CSS e JavaScript.
 ```
 index.html            la pagina principale
 css/style.css         l'aspetto grafico (PC e telefono)
+js/config.js          il collegamento predefinito a Supabase (chiave pubblica)
 js/app.js             la logica: clienti, preventivi, lavori, login, Supabase
 manifest.json         le informazioni per installare l'app
 service-worker.js     fa funzionare l'app anche senza connessione

@@ -4,11 +4,12 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v1';
+const CACHE_NAME = 'idesk-v2';
 
 const FILES = [
   'index.html',
   'css/style.css',
+  'js/config.js',
   'js/app.js',
   'manifest.json',
   'icons/icon-192.png',

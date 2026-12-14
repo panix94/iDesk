@@ -73,6 +73,7 @@ function hydrateIcons(root = document) {
 /* ---------- Memoria locale ---------- */
 const LS = {
   config: 'idesk_supabase_config',
+  off: 'idesk_supabase_off',
   mode: 'idesk_mode',
   local: 'idesk_local_data',
   business: 'idesk_business_name'
@@ -144,18 +145,32 @@ function friendlyError(err) {
 function getConfig() {
   try {
     const c = JSON.parse(localStorage.getItem(LS.config) || 'null');
-    return c && c.url && c.key ? c : null;
+    if (c && c.url && c.key) return c;
   } catch (e) {
-    return null;
+    /* configurazione rovinata: provo con quella predefinita */
   }
+
+  if (localStorage.getItem(LS.off) === '1') return null;
+
+  const defaults = window.IDESK_DEFAULTS;
+  if (defaults && defaults.supabaseUrl && defaults.supabaseKey) {
+    return {
+      url: String(defaults.supabaseUrl).replace(/\/+$/, ''),
+      key: defaults.supabaseKey
+    };
+  }
+
+  return null;
 }
 
 function saveConfig(url, key) {
   localStorage.setItem(LS.config, JSON.stringify({ url: url.replace(/\/+$/, ''), key }));
+  localStorage.removeItem(LS.off);
 }
 
 function clearConfig() {
   localStorage.removeItem(LS.config);
+  localStorage.setItem(LS.off, '1');
 }
 
 function validateSupabase(url, key) {
@@ -593,7 +608,10 @@ async function handleAuthSubmit(event) {
 /* ---------- Schermata di configurazione ---------- */
 function openSetup(returnTo) {
   state.setupReturn = returnTo;
-  const cfg = getConfig();
+  const defaults = window.IDESK_DEFAULTS;
+  const cfg = getConfig() || (defaults && defaults.supabaseUrl
+    ? { url: defaults.supabaseUrl.replace(/\/+$/, ''), key: defaults.supabaseKey }
+    : null);
   $('#setup-url').value = cfg ? cfg.url : '';
   $('#setup-key').value = cfg ? cfg.key : '';
   $('#setup-error').hidden = true;
