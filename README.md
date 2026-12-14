@@ -30,6 +30,19 @@ e provare tutte le funzioni. I dati della prova restano sul dispositivo.
 
 ---
 
+## Riprendere il lavoro
+
+Se torni sul progetto dopo un po', non serve rileggere tutto. Basta partire da:
+
+- [`HANDOFF.md`](HANDOFF.md) — fotografia dello stato attuale: cosa funziona,
+  cosa resta da fare e quali file contano.
+- [`DIARIO.md`](DIARIO.md) — cronologia delle sessioni, con date, test e decisioni.
+
+Questo metodo serve a **lavorare con poco contesto**: si legge solo ciò che serve,
+si aggiornano i due documenti a fine sessione e si riparte senza perdere informazioni.
+
+---
+
 ## Cambiare il database (solo amministratore)
 
 > **Il collegamento a Supabase è fisso nel file [`js/config.js`](js/config.js).**
@@ -98,4 +111,7 @@ manifest.json         le informazioni per installare l'app
 service-worker.js     fa funzionare l'app anche senza connessione
 icons/                le icone dell'app
 supabase/schema.sql   il codice SQL da incollare su Supabase
+HANDOFF.md            stato attuale del progetto (per riprendere il lavoro)
+DIARIO.md             diario delle sessioni di lavoro
+AGENTS.md             regole di lavoro per l'agente
 ```

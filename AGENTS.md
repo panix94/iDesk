@@ -32,6 +32,43 @@ Usa **solo HTML, CSS e JavaScript semplici**:
 - Niente sistemi di build, niente comandi da terminale per far funzionare l'app.
 - L'app deve poter essere **pubblicata direttamente su GitHub Pages**: basta caricare i file nel repository.
 
+## 5. Metodo di lavoro: poco contesto, handoff e diario
+
+### All'inizio di ogni sessione
+
+1. Leggi `HANDOFF.md`: è la fotografia del progetto.
+2. Leggi le **ultime 2 voci** di `DIARIO.md`.
+3. Apri solo i file utili al compito. Usa la ricerca invece di leggere file interi.
+4. Se il compito è diverso da quello indicato nell'handoff, chiedi conferma prima di procedere.
+
+### Durante il lavoro
+
+- Un obiettivo per volta, con modifiche piccole e mirate.
+- Spiega prima cosa fai e a cosa serve (regola 2).
+- Verifica con prove pratiche prima di dire “fatto”.
+- Non inserire mai password, chiavi segrete o dati personali in `HANDOFF.md` e `DIARIO.md`.
+
+### Alla fine della sessione (o prima di un handoff)
+
+1. Aggiungi una voce in fondo a `DIARIO.md`: data, obiettivo, cosa hai fatto, test, problemi, prossimi passi.
+2. Aggiorna `HANDOFF.md` sostituendo lo stato vecchio con quello nuovo, senza allungarlo troppo.
+3. Se hai pubblicato, verifica il sito online e scrivilo nel diario.
+4. Salva con un commit dal messaggio chiaro.
+
+### Quando fare handoff
+
+- Fine di una sessione o cambio di argomento.
+- Chat molto lunga o contesto quasi pieno.
+- Prima di un intervento rischioso.
+
+Un handoff significa: aggiornare `HANDOFF.md` e `DIARIO.md`, poi ripartire in una chat nuova.
+
+### Pubblicazione
+
+- Fai un commit a ogni modifica completata e verificata, con un messaggio chiaro.
+- Carica su GitHub (push) quando l'utente lo chiede o quando la pubblicazione fa parte del compito.
+- Dopo il push, aspetta che GitHub Pages finisca e controlla che il sito risponda.
+
 ---
 
 ## Promemoria rapido per l'agente
@@ -40,3 +77,6 @@ Usa **solo HTML, CSS e JavaScript semplici**:
 2. Spiego cosa sto per fare e a cosa serve, poi agisco.
 3. Costruisco iDesk come PWA: menu laterale su PC, barra in basso e pulsanti grandi su smartphone.
 4. Uso HTML + CSS + JS puri, Supabase via CDN, pronto per GitHub Pages.
+5. Leggo `HANDOFF.md` e le ultime voci del diario prima di iniziare.
+6. Aggiorno diario e handoff a fine sessione.
+7. Cerco solo le informazioni che servono: non rileggo tutto il progetto.
