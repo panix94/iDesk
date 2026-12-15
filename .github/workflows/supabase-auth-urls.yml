@@ -96,9 +96,11 @@ jobs:
           # (http://localhost:3000) o manca: mai sostituire un dominio vero.
           site_new = os.environ['SITE_URL'] if site in ('', 'http://localhost:3000') else site
 
+          # L'API vuole una lista di indirizzi, non una stringa unica:
+          # provato il 15 dicembre, con la stringa risponde 200 ma non salva.
           body = {
               'site_url': site_new,
-              'additional_redirect_urls': merged if as_list else ','.join(merged),
+              'additional_redirect_urls': merged,
           }
           with open('patch.json', 'w') as f:
               json.dump(body, f)
