@@ -192,7 +192,10 @@ Il test:
 21. simula uno schermo telefono (375px) e verifica i campi in una colonna;
 22. verifica il tema Bottega unico (colori e titoli serif da `css/theme.css`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 58 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 58 controlli. Gira anche in automatico su GitHub a ogni
+push/PR (job «Test automatico (Chrome)» in
+[`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
+headless sul runner, stesso comando `node tests/smoke.mjs`).
 
 ## 6. Test su GitHub Pages
 

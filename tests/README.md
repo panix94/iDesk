@@ -50,6 +50,9 @@ google-chrome --headless=new --disable-gpu --remote-debugging-port=9222 \
 node tests/smoke.mjs
 ```
 
+Lo stesso test gira anche in automatico su GitHub a ogni push/PR (job
+«Test automatico (Chrome)» in `.github/workflows/checks.yml`).
+
 ## Variabili opzionali
 
 | Variabile | Default | Significato |

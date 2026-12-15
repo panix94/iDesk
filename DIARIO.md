@@ -28,6 +28,7 @@
 | 15 dicembre 2026 | Token aggiornato: redirect applicati e verificati, backup controllato | — | Pubblicato |
 | 15 dicembre 2026 | Grafica Bottega centralizzata e piano anti-debito (ADR-010) | — | Pubblicato |
 | 15 dicembre 2026 | Split di `js/app.js` in 8 file per sezione (ADR-010 eseguita) | — | Pubblicato |
+| 15 dicembre 2026 | Smoke test automatico in CI e azioni aggiornate a v7 | — | Pubblicato |
 
 ---
 
@@ -788,6 +789,44 @@ CI e sito verificati online dopo il push.
 primi artigiani. Nuove funzioni solo dentro i file di sezione giusti;
 soglie ADR-010 per i prossimi split (css oltre ~1.600 righe, smoke oltre
 ~1.200).
+
+---
+
+## 15 dicembre 2026 — Smoke test automatico in CI e azioni aggiornate
+
+**Obiettivo:** far girare il test completo dei flussi anche su GitHub a
+ogni modifica (finora la CI controllava solo la sintassi), come ulteriore
+rete professionale dopo grafica e split dei file.
+
+**Contesto:** l'utente ha confermato la riverifica (“funziona tutto” su
+sito e nuova grafica). Il job usa lo stesso comando locale: server
+statico in background, Chrome headless con debug remoto, poi
+`node tests/smoke.mjs` (58 controlli, solo Prova locale simulata con
+fetch controllati: nessun dato vero viene toccato).
+
+**Modifiche:**
+- `checks.yml`: nuovo job «Test automatico (Chrome)» (avvia
+  `python3 -m http.server 8765` e Chrome headless sul runner, attende la
+  porta 9222, esegue lo smoke test, mostra i registri in caso di errore).
+- Azioni aggiornate `checkout`/`setup-node` da v4 a **v7** (ultime
+  release verificate via API GitHub): risolve l'avviso di deprecazione
+  Node 20 visto nella CI. Aggiornata anche `supabase-migrate.yml`.
+- Documenti: handoff (controlli e limite “smoke non in CI” rimossi),
+  guida ai test e README dei test aggiornati.
+
+**Test:**
+- Primo giro CI completo verde: sintassi + guardia cache + **smoke test
+  58/58 su GitHub** (run `49604646829`, Chrome del runner).
+- Nessuna modifica al codice dell'app in questo blocco.
+
+**Problemi:** nessuno; il job è passato al primo tentativo.
+
+**Pubblicazione:** commit `2ff1e24` (CI) e di questo aggiornamento
+documenti; sito verificato online.
+
+**Prossimo:** dal lato utente restano la prova del recupero password con
+un'email vera e la prova con i primi artigiani. Dal lato codice, le
+soglie ADR-010 restano la guida (split CSS/test solo oltre soglia).
 
 ---
 

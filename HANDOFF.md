@@ -34,7 +34,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Database | Supabase, progetto `brnmxombgeaxcdtubfcr` |
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
-| Controlli automatici | sintassi JavaScript + guardia cache PWA su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
+| Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
 | Cache PWA | `idesk-v16` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
@@ -122,8 +122,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
 - Il **promemoria preventivi** conta i giorni dalla data del preventivo,
   perché non è salvata una data di invio.
-- Lo **smoke test non gira in CI** (richiede Chrome); in CI c'è solo il
-  controllo di sintassi.
+- Lo **smoke test gira in CI** dal 15 dicembre 2026 (job «Test automatico
+  (Chrome)» con server locale e Chrome headless, 58/58 al primo giro);
+  resta avviabile in locale come da [`tests/README.md`](tests/README.md).
 - L'**esportazione dei dati** esiste (backup JSON e CSV). Con il piano
   gratuito Supabase **non** offre backup automatici (sono del piano Pro):
   il controllo via API è predisposto (serve `backups_read` nel token) e
@@ -140,7 +141,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Riverifica dell'utente sul telefono, poi prova con i primi artigiani | Revisione del 15 dic lavorata e pubblicata (telefono, promemoria, indirizzi Photon, duplicazione lavori). Google Maps resta un'opzione futura se Photon non basta (serve account Google con pagamento collegato per la chiave) |
+| Alta | Prova con i primi artigiani | Riverifica utente fatta il 15 dicembre (“funziona tutto” su sito e grafica nuova). Restano lato utente: prova recupero password con email vera; poi primi account artigiani reali. Google Maps resta futura se Photon non basta |
 | Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; resta la prova con email vera |
 | Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
