@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — duplicazione preventivi, scheda cliente, ricerche |
-| **Ultimi test** | Smoke test 43/43 superati il 15 dicembre 2026 |
+| **Ultima modifica all'app** | 15 dicembre 2026 — appartamenti per cliente con ricerca e verifica online |
+| **Ultimi test** | Smoke test 46/46 superati il 15 dicembre 2026 |
 
 ## 1. In sintesi
 
@@ -34,7 +34,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v7` in [`service-worker.js`](service-worker.js) |
+| Cache PWA | `idesk-v8` in [`service-worker.js`](service-worker.js) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -52,6 +52,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - **Scheda cliente:** pagina per cliente con anagrafica, totali collegati
   (preventivi accettati e lavori aperti), azioni rapide e i suoi preventivi
   e lavori; da lì si creano preventivi/lavori già collegati.
+- **Appartamenti:** più immobili per cliente, con ricerca indirizzo online
+  (OpenStreetMap/Nominatim): il risultato scelto risulta “verificato” con
+  coordinate; l'inserimento a mano risulta “non verificato”.
 - **Lavori:** collegati al cliente, stato di avanzamento, note e ricerca per
   titolo, cliente o stato.
 - **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
@@ -86,8 +89,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   verificato: dipende dal suo account.
 - Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
   chiuderle. Nell'app esiste l'interruttore per la modalità su invito.
-- Le **attivazioni amministratore** (migrazione cancellazione, redirect
-  email, backup) sono documentate in
+- Le **attivazioni amministratore** (migrazioni cancellazione e
+  appartamenti, redirect email, backup) sono documentate in
   [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md) e restano da eseguire.
   Le parti a pagamento (piano Pro, dominio, email) sono rinviate per scelta.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.

@@ -423,6 +423,68 @@ async function run() {
     clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes
   );
 
+  // Appartamento del cliente: prima a mano (non verificato)
+  await evaluate(`document.querySelector('[data-action="new-apartment-for-client"]').click()`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#apt-label').value = 'Casa Via Roma';
+    document.querySelector('#apt-address').value = 'Via Roma 1';
+    document.querySelector('#apt-city').value = 'Milano';
+    document.querySelector('#apt-postal').value = '20121';
+    document.querySelector('#apartment-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(700);
+
+  const manualApartment = await evaluate(`({
+    count: state.apartments.length,
+    verified: state.apartments[0] && state.apartments[0].verified,
+    hasSearch: !!document.querySelector('#btn-apt-search')
+  })`);
+
+  check(
+    'Appartamento salvato a mano (non verificato)',
+    manualApartment.count === 1 && manualApartment.verified === false && manualApartment.hasSearch
+  );
+
+  // Risultato del motore online applicato: diventa verificato con coordinate
+  await evaluate(`document.querySelector('[data-action="edit-apartment"]').click()`);
+  await sleep(400);
+  await evaluate(`applyApartmentResult({
+    lat: '45.4642',
+    lon: '9.1900',
+    display_name: 'Via Roma 1, 20121 Milano, Italia',
+    address: { road: 'Via Roma', house_number: '1', postcode: '20121', city: 'Milano' }
+  })`);
+  await sleep(300);
+
+  const verifiedFields = await evaluate(`({
+    flag: document.querySelector('#apt-verified').value,
+    city: document.querySelector('#apt-city').value,
+    lat: document.querySelector('#apt-lat').value
+  })`);
+
+  check(
+    'Risultato online applicato (verificato)',
+    verifiedFields.flag === '1' && verifiedFields.city === 'Milano' && verifiedFields.lat === '45.4642'
+  );
+
+  await evaluate(`document.querySelector('#apartment-form').requestSubmit()`);
+  await sleep(700);
+
+  const savedApartment = await evaluate(`({
+    verified: state.apartments[0] && state.apartments[0].verified,
+    lat: state.apartments[0] && state.apartments[0].lat,
+    source: state.apartments[0] && state.apartments[0].source
+  })`);
+
+  check(
+    'Appartamento verificato salvato con coordinate',
+    savedApartment.verified === true &&
+      Number(savedApartment.lat) === 45.4642 &&
+      savedApartment.source === 'online'
+  );
+
   // Ricerca preventivi per stato: resta solo l'accettato
   await evaluate(`showView('quotes')`);
   await sleep(300);

@@ -28,9 +28,14 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   per la modifica) e ricerca in Preventivi e Lavori.
 - Scheda cliente completa: anagrafica, totali, azioni rapide e storico
   preventivi/lavori del cliente.
+- Appartamenti per cliente (uno o più) con ricerca indirizzo online su
+  OpenStreetMap: risultato scelto = “verificato” con coordinate salvate,
+  inserimento a mano = “non verificato”.
+- Nuova tabella `apartments` su Supabase con migrazione dedicata; senza
+  migrazione l'app avvisa e continua a funzionare senza appartamenti.
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v7`).
+- Cache dell'app aggiornata (`idesk-v8`).
 
 ### Fixed
 - Niente per ora.

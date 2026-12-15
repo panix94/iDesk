@@ -11,6 +11,7 @@ auth.users (Supabase)
     │
     ├──< clients
     │       │ 1
+    │       ├──< apartments
     │       ├──< quotes
     │       └──< jobs
     │
@@ -19,6 +20,9 @@ auth.users (Supabase)
 
 - Ogni riga appartiene a un utente tramite `user_id`.
 - `client_id` collega preventivi e lavori a un cliente.
+- Appartamenti: più immobili per cliente (`client_id` obbligatorio); se il
+  cliente viene eliminato, i suoi appartamenti vengono eliminati con lui
+  (`on delete cascade`).
 - Se un cliente viene eliminato, `client_id` diventa `NULL`
   (`on delete set null`): preventivi e lavori restano.
 - Le regole **RLS** impediscono a un utente di leggere o modificare righe altrui.
@@ -34,6 +38,34 @@ auth.users (Supabase)
 | `address` | `text` | default `''` | Indirizzo |
 | `notes` | `text` | default `''` | Note libere |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
+
+### Appartamenti di un cliente (`apartments`)
+
+Un cliente può avere più appartamenti/immobili. La tabella è stata aggiunta
+il 15 dicembre 2026 (migrazione
+[`20261215_tabella_appartamenti.sql`](../supabase/migrations/20261215_tabella_appartamenti.sql)).
+
+| Campo | Tipo | Vincoli | Note |
+|---|---|---|---|
+| `id` | `uuid` | PK, default `gen_random_uuid()` | |
+| `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
+| `client_id` | `uuid` | NOT NULL, FK `clients(id)` on delete cascade | Cliente collegato |
+| `label` | `text` | default `''` | Nome breve (es. “Casa”, “Ufficio”) |
+| `address` | `text` | NOT NULL, default `''` | Via e numero civico |
+| `city` | `text` | default `''` | Città |
+| `postal_code` | `text` | default `''` | CAP |
+| `lat` / `lng` | `numeric(10,7)` | NULL | Coordinate se trovato online |
+| `verified` | `boolean` | NOT NULL, default `false` | True se scelto dai risultati online |
+| `source` | `text` | default `''` | `online` oppure `manual` |
+| `notes` | `text` | default `''` | Note libere |
+| `created_at` | `timestamptz` | NOT NULL, default `now()` | |
+
+La verifica online usa **OpenStreetMap (Nominatim)**: l'app cerca
+l'indirizzo, l'utente sceglie un risultato esistente e i campi
+`(verified, source, lat, lng)` vengono salvati. Se l'indirizzo viene
+modificato a mano dopo la scelta, torna “non verificato”.
+Se la tabella non esiste ancora sul database, l'app continua a funzionare
+senza appartamenti e mostra un avviso (nessun dato perso).
 
 ## 3. Tabella `quotes`
 
@@ -114,6 +146,8 @@ Valori **esatti** ammessi:
 
 ```sql
 clients_user_idx  on clients(user_id)
+apartments_user_idx   on apartments(user_id)
+apartments_client_idx on apartments(client_id)
 quotes_user_idx   on quotes(user_id)
 quotes_client_idx on quotes(client_id)
 jobs_user_idx     on jobs(user_id)
@@ -172,6 +206,22 @@ La modalità locale usa `localStorage['idesk_local_data']` con questa forma:
       "total": 122,
       "notes": "",
       "created_at": "2026-12-15T09:05:00.000Z"
+    }
+  ],
+  "apartments": [
+    {
+      "id": "uuid",
+      "client_id": "uuid",
+      "label": "Casa Via Roma",
+      "address": "Via Roma 1",
+      "city": "Milano",
+      "postal_code": "20121",
+      "lat": 45.4642,
+      "lng": 9.19,
+      "verified": true,
+      "source": "online",
+      "notes": "",
+      "created_at": "2026-12-15T09:12:00.000Z"
     }
   ],
   "jobs": [

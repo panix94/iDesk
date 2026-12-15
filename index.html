@@ -621,6 +621,63 @@
     </div>
   </div>
 
+  <!-- ================= FINESTRA APPARTAMENTO ================= -->
+  <div class="modal-backdrop" id="apartment-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apartment-modal-title">
+      <div class="modal-head">
+        <h2 id="apartment-modal-title">Nuovo appartamento</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="apartment-form" novalidate>
+        <input type="hidden" id="apartment-id">
+        <input type="hidden" id="apartment-client-id">
+        <input type="hidden" id="apt-lat">
+        <input type="hidden" id="apt-lng">
+        <input type="hidden" id="apt-verified" value="0">
+        <input type="hidden" id="apt-source" value="">
+
+        <div class="field">
+          <label for="apt-label">Nome appartamento</label>
+          <input id="apt-label" type="text" placeholder="Es. Casa in Via Roma, ufficio, secondo appartamento…">
+        </div>
+
+        <div class="field">
+          <label for="apt-search">Cerca l'indirizzo online</label>
+          <div class="apt-search-row">
+            <input id="apt-search" type="search" placeholder="Es. Via Roma 1 Milano" aria-label="Cerca indirizzo online">
+            <button type="button" class="btn ghost" id="btn-apt-search">Cerca online</button>
+          </div>
+          <div id="apt-suggestions" class="apt-suggestions"></div>
+          <p class="muted small">Motore di ricerca indirizzi: OpenStreetMap. Se l'indirizzo esiste, lo trovi nella lista: tocclaimelo e risulta “verificato”. La ricerca invia il testo scritto a quel servizio.</p>
+          <p id="apt-verified-status" class="apt-status" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="apt-address">Indirizzo *</label>
+          <input id="apt-address" type="text" placeholder="Via e numero civico">
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="apt-city">Città</label>
+            <input id="apt-city" type="text" placeholder="Es. Milano" autocomplete="address-level2">
+          </div>
+          <div class="field">
+            <label for="apt-postal">CAP</label>
+            <input id="apt-postal" type="text" inputmode="numeric" placeholder="Es. 20121">
+          </div>
+        </div>
+        <div class="field">
+          <label for="apt-notes">Note</label>
+          <textarea id="apt-notes" rows="3" placeholder="Es. secondo piano, citofono Rossi, chiave dal portinaio…"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary">Salva appartamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= CONFERMA ================= -->
   <div class="modal-backdrop" id="confirm-modal" hidden>
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">

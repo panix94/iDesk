@@ -88,6 +88,8 @@ const state = {
   clients: [],
   quotes: [],
   jobs: [],
+  apartments: [],
+  apartmentsUnavailable: false,
   view: 'dashboard',
   authTab: 'login',
   quoteFilter: 'all',
@@ -348,9 +350,12 @@ function localData() {
   try {
     const raw = localStorage.getItem(LS.local);
     const d = raw ? JSON.parse(raw) : null;
-    if (d && Array.isArray(d.clients) && Array.isArray(d.quotes) && Array.isArray(d.jobs)) return d;
+    if (d && Array.isArray(d.clients) && Array.isArray(d.quotes) && Array.isArray(d.jobs)) {
+      if (!Array.isArray(d.apartments)) d.apartments = [];
+      return d;
+    }
   } catch (e) { /* dati rovinati: riparto da zero */ }
-  return { clients: [], quotes: [], jobs: [] };
+  return { clients: [], quotes: [], jobs: [], apartments: [] };
 }
 
 function saveLocalData(d) {
@@ -367,13 +372,16 @@ const Store = {
         String(b.date || '').localeCompare(String(a.date || '')) ||
         String(b.created_at || '').localeCompare(String(a.created_at || '')));
       state.jobs = d.jobs.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      state.apartments = (d.apartments || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      state.apartmentsUnavailable = false;
       return;
     }
 
     if (!state.supa) throw new Error('Supabase non collegato');
 
-    const [clients, quotes, jobs] = await Promise.all([
+    const [clients, apartmentsRes, quotes, jobs] = await Promise.all([
       state.supa.from('clients').select('*').order('name', { ascending: true }),
+      state.supa.from('apartments').select('*').order('created_at', { ascending: false }),
       state.supa.from('quotes').select('*').order('date', { ascending: false }),
       state.supa.from('jobs').select('*').order('created_at', { ascending: false })
     ]);
@@ -385,6 +393,22 @@ const Store = {
     state.clients = clients.data || [];
     state.quotes = quotes.data || [];
     state.jobs = jobs.data || [];
+
+    if (apartmentsRes.error) {
+      const msg = String(apartmentsRes.error.message || '').toLowerCase();
+      const code = String(apartmentsRes.error.code || '');
+      const tableMissing = msg.includes('does not exist') ||
+        msg.includes('schema cache') ||
+        code === '42P01' || code === 'PGRST205';
+
+      if (!tableMissing) throw apartmentsRes.error;
+
+      state.apartmentsUnavailable = true;
+      state.apartments = [];
+    } else {
+      state.apartmentsUnavailable = false;
+      state.apartments = apartmentsRes.data || [];
+    }
   },
 
   async saveClient(client) {
@@ -424,9 +448,61 @@ const Store = {
       d.clients = d.clients.filter((c) => c.id !== id);
       d.quotes = d.quotes.map((q) => (q.client_id === id ? { ...q, client_id: null } : q));
       d.jobs = d.jobs.map((j) => (j.client_id === id ? { ...j, client_id: null } : j));
+      d.apartments = (d.apartments || []).filter((a) => a.client_id !== id);
       saveLocalData(d);
     } else {
       const { error } = await state.supa.from('clients').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async saveApartment(apartment) {
+    const lat = Number(apartment.lat);
+    const lng = Number(apartment.lng);
+    const payload = {
+      client_id: apartment.client_id,
+      label: String(apartment.label || '').trim(),
+      address: String(apartment.address || '').trim(),
+      city: String(apartment.city || '').trim(),
+      postal_code: String(apartment.postal_code || '').trim(),
+      lat: Number.isFinite(lat) ? lat : null,
+      lng: Number.isFinite(lng) ? lng : null,
+      verified: apartment.verified === true,
+      source: String(apartment.source || '').trim(),
+      notes: String(apartment.notes || '').trim()
+    };
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (apartment.id) {
+        const i = d.apartments.findIndex((a) => a.id === apartment.id);
+        if (i === -1) throw new Error('Appartamento non trovato');
+        d.apartments[i] = { ...d.apartments[i], ...payload };
+      } else {
+        d.apartments.push({ id: uid(), created_at: new Date().toISOString(), ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (apartment.id) {
+        const { error } = await state.supa.from('apartments').update(payload).eq('id', apartment.id);
+        if (error) throw error;
+      } else {
+        const { error } = await state.supa.from('apartments').insert({ ...payload, user_id: state.user.id });
+        if (error) throw error;
+      }
+    }
+
+    await this.loadAll();
+  },
+
+  async deleteApartment(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.apartments = (d.apartments || []).filter((a) => a.id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('apartments').delete().eq('id', id);
       if (error) throw error;
     }
     await this.loadAll();
@@ -690,6 +766,7 @@ async function logout() {
   state.clients = [];
   state.quotes = [];
   state.jobs = [];
+  state.apartments = [];
   showAuth();
 }
 
@@ -1046,6 +1123,7 @@ async function deleteAccount() {
     state.clients = [];
     state.quotes = [];
     state.jobs = [];
+  state.apartments = [];
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;
     state.mode = null;
@@ -1070,6 +1148,7 @@ async function deleteAccount() {
     state.clients = [];
     state.quotes = [];
     state.jobs = [];
+  state.apartments = [];
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;
     state.mode = null;
@@ -1439,6 +1518,7 @@ function renderClients() {
   list.innerHTML = filtered.map((c) => {
     const initial = (c.name || '?').trim().charAt(0).toUpperCase();
     const phone = (c.phone || '').trim();
+    const apartmentCount = state.apartments.filter((a) => a.client_id === c.id).length;
     return '<article class="client-card">' +
       '<div class="client-top">' +
         '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
@@ -1452,6 +1532,7 @@ function renderClients() {
         '</div>' +
       '</div>' +
       (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
+      (apartmentCount ? '<p class="muted">' + apartmentCount + (apartmentCount === 1 ? ' appartamento collegato' : ' appartamenti collegati') + '</p>' : '') +
       (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
       '<div class="client-actions">' +
         '<button type="button" class="btn small primary" data-action="open-client" data-id="' + esc(c.id) + '">Vedi scheda</button>' +
@@ -1511,6 +1592,41 @@ function renderClientDetail() {
     ).join('')
     : '<p class="mini-empty">Nessun lavoro per questo cliente.</p>';
 
+  const apartments = state.apartments.filter((a) => a.client_id === client.id);
+  const apartmentRows = apartments.length
+    ? apartments.map((a) => {
+      const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
+      const subParts = [a.address, a.city, a.postal_code].filter(Boolean).join(', ');
+      return '<div class="apt-row">' +
+        '<div>' +
+          '<strong>' + esc(titleLine) + '</strong>' +
+          (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
+          (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
+          '<div class="apt-badges">' + apartmentBadge(a) +
+            (a.lat != null && a.lng != null
+              ? '<span class="badge badge-gray">' + esc(a.lat) + ', ' + esc(a.lng) + '</span>'
+              : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="card-tools">' +
+          '<button type="button" class="icon-btn" data-action="edit-apartment" data-id="' + esc(a.id) + '" aria-label="Modifica appartamento">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-apartment" data-id="' + esc(a.id) + '" aria-label="Elimina appartamento">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('')
+    : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
+
+  const apartmentsPanel = state.apartmentsUnavailable
+    ? '<section class="panel" style="margin-top:16px">' +
+        '<div class="panel-head"><h3>Appartamenti</h3></div>' +
+        '<p class="muted">Funzione non ancora attiva sul server: è un’attivazione gratuita da una sola volta (guida amministratore). Gli altri dati continuano a funzionare.</p>' +
+      '</section>'
+    : '<section class="panel" style="margin-top:16px">' +
+        '<div class="panel-head"><h3>Appartamenti (' + apartments.length + ')</h3>' +
+        '<button type="button" class="btn small primary" data-action="new-apartment-for-client" data-id="' + esc(client.id) + '">Nuovo appartamento</button></div>' +
+        apartmentRows +
+      '</section>';
+
   box.innerHTML =
     '<section class="panel">' +
       '<div class="detail-head-name">' +
@@ -1539,6 +1655,7 @@ function renderClientDetail() {
         '<button type="button" class="btn ghost" data-action="new-job-for-client" data-id="' + esc(client.id) + '">Nuovo lavoro</button>' +
       '</div>' +
     '</section>' +
+    apartmentsPanel +
     '<div class="detail-grid">' +
       '<section class="panel">' +
         '<div class="panel-head"><h3>Preventivi</h3></div>' +
@@ -2089,6 +2206,220 @@ async function handleJobSubmit(event) {
   }
 }
 
+/* ---------- Appartamenti del cliente ---------- */
+let aptSearchResults = [];
+let aptSearchTimer = null;
+
+function apartmentBadge(apartment) {
+  return apartment && apartment.verified
+    ? '<span class="badge badge-green">Verificato online</span>'
+    : '<span class="badge badge-gray">Non verificato</span>';
+}
+
+function setApartmentStatus(mode) {
+  const el = $('#apt-verified-status');
+  if (!el) return;
+
+  if (mode === 'verified') {
+    el.textContent = '✓ Indirizzo trovato online (OpenStreetMap): verificato.';
+    el.className = 'apt-status success';
+    el.hidden = false;
+  } else if (mode === 'manual') {
+    el.textContent = 'Indirizzo inserito a mano: non verificato.';
+    el.className = 'apt-status manual';
+    el.hidden = false;
+  } else {
+    el.textContent = '';
+    el.className = 'apt-status';
+    el.hidden = true;
+  }
+}
+
+function markApartmentManual() {
+  const verified = $('#apt-verified');
+  if (verified) verified.value = '0';
+  const source = $('#apt-source');
+  if (source) source.value = 'manual';
+  const lat = $('#apt-lat');
+  if (lat) lat.value = '';
+  const lng = $('#apt-lng');
+  if (lng) lng.value = '';
+  setApartmentStatus('manual');
+}
+
+function openApartmentModal(apartment, presetClientId) {
+  const form = $('#apartment-form');
+  if (!form) return;
+  form.reset();
+  aptSearchResults = [];
+
+  const suggestions = $('#apt-suggestions');
+  if (suggestions) suggestions.innerHTML = '';
+  const searchInput = $('#apt-search');
+  if (searchInput) searchInput.value = '';
+
+  $('#apartment-id').value = apartment ? apartment.id : '';
+  $('#apartment-client-id').value = apartment
+    ? apartment.client_id
+    : (presetClientId || state.selectedClientId || '');
+  $('#apt-label').value = apartment ? (apartment.label || '') : '';
+  $('#apt-address').value = apartment ? (apartment.address || '') : '';
+  $('#apt-city').value = apartment ? (apartment.city || '') : '';
+  $('#apt-postal').value = apartment ? (apartment.postal_code || '') : '';
+  $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
+  $('#apt-lat').value = apartment && apartment.lat != null ? String(apartment.lat) : '';
+  $('#apt-lng').value = apartment && apartment.lng != null ? String(apartment.lng) : '';
+
+  const verified = !!(apartment && apartment.verified);
+  $('#apt-verified').value = verified ? '1' : '0';
+  $('#apt-source').value = apartment ? (apartment.source || '') : '';
+  setApartmentStatus(verified ? 'verified' : (apartment ? 'manual' : 'none'));
+
+  $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
+  openModal('apartment-modal');
+}
+
+function applyApartmentResult(result) {
+  if (!result) return;
+
+  const addr = result.address || {};
+  const street = [addr.road || '', addr.house_number || ''].join(' ').trim();
+  const city = addr.city || addr.town || addr.village || addr.municipality || '';
+  const postal = addr.postcode || '';
+
+  if (street) {
+    $('#apt-address').value = street;
+  } else if (result.display_name) {
+    $('#apt-address').value = String(result.display_name).split(',').slice(0, 2).join(',').trim();
+  }
+  if (city) $('#apt-city').value = city;
+  if (postal) $('#apt-postal').value = postal;
+
+  $('#apt-lat').value = result.lat != null ? String(result.lat) : '';
+  $('#apt-lng').value = result.lon != null ? String(result.lon) : '';
+  $('#apt-verified').value = '1';
+  $('#apt-source').value = 'online';
+
+  const label = $('#apt-label');
+  if (label && !label.value.trim()) {
+    label.value = [street, city].filter(Boolean).join(', ');
+  }
+
+  setApartmentStatus('verified');
+  const suggestions = $('#apt-suggestions');
+  if (suggestions) suggestions.innerHTML = '';
+  toast('Indirizzo verificato online.', 'success');
+}
+
+async function searchApartmentsOnline(queryRaw) {
+  const query = String(queryRaw || '').trim();
+  const box = $('#apt-suggestions');
+  const btn = $('#btn-apt-search');
+
+  if (query.length < 4) {
+    if (box) {
+      box.innerHTML = '<p class="apt-suggest-msg">Scrivi almeno qualche parola dell’indirizzo (via e numero, meglio con la città).</p>';
+    }
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (box) box.innerHTML = '<p class="apt-suggest-msg">Cerco online…</p>';
+
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
+    const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+    const data = await response.json();
+    const results = (Array.isArray(data) ? data : []).filter((r) =>
+      r.class !== 'boundary' && r.category !== 'boundary'
+    );
+    results.sort((a, b) => {
+      const aScore = a.address && a.address.house_number ? 0 : 1;
+      const bScore = b.address && b.address.house_number ? 0 : 1;
+      return aScore - bScore;
+    });
+    aptSearchResults = results;
+
+    if (!box) return;
+
+    if (!results.length) {
+      box.innerHTML = '<p class="apt-suggest-msg">Nessun indirizzo trovato online. Controlla la scritta oppure salva a mano qui sotto (risulterà non verificato).</p>';
+      return;
+    }
+
+    box.innerHTML = results.map((r, i) => {
+      const a = r.address || {};
+      const street = [a.road || '', a.house_number || ''].join(' ').trim();
+      const title = street || String(r.display_name || '').split(',').slice(0, 2).join(',').trim();
+      return '<button type="button" class="apt-result" data-apt-result="' + i + '">' +
+        '<strong>' + esc(title) + '</strong>' +
+        '<span>' + esc(r.display_name || '') + '</span>' +
+      '</button>';
+    }).join('');
+  } catch (err) {
+    console.error(err);
+    if (box) {
+      box.innerHTML = '<p class="apt-suggest-msg">Ricerca non riuscita (connessione?). Puoi comunque scrivere l’indirizzo a mano qui sotto.</p>';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleApartmentSubmit(event) {
+  event.preventDefault();
+
+  const apartment = {
+    id: $('#apartment-id').value || null,
+    client_id: $('#apartment-client-id').value || state.selectedClientId || null,
+    label: $('#apt-label').value,
+    address: $('#apt-address').value,
+    city: $('#apt-city').value,
+    postal_code: $('#apt-postal').value,
+    lat: $('#apt-lat').value,
+    lng: $('#apt-lng').value,
+    verified: $('#apt-verified').value === '1',
+    source: $('#apt-source').value || ($('#apt-verified').value === '1' ? 'online' : 'manual'),
+    notes: $('#apt-notes').value
+  };
+
+  if (!apartment.client_id) {
+    toast('Cliente non collegato: riapri la finestra dalla scheda del cliente.', 'error');
+    return;
+  }
+  if (!apartment.address.trim()) {
+    toast('Scrivi l’indirizzo dell’appartamento (o cercalo online).', 'error');
+    $('#apt-address').focus();
+    return;
+  }
+  if (state.mode === 'cloud' && state.apartmentsUnavailable) {
+    toast('Funzione appartamenti non ancora attiva sul server: nessun dato è stato salvato.', 'error');
+    return;
+  }
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
+  try {
+    await Store.saveApartment(apartment);
+    closeModal($('#apartment-modal'));
+    renderAll();
+    toast(
+      apartment.verified
+        ? 'Appartamento salvato e verificato online.'
+        : 'Appartamento salvato.',
+      'success'
+    );
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 /* ============================================================
    AZIONI DEI PULSANTI
    ============================================================ */
@@ -2113,6 +2444,37 @@ async function handleAction(action, id) {
     openJobModal(null);
     const sel = $('#job-client');
     if (sel) sel.value = id;
+    return;
+  }
+
+  if (action === 'new-apartment-for-client') {
+    openApartmentModal(null, id);
+    return;
+  }
+
+  if (action === 'edit-apartment') {
+    openApartmentModal(state.apartments.find((a) => a.id === id) || null, id);
+    return;
+  }
+
+  if (action === 'delete-apartment') {
+    const apartment = state.apartments.find((a) => a.id === id);
+    if (!apartment) return;
+    const ok = await askConfirm({
+      title: 'Eliminare l’appartamento?',
+      message: 'Vuoi eliminare “' + (apartment.label || apartment.address || 'Appartamento') + '”? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteApartment(id);
+      renderAll();
+      toast('Appartamento eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
     return;
   }
 
@@ -2412,6 +2774,12 @@ function onDocumentClick(event) {
     return;
   }
 
+  const aptResult = event.target.closest('[data-apt-result]');
+  if (aptResult) {
+    applyApartmentResult(aptSearchResults[Number(aptResult.getAttribute('data-apt-result'))]);
+    return;
+  }
+
   const removeLine = event.target.closest('[data-remove-line]');
   if (removeLine) {
     const rows = $$('#quote-lines .line-row');
@@ -2599,6 +2967,44 @@ function bindEvents() {
       renderJobs();
     });
   }
+
+  const apartmentForm = $('#apartment-form');
+  if (apartmentForm) apartmentForm.addEventListener('submit', handleApartmentSubmit);
+
+  const aptSearchBtn = $('#btn-apt-search');
+  if (aptSearchBtn) {
+    aptSearchBtn.addEventListener('click', () => {
+      const input = $('#apt-search');
+      searchApartmentsOnline(input ? input.value : '');
+    });
+  }
+
+  const aptSearchInput = $('#apt-search');
+  if (aptSearchInput) {
+    aptSearchInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        searchApartmentsOnline(aptSearchInput.value);
+      }
+    });
+    aptSearchInput.addEventListener('input', () => {
+      clearTimeout(aptSearchTimer);
+      const query = aptSearchInput.value.trim();
+      if (query.length >= 6) {
+        aptSearchTimer = setTimeout(() => searchApartmentsOnline(query), 800);
+      }
+    });
+  }
+
+  ['#apt-address', '#apt-city', '#apt-postal'].forEach((sel) => {
+    const el = $(sel);
+    if (el) {
+      el.addEventListener('input', () => {
+        const verified = $('#apt-verified');
+        if (verified && verified.value === '1') markApartmentManual();
+      });
+    }
+  });
 }
 
 /* ---------- Via! ---------- */

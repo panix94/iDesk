@@ -18,6 +18,25 @@ create table if not exists public.clients (
 );
 
 -- ------------------------------------------------------------
+-- 1b) APPARTAMENTI — gli immobili di ogni cliente (uno o più)
+-- ------------------------------------------------------------
+create table if not exists public.apartments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  client_id uuid not null references public.clients(id) on delete cascade,
+  label text default '',
+  address text not null default '',
+  city text default '',
+  postal_code text default '',
+  lat numeric(10,7),
+  lng numeric(10,7),
+  verified boolean not null default false,
+  source text default '',
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+-- ------------------------------------------------------------
 -- 2) PREVENTIVI — con righe, totali e stato
 -- ------------------------------------------------------------
 create table if not exists public.quotes (
@@ -55,6 +74,8 @@ create table if not exists public.jobs (
 -- Indici: rendono la ricerca più veloce
 -- ------------------------------------------------------------
 create index if not exists clients_user_idx on public.clients(user_id);
+create index if not exists apartments_user_idx on public.apartments(user_id);
+create index if not exists apartments_client_idx on public.apartments(client_id);
 create index if not exists quotes_user_idx on public.quotes(user_id);
 create index if not exists quotes_client_idx on public.quotes(client_id);
 create index if not exists jobs_user_idx on public.jobs(user_id);
@@ -65,11 +86,19 @@ create index if not exists jobs_client_idx on public.jobs(client_id);
 -- Ogni utente vede e modifica SOLO i propri dati.
 -- ------------------------------------------------------------
 alter table public.clients enable row level security;
+alter table public.apartments enable row level security;
 alter table public.quotes enable row level security;
 alter table public.jobs enable row level security;
 
 drop policy if exists "clients_owner_all" on public.clients;
 create policy "clients_owner_all" on public.clients
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "apartments_owner_all" on public.apartments;
+create policy "apartments_owner_all" on public.apartments
   for all
   to authenticated
   using (auth.uid() = user_id)
@@ -90,5 +119,5 @@ create policy "jobs_owner_all" on public.jobs
   with check (auth.uid() = user_id);
 
 -- ============================================================
--- Fatto! Ora l'app può salvare clienti, preventivi e lavori.
+-- Fatto! Ora l'app può salvare clienti, appartamenti, preventivi e lavori.
 -- ============================================================

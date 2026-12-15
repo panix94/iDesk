@@ -18,6 +18,7 @@
 | 15 dicembre 2026 | Tappa 1, secondo blocco: logo, pagine pubbliche, eliminazione | — | Pubblicato |
 | 15 dicembre 2026 | Primi passi, Aiuto e modalità gratuita (funzioni prima dei soldi) | — | Pubblicato |
 | 15 dicembre 2026 | Funzioni: duplicazione, scheda cliente, ricerche | — | Pubblicato |
+| 15 dicembre 2026 | Appartamenti del cliente con ricerca e verifica online | — | Pubblicato |
 
 ---
 
@@ -327,6 +328,50 @@ sito verificato online dopo il push.
 **Prossimo:** funzioni candidate utili sul campo — promemoria preventivi
 inviati da più giorni nel Riepilogo, duplicazione anche per i lavori —
 poi prova gratuita con i primi artigiani.
+
+---
+
+## 15 dicembre 2026 — Appartamenti del cliente con ricerca e verifica online
+
+**Obiettivo:** ogni cliente può avere più appartamenti/immobili, cercati con
+un motore in linea che ne controlla l'esistenza.
+
+**Modifiche:**
+- Nuova tabella `apartments` (cliente obbligatorio, cascade alla
+  eliminazione del cliente): nome breve, indirizzo, città, CAP, coordinate,
+  `verified`, `source`, note. Aggiunta allo schema completo e come migrazione
+  separata per i database esistenti.
+- Finestra appartamento nella scheda cliente: ricerca online su
+  **OpenStreetMap (Nominatim)** con pulsante e ricerca automatica mentre si
+  scrive; i risultati con numero civico sono messi prima. Scegliendo un
+  risultato, indirizzo/città/CAP/coordinate si riempiono e l'app lo marca
+  **“Verificato online”**; modificando a mano i campi, torna “non verificato”.
+  L'inserimento manuale resta sempre possibile.
+- Elenco appartamenti nella scheda cliente (con conteggio anche nelle card
+  clienti), modifica ed eliminazione con conferma. In Prova locale i dati
+  stanno in `idesk_local_data` retrocompatibile; in cloud, se manca ancora
+  la migrazione, l'app degrada con un avviso senza perdere gli altri dati.
+- Privacy aggiornata: il testo cercato viene inviato a OpenStreetMap.
+  Guida/Aiuto con la nuova sezione appartamenti. Aggiornati modello dati,
+  piano, handoff, changelog e guide ai test. Cache aggiornata a `idesk-v8`.
+
+**Test:**
+- Ricerca online reale dal vivo (Nominatim): risposta valida con componenti
+  indirizzo e coordinate per “Via Roma 1 Milano”.
+- Controlli di sintassi JavaScript: superati.
+- Smoke test esteso: **46 controlli su 46 superati** (appartamento manuale
+  non verificato, risultato online applicato e salvato con coordinate).
+- Collegamenti interni della documentazione verificati.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit con messaggio
+`feat: appartamenti del cliente con ricerca e verifica online`;
+sito verificato online dopo il push.
+
+**Prossimo:** collegare l'appartamento scelto anche a preventivi e lavori
+(selezionabile nei formulari, indirizzo dell'immobile nel documento),
+poi prova gratuita sul campo.
 
 ---
 

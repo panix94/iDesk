@@ -53,6 +53,7 @@ Tappa 1 (vedi punto 7).
 **Include**
 - Clienti: rubrica con ricerca, scheda completa per cliente, telefono,
   WhatsApp, indirizzo, note.
+- Appartamenti: più immobili per cliente, cercati online e verificati.
 - Preventivi: righe, quantità, prezzo, IVA, totali automatici, stati,
   duplicazione in un tocco e ricerca.
 - Stampa/PDF con logo e dati fiscali dell'attività.
@@ -103,6 +104,7 @@ database e strumenti; da lì in poi il prodotto si mantiene.
 |---|---|---|---|
 | Account | login, creazione account, recupero password | cancellazione da attivare con la migrazione SQL; conferma email da verificare | Alta |
 | Profilo attività | dati completi e logo, sincronizzati | — | Alta |
+| Appartamenti | presenti in scheda cliente con ricerca online (OpenStreetMap) | collegamento degli appartamenti a preventivi e lavori | Alta |
 | Preventivi | funzionano, logo e dati fiscali nel PDF, prefisso numeri, duplicabili e ricercabili | validità e condizioni nel documento | Alta |
 | Dati | export JSON/CSV disponibile | backup automatico del database | Alta |
 | Registrazioni | aperte a tutti; interruttore “solo su invito” pronto nel codice (default aperto) | inviti o prova controllata per i primi clienti | Media |

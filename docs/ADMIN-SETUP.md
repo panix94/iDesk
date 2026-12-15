@@ -14,6 +14,7 @@
 | # | Cosa | Dove | Tempo |
 |---|---|---|---|
 | 1 | Cancellazione account online | Supabase → SQL Editor | 2 minuti |
+| 5 | Tabella appartamenti | Supabase → SQL Editor | 2 minuti |
 | 2 | Link di recupero password | Supabase → Authentication → URL Configuration | 3 minuti |
 | 3 | Registrazioni aperte oppure su invito | Supabase + `js/config.js` | 3 minuti |
 | 4 | Backup automatici del database | Supabase (piano a pagamento) | 10 minuti |
@@ -41,6 +42,11 @@ Fatto: l'utente può eliminare da solo account e dati collegati.
 **Attenzione:** prova prima con un account di prova: crea un utente finto,
 inserisci un cliente, poi elimina l'account dall'app e controlla che non
 riesca più ad accedere.
+
+**Stessa procedura per gli appartamenti:** esegui anche il file
+[`20261215_tabella_appartamenti.sql`](../supabase/migrations/20261215_tabella_appartamenti.sql)
+nello stesso modo. Senza, nella scheda cliente compare l'avviso
+“funzione non ancora attiva” e gli altri dati continuano a funzionare.
 
 ## 2. Recupero password (link via email)
 
@@ -133,6 +139,7 @@ molto di più di un indirizzo generico.
 ## 7. Checklist di lancio (Tappa 1 chiusa)
 
 - [ ] Migrazione cancellazione account eseguita e provata con account finto.
+- [ ] Migrazione tabella appartamenti eseguita; ricerca indirizzo online provata.
 - [ ] Recupero password provato con email vera.
 - [ ] Deciso: registrazioni aperte oppure su invito (entrambi gli interruttori allineati).
 - [ ] Backup: piano/attivazione controllati e export provato.
@@ -147,6 +154,8 @@ molto di più di un indirizzo generico.
 | Sintomo | Controllo probabile |
 |---|---|
 | “La cancellazione automatica non è ancora attiva” | Migrazione §1 non eseguita |
+| “Funzione appartamenti non ancora attiva” in scheda cliente | Migrazione tabella appartamenti (§1) non eseguita |
+| Nessun risultato nella ricerca appartamento | Indirizzo troppo generico: aggiungi numero civico e città |
 | Il link email porta a errore | Redirect URLs §2 incomplete |
 | La scheda “Crea account” non compare | `allowPublicSignup: false` in `js/config.js` |
 | Nuovi utenti non riescono a registrarsi | Registrazioni spente su Supabase (§3) |
