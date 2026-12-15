@@ -76,6 +76,58 @@ create table if not exists public.jobs (
 );
 
 -- ------------------------------------------------------------
+-- 6) SOLDI — entrate e spese registrate a mano
+-- ------------------------------------------------------------
+create table if not exists public.entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null default 'spesa'
+    check (kind in ('entrata', 'spesa')),
+  amount numeric(12,2) not null check (amount > 0),
+  date date not null default current_date,
+  category text not null default '',
+  description text not null default '',
+  contact_name text not null default '',
+  method text not null default 'Bonifico',
+  job_id uuid references public.jobs(id) on delete set null,
+  quote_id uuid references public.quotes(id) on delete set null,
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- ------------------------------------------------------------
+-- 7) MAGAZZINO — materiali e movimenti (acquisti/usi/rettifiche)
+-- ------------------------------------------------------------
+create table if not exists public.materials (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  unit text not null default 'pz',
+  quantity numeric(12,2) not null default 0 check (quantity >= 0),
+  unit_cost numeric(12,2) not null default 0 check (unit_cost >= 0),
+  supplier text not null default '',
+  reorder_level numeric(12,2) not null default 0 check (reorder_level >= 0),
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.material_movements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  material_id uuid not null references public.materials(id) on delete cascade,
+  job_id uuid references public.jobs(id) on delete set null,
+  kind text not null default 'acquisto'
+    check (kind in ('acquisto', 'uso', 'rettifica')),
+  quantity numeric(12,2) not null check (quantity <> 0),
+  unit_cost numeric(12,2) not null default 0 check (unit_cost >= 0),
+  date date not null default current_date,
+  supplier text not null default '',
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- ------------------------------------------------------------
 -- Indici: rendono la ricerca più veloce
 -- ------------------------------------------------------------
 create index if not exists clients_user_idx on public.clients(user_id);
@@ -87,6 +139,13 @@ create index if not exists quotes_apartment_idx on public.quotes(apartment_id);
 create index if not exists jobs_user_idx on public.jobs(user_id);
 create index if not exists jobs_client_idx on public.jobs(client_id);
 create index if not exists jobs_apartment_idx on public.jobs(apartment_id);
+create index if not exists entries_user_idx on public.entries(user_id);
+create index if not exists entries_date_idx on public.entries(date);
+create index if not exists entries_job_idx on public.entries(job_id);
+create index if not exists materials_user_idx on public.materials(user_id);
+create index if not exists material_movements_user_idx on public.material_movements(user_id);
+create index if not exists material_movements_material_idx on public.material_movements(material_id);
+create index if not exists material_movements_job_idx on public.material_movements(job_id);
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)
@@ -96,6 +155,9 @@ alter table public.clients enable row level security;
 alter table public.apartments enable row level security;
 alter table public.quotes enable row level security;
 alter table public.jobs enable row level security;
+alter table public.entries enable row level security;
+alter table public.materials enable row level security;
+alter table public.material_movements enable row level security;
 
 drop policy if exists "clients_owner_all" on public.clients;
 create policy "clients_owner_all" on public.clients
@@ -120,6 +182,27 @@ create policy "quotes_owner_all" on public.quotes
 
 drop policy if exists "jobs_owner_all" on public.jobs;
 create policy "jobs_owner_all" on public.jobs
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "entries_owner_all" on public.entries;
+create policy "entries_owner_all" on public.entries
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "materials_owner_all" on public.materials;
+create policy "materials_owner_all" on public.materials
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "material_movements_owner_all" on public.material_movements;
+create policy "material_movements_owner_all" on public.material_movements
   for all
   to authenticated
   using (auth.uid() = user_id)
