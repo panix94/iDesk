@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v24';
+const CACHE_NAME = 'idesk-v26';
 
 const FILES = [
   'index.html',

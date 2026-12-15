@@ -209,9 +209,11 @@ Il test:
     completamento e riapertura di un intervento;
 33. verifica menu separati Soldi/Magazzino e la schermata Magazzino;
 34. verifica gli incrementi dei campi quantità (scatti di 1, importi a
-    centesimi).
+    centesimi);
+35. verifica le etichette cliente (Senza cliente vs Cliente eliminato);
+36. verifica l'eliminazione bloccata di un cliente con lavori collegati.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 88 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 90 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

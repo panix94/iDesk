@@ -97,7 +97,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v24`).
+- Cache dell'app aggiornata (`idesk-v26`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
@@ -106,6 +106,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Recupero password: se la nuova password è uguale all'attuale, Supabase la
   rifiuta e ora l'app lo spiega con un messaggio chiaro (“scegli una
   password diversa”) invece dell'errore generico.
+- Clienti senza collegamento: lavori e preventivi senza cliente ora
+  mostrano “Senza cliente” invece di “Cliente eliminato”; un cliente con
+  lavori collegati non è eliminabile finché non elimini i suoi lavori
+  (messaggio chiaro, niente più riferimenti orfani).
 - Pulsante + dei campi quantità (righe preventivo, giacenza/soglia
   magazzino, quantità dei movimenti): saliva di 0,01 alla volta invece
   che di un'unità; ora scatta di 1 (gli importi in euro restano a

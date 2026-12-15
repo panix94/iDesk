@@ -74,6 +74,7 @@ function clientById(id) {
 }
 
 function clientName(id) {
+  if (!id) return 'Senza cliente';
   const c = clientById(id);
   return c ? c.name : 'Cliente eliminato';
 }

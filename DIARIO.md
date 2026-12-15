@@ -35,6 +35,7 @@
 | 15 dicembre 2026 | Sollecito WhatsApp, data intervento e listino prezzi | — | Pubblicato |
 | 15 dicembre 2026 | Interventi schedulati, calendario e menu Soldi/Magazzino separati | — | Pubblicato |
 | 15 dicembre 2026 | Pulsante + delle quantità a scatti di 1 (non più 0,01) | — | Pubblicato |
+| 15 dicembre 2026 | Cliente senza collegamento etichettato bene e non eliminabile con lavori | — | Pubblicato |
 
 ---
 
@@ -1074,6 +1075,36 @@ quantità; gli importi a centesimi sono voluti).
 
 **Prossimo:** riverifica dell'utente con il pulsante +; poi testi
 legali/dati per la vendita.
+
+---
+
+## 15 dicembre 2026 — Cliente senza collegamento etichettato bene e non eliminabile con lavori
+
+**Obiettivo:** correggere due segnalazioni dell'utente sui clienti:
+un lavoro senza cliente veniva etichettato “Cliente eliminato”, e un
+cliente con lavori non doveva poter essere eliminato.
+
+**Modifiche:**
+- `clientName` distingue i casi: nessun collegamento → “Senza cliente”;
+  collegamento a un cliente non più presente → “Cliente eliminato”.
+- Eliminazione cliente (`js/actions.js`): se il cliente ha lavori
+  collegati, blocco immediato con messaggio chiaro prima della conferma
+  (“ha N lavori collegati: elimina prima i lavori”); per i soli preventivi
+  resta possibile, con testo di conferma corretto. Guida Aiuto allineata.
+- Cache `idesk-v26`.
+
+**Test:**
+- Smoke test esteso a **90/90**: etichette cliente (nulla vs inesistente)
+  e blocco eliminazione su cliente con lavori (niente popup di conferma,
+  messaggio presente). Il giro a 89/89 con la sola etichetta era già
+  verde in locale prima di aggiungere la guardia.
+- CI completa dopo il push.
+
+**Problemi:** nessuno.
+
+**Prossimo:** account di prova con dati inventati su richiesta
+dell'utente (in attesa della sua conferma email), poi riverifica e
+chiusura dei testi per la vendita.
 
 ---
 

@@ -76,9 +76,16 @@ async function handleAction(action, id) {
   if (action === 'delete-client') {
     const client = state.clients.find((c) => c.id === id);
     if (!client) return;
+
+    const linkedJobs = state.jobs.filter((j) => j.client_id === id).length;
+    if (linkedJobs > 0) {
+      toast('Non puoi eliminare “' + client.name + '”: ha ' + linkedJobs + (linkedJobs === 1 ? ' lavoro collegato' : ' lavori collegati') + '. Elimina prima i lavori, poi potrai eliminarlo.', 'error');
+      return;
+    }
+
     const ok = await askConfirm({
       title: 'Eliminare il cliente?',
-      message: 'Vuoi eliminare “' + client.name + '”? I preventivi e i lavori collegati resteranno, ma senza il nome del cliente.',
+      message: 'Vuoi eliminare “' + client.name + '”? I preventivi collegati resteranno, ma senza il nome del cliente.',
       confirmLabel: 'Elimina',
       danger: true
     });

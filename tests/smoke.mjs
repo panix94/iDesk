@@ -1076,6 +1076,27 @@ async function run() {
     await evaluate(`document.querySelector('#jobs-list').textContent.includes('Materiali usati: 3,60')`)
   );
 
+  // Cliente con lavori collegati: eliminazione bloccata con messaggio chiaro
+  await evaluate(`(() => {
+    state.clientSearch = '';
+    const search = document.querySelector('#client-search');
+    if (search) search.value = '';
+    renderClients();
+    document.querySelector('[data-action="delete-client"][data-id="' + state.clients[0].id + '"]').click();
+    return true;
+  })()`);
+  await sleep(500);
+
+  const deleteBlocked = await evaluate(`({
+    confirmOpen: !document.querySelector('#confirm-modal').hidden,
+    toast: document.querySelector('#toasts').textContent
+  })`);
+  check(
+    'Cliente con lavori non eliminabile',
+    !deleteBlocked.confirmOpen && deleteBlocked.toast.includes('Non puoi eliminare'),
+    deleteBlocked.toast.replace(/\\s+/g, ' ').slice(0, 120)
+  );
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};
@@ -1170,6 +1191,16 @@ async function run() {
     'Icona euro della dashboard corretta',
     euroIcon === 'M16.5 6.6A7 7 0 1 0 16.5 17.4',
     euroIcon
+  );
+
+  const clientLabels = await evaluate(`({
+    none: clientName(null),
+    missing: clientName('cliente-inesistente')
+  })`);
+  check(
+    'Senza cliente non è “cliente eliminato”',
+    clientLabels.none === 'Senza cliente' && clientLabels.missing === 'Cliente eliminato',
+    JSON.stringify(clientLabels)
   );
 
   // Cancellazione dei dati di prova (locale): torna al login e svuota i dati
