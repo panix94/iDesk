@@ -306,11 +306,18 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   overscroll-behavior: contain;
   padding-right: 2px;
   scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-color: var(--wood-2) transparent;
 }
-.side-nav::-webkit-scrollbar { width: 8px; }
-.side-nav::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; }
+.side-nav::-webkit-scrollbar { width: 10px; }
+.side-nav::-webkit-scrollbar-thumb { background: var(--wood-2); border-radius: 99px; }
 .side-nav::-webkit-scrollbar-track { background: transparent; }
+
+/* Sotto questa altezza la barra si compatta (meno spazi) e, se ancora
+   non ci stanno, le voci scorrono con la barrina più visibile. */
+@media (max-height: 640px) {
+  .sidebar { gap: 10px; padding: 14px 16px; }
+  .side-nav { margin-top: 0; }
+}
 
 .nav-item {
   display: flex;

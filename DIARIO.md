@@ -43,6 +43,7 @@
 | 15 dicembre 2026 | Correzioni: pulsanti piatti, menu a 4 voci con Impostazioni ultima, tasto indietro funzionante | — | Pubblicato (vedi voce) |
 | 15 dicembre 2026 | Cassetto trascinabile senza linguetta e indietro leggero senza schermata iniziale | — | Pubblicato (vedi voce) |
 | 15 dicembre 2026 | Menu laterale PC: voci scorrevole in verticale su finestra bassa, utente/logout ancorati | — | Pubblicato (vedi voce) |
+| 16 dicembre 2026 | Pulsante “+” sempre visibile (attributi propri) e barrina del menu laterale più visibile | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1442,6 +1443,39 @@ in fondo.
 
 **Prossimo:** riverifica dell'utente provando a ridurre l'altezza della
 finestra del browser su PC; poi testi legali/dati per la vendita.
+
+---
+
+## 16 dicembre 2026 — Pulsante “+” sempre visibile e barrina più evidente
+
+**Obiettivo:** segnalazioni dell'utente dopo la versione precedente:
+il segno “+” sul pulsante delle azioni rapide era sparito (pagina nuova
+accoppiata al vecchio foglio di stile in cache: il disegno SVG, senza
+dimensioni proprie, non si disegnava) e la barra laterale su PC sembrava
+invariata (barrina troppo chiara/sottile, soglia non esplicita).
+
+**Modifiche:**
+- **Segno “+” autosufficiente** (`index.html`): attributi diretti
+  sull'SVG (`width`/`height` 26, `fill:none`, `stroke="#FFFDF2"`,
+  spessore e angoli arrotondati). Si vede anche se arriva un CSS vecchio
+  dalla cache. Colore del pulsante invariato (marrone pieno).
+- **Menu laterale:** barrina più visibile (10px, pollice `--wood-2`) e
+  adattamento esplicito sotto 640px di altezza (spazi ridotti;
+  `overflow-y:auto` già attivo fa comparire la barrina solo quando serve).
+  Cache `idesk-v32`.
+
+**Test:**
+- Smoke test con profilo pulito: **98/98**.
+- Misurazioni in Chrome: tratto del “+” presente (bbox non vuota,
+  stroke chiaro su marrone) e centrato (scarto 0); a 1280×420 il
+  riquadro utente/logout resta in fondo e le voci scorrono.
+- **Pubblicazione:** commit di questo blocco; CI e sito verificati dopo
+  il push (vedi risposta di sessione). Nota per l'utente: se la vecchia
+  versione resta in cache aperta, chiudere e riaprire l'app (o ricaricare
+  la pagina) porta alla nuova.
+
+**Prossimo:** riverifica dell'utente dal telefono installato (segno “+”,
+trascinamento barra, tasto indietro); poi testi legali/dati per la vendita.
 
 ---
 
