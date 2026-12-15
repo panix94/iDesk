@@ -45,9 +45,14 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Promemoria nel Riepilogo: i preventivi con stato “Inviato” da più di
   7 giorni (contati dalla data del preventivo) sono elencati in un avviso,
   così è facile richiamare il cliente.
+- Ricerca indirizzi appartamenti con due motori gratuiti (OpenStreetMap
+  Nominatim + Photon): Photon trova anche vie scritte senza città o con
+  nomi un po' diversi (es. “Vico San Donato” → “Vico di San Donato”,
+  Genova). Google Maps resta un'opzione futura (prime 10.000 ricerche/
+  mese gratis, ma serve un account con pagamento collegato per la chiave).
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v11`).
+- Cache dell'app aggiornata (`idesk-v12`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

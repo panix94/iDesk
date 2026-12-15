@@ -520,6 +520,72 @@ async function run() {
       savedApartment.source === 'online'
   );
 
+  // Ricerca online con due motori (fetch simulato): OpenStreetMap da solo
+  // trova solo il Molise, Photon aggiunge Genova; i doppioni spariscono.
+  await evaluate(`(() => {
+    window.__origFetch = window.fetch;
+    window.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('photon.komoot.io')) {
+        return { ok: true, json: async () => ({ type: 'FeatureCollection', features: [
+          { type: 'Feature', geometry: { type: 'Point', coordinates: [8.9318006, 44.4054927] },
+            properties: { osm_type: 'W', osm_id: 295298467, name: 'Vico di San Donato', city: 'Genova', postcode: '16123', country: 'Italia', countrycode: 'IT' } },
+          { type: 'Feature', geometry: { type: 'Point', coordinates: [14.9123183, 41.9124230] },
+            properties: { osm_type: 'W', osm_id: 723476504, name: 'Vico San Donato', city: 'Guglionesi', postcode: '86034', country: 'Italia', countrycode: 'IT' } },
+          { type: 'Feature', geometry: { type: 'Point', coordinates: [-90, 40] },
+            properties: { osm_type: 'N', osm_id: 999, name: 'Vico San Donato', city: 'Genova', country: 'United States', countrycode: 'US' } }
+        ] }) };
+      }
+      if (u.includes('nominatim.openstreetmap.org')) {
+        return { ok: true, json: async () => ([
+          { lat: '41.9124230', lon: '14.9123183', osm_type: 'way', osm_id: 723476504,
+            display_name: 'Vico San Donato, Guglionesi, Campobasso, Molise, Italia',
+            address: { road: 'Vico San Donato', town: 'Guglionesi', postcode: '86034' } }
+        ]) };
+      }
+      return window.__origFetch(url);
+    };
+    return true;
+  })()`);
+
+  await evaluate(`openApartmentModal(null, state.clients[0].id)`);
+  await sleep(400);
+  await evaluate(`searchApartmentsOnline('Vico San Donato')`);
+  await sleep(400);
+
+  const aptSearchMerged = await evaluate(`({
+    count: aptSearchResults.length,
+    text: document.querySelector('#apt-suggestions').textContent
+  })`);
+
+  check(
+    'Ricerca indirizzi: due motori uniti, Genova trovata',
+    aptSearchMerged.count === 2 &&
+      aptSearchMerged.text.includes('Genova') &&
+      aptSearchMerged.text.includes('Vico di San Donato'),
+    'count=' + aptSearchMerged.count
+  );
+
+  await evaluate(`applyApartmentResult(aptSearchResults[1])`);
+  await sleep(300);
+
+  const aptPhotonApplied = await evaluate(`({
+    address: document.querySelector('#apt-address').value,
+    city: document.querySelector('#apt-city').value,
+    verified: document.querySelector('#apt-verified').value
+  })`);
+
+  check(
+    'Risultato Photon applicato (Genova, verificato)',
+    aptPhotonApplied.city === 'Genova' &&
+      aptPhotonApplied.address.includes('Vico di San Donato') &&
+      aptPhotonApplied.verified === '1',
+    JSON.stringify(aptPhotonApplied)
+  );
+
+  await evaluate(`window.fetch = window.__origFetch; closeModal(document.querySelector('#apartment-modal'))`);
+  await sleep(300);
+
   // Collegamento appartamento sul preventivo accettato
   const apartmentId = await evaluate(`state.apartments[0].id`);
 

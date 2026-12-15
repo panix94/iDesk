@@ -2368,7 +2368,7 @@ function setApartmentStatus(mode) {
   if (!el) return;
 
   if (mode === 'verified') {
-    el.textContent = '✓ Indirizzo trovato online (OpenStreetMap): verificato.';
+    el.textContent = '✓ Indirizzo trovato online: verificato.';
     el.className = 'apt-status success';
     el.hidden = false;
   } else if (mode === 'manual') {
@@ -2458,6 +2458,75 @@ function applyApartmentResult(result) {
   toast('Indirizzo verificato online.', 'success');
 }
 
+/* Photon (Komoot) usa gli stessi dati OpenStreetMap ma trova meglio
+   anche parole incompiute o senza città (es. “Vico San Donato” ->
+   “Vico di San Donato” a Genova). Traduciamo ogni suo risultato
+   nella stessa forma dei risultati Nominatim. */
+function photonFeatureToResult(feature) {
+  if (!feature || !feature.geometry || !Array.isArray(feature.geometry.coordinates)) return null;
+  const p = feature.properties || {};
+  if (p.countrycode && p.countrycode !== 'IT') return null;
+
+  const road = p.street || p.name || '';
+  const parts = [road, p.housenumber || '', p.street ? (p.name || '') : '', p.city || '', p.postcode || '', p.country || '']
+    .map((s) => String(s).trim())
+    .filter(Boolean);
+  const seenParts = new Set();
+  const displayName = parts.filter((s) => {
+    const key = s.toLowerCase();
+    if (seenParts.has(key)) return false;
+    seenParts.add(key);
+    return true;
+  }).join(', ');
+
+  const osmTypes = { N: 'node', W: 'way', R: 'relation' };
+  return {
+    lat: String(feature.geometry.coordinates[1]),
+    lon: String(feature.geometry.coordinates[0]),
+    display_name: displayName,
+    osm_type: osmTypes[p.osm_type] || '',
+    osm_id: p.osm_id || '',
+    address: {
+      road,
+      house_number: p.housenumber || '',
+      city: p.city || '',
+      postcode: p.postcode || ''
+    }
+  };
+}
+
+function apartmentResultKey(result) {
+  return result && result.osm_id ? (result.osm_type || '') + '/' + result.osm_id : '';
+}
+
+async function fetchApartmentsNominatim(query) {
+  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
+  const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+
+  const data = await response.json();
+  const results = (Array.isArray(data) ? data : []).filter((r) =>
+    r.class !== 'boundary' && r.category !== 'boundary'
+  );
+  results.sort((a, b) => {
+    const aScore = a.address && a.address.house_number ? 0 : 1;
+    const bScore = b.address && b.address.house_number ? 0 : 1;
+    return aScore - bScore;
+  });
+  return results;
+}
+
+async function fetchApartmentsPhoton(query) {
+  const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=6';
+  const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+
+  const data = await response.json();
+  return (data && Array.isArray(data.features) ? data.features : [])
+    .map(photonFeatureToResult)
+    .filter(Boolean);
+}
+
 async function searchApartmentsOnline(queryRaw) {
   const query = String(queryRaw || '').trim();
   const box = $('#apt-suggestions');
@@ -2474,29 +2543,35 @@ async function searchApartmentsOnline(queryRaw) {
   if (box) box.innerHTML = '<p class="apt-suggest-msg">Cerco online…</p>';
 
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
-    const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
+    // Due motori gratuiti in parallelo: se uno non risponde, vale l'altro.
+    const [nominatim, photon] = await Promise.allSettled([
+      fetchApartmentsNominatim(query),
+      fetchApartmentsPhoton(query)
+    ]);
+    if (nominatim.status === 'rejected' && photon.status === 'rejected') {
+      throw nominatim.reason || new Error('Ricerca non riuscita');
+    }
 
-    const data = await response.json();
-    const results = (Array.isArray(data) ? data : []).filter((r) =>
-      r.class !== 'boundary' && r.category !== 'boundary'
-    );
-    results.sort((a, b) => {
-      const aScore = a.address && a.address.house_number ? 0 : 1;
-      const bScore = b.address && b.address.house_number ? 0 : 1;
-      return aScore - bScore;
-    });
-    aptSearchResults = results;
+    const results = nominatim.status === 'fulfilled' ? nominatim.value.slice() : [];
+    const seen = new Set(results.map(apartmentResultKey).filter(Boolean));
+    if (photon.status === 'fulfilled') {
+      photon.value.forEach((r) => {
+        const key = apartmentResultKey(r);
+        if (key && seen.has(key)) return;
+        if (key) seen.add(key);
+        results.push(r);
+      });
+    }
+    aptSearchResults = results.slice(0, 8);
 
     if (!box) return;
 
-    if (!results.length) {
-      box.innerHTML = '<p class="apt-suggest-msg">Nessun indirizzo trovato online. Controlla la scritta oppure salva a mano qui sotto (risulterà non verificato).</p>';
+    if (!aptSearchResults.length) {
+      box.innerHTML = '<p class="apt-suggest-msg">Nessun indirizzo trovato online. Prova a scrivere anche la città (es. “Vico San Donato, Genova”), oppure salva a mano qui sotto (risulterà non verificato).</p>';
       return;
     }
 
-    box.innerHTML = results.map((r, i) => {
+    box.innerHTML = aptSearchResults.map((r, i) => {
       const a = r.address || {};
       const street = [a.road || '', a.house_number || ''].join(' ').trim();
       const title = street || String(r.display_name || '').split(',').slice(0, 2).join(',').trim();
