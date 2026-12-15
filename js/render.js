@@ -54,6 +54,7 @@ function renderAll() {
   renderQuotes();
   renderJobs();
   renderMoney();
+  renderPriceItems();
   renderSettingsInfo();
   updateModeUI();
 }
@@ -89,12 +90,30 @@ function phoneHref(phone) {
   return 'tel:' + clean;
 }
 
-function whatsappHref(phone) {
+function whatsappHref(phone, text) {
   let digits = String(phone || '').replace(/\D/g, '');
   if (!digits) return '#';
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('0') || digits.startsWith('3')) digits = '39' + digits;
-  return 'https://wa.me/' + digits;
+  const base = 'https://wa.me/' + digits;
+  return text ? base + '?text=' + encodeURIComponent(text) : base;
+}
+
+function quoteReminderMessage(quote) {
+  const business = state.profile && state.profile.name ? String(state.profile.name).trim() : '';
+  const lines = [
+    'Buongiorno ' + clientName(quote.client_id) + ',',
+    'le ricordo il preventivo n. ' + (quote.number || '—') + ' del ' + fmtDate(quote.date) + ' (totale ' + fmtMoney(quote.total) + ').',
+    'Resto a disposizione per qualsiasi chiarimento.',
+    business ? 'A presto,\n' + business : 'A presto!'
+  ];
+  return lines.join('\n');
+}
+
+function quoteWhatsAppHref(quote) {
+  const client = clientById(quote.client_id);
+  if (!client || !client.phone) return '';
+  return whatsappHref(client.phone, quoteReminderMessage(quote));
 }
 
 function nextQuoteNumber() {
@@ -185,15 +204,16 @@ function renderQuoteReminders() {
   box.innerHTML =
     '<h3>Preventivi in attesa di risposta</h3>' +
     '<p class="reminder-sub">Inviati da più di 7 giorni: vale la pena richiamare il cliente.</p>' +
-    stale.map(({ q, days }) =>
-      '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
-        '<span class="mini-main">' +
-          '<span class="mini-title">' + esc(clientName(q.client_id)) + '</span>' +
-          '<span class="mini-sub">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + ' · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span>' +
-        '</span>' +
-        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
-      '</button>'
-    ).join('');
+    stale.map(({ q, days }) => {
+      const waHref = quoteWhatsAppHref(q);
+      return '<div class="payment-row">' +
+        '<span class="m-main"><span class="m-name">' + esc(clientName(q.client_id)) + '</span>' +
+        '<span class="m-meta">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + ' · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span></span>' +
+        '<span class="m-amt">' + esc(fmtMoney(q.total)) + '</span>' +
+        (waHref ? '<a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a>' : '') +
+        '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(q.id) + '">Apri</button>' +
+      '</div>';
+    }).join('');
 }
 
 /* ---------- Riepilogo ---------- */
@@ -262,6 +282,35 @@ function renderDashboard() {
         statusBadge(j.status) +
       '</button>';
     }).join('');
+  }
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const upcoming = state.jobs
+    .filter((j) => j.work_date && j.status !== 'Completato')
+    .map((j) => {
+      const d = new Date(String(j.work_date).slice(0, 10) + 'T00:00:00');
+      return { job: j, diff: Math.round((d - todayStart) / 86400000) };
+    })
+    .filter((x) => Number.isFinite(x.diff))
+    .sort((a, b) => a.diff - b.diff)
+    .slice(0, 5);
+  const datePanel = $('#dash-date-panel');
+  const dateBox = $('#dash-date-list');
+  if (datePanel && dateBox) {
+    datePanel.hidden = !upcoming.length;
+    if (upcoming.length) {
+      dateBox.innerHTML = upcoming.map(({ job, diff }) => {
+        const when = diff < 0 ? 'Scaduto il ' + fmtDate(job.work_date) : (diff === 0 ? 'Oggi' : (diff === 1 ? 'Domani' : fmtDate(job.work_date)));
+        return '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(job.id) + '">' +
+          '<span class="mini-main">' +
+            '<span class="mini-title">' + esc(job.title) + '</span>' +
+            '<span class="mini-sub">' + esc(clientName(job.client_id)) + ' · ' + esc(when) + '</span>' +
+          '</span>' +
+          statusBadge(job.status) +
+        '</button>';
+      }).join('');
+    }
   }
 }
 
@@ -711,6 +760,9 @@ function renderQuotes() {
           (q.status === 'Accettato' && remaining > 0 && !state.paymentsUnavailable
             ? '<button type="button" class="icon-btn" data-action="new-payment" data-id="' + esc(q.id) + '" aria-label="Registra un pagamento" title="Registra un pagamento">' + ICONS.euro + '</button>'
             : '') +
+          (q.status === 'Inviato' && quoteWhatsAppHref(q)
+            ? '<a class="btn small wa" href="' + esc(quoteWhatsAppHref(q)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecito</a>'
+            : '') +
           '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>' +
           '<button type="button" class="icon-btn" data-action="duplicate-quote" data-id="' + esc(q.id) + '" aria-label="Duplica preventivo" title="Duplica preventivo">' + ICONS.copy + '</button>' +
           '<button type="button" class="icon-btn" data-action="edit-quote" data-id="' + esc(q.id) + '" aria-label="Modifica preventivo">' + ICONS.pencil + '</button>' +
@@ -788,6 +840,14 @@ function renderJobs() {
       matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
       linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
     ].filter(Boolean).join(' · ');
+    let workDiff = null;
+    if (j.work_date) {
+      const d = new Date(String(j.work_date).slice(0, 10) + 'T00:00:00');
+      const t = new Date();
+      t.setHours(0, 0, 0, 0);
+      const diff = Math.round((d - t) / 86400000);
+      if (Number.isFinite(diff)) workDiff = diff;
+    }
 
     return '<article class="job-card">' +
       '<div class="job-head">' +
@@ -796,9 +856,13 @@ function renderJobs() {
           '<p class="muted">' + esc(clientName(j.client_id)) +
             (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') +
             (linkedQuote ? ' · da preventivo n. ' + esc(linkedQuote.number || '—') : '') +
+            (j.work_date ? ' · intervento ' + esc(fmtDate(j.work_date)) : '') +
             ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
         '</div>' +
         statusBadge(j.status) +
+        (workDiff !== null && j.status !== 'Completato'
+          ? (workDiff < 0 ? '<span class="chip wait">Scaduto</span>' : (workDiff === 0 ? '<span class="chip ok">Oggi</span>' : ''))
+          : '') +
       '</div>' +
       '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
       (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
@@ -825,6 +889,31 @@ function renderJobs() {
 }
 
 /* ---------- Impostazioni ---------- */
+function renderPriceItems() {
+  const list = $('#price-items-list');
+  if (!list) return;
+
+  if (state.priceItemsUnavailable) {
+    list.innerHTML = '<p class="mini-empty">Listino non ancora attivo sul server.<br>Ricarica più tardi.</p>';
+    return;
+  }
+  if (!state.priceItems.length) {
+    list.innerHTML = '<p class="mini-empty">Listino vuoto.<br>Aggiungi la prima voce con “Nuova voce”.</p>';
+    return;
+  }
+  list.innerHTML = state.priceItems.map((item) => {
+    const normalized = normalizePriceItem(item);
+    return '<div class="payment-row">' +
+      '<span class="m-main"><span class="m-name">' + esc(item.description || 'Voce di listino') + '</span>' +
+      '<span class="m-meta">' + esc(fmtMoney(normalized.price)) + ' cad. · IVA ' + esc(normalized.vat) + '%' + (normalized.notes ? ' · ' + esc(normalized.notes) : '') + '</span></span>' +
+      '<span class="card-tools">' +
+        '<button type="button" class="icon-btn" data-action="edit-price-item" data-id="' + esc(item.id) + '" aria-label="Modifica voce di listino">' + ICONS.pencil + '</button>' +
+        '<button type="button" class="icon-btn danger" data-action="delete-price-item" data-id="' + esc(item.id) + '" aria-label="Elimina voce di listino">' + ICONS.trash + '</button>' +
+      '</span>' +
+    '</div>';
+  }).join('');
+}
+
 function renderSettingsInfo() {
   const box = $('#connection-info');
   if (!box) return;

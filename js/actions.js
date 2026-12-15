@@ -349,6 +349,37 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'new-price-item') {
+    openPriceItemModal(null);
+    return;
+  }
+
+  if (action === 'edit-price-item') {
+    openPriceItemModal(priceItemById(id));
+    return;
+  }
+
+  if (action === 'delete-price-item') {
+    const item = priceItemById(id);
+    if (!item) return;
+    const ok = await askConfirm({
+      title: 'Eliminare la voce di listino?',
+      message: 'Vuoi eliminare “' + (item.description || 'questa voce') + '” dal listino? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deletePriceItem(id);
+      renderAll();
+      toast('Voce di listino eliminata.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
   if (action === 'delete-job') {
     const job = state.jobs.find((j) => j.id === id);
     if (!job) return;

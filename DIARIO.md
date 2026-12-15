@@ -32,6 +32,7 @@
 | 15 dicembre 2026 | Recupero password provato: messaggio chiaro per stessa password | — | Pubblicato |
 | 15 dicembre 2026 | Icona euro corretta e decisione MVP prima degli artigiani | — | Pubblicato |
 | 15 dicembre 2026 | Versione vendibile: pagamenti, foto, soldi e magazzino | — | Pubblicato |
+| 15 dicembre 2026 | Sollecito WhatsApp, data intervento e listino prezzi | — | Pubblicato |
 
 ---
 
@@ -953,6 +954,48 @@ verificati dopo il push.
 **Prossimo:** riverifica dell'utente sulle funzioni nuove; poi i pezzi
 rimasti per la vendita (testi legali completi, email assistenza/prezzo
 definitivi) e la prova con i primi artigiani a prodotto completo.
+
+---
+
+## 15 dicembre 2026 — Sollecito WhatsApp, data intervento e listino prezzi
+
+**Obiettivo:** completare le funzioni candidate della versione vendibile
+su “prosegui” dell'utente: solleciti che vendono, scadenze visibili e
+preventivi più veloci da scrivere.
+
+**Modifiche:**
+- **Sollecito WhatsApp:** messaggio precompilato (cliente, numero e data
+  preventivo, totale, firma con nome attività) dai preventivi inviati,
+  sulla scheda e nel promemoria in dashboard; esteso `whatsappHref`
+  con il testo opzionale. Cache `idesk-v21`.
+- **Data intervento:** colonna `jobs.work_date` (migrazione `...120600`,
+  applicata via flusso automatico), campo nel modulo lavoro con degrade
+  se manca la colonna, data sulla scheda (badge Oggi/Scaduto, che non
+  cambia lo stato) e pannello “Prossimi interventi” in dashboard
+  (scaduti, oggi, domani e successivi ordinati per data).
+- **Listino prezzi:** tabella `price_items` (stessa migrazione) con
+  pannello in Impostazioni (crea/modifica/elimina) e inserimento con un
+  tocco nel preventivo: se la prima riga è vuota viene riempita, altrimenti
+  se ne aggiunge una nuova.
+
+**Test:**
+- Smoke test: **78/78** (4 controlli nuovi: link WhatsApp sul preventivo
+  inviato, pannello interventi con “Domani”, voce di listino creata,
+  voce inserita nella riga del preventivo).
+- Due falsi allarmi del test corretti in sessione, con un miglioramento
+  reale: il selettore del test WhatsApp pescava la dashboard nascosta, e
+  l'inserimento da listino ora riempie la prima riga vuota (prima ne
+  aggiungeva una seconda lasciando la vuota).
+
+**Problemi:** nessuno funzionale residuo.
+
+**Pubblicazione:** migrazione applicata (run `49627408538`), commit
+delle funzioni e di questa documentazione; CI e sito verificati dopo
+il push.
+
+**Prossimo:** riverifica dell'utente sulle funzioni nuove; poi testi
+legali completi, email/prezzo definitivi e prova con i primi artigiani
+a prodotto completo.
 
 ---
 

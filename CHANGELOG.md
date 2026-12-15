@@ -65,6 +65,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   acquisto/utilizzo/rettifica (gli utilizzi alimentano il costo materiali
   del lavoro). Foto dei lavori dal telefono/computer (massimo 6,
   ridimensionate in automatico) in anteprima sulla scheda lavoro.
+- **Solleciti e scadenze:** pulsante WhatsApp con messaggio già scritto
+  sui preventivi inviati (scheda e promemoria); data di intervento sui
+  lavori con pannello “Prossimi interventi” in dashboard (oggi/domani/
+  scaduti) e avvisi sulla scheda lavoro.
+- **Listino prezzi:** voci salvate (descrizione, prezzo, IVA) gestite in
+  Impostazioni e inseribili nei preventivi con un tocco.
 - Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
   aggiornamento della cache PWA blocca la pubblicazione (prima andava
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
@@ -82,7 +88,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v20`).
+- Cache dell'app aggiornata (`idesk-v21`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

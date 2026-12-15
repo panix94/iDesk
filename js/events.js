@@ -228,6 +228,32 @@ function bindEvents() {
     recalcQuoteTotals();
   });
 
+  const addPriceLineBtn = $('#add-price-line');
+  if (addPriceLineBtn) {
+    addPriceLineBtn.addEventListener('click', () => {
+      const item = priceItemById($('#quote-price-item').value);
+      if (!item) {
+        toast('Scegli prima una voce dal listino.', 'error');
+        return;
+      }
+      const n = normalizePriceItem(item);
+      const firstRow = document.querySelector('#quote-lines .line-row');
+      const firstDesc = firstRow && firstRow.querySelector('.line-desc');
+      const firstPrice = firstRow && firstRow.querySelector('.line-price');
+      if (firstDesc && firstPrice && !firstDesc.value.trim() && Number(firstPrice.value) === 0) {
+        firstDesc.value = n.description;
+        firstPrice.value = String(n.price);
+        const qtyEl = firstRow.querySelector('.line-qty');
+        const vatEl = firstRow.querySelector('.line-vat');
+        if (qtyEl) qtyEl.value = '1';
+        if (vatEl) vatEl.value = String(n.vat);
+      } else {
+        addLineRow({ description: n.description, qty: 1, price: n.price, vat: n.vat });
+      }
+      recalcQuoteTotals();
+    });
+  }
+
   $('#job-form').addEventListener('submit', handleJobSubmit);
 
   $('#payment-form').addEventListener('submit', handlePaymentSubmit);
@@ -235,6 +261,7 @@ function bindEvents() {
   $('#entry-form').addEventListener('submit', handleEntrySubmit);
   $('#material-form').addEventListener('submit', handleMaterialSubmit);
   $('#movement-form').addEventListener('submit', handleMovementSubmit);
+  $('#price-item-form').addEventListener('submit', handlePriceItemSubmit);
 
   const moneySearch = $('#money-search');
   if (moneySearch) {

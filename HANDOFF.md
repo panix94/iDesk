@@ -11,7 +11,7 @@
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 15 dicembre 2026 — soldi completi e magazzino (pagamenti, conversioni, foto, entrate/spese, inventario), prima grafica Bottega centralizzata e split in 8 file (ADR-010) |
-| **Ultimi test** | Smoke test 74/74 superati il 15 dicembre 2026 (anche in CI) |
+| **Ultimi test** | Smoke test 78/78 superati il 15 dicembre 2026 (anche in CI) |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v20` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v21` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -54,7 +54,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   **ricerca** per numero, cliente, stato e parole delle righe,
   **pagamenti** (acconti/saldi registrati con data e metodo; pagato/mancante
   sulla scheda) e **conversione in lavoro** con un tocco dal preventivo
-  accettato (collegamento `quote_id`, un solo lavoro per preventivo).
+  accettato (collegamento `quote_id`, un solo lavoro per preventivo);
+  **sollecito WhatsApp** precompilato sui preventivi inviati (scheda e
+  promemoria, se il cliente ha il telefono).
 - **Scheda cliente:** pagina per cliente con anagrafica, totali collegati
   (preventivi accettati e lavori aperti), azioni rapide e i suoi preventivi
   e lavori; da lì si creano preventivi/lavori già collegati.
@@ -68,7 +70,12 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   titolo, cliente o stato, **duplicazione in un tocco** (copia “Da iniziare”
   già aperta per modificarla), **foto** dal telefono/computer (massimo 6,
   ridimensionate in automatico) in anteprima sulla scheda, provenienza
-  “da preventivo n.” e riga costi (materiali usati + spese collegate).
+  “da preventivo n.”, riga costi (materiali usati + spese collegate) e
+  **data intervento** impostabile, con pannello “Prossimi interventi” in
+  dashboard e avvisi Oggi/Scaduto sulla scheda.
+- **Listino prezzi:** voci con descrizione/prezzo/IVA gestite in
+  Impostazioni e inseribili nei preventivi con un tocco (riempiono la
+  prima riga vuota invece di aggiungerne una seconda).
 - **Riepilogo:** incassi **pagati** (pagamenti preventivi + entrate
   manuali), **da incassare** (accettati meno pagato), spese registrate
   (manuali + acquisti materiali), netto, preventivi in attesa, lavori in

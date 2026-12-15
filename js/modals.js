@@ -208,6 +208,7 @@ function openQuoteModal(quote) {
   $('#quote-notes').value = quote ? (quote.notes || '') : '';
   fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
   fillApartmentSelect($('#quote-apartment'), quote ? quote.client_id : '', quote ? quote.apartment_id : '');
+  fillPriceItemSelect();
 
   const box = $('#quote-lines');
   box.innerHTML = '';
@@ -442,6 +443,13 @@ function openJobModal(job) {
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
+  const workDateInput = $('#job-work-date');
+  if (workDateInput) {
+    workDateInput.value = job ? (job.work_date || '') : '';
+    workDateInput.disabled = !!state.jobWorkDateUnavailable;
+  }
+  const workDateNote = $('#job-work-date-note');
+  if (workDateNote) workDateNote.hidden = !state.jobWorkDateUnavailable;
   jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
   renderJobPhotoStaging();
   const photoInput = $('#job-photo-file');
@@ -465,7 +473,8 @@ async function handleJobSubmit(event) {
     status: $('#job-status').value,
     notes: $('#job-notes').value.trim(),
     quote_id: existingJob ? (existingJob.quote_id || null) : null,
-    photos: jobPhotoStaging
+    photos: jobPhotoStaging,
+    work_date: $('#job-work-date').value || null
   };
 
   if (!job.title) {
@@ -486,6 +495,86 @@ async function handleJobSubmit(event) {
     toast(friendlyError(err), 'error');
   } finally {
     btn.disabled = false;
+  }
+}
+
+/* ---------- Listino prezzi ---------- */
+let priceItemEditingId = null;
+
+function fillPriceItemSelect() {
+  const sel = $('#quote-price-item');
+  if (!sel) return;
+  if (state.priceItemsUnavailable) {
+    sel.innerHTML = '<option value="">Listino non attivo</option>';
+    sel.disabled = true;
+    return;
+  }
+  sel.disabled = false;
+  if (!state.priceItems.length) {
+    sel.innerHTML = '<option value="">Listino vuoto (aggiungi voci in Impostazioni)</option>';
+    return;
+  }
+  sel.innerHTML = '<option value="">Scegli dal listino…</option>' +
+    state.priceItems.map((item) => {
+      const n = normalizePriceItem(item);
+      return '<option value="' + esc(item.id) + '">' + esc(n.description) + ' — ' + esc(fmtMoney(n.price)) + ' (IVA ' + esc(n.vat) + '%)</option>';
+    }).join('');
+}
+
+function openPriceItemModal(item) {
+  priceItemEditingId = item ? item.id : null;
+  const normalized = item ? normalizePriceItem(item) : null;
+
+  const title = $('#price-item-modal-title');
+  if (title) title.textContent = item ? 'Modifica voce di listino' : 'Nuova voce di listino';
+  $('#price-item-id').value = item ? item.id : '';
+  $('#price-item-description').value = normalized ? normalized.description : '';
+  $('#price-item-price').value = normalized ? String(normalized.price) : '';
+  $('#price-item-vat').value = normalized ? String(normalized.vat) : '22';
+  $('#price-item-notes').value = normalized ? normalized.notes : '';
+
+  const err = $('#price-item-error');
+  if (err) err.hidden = true;
+  const submit = $('#price-item-submit');
+  if (submit) submit.disabled = !!state.priceItemsUnavailable;
+
+  openModal('price-item-modal');
+}
+
+async function handlePriceItemSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#price-item-error');
+  errorEl.hidden = true;
+
+  const description = $('#price-item-description').value.trim();
+  if (!description) {
+    errorEl.textContent = 'Scrivi la descrizione della voce.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const item = {
+    id: priceItemEditingId,
+    description,
+    price: numVal($('#price-item-price').value),
+    vat: Number($('#price-item-vat').value),
+    notes: $('#price-item-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await Store.savePriceItem(item);
+    closeModal($('#price-item-modal'));
+    renderAll();
+    toast(item.id ? 'Voce di listino aggiornata.' : 'Voce aggiunta al listino.', 'success');
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = storeErrorText(err);
+    errorEl.hidden = false;
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 

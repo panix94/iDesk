@@ -102,7 +102,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 31. Preventivo accettato convertito in lavoro collegato, con foto salvata.
 32. Soldi e magazzino: entrate/spese con filtri, materiale, acquisto e
     utilizzo su un lavoro (giacenza e costo materiali in scheda).
-33. Nessun errore JavaScript.
+33. Sollecito WhatsApp precompilato e pannello “Prossimi interventi”.
+34. Listino prezzi: voce creata e inserita in un preventivo.
+35. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

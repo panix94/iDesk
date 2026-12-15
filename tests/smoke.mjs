@@ -319,6 +319,20 @@ async function run() {
   // Accetto il preventivo
   await evaluate(`showView('quotes')`);
   await sleep(300);
+
+  const waLink = await evaluate(`(() => {
+    const card = document.querySelector('#quotes-list [data-action="edit-quote"]');
+    const link = card && card.closest('.quote-card')
+      ? card.closest('.quote-card').querySelector('a.btn.wa')
+      : null;
+    return link ? link.getAttribute('href') : '';
+  })()`);
+
+  check(
+    'Sollecito WhatsApp sul preventivo inviato',
+    waLink.startsWith('https://wa.me/39') && waLink.includes('preventivo'),
+    waLink.slice(0, 80)
+  );
   await evaluate(`document.querySelector('[data-action="edit-quote"]').click()`);
   await sleep(350);
   await evaluate(`(() => {
@@ -746,6 +760,14 @@ async function run() {
   );
 
   await evaluate(`(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    document.querySelector('#job-work-date').value = iso;
+    return iso;
+  })()`);
+
+  await evaluate(`(() => {
     const bin = atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -777,6 +799,65 @@ async function run() {
     String(photoSaved).startsWith('data:image/'),
     String(photoSaved).slice(0, 30)
   );
+
+  await evaluate(`showView('dashboard')`);
+  await sleep(400);
+  const datePanel = await evaluate(`({
+    visible: !document.querySelector('#dash-date-panel').hidden,
+    text: document.querySelector('#dash-date-list').textContent
+  })`);
+  check(
+    'Pannello prossimi interventi in dashboard',
+    datePanel.visible && datePanel.text.includes('Domani') && datePanel.text.includes('2026-001'),
+    datePanel.text.replace(/\\s+/g, ' ').slice(0, 120)
+  );
+
+  // Listino prezzi: nuova voce in Impostazioni, poi inserita in un preventivo
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="new-price-item"]').click()`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#price-item-description').value = 'Sostituzione maniglia';
+    document.querySelector('#price-item-price').value = '45';
+    document.querySelector('#price-item-vat').value = '22';
+    document.querySelector('#price-item-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const priceCreated = await evaluate(`({
+    count: state.priceItems.length,
+    description: state.priceItems[0] && state.priceItems[0].description,
+    price: state.priceItems[0] && state.priceItems[0].price
+  })`);
+  check(
+    'Voce di listino creata nelle Impostazioni',
+    priceCreated.count === 1 && priceCreated.description === 'Sostituzione maniglia' && priceCreated.price === 45,
+    JSON.stringify(priceCreated)
+  );
+
+  await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
+  await sleep(500);
+  await evaluate(`(() => {
+    document.querySelector('#quote-price-item').value = state.priceItems[0].id;
+    document.querySelector('#add-price-line').click();
+    return true;
+  })()`);
+  await sleep(300);
+
+  const priceLine = await evaluate(`({
+    description: document.querySelector('#quote-lines .line-desc').value,
+    price: document.querySelector('#quote-lines .line-price').value
+  })`);
+  check(
+    'Voce di listino inserita nel preventivo',
+    priceLine.description === 'Sostituzione maniglia' && priceLine.price === '45',
+    JSON.stringify(priceLine)
+  );
+
+  await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
+  await sleep(300);
 
   // Soldi: spesa collegata al lavoro convertito ed entrata varia
   await evaluate(`showView('money')`);

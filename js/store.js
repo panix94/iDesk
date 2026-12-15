@@ -24,6 +24,9 @@ const Store = {
       state.materialMovements = (d.materialMovements || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       state.entriesUnavailable = false;
       state.materialsUnavailable = false;
+      state.priceItems = (d.priceItems || []).slice().sort((a, b) => String(a.description || '').localeCompare(String(b.description || ''), 'it'));
+      state.priceItemsUnavailable = false;
+      state.jobWorkDateUnavailable = false;
       state.apartmentsUnavailable = false;
       state.apartmentLinksUnavailable = false;
       state.quoteJobLinkUnavailable = false;
@@ -34,14 +37,15 @@ const Store = {
 
     if (!state.supa) throw new Error('Supabase non collegato');
 
-    const [clients, apartmentsRes, quotes, jobs, entriesRes, materialsRes, movementsRes] = await Promise.all([
+    const [clients, apartmentsRes, quotes, jobs, entriesRes, materialsRes, movementsRes, priceItemsRes] = await Promise.all([
       state.supa.from('clients').select('*').order('name', { ascending: true }),
       state.supa.from('apartments').select('*').order('created_at', { ascending: false }),
       state.supa.from('quotes').select('*').order('date', { ascending: false }),
       state.supa.from('jobs').select('*').order('created_at', { ascending: false }),
       state.supa.from('entries').select('*').order('date', { ascending: false }),
       state.supa.from('materials').select('*').order('name', { ascending: true }),
-      state.supa.from('material_movements').select('*').order('date', { ascending: false })
+      state.supa.from('material_movements').select('*').order('date', { ascending: false }),
+      state.supa.from('price_items').select('*').order('description', { ascending: true })
     ]);
 
     if (clients.error) throw clients.error;
@@ -68,6 +72,10 @@ const Store = {
     state.materialsUnavailable = !!materialsRes.error || !!movementsRes.error;
     state.materials = materialsRes.data || [];
     state.materialMovements = movementsRes.data || [];
+
+    if (priceItemsRes.error && !isTableMissing(priceItemsRes.error)) throw priceItemsRes.error;
+    state.priceItemsUnavailable = !!priceItemsRes.error;
+    state.priceItems = priceItemsRes.data || [];
 
     if (apartmentsRes.error) {
       const msg = String(apartmentsRes.error.message || '').toLowerCase();
@@ -98,18 +106,21 @@ const Store = {
     }
 
     try {
-      const [quotePay, jobQuote, jobPhotos] = await Promise.all([
+      const [quotePay, jobQuote, jobPhotos, jobDate] = await Promise.all([
         state.supa.from('quotes').select('payments').limit(1),
         state.supa.from('jobs').select('quote_id').limit(1),
-        state.supa.from('jobs').select('photos').limit(1)
+        state.supa.from('jobs').select('photos').limit(1),
+        state.supa.from('jobs').select('work_date').limit(1)
       ]);
       state.paymentsUnavailable = isMissingColumnError(quotePay.error, 'payments');
       state.quoteJobLinkUnavailable = isMissingColumnError(jobQuote.error, 'quote_id');
       state.jobPhotosUnavailable = isMissingColumnError(jobPhotos.error, 'photos');
+      state.jobWorkDateUnavailable = isMissingColumnError(jobDate.error, 'work_date');
     } catch (e) {
       state.paymentsUnavailable = false;
       state.quoteJobLinkUnavailable = false;
       state.jobPhotosUnavailable = false;
+      state.jobWorkDateUnavailable = false;
     }
   },
 
@@ -282,6 +293,7 @@ const Store = {
       apartment_id: job.apartment_id || null,
       quote_id: job.quote_id || null,
       photos: normalizePhotos(job.photos),
+      work_date: job.work_date || null,
       title: job.title.trim(),
       status: job.status,
       notes: (job.notes || '').trim(),
@@ -302,6 +314,7 @@ const Store = {
       if (state.apartmentLinksUnavailable) delete payload.apartment_id;
       if (state.quoteJobLinkUnavailable) delete payload.quote_id;
       if (state.jobPhotosUnavailable) delete payload.photos;
+      if (state.jobWorkDateUnavailable) delete payload.work_date;
 
       let { error } = job.id
         ? await state.supa.from('jobs').update(payload).eq('id', job.id)
@@ -324,6 +337,13 @@ const Store = {
       if (error && isMissingColumnError(error, 'photos') && 'photos' in payload) {
         delete payload.photos;
         state.jobPhotosUnavailable = true;
+        ({ error } = job.id
+          ? await state.supa.from('jobs').update(payload).eq('id', job.id)
+          : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id }));
+      }
+      if (error && isMissingColumnError(error, 'work_date') && 'work_date' in payload) {
+        delete payload.work_date;
+        state.jobWorkDateUnavailable = true;
         ({ error } = job.id
           ? await state.supa.from('jobs').update(payload).eq('id', job.id)
           : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id }));
@@ -506,7 +526,43 @@ const Store = {
       }
     }
     await this.loadAll();
-  }
+  },
 
+  async savePriceItem(item) {
+    const payload = { ...normalizePriceItem(item), updated_at: new Date().toISOString() };
+    if (!payload.description) throw new Error('Scrivi la descrizione della voce di listino.');
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.priceItems)) d.priceItems = [];
+      if (item.id) {
+        const i = d.priceItems.findIndex((p) => p.id === item.id);
+        if (i === -1) throw new Error('Voce di listino non trovata');
+        d.priceItems[i] = { ...d.priceItems[i], ...payload };
+      } else {
+        d.priceItems.push({ id: uid(), created_at: payload.updated_at, ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (state.priceItemsUnavailable) throw new Error('Listino non ancora attivo sul server: ricarica più tardi.');
+      const { error } = item.id
+        ? await state.supa.from('price_items').update(payload).eq('id', item.id)
+        : await state.supa.from('price_items').insert({ ...payload, user_id: state.user.id });
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async deletePriceItem(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.priceItems = (d.priceItems || []).filter((p) => p.id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('price_items').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  }
 };
 

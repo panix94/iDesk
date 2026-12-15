@@ -199,9 +199,13 @@ Il test:
 26. verifica conversione preventivo→lavoro e foto salvata sul lavoro;
 27. verifica soldi e magazzino: entrata/spesa collegate, filtro del
     registro, materiale, acquisto con giacenza/costo, utilizzo su un
-    lavoro e costo materiali sulla scheda.
+    lavoro e costo materiali sulla scheda;
+28. verifica il sollecito WhatsApp precompilato sul preventivo inviato;
+29. verifica il pannello “Prossimi interventi” con la data di domani;
+30. verifica il listino: voce creata in Impostazioni e inserita in un
+    preventivo (riempie la prima riga vuota).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 74 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 78 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

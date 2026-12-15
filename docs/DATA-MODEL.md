@@ -147,6 +147,7 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `title` | `text` | NOT NULL | Titolo del lavoro |
 | `status` | `text` | NOT NULL, default `'Da iniziare'`, check | Vedi stati sotto |
 | `photos` | `jsonb` | NOT NULL, default `'[]'` | Foto ridotte `[{data_url, caption, created_at}]` (massimo 6 dall'app) |
+| `work_date` | `date` | NULL | Data (prevista) di intervento; alimenta il pannello omonimo del Riepilogo |
 | `notes` | `text` | default `''` | Note |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL, default `now()` | Aggiornato dall'app |
@@ -158,6 +159,9 @@ Valori **esatti** ammessi:
 - `Da iniziare`
 - `In corso`
 - `Completato`
+
+La data intervento (`work_date`, facoltativa) non cambia lo stato: serve
+solo a promemoria e pannello “Prossimi interventi” in dashboard.
 
 ## 5. Soldi e magazzino (`entries`, `materials`, `material_movements`)
 
@@ -177,6 +181,9 @@ Valori **esatti** ammessi:
   costo unitario; uso la diminuisce (bloccato se insufficiente) e alimenta
   il costo materiali del lavoro; le spese del registro includono gli
   acquisti (`quantity × unit_cost`) una sola volta.
+- `price_items` (listino): `description`, `price`, `vat` (0/4/5/10/22),
+  `notes`; l'app le inserisce come righe di preventivo già compilate. Con
+  RLS come le altre tabelle (`price_items_owner_all`).
 
 ## 6. Indici
 

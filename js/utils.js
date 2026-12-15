@@ -111,6 +111,9 @@ const state = {
   materialMovements: [],
   entriesUnavailable: false,
   materialsUnavailable: false,
+  priceItems: [],
+  priceItemsUnavailable: false,
+  jobWorkDateUnavailable: false,
   moneySearch: '',
   moneyKind: 'all',
   moneyPeriod: 'all',
@@ -391,10 +394,11 @@ function localData() {
       if (!Array.isArray(d.entries)) d.entries = [];
       if (!Array.isArray(d.materials)) d.materials = [];
       if (!Array.isArray(d.materialMovements)) d.materialMovements = [];
+      if (!Array.isArray(d.priceItems)) d.priceItems = [];
       return d;
     }
   } catch (e) { /* dati rovinati: riparto da zero */ }
-  return { clients: [], quotes: [], jobs: [], apartments: [], entries: [], materials: [], materialMovements: [] };
+  return { clients: [], quotes: [], jobs: [], apartments: [], entries: [], materials: [], materialMovements: [], priceItems: [] };
 }
 
 function saveLocalData(d) {
@@ -581,5 +585,21 @@ function jobLinkedExpenses(jobId) {
     .map(normalizeEntry)
     .filter((e) => e.kind === 'spesa' && e.job_id === jobId)
     .reduce((sum, e) => sum + e.amount, 0));
+}
+
+/* ---------- Listino prezzi: aiuti ---------- */
+function normalizePriceItem(item) {
+  const it = item || {};
+  return {
+    description: String(it.description || '').trim().slice(0, 160),
+    price: round2(Math.max(0, Number(it.price) || 0)),
+    vat: [0, 4, 5, 10, 22].includes(Number(it.vat)) ? Number(it.vat) : 22,
+    notes: String(it.notes || '').trim().slice(0, 200)
+  };
+}
+
+function priceItemById(id) {
+  if (!id) return null;
+  return state.priceItems.find((p) => p.id === id) || null;
 }
 

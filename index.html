@@ -175,6 +175,13 @@
               </div>
               <div id="dash-jobs" class="mini-list"></div>
             </section>
+            <section class="panel panel-wide" id="dash-date-panel" hidden>
+              <div class="panel-head">
+                <h3>Prossimi interventi</h3>
+                <button type="button" class="link-btn" data-nav="jobs">Vedi tutti</button>
+              </div>
+              <div id="dash-date-list" class="mini-list"></div>
+            </section>
           </div>
         </section>
 
@@ -454,6 +461,15 @@
               </div>
             </section>
 
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Listino prezzi</h3>
+                <button type="button" class="btn small ghost" data-action="new-price-item"><span data-icon="plus"></span> Nuova voce</button>
+              </div>
+              <p class="muted small">Voci riutilizzabili nei preventivi: descrizione, prezzo e IVA già pronti.</p>
+              <div id="price-items-list" class="mini-list"></div>
+            </section>
+
             <section class="panel panel-danger">
               <h3>Elimina account e dati</h3>
               <p class="muted small" id="delete-account-desc">Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l'operazione è irreversibile.</p>
@@ -627,6 +643,10 @@
               <span data-icon="plus"></span> Aggiungi riga
             </button>
           </div>
+          <div class="apt-search-row" style="margin-bottom:10px">
+            <select id="quote-price-item" aria-label="Voce dal listino prezzi"></select>
+            <button type="button" class="btn ghost" id="add-price-line">Aggiungi dal listino</button>
+          </div>
           <div id="quote-lines"></div>
         </div>
 
@@ -679,6 +699,11 @@
           </select>
         </div>
         <div class="field">
+          <label for="job-work-date">Data intervento (se serve)</label>
+          <input id="job-work-date" type="date">
+          <p id="job-work-date-note" class="muted small" hidden>Data non ancora attiva sul server: ricarica più tardi.</p>
+        </div>
+        <div class="field">
           <label for="job-notes">Note</label>
           <textarea id="job-notes" rows="3" placeholder="Es. materiali da ordinare, misure, appuntamento…"></textarea>
         </div>
@@ -691,6 +716,46 @@
         <div class="modal-actions">
           <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= VOCE DI LISTINO ================= -->
+  <div class="modal-backdrop" id="price-item-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="price-item-modal-title">
+      <div class="modal-head">
+        <h2 id="price-item-modal-title">Nuova voce di listino</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="price-item-form">
+        <input type="hidden" id="price-item-id">
+        <div class="field">
+          <label for="price-item-description">Descrizione *</label>
+          <input id="price-item-description" type="text" placeholder="Es. Sostituzione maniglia" required>
+        </div>
+        <div class="field">
+          <label for="price-item-price">Prezzo (€)</label>
+          <input id="price-item-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 45,00">
+        </div>
+        <div class="field">
+          <label for="price-item-vat">IVA</label>
+          <select id="price-item-vat">
+            <option value="22">22%</option>
+            <option value="10">10%</option>
+            <option value="5">5%</option>
+            <option value="4">4%</option>
+            <option value="0">0%</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="price-item-notes">Nota (facoltativa)</label>
+          <input id="price-item-notes" type="text" placeholder="Es. maniglia standard inclusa">
+        </div>
+        <p id="price-item-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary" id="price-item-submit">Salva voce</button>
         </div>
       </form>
     </div>
