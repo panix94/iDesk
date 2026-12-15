@@ -64,6 +64,13 @@ Serve **una sola attivazione tua** (circa 5 minuti, senza scrivere codice):
    destra) → **Account Settings** → **Access Tokens** → crea un token
    chiamato per esempio `iDesk caricamenti`, e copialo subito (si vede
    una sola volta).
+   Se il token ha i permessi a scelta, servono anche:
+   `auth_config_read` e `auth_config_write` (per la sezione 2) e
+   `backups_read` (per la sezione 4). Senza, i flussi automatici si
+   fermano con errore 403 “Missing required permission(s)” (provato il
+   15 dicembre 2026: il token creato per le sole migrazioni non li ha).
+   Per aggiungerli: rigenera il token con quei permessi e aggiorna il
+   segreto `SUPABASE_ACCESS_TOKEN` su GitHub (passo 3).
 2. **Password del database.** Nel progetto: ⚙️ **Project Settings** →
    **Database** → **Reset database password**: scegli una password che
    ricorderai (salvala nel tuo gestore di password o su carta, a casa).
@@ -89,7 +96,20 @@ Serve **una sola attivazione tua** (circa 5 minuti, senza scrivere codice):
 ## 2. Recupero password (link via email)
 
 Il link “Password dimenticata?” invia un collegamento che deve tornare
-all'indirizzo giusto del sito. In Supabase:
+all'indirizzo giusto del sito. Il codice dell'app è già pronto (rimanda
+alla pagina corrente); manca solo l'elenco degli indirizzi consentiti.
+
+**Via automatica (consigliata):** il flusso «URL recupero password
+Supabase» in GitHub Actions fa la stessa cosa dal pannello: in lettura
+mostra Site URL, Redirect URLs e stato registrazioni; in applicazione
+aggiunge i tre indirizzi qui sotto a quelli già presenti (senza
+toglierli), imposta il Site URL solo se è ancora il default Supabase e
+poi riverifica. Richiede i permessi `auth_config_read`/`auth_config_write`
+nel token (sezione 1). Predisposto e provato il 15 dicembre 2026: la
+lettura risponde 403 finché il token non ha il permesso; dopo
+l'aggiornamento del token basta avviare il flusso in modalità apply.
+
+**Via manuale (riserva):** in Supabase:
 
 1. **Authentication** → **URL Configuration**.
 2. **Site URL**: `https://panix94.github.io/iDesk/`
@@ -124,15 +144,27 @@ su GitHub (icona matita) e salvare: il sito si aggiorna da solo.
 
 ## 4. Backup automatici del database
 
-I dati dei clienti sono in Supabase. Per proteggerli:
+I dati dei clienti sono in Supabase. Per proteggerli, lo stato reale è:
 
-1. Passa il progetto al **piano Pro** di Supabase (circa 25 $/mese): include
-   backup giornalieri e punti di ripristino.
-2. Controlla in **Database → Backups** che i backup esistano.
-3. **Prova pratica una volta:** scarica da iDesk un “Backup completo (JSON)”
-   con un account di prova e verifica che si apra. L'export è la tua seconda
-   rete di sicurezza.
-4. Promemoria: una volta al mese, scarica un backup da Impostazioni.
+- **Piano gratuito (attuale): nessun backup automatico.** È la stessa
+  Supabase a dirlo nella sua guida backup: i backup giornalieri sono dei
+  piani Pro/Team/Enterprise e sui progetti gratuiti consiglia di esportare
+  regolarmente i dati e conservarli fuori.
+- **Controllo via API (predisposto):** il flusso «Controllo backup
+  Supabase» elenca i backup del progetto in sola lettura. Richiede il
+  permesso `backups_read` nel token (sezione 1): provato il 15 dicembre
+  2026 risponde 403 finché il token non lo ha. Con il piano gratuito
+  l'elenco deve risultare vuoto: è la conferma, non un guasto.
+- **Rete di sicurezza attuale:** l'export dalle Impostazioni.
+  **Prova pratica una volta:** scarica un “Backup completo (JSON)” con un
+  account di prova e verifica che si apra e contenga i dati. Promemoria:
+  ripeti una volta al mese.
+- **Quando si vende (piano a pagamento):** passa il progetto al **piano
+  Pro** di Supabase (circa 25 $/mese): include backup giornalieri (7 giorni)
+  e punti di ripristino; in alternativa, copie di sicurezza cifrate in uno
+  spazio privato. **Mai** salvare dump del database in questo repository:
+  è pubblico e un dump conterrebbe email e dati dei clienti in chiaro
+  (avviso ufficiale Supabase).
 
 ## 5. Completare Privacy e Termini
 
@@ -179,9 +211,15 @@ molto di più di un indirizzo generico.
 - [x] Migrazione cancellazione account eseguita e provata con account finto. (15 dicembre 2026, via flusso automatico)
 - [x] Migrazione tabella appartamenti eseguita; ricerca indirizzo online provata. (15 dicembre 2026)
 - [x] Migrazione collegamento appartamenti (preventivi/lavori) eseguita. (15 dicembre 2026)
-- [ ] Recupero password provato con email vera.
-- [ ] Deciso: registrazioni aperte oppure su invito (entrambi gli interruttori allineati).
-- [ ] Backup: piano/attivazione controllati e export provato.
+- [ ] Recupero password: indirizzi consentiti impostati (flusso automatico
+      pronto; serve il token con `auth_config_read`/`auth_config_write`) e
+      prova con email vera.
+- [x] Deciso: registrazioni aperte a tutti (app `allowPublicSignup: true`;
+      lato Supabase da confermare attivo alla prima lettura col token
+      aggiornato). (15 dicembre 2026)
+- [ ] Backup: controllo via API predisposto (serve `backups_read` nel
+      token); piano gratuito senza backup automatici, export dalle
+      Impostazioni come rete di sicurezza. Piano Pro quando si vende.
 - [ ] Privacy e Termini senza parentesi quadre, riletti da un professionista.
 - [ ] Email di assistenza vera nella pagina pubblica e nella guida.
 - [ ] (Quando pronto) Dominio collegato e URL aggiornati su Supabase.
@@ -197,6 +235,7 @@ molto di più di un indirizzo generico.
 | Tendina appartamento “collegamento non attivo” | Migrazione collegamento (§1) non eseguita |
 | Nessun risultato nella ricerca appartamento | Indirizzo troppo generico: aggiungi numero civico e città |
 | Il link email porta a errore | Redirect URLs §2 incomplete |
+| Flussi «URL recupero password» / «Controllo backup» con errore 403 | Al token mancano i permessi della sezione 1 (`auth_config_read`/`auth_config_write`, `backups_read`) |
 | La scheda “Crea account” non compare | `allowPublicSignup: false` in `js/config.js` |
 | Nuovi utenti non riescono a registrarsi | Registrazioni spente su Supabase (§3) |
 | Il sito continua a mostrare la vecchia versione | Attendi la fine del build di GitHub Pages; la cache si aggiorna da sola |

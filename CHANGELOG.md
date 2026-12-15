@@ -52,6 +52,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   mese gratis, ma serve un account con pagamento collegato per la chiave).
 - Duplicazione lavoro in un tocco: nasce una copia “Da iniziare” (stesso
   titolo, cliente, appartamento e note) e si apre subito per modificarla.
+- Flussi manuali GitHub Actions per gli URL di recupero password e per il
+  controllo dei backup Supabase (vedi `docs/ADMIN-SETUP.md` §1–2 e §4:
+  servono i permessi `auth_config_read`/`auth_config_write` e
+  `backups_read` nel token).
 
 ### Changed
 - Cache dell'app aggiornata (`idesk-v13`).

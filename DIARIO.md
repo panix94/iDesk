@@ -24,6 +24,7 @@
 | 15 dicembre 2026 | Migrazioni applicate su Supabase via flusso automatico | — | Fatto |
 | 15 dicembre 2026 | Handoff serale (revisione utente in corso) | — | Pubblicato |
 | 15 dicembre 2026 | Revisione utente: telefono, promemoria, indirizzi Genova, duplicazione lavori | — | Pubblicato |
+| 15 dicembre 2026 | Attivazioni residue: canali automatici redirect/backup, registrazioni aperte | — | Pubblicato |
 
 ---
 
@@ -597,6 +598,56 @@ verifica del sito online dopo il push (vedi risposta di sessione).
 promemoria, duplicazione lavori); poi attivazioni gratuite residue (redirect
 email recupero password, backup database) e prova con i primi artigiani.
 Google Maps solo se Photon non basta (setup chiave manuale dell'utente).
+
+---
+
+## 15 dicembre 2026 — Attivazioni residue: canali automatici redirect/backup
+
+**Obiettivo:** proseguire la tabella di marcia (riga Media): redirect email
+per il recupero password, decisione registrazioni, backup del database.
+
+**Contesto:** verificato nel codice che il recupero password è già a posto
+(`redirectTo` sulla pagina corrente e finestra “nuova password” su
+`PASSWORD_RECOVERY`); mancano solo gli indirizzi consentiti lato Supabase.
+Letta la guida ufficiale Supabase sui backup: automatici solo con piano
+Pro; dump del database mai in repository pubblici (contengono email e
+hash delle password).
+
+**Modifiche:**
+- Nuovi flussi manuali GitHub Actions (`3cc2b68`, correzione YAML
+  `2092ed9`): «URL recupero password Supabase» (lettura; applicazione che
+  aggiunge i tre indirizzi conservando gli esistenti, Site URL solo se è
+  il default, riverifica finale) e «Controllo backup Supabase» (sola
+  lettura dell'elenco backup).
+- Decisione utente: **registrazioni aperte a tutti** (nessuna modifica:
+  `allowPublicSignup: true` resta). Segnata in guida, handoff e diario.
+- Guida amministratore: permessi esatti del token (`auth_config_read`,
+  `auth_config_write`, `backups_read`), via automatica del redirect con
+  riserva manuale (§2), stato reale dei backup gratuiti e opzioni future
+  sicure (§4), checklist e tabella guasti aggiornate.
+- Changelog: aggiunta la voce sui due flussi.
+
+**Test:**
+- Sintassi YAML dei due file validata in locale (trovato e corretto un
+  `:` non protetto che impediva l'avvio del flusso URL).
+- Flusso backup avviato davvero: **403 `backups_read` mancante** nel
+  token attuale (run `49593563080`).
+- Flusso URL in lettura avviato davvero: **403 `auth_config_read`
+  mancante** (run `49593886710`). I canali sono pronti; il blocco è il
+  perimetro minimo del token, come deve essere.
+- Nessuna modifica al codice dell'app: smoke test non ripetuto.
+
+**Problemi:** nessuno dei canali può applicare finché il token non viene
+rigenerato con i permessi indicati (passaggio manuale dell'utente, nei
+segreti GitHub: nessun valore in chat o nel codice).
+
+**Pubblicazione:** commit dei flussi (`3cc2b68`, `2092ed9`) e di questo
+aggiornamento documenti; sito verificato dopo il push.
+
+**Prossimo:** l'utente aggiorna il token (permessi Auth + backup) e il
+segreto su GitHub; l'agente avvia l'applicazione degli URL, la riverifica
+e il controllo backup. Resta manuale la prova del recupero password con
+un'email vera. Intanto: riverifica telefono e prova con i primi artigiani.
 
 ---
 

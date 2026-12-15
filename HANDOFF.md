@@ -95,14 +95,22 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   paganti.
 - Il **primo accesso reale** dell'artigiano su PC e telefono non è stato
   verificato: dipende dal suo account.
-- Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
-  chiuderle. Nell'app esiste l'interruttore per la modalità su invito.
+- **Registrazioni: deciso il 15 dicembre — aperte a tutti**
+  (`allowPublicSignup: true` nell'app); lato Supabase da confermare attivo
+  alla prima lettura con il token aggiornato. Nell'app esiste comunque
+  l'interruttore per la modalità su invito.
 - Le **attivazioni amministratore** sono in [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md):
   canale automatico delle migrazioni attivo e provato il 15 dicembre 2026 —
   le tre migrazioni (cancellazione, appartamenti, collegamento) sono
   applicate sul database vero tramite segreti GitHub, senza valori in codice
-  o in chat. Restano da fare: redirect email per il recupero password e
-  backup. Le parti a pagamento (piano Pro, dominio, email) sono rinviate.
+  o in chat. Anche redirect email e controllo backup hanno canali
+  automatici predisposti (flussi manuali in GitHub Actions, provati il
+  15 dicembre): si fermano con 403 finché il token non ha i permessi
+  `auth_config_read`/`auth_config_write` e `backups_read` — va rigenerato
+  con quei permessi e il segreto aggiornato su GitHub, poi l'agente
+  applica gli URL, riverifica e fa il controllo backup. Resta manuale la
+  prova del recupero password con un'email vera. Le parti a pagamento
+  (piano Pro, dominio, email) sono rinviate.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
@@ -110,8 +118,10 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   perché non è salvata una data di invio.
 - Lo **smoke test non gira in CI** (richiede Chrome); in CI c'è solo il
   controllo di sintassi.
-- L'**esportazione dei dati** esiste (backup JSON e CSV); il backup automatico
-  del database resta da attivare e provare.
+- L'**esportazione dei dati** esiste (backup JSON e CSV). Con il piano
+  gratuito Supabase **non** offre backup automatici (sono del piano Pro):
+  il controllo via API è predisposto (serve `backups_read` nel token) e
+  l'export manuale resta la rete di sicurezza finché si vende.
 - L'**eliminazione con account** è attiva: la migrazione
   [`20261215120000_cancellazione_account.sql`](supabase/migrations/20261215120000_cancellazione_account.sql)
   è stata applicata il 15 dicembre 2026 via flusso automatico.
@@ -125,8 +135,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Priorità | Attività | Note |
 |---|---|---|
 | Alta | Riverifica dell'utente sul telefono, poi prova con i primi artigiani | Revisione del 15 dic lavorata e pubblicata (telefono, promemoria, indirizzi Photon, duplicazione lavori). Google Maps resta un'opzione futura se Photon non basta (serve account Google con pagamento collegato per la chiave) |
-| Media | Completare le attivazioni gratuite residue | Redirect email recupero password, decisione registrazioni aperte/invito (migrazioni già applicate via flusso automatico) |
-| Media | Attivare e provare il backup del database | L'esportazione manuale esiste già; il piano a pagamento viene dopo |
+| Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte). Redirect email: flusso automatico pronto, serve il token con `auth_config_read`/`auth_config_write`, poi applicazione + prova con email vera |
+| Media | Attivare e provare il backup del database | Controllo API predisposto (serve `backups_read` nel token); piano gratuito senza backup automatici: export manuale intanto, piano Pro quando si vende |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
 ## 6. File e documentazione

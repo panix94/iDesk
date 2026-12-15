@@ -61,6 +61,7 @@ jobs:
           echo '--- Configurazione attuale (solo indirizzi, nessun segreto) ---'
           jq -r '"Site URL: \(.site_url // "(assente)")"' auth-before.json
           jq -r '"Redirect URLs: \(.additional_redirect_urls // "(assenti)")"' auth-before.json
+          jq -r '"Registrazioni disabilitate (disable_signup): \(.disable_signup // "(assente)")"' auth-before.json
 
       - name: Applica gli indirizzi iDesk (solo modalita apply)
         if: inputs.mode == 'apply'
