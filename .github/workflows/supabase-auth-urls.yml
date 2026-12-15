@@ -160,4 +160,4 @@ jobs:
 
       - name: Chiusura
         if: inputs.mode == 'read'
-        run: echo 'Modalita read: nessuna modifica fatta. Per applicare, rilancia con mode=apply.'
+        run: "echo 'Modalita read - nessuna modifica fatta. Per applicare, rilancia con mode=apply.'"
