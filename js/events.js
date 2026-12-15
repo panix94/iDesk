@@ -223,6 +223,17 @@ function bindEvents() {
 
   $('#job-form').addEventListener('submit', handleJobSubmit);
 
+  $('#payment-form').addEventListener('submit', handlePaymentSubmit);
+
+  const jobPhotoInput = $('#job-photo-file');
+  if (jobPhotoInput) {
+    jobPhotoInput.addEventListener('change', async (event) => {
+      const picked = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (picked.length) await addJobPhotos(picked);
+    });
+  }
+
   const search = $('#client-search');
   if (search) {
     search.addEventListener('input', (event) => {

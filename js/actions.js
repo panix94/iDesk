@@ -201,6 +201,85 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'create-job-from-quote') {
+    const quote = state.quotes.find((q) => q.id === id);
+    if (!quote) return;
+
+    const linked = jobFromQuote(quote.id);
+    if (linked) { openJobModal(linked); return; }
+    if (state.quoteJobLinkUnavailable) {
+      toast('Collegamento non ancora attivo sul server: ricarica più tardi.', 'error');
+      return;
+    }
+
+    const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
+    const job = {
+      id: null,
+      client_id: quote.client_id || null,
+      apartment_id: quote.apartment_id || null,
+      quote_id: quote.id,
+      photos: [],
+      title: title || 'Lavoro da preventivo',
+      status: 'Da iniziare',
+      notes: quote.notes || ''
+    };
+    try {
+      await Store.saveJob(job);
+      renderAll();
+      toast('Lavoro creato dal preventivo.', 'success');
+      const saved = jobFromQuote(quote.id);
+      if (saved) openJobModal(saved);
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-payment') {
+    openPaymentModal(state.quotes.find((q) => q.id === id) || null);
+    return;
+  }
+
+  if (action === 'delete-payment') {
+    const [quoteId, indexStr] = String(id || '').split('|');
+    const quote = state.quotes.find((q) => q.id === quoteId);
+    if (!quote) return;
+    const payments = normalizePayments(quote.payments);
+    const payment = payments[Number(indexStr)];
+    if (!payment) return;
+
+    const ok = await askConfirm({
+      title: 'Eliminare il pagamento?',
+      message: 'Vuoi eliminare il pagamento di ' + fmtMoney(payment.amount) + ' del ' + fmtDate(payment.date) + '? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+
+    payments.splice(Number(indexStr), 1);
+    try {
+      await Store.saveQuote({ ...quote, payments });
+      renderAll();
+      toast('Pagamento eliminato.', 'success');
+      const updated = state.quotes.find((q) => q.id === quote.id);
+      if (updated) openPaymentModal(updated);
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'remove-job-photo') {
+    const index = Number(id);
+    if (Number.isInteger(index) && jobPhotoStaging[index]) {
+      jobPhotoStaging.splice(index, 1);
+      renderJobPhotoStaging();
+    }
+    return;
+  }
+
   if (action === 'delete-job') {
     const job = state.jobs.find((j) => j.id === id);
     if (!job) return;

@@ -334,12 +334,57 @@ async function run() {
   const dashboard2 = await evaluate(`({
     pending: document.querySelector('#stat-pending').textContent.trim(),
     revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, ''),
+    collect: document.querySelector('#stat-collect').textContent.replace(/\\s/g, ''),
     reminderHidden: document.querySelector('#quote-reminders').hidden
   })`);
 
   check('Preventivi in attesa dopo accettazione = 0', dashboard2.pending === '0', dashboard2.pending);
   check('Promemoria sparisce dopo accettazione', dashboard2.reminderHidden);
-  check('Incassi dopo accettazione = 244', /244,00/.test(dashboard2.revenue), dashboard2.revenue);
+  check('Incassi pagati dopo accettazione = 0', /0,00/.test(dashboard2.revenue), dashboard2.revenue);
+  check('Da incassare dopo accettazione = 244', /244,00/.test(dashboard2.collect), dashboard2.collect);
+
+  // Pagamento completo del preventivo accettato
+  await evaluate(`showView('quotes')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="new-payment"]').click()`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#payment-amount').value = '244';
+    document.querySelector('#payment-method').value = 'Bonifico';
+    document.querySelector('#payment-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const paymentCheck = await evaluate(`(() => {
+    const q = state.quotes.find((item) => item.status === 'Accettato');
+    return {
+      payments: q && Array.isArray(q.payments) ? q.payments.length : 0,
+      amount: q && q.payments && q.payments[0] ? q.payments[0].amount : 0,
+      modalOpen: !document.querySelector('#payment-modal').hidden
+    };
+  })()`);
+
+  check(
+    'Pagamento registrato sul preventivo',
+    paymentCheck.payments === 1 && paymentCheck.amount === 244 && paymentCheck.modalOpen,
+    JSON.stringify(paymentCheck)
+  );
+
+  await evaluate(`closeModal(document.querySelector('#payment-modal'))`);
+  await evaluate(`showView('dashboard')`);
+  await sleep(400);
+
+  const dashboard3 = await evaluate(`({
+    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, ''),
+    collect: document.querySelector('#stat-collect').textContent.replace(/\\s/g, '')
+  })`);
+
+  check(
+    'Incassi dopo pagamento = 244 e da incassare 0',
+    /244,00/.test(dashboard3.revenue) && /0,00/.test(dashboard3.collect),
+    JSON.stringify(dashboard3)
+  );
 
   // Duplica preventivo: nasce una bozza copia e si apre il suo editor
   await evaluate(`showView('quotes')`);
@@ -681,6 +726,57 @@ async function run() {
 
   await evaluate(`closeModal(document.querySelector('#job-modal'))`);
   await sleep(300);
+
+  // Preventivo accettato -> lavoro collegato, poi foto del lavoro
+  await evaluate(`showView('quotes')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="create-job-from-quote"]').click()`);
+  await sleep(900);
+
+  const converted = await evaluate(`({
+    linked: state.jobs.filter((j) => j.quote_id).length,
+    modalOpen: !document.querySelector('#job-modal').hidden,
+    title: document.querySelector('#job-title').value
+  })`);
+
+  check(
+    'Lavoro creato dal preventivo accettato',
+    converted.linked === 1 && converted.modalOpen && converted.title.includes('2026-001'),
+    JSON.stringify(converted)
+  );
+
+  await evaluate(`(() => {
+    const bin = atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const file = new File([bytes], 'foto.png', { type: 'image/png' });
+    const input = document.querySelector('#job-photo-file');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(900);
+
+  check(
+    'Foto aggiunta in anteprima nel lavoro',
+    await evaluate(`document.querySelectorAll('#job-photos-preview img').length === 1`)
+  );
+
+  await evaluate(`document.querySelector('#job-form').requestSubmit()`);
+  await sleep(900);
+
+  const photoSaved = await evaluate(`(() => {
+    const job = state.jobs.find((j) => j.quote_id);
+    return job && Array.isArray(job.photos) && job.photos.length === 1 ? job.photos[0].data_url : '';
+  })()`);
+
+  check(
+    'Foto salvata sul lavoro collegato',
+    String(photoSaved).startsWith('data:image/'),
+    String(photoSaved).slice(0, 30)
+  );
 
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {

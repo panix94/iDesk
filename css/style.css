@@ -361,7 +361,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   margin: 22px 0;
 }
@@ -1043,6 +1043,17 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   padding-top: 8px;
   margin-top: 4px;
 }
+
+.job-photos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.job-photos img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.job-photos-more { font-weight: 800; color: var(--muted); font-size: .9rem; }
+.job-photos-preview { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.job-thumb { position: relative; margin: 0; }
+.job-thumb img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+.job-thumb figcaption { font-size: .72rem; color: var(--muted); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-thumb .icon-btn { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; min-width: 32px; background: var(--surface); border: 1px solid var(--line); }
+.payment-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.payment-row:last-child { border-bottom: 0; }
 
 /* ---------- Messaggi in basso ---------- */
 .toasts {

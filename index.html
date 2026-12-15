@@ -104,6 +104,14 @@
               </div>
             </article>
             <article class="stat-card">
+              <div class="stat-icon amber"><span data-icon="euro"></span></div>
+              <div>
+                <p class="stat-label">Da incassare</p>
+                <p class="stat-value" id="stat-collect">0,00 €</p>
+                <p class="stat-hint">Accettati, non ancora pagati</p>
+              </div>
+            </article>
+            <article class="stat-card">
               <div class="stat-icon blue"><span data-icon="clock"></span></div>
               <div>
                 <p class="stat-label">Preventivi in attesa</p>
@@ -577,9 +585,56 @@
           <label for="job-notes">Note</label>
           <textarea id="job-notes" rows="3" placeholder="Es. materiali da ordinare, misure, appuntamento…"></textarea>
         </div>
+        <div class="field">
+          <label for="job-photo-file">Foto del lavoro</label>
+          <input type="file" id="job-photo-file" accept="image/*" multiple>
+          <div id="job-photos-preview" class="job-photos-preview"></div>
+          <p class="muted small">Foto dal telefono o dal computer, ridimensionate in automatico (massimo 6).</p>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= PAGAMENTI DEL PREVENTIVO ================= -->
+  <div class="modal-backdrop" id="payment-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+      <div class="modal-head">
+        <h2 id="payment-title">Pagamenti</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <p id="payment-summary" class="muted"></p>
+      <div id="payment-list"></div>
+      <form id="payment-form">
+        <div class="field">
+          <label for="payment-amount">Importo ricevuto (€) *</label>
+          <input id="payment-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 500,00" required>
+        </div>
+        <div class="field">
+          <label for="payment-date">Data</label>
+          <input id="payment-date" type="date">
+        </div>
+        <div class="field">
+          <label for="payment-method">Come è arrivato</label>
+          <select id="payment-method">
+            <option value="Bonifico">Bonifico</option>
+            <option value="Contanti">Contanti</option>
+            <option value="Carta">Carta</option>
+            <option value="Assegno">Assegno</option>
+            <option value="Altro">Altro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="payment-notes">Nota (facoltativa)</label>
+          <input id="payment-notes" type="text" placeholder="Es. acconto, saldo, contanti alla consegna…">
+        </div>
+        <p id="payment-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Chiudi</button>
+          <button type="submit" class="btn primary" id="payment-submit">Registra pagamento</button>
         </div>
       </form>
     </div>

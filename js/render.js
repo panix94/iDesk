@@ -207,11 +207,14 @@ function renderDashboard() {
   $('#hello-sub').textContent = sub;
 
   const accepted = state.quotes.filter((q) => q.status === 'Accettato');
-  const revenue = accepted.reduce((sum, q) => sum + Number(q.total || 0), 0);
+  const revenue = accepted.reduce((sum, q) => sum + quotePaidTotal(q), 0);
+  const toCollect = accepted.reduce((sum, q) => sum + quoteRemaining(q), 0);
   const pending = state.quotes.filter((q) => q.status === 'Bozza' || q.status === 'Inviato').length;
   const activeJobs = state.jobs.filter((j) => j.status !== 'Completato').length;
 
   $('#stat-revenue').textContent = fmtMoney(revenue);
+  const collectEl = $('#stat-collect');
+  if (collectEl) collectEl.textContent = fmtMoney(toCollect);
   $('#stat-pending').textContent = String(pending);
   $('#stat-jobs').textContent = String(activeJobs);
   renderOnboarding();
@@ -503,6 +506,9 @@ function renderQuotes() {
 
   list.innerHTML = filtered.map((q) => {
     const righe = Array.isArray(q.lines) ? q.lines.length : 0;
+    const paid = quotePaidTotal(q);
+    const remaining = quoteRemaining(q);
+    const linkedJob = q.status === 'Accettato' ? jobFromQuote(q.id) : null;
     return '<article class="quote-card">' +
       '<div class="quote-main">' +
         '<div class="quote-top">' +
@@ -513,10 +519,21 @@ function renderQuotes() {
           (apartmentName(q.apartment_id) ? '<br><strong>Appartamento:</strong> ' + esc(apartmentName(q.apartment_id)) : '') +
         '</p>' +
         '<p class="quote-sub">' + esc(fmtDate(q.date)) + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
+        (q.status === 'Accettato'
+          ? '<p class="quote-sub">' + (remaining <= 0 && paid > 0 ? 'Pagato tutto' : 'Pagato ' + esc(fmtMoney(paid)) + ' · Mancano ' + esc(fmtMoney(remaining))) + '</p>'
+          : '') +
       '</div>' +
       '<div class="quote-side">' +
         '<p class="quote-total">' + esc(fmtMoney(q.total)) + '</p>' +
         '<div class="quote-actions">' +
+          (linkedJob
+            ? '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(linkedJob.id) + '" aria-label="Apri il lavoro collegato" title="Lavoro collegato: aprilo">' + ICONS.briefcase + '</button>'
+            : (q.status === 'Accettato' && !state.quoteJobLinkUnavailable
+              ? '<button type="button" class="icon-btn" data-action="create-job-from-quote" data-id="' + esc(q.id) + '" aria-label="Crea il lavoro dal preventivo" title="Crea il lavoro dal preventivo">' + ICONS.briefcase + '</button>'
+              : '')) +
+          (q.status === 'Accettato' && remaining > 0 && !state.paymentsUnavailable
+            ? '<button type="button" class="icon-btn" data-action="new-payment" data-id="' + esc(q.id) + '" aria-label="Registra un pagamento" title="Registra un pagamento">' + ICONS.euro + '</button>'
+            : '') +
           '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>' +
           '<button type="button" class="icon-btn" data-action="duplicate-quote" data-id="' + esc(q.id) + '" aria-label="Duplica preventivo" title="Duplica preventivo">' + ICONS.copy + '</button>' +
           '<button type="button" class="icon-btn" data-action="edit-quote" data-id="' + esc(q.id) + '" aria-label="Modifica preventivo">' + ICONS.pencil + '</button>' +
@@ -586,6 +603,8 @@ function renderJobs() {
       : (j.status === 'In corso'
         ? { width: '55%', cls: 'p-amber' }
         : { width: '15%', cls: 'p-gray' });
+    const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
+    const photos = normalizePhotos(j.photos);
 
     return '<article class="job-card">' +
       '<div class="job-head">' +
@@ -593,12 +612,16 @@ function renderJobs() {
           '<h3>' + esc(j.title) + '</h3>' +
           '<p class="muted">' + esc(clientName(j.client_id)) +
             (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') +
+            (linkedQuote ? ' · da preventivo n. ' + esc(linkedQuote.number || '—') : '') +
             ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
         '</div>' +
         statusBadge(j.status) +
       '</div>' +
       '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
       (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
+      (photos.length
+        ? '<div class="job-photos">' + photos.slice(0, 3).map((p) => '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + (photos.length > 3 ? '<span class="job-photos-more">+' + (photos.length - 3) + '</span>' : '') + '</div>'
+        : '') +
       '<div class="job-foot">' +
         '<label class="inline-select">Avanzamento' +
           '<select data-job-status data-id="' + esc(j.id) + '">' +

@@ -21,6 +21,9 @@ const Store = {
       state.apartments = (d.apartments || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
       state.apartmentsUnavailable = false;
       state.apartmentLinksUnavailable = false;
+      state.quoteJobLinkUnavailable = false;
+      state.paymentsUnavailable = false;
+      state.jobPhotosUnavailable = false;
       return;
     }
 
@@ -67,6 +70,21 @@ const Store = {
         isMissingApartmentIdError(jobLink.error);
     } catch (e) {
       state.apartmentLinksUnavailable = false;
+    }
+
+    try {
+      const [quotePay, jobQuote, jobPhotos] = await Promise.all([
+        state.supa.from('quotes').select('payments').limit(1),
+        state.supa.from('jobs').select('quote_id').limit(1),
+        state.supa.from('jobs').select('photos').limit(1)
+      ]);
+      state.paymentsUnavailable = isMissingColumnError(quotePay.error, 'payments');
+      state.quoteJobLinkUnavailable = isMissingColumnError(jobQuote.error, 'quote_id');
+      state.jobPhotosUnavailable = isMissingColumnError(jobPhotos.error, 'photos');
+    } catch (e) {
+      state.paymentsUnavailable = false;
+      state.quoteJobLinkUnavailable = false;
+      state.jobPhotosUnavailable = false;
     }
   },
 
@@ -178,6 +196,7 @@ const Store = {
       subtotal: quote.subtotal,
       vat_total: quote.vat_total,
       total: quote.total,
+      payments: normalizePayments(quote.payments),
       notes: quote.notes || ''
     };
 
@@ -193,6 +212,7 @@ const Store = {
       saveLocalData(d);
     } else {
       if (state.apartmentLinksUnavailable) delete payload.apartment_id;
+      if (state.paymentsUnavailable) delete payload.payments;
 
       let { error } = quote.id
         ? await state.supa.from('quotes').update(payload).eq('id', quote.id)
@@ -201,6 +221,13 @@ const Store = {
       if (error && isMissingApartmentIdError(error) && 'apartment_id' in payload) {
         delete payload.apartment_id;
         state.apartmentLinksUnavailable = true;
+        ({ error } = quote.id
+          ? await state.supa.from('quotes').update(payload).eq('id', quote.id)
+          : await state.supa.from('quotes').insert({ ...payload, user_id: state.user.id }));
+      }
+      if (error && isMissingColumnError(error, 'payments') && 'payments' in payload) {
+        delete payload.payments;
+        state.paymentsUnavailable = true;
         ({ error } = quote.id
           ? await state.supa.from('quotes').update(payload).eq('id', quote.id)
           : await state.supa.from('quotes').insert({ ...payload, user_id: state.user.id }));
@@ -228,6 +255,8 @@ const Store = {
     const payload = {
       client_id: job.client_id || null,
       apartment_id: job.apartment_id || null,
+      quote_id: job.quote_id || null,
+      photos: normalizePhotos(job.photos),
       title: job.title.trim(),
       status: job.status,
       notes: (job.notes || '').trim(),
@@ -246,6 +275,8 @@ const Store = {
       saveLocalData(d);
     } else {
       if (state.apartmentLinksUnavailable) delete payload.apartment_id;
+      if (state.quoteJobLinkUnavailable) delete payload.quote_id;
+      if (state.jobPhotosUnavailable) delete payload.photos;
 
       let { error } = job.id
         ? await state.supa.from('jobs').update(payload).eq('id', job.id)
@@ -254,6 +285,20 @@ const Store = {
       if (error && isMissingApartmentIdError(error) && 'apartment_id' in payload) {
         delete payload.apartment_id;
         state.apartmentLinksUnavailable = true;
+        ({ error } = job.id
+          ? await state.supa.from('jobs').update(payload).eq('id', job.id)
+          : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id }));
+      }
+      if (error && isMissingColumnError(error, 'quote_id') && 'quote_id' in payload) {
+        delete payload.quote_id;
+        state.quoteJobLinkUnavailable = true;
+        ({ error } = job.id
+          ? await state.supa.from('jobs').update(payload).eq('id', job.id)
+          : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id }));
+      }
+      if (error && isMissingColumnError(error, 'photos') && 'photos' in payload) {
+        delete payload.photos;
+        state.jobPhotosUnavailable = true;
         ({ error } = job.id
           ? await state.supa.from('jobs').update(payload).eq('id', job.id)
           : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id }));

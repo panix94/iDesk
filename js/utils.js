@@ -102,6 +102,9 @@ const state = {
   apartments: [],
   apartmentsUnavailable: false,
   apartmentLinksUnavailable: false,
+  quoteJobLinkUnavailable: false,
+  paymentsUnavailable: false,
+  jobPhotosUnavailable: false,
   view: 'dashboard',
   authTab: 'login',
   quoteFilter: 'all',
@@ -447,5 +450,48 @@ function isMissingApartmentIdError(err) {
   const msg = String(err.message || '').toLowerCase();
   const code = String(err.code || '');
   return code === 'PGRST204' || code === '42703' || msg.includes('apartment_id');
+}
+
+function isMissingColumnError(err, column) {
+  if (!err) return false;
+  const msg = String(err.message || '').toLowerCase();
+  const code = String(err.code || '');
+  return code === 'PGRST204' || code === '42703' || msg.includes(String(column).toLowerCase());
+}
+
+/* ---------- Pagamenti, collegamento preventivo-lavoro e foto ---------- */
+const PAYMENT_METHODS = ['Bonifico', 'Contanti', 'Carta', 'Assegno', 'Altro'];
+
+function normalizePayments(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((p) => ({
+    date: String((p && p.date) || '').slice(0, 10) || todayISO(),
+    amount: round2(Math.max(0, Number(p && p.amount) || 0)),
+    method: PAYMENT_METHODS.includes(p && p.method) ? p.method : 'Bonifico',
+    notes: String((p && p.notes) || '').trim().slice(0, 120)
+  })).filter((p) => p.amount > 0);
+}
+
+function quotePaidTotal(quote) {
+  return round2(normalizePayments(quote && quote.payments)
+    .reduce((sum, p) => sum + p.amount, 0));
+}
+
+function quoteRemaining(quote) {
+  return round2(Math.max(0, Number(quote && quote.total || 0) - quotePaidTotal(quote)));
+}
+
+function normalizePhotos(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((p) => ({
+    data_url: String((p && p.data_url) || ''),
+    caption: String((p && p.caption) || '').trim().slice(0, 100),
+    created_at: String((p && p.created_at) || new Date().toISOString())
+  })).filter((p) => p.data_url.startsWith('data:image/')).slice(0, 6);
+}
+
+function jobFromQuote(quoteId) {
+  if (!quoteId) return null;
+  return state.jobs.find((j) => j.quote_id === quoteId) || null;
 }
 

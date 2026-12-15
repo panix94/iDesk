@@ -237,6 +237,9 @@ async function handleQuoteSubmit(event) {
     return;
   }
 
+  const existingQuote = $('#quote-id').value
+    ? state.quotes.find((q) => q.id === $('#quote-id').value)
+    : null;
   const totals = calculateTotals(lines);
   const quote = {
     id: $('#quote-id').value || null,
@@ -249,6 +252,7 @@ async function handleQuoteSubmit(event) {
     subtotal: totals.subtotal,
     vat_total: totals.vatTotal,
     total: totals.total,
+    payments: existingQuote ? normalizePayments(existingQuote.payments) : [],
     notes: $('#quote-notes').value.trim()
   };
 
@@ -268,7 +272,166 @@ async function handleQuoteSubmit(event) {
   }
 }
 
+/* ---------- Pagamenti del preventivo ---------- */
+let paymentQuoteId = null;
+
+function renderPaymentList(quote) {
+  const box = $('#payment-list');
+  const summary = $('#payment-summary');
+  if (!box || !quote) return;
+
+  const payments = normalizePayments(quote.payments);
+  if (summary) {
+    summary.textContent = state.paymentsUnavailable
+      ? 'Pagamenti non ancora attivi sul server: ricarica più tardi.'
+      : 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
+  }
+  if (!payments.length) {
+    box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
+    return;
+  }
+  box.innerHTML = payments.map((p, i) =>
+    '<div class="payment-row">' +
+      '<span><strong>' + esc(fmtMoney(p.amount)) + '</strong> · ' + esc(p.method) +
+        '<br><span class="muted small">' + esc(fmtDate(p.date)) + (p.notes ? ' · ' + esc(p.notes) : '') + '</span></span>' +
+      '<button type="button" class="icon-btn danger" data-action="delete-payment" data-id="' + esc(quote.id) + '|' + i + '" aria-label="Elimina pagamento">' + ICONS.trash + '</button>' +
+    '</div>'
+  ).join('');
+}
+
+function openPaymentModal(quote) {
+  if (!quote) return;
+  paymentQuoteId = quote.id;
+
+  const title = $('#payment-title');
+  if (title) title.textContent = 'Pagamenti — preventivo n. ' + (quote.number || '—');
+  renderPaymentList(quote);
+
+  $('#payment-amount').value = '';
+  $('#payment-date').value = todayISO();
+  $('#payment-method').value = 'Bonifico';
+  $('#payment-notes').value = '';
+  const err = $('#payment-error');
+  if (err) err.hidden = true;
+  const submit = $('#payment-submit');
+  if (submit) submit.disabled = !!state.paymentsUnavailable;
+
+  openModal('payment-modal');
+}
+
+async function handlePaymentSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#payment-error');
+  errorEl.hidden = true;
+
+  const quote = state.quotes.find((q) => q.id === paymentQuoteId);
+  if (!quote) return;
+
+  const amount = round2(numVal($('#payment-amount').value));
+  const remaining = quoteRemaining(quote);
+  if (!(amount > 0)) {
+    errorEl.textContent = 'Scrivi un importo maggiore di zero.';
+    errorEl.hidden = false;
+    return;
+  }
+  if (amount > remaining) {
+    errorEl.textContent = 'Puoi registrare al massimo ' + fmtMoney(remaining) + ': è quello che manca al totale.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const payment = {
+    date: $('#payment-date').value || todayISO(),
+    amount,
+    method: PAYMENT_METHODS.includes($('#payment-method').value) ? $('#payment-method').value : 'Bonifico',
+    notes: $('#payment-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await Store.saveQuote({ ...quote, payments: [...normalizePayments(quote.payments), payment] });
+    renderAll();
+    toast('Pagamento registrato.', 'success');
+
+    const updated = state.quotes.find((q) => q.id === quote.id);
+    if (updated) renderPaymentList(updated);
+    $('#payment-amount').value = '';
+    $('#payment-notes').value = '';
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = friendlyError(err);
+    errorEl.hidden = false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 /* ---------- Lavoro ---------- */
+/* ---------- Foto del lavoro ---------- */
+let jobPhotoStaging = [];
+const MAX_JOB_PHOTOS = 6;
+
+function resizePhotoFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('lettura foto'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('immagine non valida'));
+      img.onload = () => {
+        const maxSide = 1200;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderJobPhotoStaging() {
+  const box = $('#job-photos-preview');
+  if (!box) return;
+  if (!jobPhotoStaging.length) {
+    box.innerHTML = '<p class="muted small">Nessuna foto: aggiungila dal telefono o dal computer.</p>';
+    return;
+  }
+  box.innerHTML = jobPhotoStaging.map((p, i) =>
+    '<figure class="job-thumb"><img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">' +
+    '<button type="button" class="icon-btn danger" data-action="remove-job-photo" data-id="' + i + '" aria-label="Rimuovi foto">' + ICONS.trash + '</button>' +
+    (p.caption ? '<figcaption>' + esc(p.caption) + '</figcaption>' : '') +
+    '</figure>'
+  ).join('');
+}
+
+async function addJobPhotos(files) {
+  const list = Array.from(files || []).filter((f) => f && String(f.type || '').startsWith('image/'));
+  if (!list.length) {
+    toast('Scegli una o più immagini.', 'error');
+    return;
+  }
+  for (const file of list) {
+    if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
+      toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
+      break;
+    }
+    try {
+      const dataUrl = await resizePhotoFile(file);
+      jobPhotoStaging.push({ data_url: dataUrl, caption: '', created_at: new Date().toISOString() });
+    } catch (err) {
+      console.error(err);
+      toast("Non sono riuscito a usare una foto: prova un'altra immagine.", 'error');
+    }
+  }
+  renderJobPhotoStaging();
+}
+
 function openJobModal(job) {
   const form = $('#job-form');
   form.reset();
@@ -279,6 +442,10 @@ function openJobModal(job) {
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
+  jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
+  renderJobPhotoStaging();
+  const photoInput = $('#job-photo-file');
+  if (photoInput) photoInput.value = '';
 
   $('#job-modal-title').textContent = job ? 'Modifica lavoro' : 'Nuovo lavoro';
   openModal('job-modal');
@@ -287,13 +454,18 @@ function openJobModal(job) {
 async function handleJobSubmit(event) {
   event.preventDefault();
 
+  const existingJob = $('#job-id').value
+    ? state.jobs.find((j) => j.id === $('#job-id').value)
+    : null;
   const job = {
     id: $('#job-id').value || null,
     client_id: $('#job-client').value || null,
     apartment_id: getSelectedApartmentId($('#job-client').value || null, '#job-apartment'),
     title: $('#job-title').value.trim(),
     status: $('#job-status').value,
-    notes: $('#job-notes').value.trim()
+    notes: $('#job-notes').value.trim(),
+    quote_id: existingJob ? (existingJob.quote_id || null) : null,
+    photos: jobPhotoStaging
   };
 
   if (!job.title) {
