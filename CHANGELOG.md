@@ -123,15 +123,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v32`).
+- Cache dell'app aggiornata (`idesk-v33`).
 
 ### Fixed
 - Pulsante “+” delle azioni rapide: il segno è ora un disegno vettoriale con
   attributi propri (dimensione, colore, spessore), così resta visibile
   anche con una versione precedente del foglio di stile in cache.
-- Menu laterale su PC con finestra bassa: le voci scorrono in verticale
-  (barrina solo quando non ci stanno più), con logo in cima e riquadro
-  utente/logout sempre ancorati e visibili in fondo.
+- Menu laterale su PC con finestra bassa: le voci (più basse, 40px) scorrono
+  in verticale (barrina solo quando non ci stanno più), con logo in cima e
+  riquadro utente/logout sempre ancorati e visibili in fondo.
 - Tasto indietro del telefono/browser: prima usciva dall'app. Ora chiude il
   modulo aperto, poi torna alla schermata precedente in modo leggero (riappare
   com'era, senza ridisegno); dopo aver salvato un modulo non lo riapre mai.

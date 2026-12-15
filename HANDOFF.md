@@ -37,7 +37,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v32` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v33` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona

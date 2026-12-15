@@ -44,6 +44,7 @@
 | 15 dicembre 2026 | Cassetto trascinabile senza linguetta e indietro leggero senza schermata iniziale | — | Pubblicato (vedi voce) |
 | 15 dicembre 2026 | Menu laterale PC: voci scorrevole in verticale su finestra bassa, utente/logout ancorati | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Pulsante “+” sempre visibile (attributi propri) e barrina del menu laterale più visibile | — | Pubblicato (vedi voce) |
+| 16 dicembre 2026 | Voci del menu laterale PC più basse (40px) | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1476,6 +1477,29 @@ invariata (barrina troppo chiara/sottile, soglia non esplicita).
 
 **Prossimo:** riverifica dell'utente dal telefono installato (segno “+”,
 trascinamento barra, tasto indietro); poi testi legali/dati per la vendita.
+
+---
+
+## 16 dicembre 2026 — Voci del menu laterale più basse
+
+**Obiettivo:** le categorie del menu a sinistra su PC possono avere altezza
+minima più bassa (richiesta dell'utente subito dopo la correzione della
+barrina): più voci visibili prima di dover scorrere.
+
+**Modifiche:**
+- `css/style.css`: `.nav-item` del menu laterale da ~46px a `min-height:40px`
+  (padding verticale 12→8px). Cache `idesk-v33`.
+
+**Test:**
+- Smoke test con profilo pulito: **98/98**.
+- Misura a finestra bassa 1280×420: altezza totale delle voci ridotta
+  (scrollHeight dell'elenco da 412 a ~348px), riquadro utente/logout
+  sempre in fondo visibile.
+- **Pubblicazione:** commit di questo blocco; CI e sito verificati dopo
+  il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente su PC riducendo l'altezza della
+finestra; poi testi legali/dati per la vendita.
 
 ---
 
