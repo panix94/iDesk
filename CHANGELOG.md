@@ -7,10 +7,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
-- Niente per ora.
+- Recupero password via email e scelta della nuova password.
+- Dati attività completi: nome, telefono, indirizzo, P.IVA, email, IVA
+  predefinita e prefisso personalizzabile per i numeri dei preventivi.
+- I dati attività compaiono sui preventivi stampati.
+- Esportazione dei dati: backup completo in formato JSON e file CSV per
+  clienti, preventivi e lavori.
 
 ### Changed
-- Niente per ora.
+- Cache dell'app aggiornata (`idesk-v4`).
 
 ### Fixed
 - Niente per ora.

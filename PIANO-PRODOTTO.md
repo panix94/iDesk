@@ -66,7 +66,7 @@ Tappa 1 (vedi punto 7).
 - Fatturazione elettronica e contabilità.
 - Magazzino e acquisti.
 - Più utenti per la stessa attività (più persone).
-- App store iOS/Android.
+- App sugli store (valutata per dopo, in particolare Android: vedi §15).
 - Integrazioni con commercialisti o altri programmi.
 - Funzioni "intelligenza artificiale".
 
@@ -206,15 +206,21 @@ Prima si valida con le persone, poi si spende.
 | Dominio | 10-20 € all'anno |
 | Email professionale | 5-10 € al mese |
 | Supabase Pro (backup e affidabilità) | circa 25 $ (23 €) al mese |
+| Server pagato (alternativa futura, vedi §15) | circa 5-15 € al mese |
 | Monitoraggio errori | gratuito all'inizio |
 | Legale (modelli o professionista) | 300-800 € una volta |
 | Commissioni pagamenti | circa 1,5% + 0,25 € per transazione |
 
-**Punto di pareggio:** circa 4 clienti a 24 € coprono gli strumenti.
+**Punto di pareggio:** circa 4 clienti a 24 € coprono gli strumenti; con un
+server pagato in più, circa 5.
 
 ## 12. Intervista di validazione (15 minuti)
 
 Da fare con 5 artigiani prima di costruire la Tappa 1.
+
+> **Nota (15 dicembre 2026):** per scelta dell'utente queste interviste **non si
+> faranno ora**. Lo schema resta utile per dopo i primi clienti; nel frattempo
+> si prosegue con la Tappa 1 e si raccoglie feedback dai primi utilizzatori.
 
 1. Come fai oggi i preventivi? Carta, Excel, WhatsApp, altro?
 2. Quanto tempo ci metti? Cosa ti fa perdere più tempo?
@@ -233,15 +239,55 @@ Da fare con 5 artigiani prima di costruire la Tappa 1.
 ## 13. Decisioni aperte
 
 - Nome definitivo e dominio (verificare disponibilità e marchio).
-- Prezzo definitivo dopo le interviste.
+- Prezzo definitivo (ipotesi attuale 24 €/mese; da rivedere dopo i primi clienti).
 - Chi risponde all'assistenza e con quali orari.
-- Budget per legale, dominio, email e strumenti.
-- Data di inizio della Tappa 1.
+- Budget per legale, dominio, email, server e strumenti.
+- Quando attivare il server pagato e quando pubblicare l'app Android (§15).
 
 ## 14. Prossime azioni
 
-1. Leggere questo piano e correggere ciò che non convince.
-2. Fare 5 interviste usando lo schema del punto 12.
-3. Aggiornare prezzo e funzioni in base alle risposte.
-4. Aprire la Tappa 1 con le funzioni "Alta" del punto 6.
+1. Completare la Tappa 1: logo sui preventivi, pagine privacy e termini,
+   pagina pubblica, cancellazione account.
+2. Aprire i primi account di prova e raccogliere feedback reali.
+3. Rivedere prezzo e funzioni in base ai primi utilizzatori.
+4. Valutare server pagato e app Android secondo il §15.
 5. Aggiornare [`HANDOFF.md`](HANDOFF.md) e [`DIARIO.md`](DIARIO.md) a ogni tappa.
+
+## 15. Infrastruttura futura: server pagato e app Android
+
+> Direzione decisa dall'utente il 15 dicembre 2026, **dopo** i primi clienti.
+> Non va fatta prima: prima servono persone che usano e pagano l'app.
+
+### Server pagato (un computer sempre acceso, più veloce e sicuro)
+
+Oggi i dati vivono su **Supabase** (servizio già pronto) e il sito su
+**GitHub Pages** (solo pagine pubbliche, nessun dato). Un server pagato
+significa spostare database e servizi su una macchina dedicata
+(il cosiddetto **VPS**: un computer virtuale che resta acceso sempre).
+
+- **Vantaggi:** più controllo, costi prevedibili, velocità vicina ai clienti.
+- **Svantaggi:** aggiornamenti, backup e sicurezza diventano responsabilità
+  nostra.
+- **Consiglio:** partire con il piano a pagamento di Supabase (backup inclusi);
+  passare al server dedicato solo quando utenti e costi lo giustificano.
+  Il passaggio è possibile perché tabelle e regole sono già documentate in
+  [`supabase/schema.sql`](supabase/schema.sql).
+- **Quando:** dopo i primi clienti paganti, oppure se Supabase diventa troppo
+  costoso o lento.
+
+### App Android senza riscrivere tutto
+
+Esistono strumenti (per esempio **Capacitor** o **PWABuilder**) che
+“incapsulano” la nostra app web in un pacchetto Android: stessa interfaccia,
+stessi file, nessuna riscrittura. È quello che l'utente intendeva con
+“simulare app”: in concreto è una **app vera** sullo store, che mostra le
+nostre pagine.
+
+- **Vantaggi:** icona sullo store, aggiornamenti semplici, un solo codice da
+  mantenere per web e telefono.
+- **Serve:** account sviluppatore Google (circa 25 $ una volta sola), pagina
+  privacy pubblica, controlli dello store.
+- **Quando:** dopo che la versione web è usata ogni giorno dai primi clienti.
+  Prima lo store, poi (eventualmente) iPhone.
+- **Regola di preparazione:** tenere percorsi relativi, configurazione in un
+  solo file e nessuna dipendenza dal singolo browser. iDesk è già così.

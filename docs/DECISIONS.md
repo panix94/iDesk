@@ -177,3 +177,31 @@ Usare:
 - Ogni modifica richiede un piccolo aggiornamento dei documenti.
 - Un nuovo programmatore può capire il progetto senza rileggere tutto.
 - Le informazioni devono avere un solo posto: niente duplicazioni inutili.
+
+---
+
+## ADR-009 — Server pagato e app Android come evoluzione futura
+
+- **Data:** 15 dicembre 2026
+- **Stato:** Accettata (direzione futura; si realizza dopo i primi clienti)
+
+**Contesto**
+L'utente vuole in futuro un server pagato per database e servizi (più veloce
+e sicuro) e valuta un'app Android ottenuta con strumenti che incapsulano
+l'app web esistente, senza riscriverla.
+
+**Decisione**
+- Preparare il passaggio senza attuarlo subito.
+- Server: prima piano a pagamento di Supabase (backup inclusi); il server
+  dedicato (VPS) è l'alternativa quando utenti o costi lo giustificano.
+  Tabelle, RLS e migrazioni sono già documentate e trasferibili.
+- Android: usare uno strumento di incapsulamento (Capacitor/PWABuilder)
+  sullo stesso codice web, dopo l'uso quotidiano della versione web.
+- Tenere il codice portabile: percorsi relativi, configurazione in
+  `js/config.js`, nessuna dipendenza da un singolo browser.
+
+**Conseguenze**
+- Nessuna riscrittura quando arriveranno server e app.
+- Più responsabilità su backup e sicurezza con il server dedicato.
+- Lo store richiede account sviluppatore, pagina privacy e revisione.
+- Dettagli operativi e costi: [`PIANO-PRODOTTO.md` §15](../PIANO-PRODOTTO.md).

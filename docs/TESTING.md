@@ -42,7 +42,18 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Non ci sono pulsanti o campi per cambiare Supabase.
 - [ ] “Prova locale” apre l'app.
 - [ ] Le credenziali sbagliate mostrano un messaggio chiaro.
+- [ ] “Password dimenticata?” apre la finestra e invia il link via email.
+- [ ] Il link email permette di scegliere la nuova password.
 - [ ] Il login corretto entra nell'app (serve un account Supabase).
+
+### Dati attività ed esportazione
+
+- [ ] Salvo nome, telefono, indirizzo, P.IVA ed email; si sincronizzano su PC e telefono.
+- [ ] L'IVA predefinita viene proposta nelle nuove righe di preventivo.
+- [ ] Il prefisso personalizza il numero dei nuovi preventivi.
+- [ ] Il preventivo stampato/PDF mostra nome, indirizzo, P.IVA, telefono ed email.
+- [ ] Il backup JSON si scarica e contiene clienti, preventivi e lavori.
+- [ ] I file CSV si aprono correttamente con Excel.
 
 ### Prova locale — clienti
 
@@ -147,9 +158,11 @@ Il test:
 5. cambia stato al lavoro e accetta il preventivo;
 6. controlla il Riepilogo (incassi 244, in attesa 0);
 7. ricarica e verifica la persistenza;
-8. pulisce tutto e ricontrolla il login.
+8. salva i dati attività e verifica IVA predefinita e prefisso numeri;
+9. verifica che la stampa contenga i dati attività (nome e P.IVA);
+10. pulisce tutto, ricontrolla il login e apre la finestra di recupero password.
 
-Esce con codice 1 se un controllo fallisce.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 29 controlli.
 
 ## 6. Test su GitHub Pages
 

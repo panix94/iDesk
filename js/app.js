@@ -74,14 +74,14 @@ function hydrateIcons(root = document) {
 const LS = {
   mode: 'idesk_mode',
   local: 'idesk_local_data',
-  business: 'idesk_business_name'
+  business: 'idesk_business_profile'
 };
 
 const state = {
   mode: null,          // 'local' oppure 'cloud'
   supa: null,          // collegamento a Supabase
   user: null,          // utente collegato
-  business: localStorage.getItem(LS.business) || '',
+  profile: loadBusinessProfile(),
   clients: [],
   quotes: [],
   jobs: [],
@@ -93,6 +93,66 @@ const state = {
   installPrompt: null,
   editingQuote: null
 };
+
+/* ---------- Dati dell'attività ---------- */
+function emptyBusinessProfile() {
+  return {
+    name: '',
+    phone: '',
+    address: '',
+    vatNumber: '',
+    email: '',
+    defaultVat: 22,
+    quotePrefix: ''
+  };
+}
+
+function loadBusinessProfile() {
+  const base = emptyBusinessProfile();
+
+  try {
+    const raw = localStorage.getItem(LS.business);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const vat = Number(parsed.defaultVat);
+        return {
+          ...base,
+          ...parsed,
+          defaultVat: Number.isFinite(vat) ? vat : 22
+        };
+      }
+    }
+  } catch (e) { /* formato vecchio o vuoto: uso i valori di base */ }
+
+  try {
+    const legacy = localStorage.getItem('idesk_business_name');
+    if (legacy) base.name = legacy;
+  } catch (e) { /* niente: resta vuoto */ }
+
+  return base;
+}
+
+function persistBusinessLocal() {
+  try {
+    localStorage.setItem(LS.business, JSON.stringify(state.profile || emptyBusinessProfile()));
+  } catch (e) { /* niente: non blocco il salvataggio */ }
+}
+
+function profileFromMeta(meta) {
+  if (!meta) return;
+
+  if (meta.business_profile && typeof meta.business_profile === 'object') {
+    state.profile = { ...emptyBusinessProfile(), ...meta.business_profile };
+    persistBusinessLocal();
+    return;
+  }
+
+  if (meta.business_name) {
+    state.profile = { ...(state.profile || emptyBusinessProfile()), name: String(meta.business_name) };
+    persistBusinessLocal();
+  }
+}
 
 /* ---------- Messaggi a comparsa ---------- */
 function toast(message, type = 'info') {
@@ -407,6 +467,7 @@ async function enterLocal(showMessage = true) {
   state.mode = 'local';
   state.user = null;
   state.supa = null;
+  state.profile = loadBusinessProfile();
   localStorage.setItem(LS.mode, 'local');
 
   try {
@@ -428,10 +489,7 @@ async function enterCloud() {
   localStorage.removeItem(LS.mode);
 
   const meta = state.user && state.user.user_metadata ? state.user.user_metadata : {};
-  if (meta.business_name) {
-    state.business = meta.business_name;
-    localStorage.setItem(LS.business, state.business);
-  }
+  profileFromMeta(meta);
 
   try {
     await Store.loadAll();
@@ -503,6 +561,7 @@ async function handleAuthSubmit(event) {
     }
     try {
       state.supa = window.supabase.createClient(cfg.url, cfg.key);
+      watchPasswordRecovery();
     } catch (err) {
       console.error(err);
       authError('Non riesco a collegarmi al database. Controlla la connessione e ricarica la pagina.');
@@ -545,17 +604,264 @@ async function handleAuthSubmit(event) {
   }
 }
 
-/* ---------- Nome dell'attività ---------- */
-async function saveBusinessName(name) {
-  state.business = name.trim();
-  localStorage.setItem(LS.business, state.business);
+/* ---------- Dati dell'attività ---------- */
+async function saveBusinessProfile(profile) {
+  const incoming = profile || {};
+  const vat = Number(incoming.defaultVat);
+  state.profile = {
+    ...emptyBusinessProfile(),
+    name: String(incoming.name || '').trim(),
+    phone: String(incoming.phone || '').trim(),
+    address: String(incoming.address || '').trim(),
+    vatNumber: String(incoming.vatNumber || '').trim(),
+    email: String(incoming.email || '').trim(),
+    defaultVat: Number.isFinite(vat) ? vat : 22,
+    quotePrefix: String(incoming.quotePrefix || '').trim()
+  };
+  persistBusinessLocal();
 
   if (state.mode === 'cloud' && state.supa) {
-    const { error } = await state.supa.auth.updateUser({ data: { business_name: state.business } });
+    const { error } = await state.supa.auth.updateUser({
+      data: {
+        business_name: state.profile.name,
+        business_profile: state.profile
+      }
+    });
     if (error) throw error;
   }
 
   renderDashboard();
+  fillSettingsForms();
+}
+
+/* Vecchio nome usato in precedenza: resta come scorciatoia. */
+async function saveBusinessName(name) {
+  return saveBusinessProfile({
+    ...(state.profile || emptyBusinessProfile()),
+    name: String(name || '').trim()
+  });
+}
+
+/* ---------- Esportazione dei dati (backup) ---------- */
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvCell(value) {
+  const text = value === null || value === undefined ? '' : String(value);
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function toCsv(rows, headers) {
+  const lines = [headers.map((h) => csvCell(h.label)).join(';')];
+  rows.forEach((row) => {
+    lines.push(headers.map((h) => csvCell(row[h.key])).join(';'));
+  });
+  return '\ufeff' + lines.join('\r\n');
+}
+
+function exportData(kind) {
+  const today = todayISO();
+
+  if (kind === 'json') {
+    const backup = {
+      app: 'iDesk',
+      exported_at: new Date().toISOString(),
+      profile: state.profile || emptyBusinessProfile(),
+      clients: state.clients,
+      quotes: state.quotes,
+      jobs: state.jobs
+    };
+    downloadFile('idesk-backup-' + today + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
+    toast('Backup scaricato.', 'success');
+    return;
+  }
+
+  if (kind === 'clients') {
+    const csv = toCsv(state.clients, [
+      { key: 'name', label: 'Nome' },
+      { key: 'phone', label: 'Telefono' },
+      { key: 'address', label: 'Indirizzo' },
+      { key: 'notes', label: 'Note' },
+      { key: 'created_at', label: 'Creato il' }
+    ]);
+    downloadFile('idesk-clienti-' + today + '.csv', csv, 'text/csv;charset=utf-8');
+    toast('File clienti scaricato.', 'success');
+    return;
+  }
+
+  if (kind === 'quotes') {
+    const rows = state.quotes.map((q) => ({
+      ...q,
+      cliente: clientName(q.client_id),
+      righe: (Array.isArray(q.lines) ? q.lines : [])
+        .map((l) => [l.description || '', l.qty, l.price, l.vat].join(' x '))
+        .join(' | ')
+    }));
+    const csv = toCsv(rows, [
+      { key: 'number', label: 'Numero' },
+      { key: 'date', label: 'Data' },
+      { key: 'cliente', label: 'Cliente' },
+      { key: 'status', label: 'Stato' },
+      { key: 'subtotal', label: 'Subtotale' },
+      { key: 'vat_total', label: 'IVA' },
+      { key: 'total', label: 'Totale' },
+      { key: 'notes', label: 'Note' },
+      { key: 'righe', label: 'Righe' }
+    ]);
+    downloadFile('idesk-preventivi-' + today + '.csv', csv, 'text/csv;charset=utf-8');
+    toast('File preventivi scaricato.', 'success');
+    return;
+  }
+
+  if (kind === 'jobs') {
+    const rows = state.jobs.map((j) => ({ ...j, cliente: clientName(j.client_id) }));
+    const csv = toCsv(rows, [
+      { key: 'title', label: 'Titolo' },
+      { key: 'cliente', label: 'Cliente' },
+      { key: 'status', label: 'Stato' },
+      { key: 'notes', label: 'Note' },
+      { key: 'created_at', label: 'Creato il' },
+      { key: 'updated_at', label: 'Aggiornato il' }
+    ]);
+    downloadFile('idesk-lavori-' + today + '.csv', csv, 'text/csv;charset=utf-8');
+    toast('File lavori scaricato.', 'success');
+  }
+}
+
+/* ---------- Recupero password ---------- */
+function ensureSupaClient() {
+  if (state.supa) return state.supa;
+
+  const cfg = getConfig();
+  if (!cfg || !window.supabase) return null;
+
+  state.supa = window.supabase.createClient(cfg.url, cfg.key);
+  watchPasswordRecovery();
+  return state.supa;
+}
+
+function watchPasswordRecovery() {
+  if (!state.supa || state._recoveryWatching) return;
+  state._recoveryWatching = true;
+
+  try {
+    state.supa.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        openModal('reset-password-modal');
+      }
+    });
+  } catch (e) {
+    state._recoveryWatching = false;
+  }
+}
+
+async function handleForgotSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#forgot-error');
+  const messageEl = $('#forgot-message');
+  errorEl.hidden = true;
+  messageEl.hidden = true;
+
+  const email = $('#forgot-email').value.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errorEl.textContent = 'Scrivi un indirizzo email valido, per esempio nome@esempio.it.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const supa = ensureSupaClient();
+  if (!supa) {
+    errorEl.textContent = 'Non riesco a collegarmi al database. Controlla la connessione e ricarica la pagina.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const btn = $('#forgot-submit');
+  btn.disabled = true;
+  btn.textContent = 'Invio…';
+
+  try {
+    const redirectTo = window.location.href.split('#')[0];
+    const { error } = await supa.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+
+    messageEl.textContent = 'Se l’email è registrata, ti abbiamo inviato un link per scegliere una nuova password. Controlla anche la cartella spam.';
+    messageEl.hidden = false;
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = friendlyAuthError(err);
+    errorEl.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Invia link';
+  }
+}
+
+async function handleResetPasswordSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#reset-password-error');
+  errorEl.hidden = true;
+
+  const password = $('#reset-password').value;
+  const confirm = $('#reset-password-confirm').value;
+
+  if (password.length < 6) {
+    errorEl.textContent = 'La password deve avere almeno 6 caratteri.';
+    errorEl.hidden = false;
+    return;
+  }
+  if (password !== confirm) {
+    errorEl.textContent = 'Le due password non coincidono.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const supa = ensureSupaClient();
+  if (!supa) {
+    errorEl.textContent = 'Non riesco a collegarmi al database. Controlla la connessione e ricarica la pagina.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const btn = $('#reset-password-submit');
+  btn.disabled = true;
+  btn.textContent = 'Salvataggio…';
+
+  try {
+    const { error } = await supa.auth.updateUser({ password });
+    if (error) throw error;
+
+    closeModal($('#reset-password-modal'));
+    $('#reset-password').value = '';
+    $('#reset-password-confirm').value = '';
+    toast('Password aggiornata. Ora puoi accedere con la nuova password.', 'success');
+
+    const { data } = await supa.auth.getSession();
+    if (data && data.session && data.session.user) {
+      state.user = data.session.user;
+      await enterCloud();
+    } else {
+      showAuth();
+    }
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = friendlyAuthError(err);
+    errorEl.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Salva password';
+  }
 }
 
 /* ---------- Stato grafico della modalità ---------- */
@@ -630,6 +936,7 @@ async function boot() {
 
     try {
       state.supa = window.supabase.createClient(cfg.url, cfg.key);
+      watchPasswordRecovery();
       const { data } = await state.supa.auth.getSession();
       if (data && data.session && data.session.user) {
         state.user = data.session.user;
@@ -727,12 +1034,22 @@ function whatsappHref(phone) {
 }
 
 function nextQuoteNumber() {
+  const prefix = (state.profile && state.profile.quotePrefix)
+    ? String(state.profile.quotePrefix).trim()
+    : '';
   const year = new Date().getFullYear();
   let max = 0;
-  state.quotes.forEach((q) => {
+
+  const candidates = prefix
+    ? state.quotes.filter((q) => String(q.number || '').startsWith(prefix))
+    : state.quotes;
+
+  candidates.forEach((q) => {
     const m = String(q.number || '').match(/(\d+)\s*$/);
     if (m) max = Math.max(max, parseInt(m[1], 10));
   });
+
+  if (prefix) return prefix + String(max + 1).padStart(3, '0');
   return year + '-' + String(max + 1).padStart(3, '0');
 }
 
@@ -753,8 +1070,9 @@ function renderDashboard() {
   $('#hello-title').textContent = greeting + '!';
 
   const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const sub = state.business
-    ? 'Ecco come sta andando ' + state.business + '. Oggi è ' + today + '.'
+  const businessName = state.profile && state.profile.name ? state.profile.name : '';
+  const sub = businessName
+    ? 'Ecco come sta andando ' + businessName + '. Oggi è ' + today + '.'
     : 'Ecco come sta andando il tuo lavoro. Oggi è ' + today + '.';
   $('#hello-sub').textContent = sub;
 
@@ -1008,8 +1326,25 @@ function renderSettingsInfo() {
 }
 
 function fillSettingsForms() {
-  const bizEl = $('#business-name');
-  if (bizEl && document.activeElement !== bizEl) bizEl.value = state.business || '';
+  const p = state.profile || emptyBusinessProfile();
+
+  const setValue = (selector, value) => {
+    const el = $(selector);
+    if (el && document.activeElement !== el) el.value = value || '';
+  };
+
+  setValue('#business-name', p.name);
+  setValue('#business-phone', p.phone);
+  setValue('#business-address', p.address);
+  setValue('#business-vat', p.vatNumber);
+  setValue('#business-email', p.email);
+  setValue('#business-quote-prefix', p.quotePrefix);
+
+  const vatEl = $('#business-default-vat');
+  if (vatEl && document.activeElement !== vatEl) {
+    const vatNum = Number(p.defaultVat);
+    vatEl.value = String(Number.isFinite(vatNum) ? vatNum : 22);
+  }
 }
 
 /* ============================================================
@@ -1127,7 +1462,9 @@ function lineTemplate(line) {
   const l = line || {};
   const vatOptions = [0, 4, 5, 10, 22];
   const vat = Number(l.vat);
-  const vatValue = vatOptions.includes(vat) ? vat : 22;
+  const profileVat = state.profile ? Number(state.profile.defaultVat) : 22;
+  const fallbackVat = vatOptions.includes(profileVat) ? profileVat : 22;
+  const vatValue = vatOptions.includes(vat) ? vat : fallbackVat;
   const qty = l.qty === undefined || l.qty === null ? 1 : l.qty;
   const price = l.price === undefined || l.price === null ? 0 : l.price;
 
@@ -1440,7 +1777,16 @@ function printQuote(id) {
 
   const client = clientById(quote.client_id);
   const lines = Array.isArray(quote.lines) ? quote.lines : [];
-  const business = state.business || 'La mia attività';
+  const profile = state.profile || emptyBusinessProfile();
+  const business = profile.name || 'La mia attività';
+  const contactLines = [];
+  if (profile.address) contactLines.push(profile.address);
+  if (profile.vatNumber) contactLines.push('P.IVA/C.F. ' + profile.vatNumber);
+  if (profile.phone) contactLines.push(profile.phone);
+  if (profile.email) contactLines.push(profile.email);
+  const contactsHtml = contactLines.length
+    ? '<div class="print-contacts">' + contactLines.map((line) => esc(line)).join('<br>') + '</div>'
+    : '';
 
   const rows = lines.map((line) => {
     const qty = numVal(line.qty);
@@ -1469,6 +1815,7 @@ function printQuote(id) {
       '<div class="print-head">' +
         '<div>' +
           '<div class="print-business">' + esc(business) + '</div>' +
+          contactsHtml +
           '<div class="print-meta">Documento generato con iDesk</div>' +
         '</div>' +
         '<div class="print-title">' +
@@ -1599,14 +1946,62 @@ function bindEvents() {
 
   $('#business-form').addEventListener('submit', async (event) => {
     event.preventDefault();
+
+    const profile = {
+      name: $('#business-name').value,
+      phone: $('#business-phone').value,
+      address: $('#business-address').value,
+      vatNumber: $('#business-vat').value,
+      email: $('#business-email').value,
+      defaultVat: numVal($('#business-default-vat').value),
+      quotePrefix: $('#business-quote-prefix').value
+    };
+
+    if (!profile.name.trim()) {
+      toast('Scrivi almeno il nome dell’attività.', 'error');
+      $('#business-name').focus();
+      return;
+    }
+
+    if (profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) {
+      toast('L’email dell’attività non è valida.', 'error');
+      return;
+    }
+
     try {
-      await saveBusinessName($('#business-name').value);
-      toast('Nome attività salvato.', 'success');
+      await saveBusinessProfile(profile);
+      toast('Dati attività salvati.', 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
     }
   });
+
+  $$('[data-export]').forEach((btn) => {
+    btn.addEventListener('click', () => exportData(btn.getAttribute('data-export')));
+  });
+
+  const forgotBtn = $('#btn-forgot');
+  if (forgotBtn) {
+    forgotBtn.addEventListener('click', () => {
+      const emailInput = $('#forgot-email');
+      const authEmail = $('#auth-email');
+      if (emailInput && authEmail && authEmail.value.trim()) {
+        emailInput.value = authEmail.value.trim();
+      }
+      const errEl = $('#forgot-error');
+      const msgEl = $('#forgot-message');
+      if (errEl) errEl.hidden = true;
+      if (msgEl) msgEl.hidden = true;
+      openModal('forgot-modal');
+    });
+  }
+
+  const forgotForm = $('#forgot-form');
+  if (forgotForm) forgotForm.addEventListener('submit', handleForgotSubmit);
+
+  const resetForm = $('#reset-password-form');
+  if (resetForm) resetForm.addEventListener('submit', handleResetPasswordSubmit);
 
   $('#btn-logout').addEventListener('click', logout);
   $('#btn-logout-settings').addEventListener('click', logout);

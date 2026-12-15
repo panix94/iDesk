@@ -14,6 +14,7 @@
 | 15 dicembre 2026 | Metodo di lavoro: handoff e diario | — | Pubblicato |
 | 15 dicembre 2026 | Documentazione tecnica e qualità | — | Pubblicato |
 | 15 dicembre 2026 | Piano prodotto per la vendita | — | Pubblicato |
+| 15 dicembre 2026 | Tappa 1, primo blocco: profilo, password, export | — | Pubblicato |
 
 ---
 
@@ -149,6 +150,51 @@ sito e documento verificati online.
 
 **Prossimo:** cinque interviste di validazione, poi la Tappa 1 (profilo
 attività, recupero password, export, logo/PDF, privacy, landing page).
+
+---
+
+## 15 dicembre 2026 — Tappa 1, primo blocco: profilo, password, export
+
+**Obiettivo:** rendere iDesk presentabili a un cliente pagante, senza
+interviste di validazione (rinviate per scelta dell'utente).
+
+**Contesto:** l'utente ha indicato anche la direzione futura: server pagato
+per database e servizi, e app Android ottenuta incapsulando l'app web
+esistente. Entrambe sono state scritte nel piano (§15) e come decisione
+tecnica (ADR-009), da realizzare dopo i primi clienti.
+
+**Modifiche:**
+- Dati attività completi in Impostazioni: nome, telefono, indirizzo, P.IVA,
+  email, IVA predefinita e prefisso per i numeri dei preventivi. In cloud si
+  salvano nel profilo dell'account e si sincronizzano; in Prova locale restano
+  nel browser. Il vecchio nome salvato viene recuperato automaticamente.
+- I dati attività compaiono sui preventivi stampati/PDF; le nuove righe usano
+  l'IVA predefinita e i nuovi numeri usano il prefisso scelto.
+- Recupero password: link “Password dimenticata?” al login, email con link
+  Supabase e finestra per scegliere la nuova password.
+- Esportazione dati: backup completo JSON e file CSV (clienti, preventivi,
+  lavori) apribili con Excel.
+- Cache dell'app aggiornata a `idesk-v4`.
+- Aggiornati piano prodotto (§15 server/Android), handoff, changelog, decisioni
+  e guida ai test.
+
+**Test:**
+- Controlli di sintassi JavaScript: superati.
+- Smoke test automatico esteso: **29 controlli su 29 superati**, nessun errore
+  JavaScript (inclusi: salvataggio profilo, IVA predefinita 10%, prefisso
+  `2026/001`, stampa con P.IVA, apertura finestra recupero password).
+- Collegamenti interni della documentazione verificati.
+
+**Problemi:** nessuno. Il recupero password completo richiede un click reale
+su un link email: la finestra è testata, l'invio reale va confermato con un
+vero account.
+
+**Pubblicazione:** commit con messaggio
+`feat: profilo attività, recupero password ed export dati`; sito e documenti
+verificati online dopo il push.
+
+**Prossimo:** completare la Tappa 1 (logo sui preventivi, pagine privacy e
+termini, pagina pubblica, cancellazione account), poi primi account di prova.
 
 ---
 

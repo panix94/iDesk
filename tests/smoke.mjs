@@ -271,6 +271,50 @@ async function run() {
     persisted.app && persisted.clients === 1 && persisted.quotes === 1 && persisted.jobs === 1 && persisted.total === 244
   );
 
+  // Dati attività (profilo professionale)
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  await evaluate(`(() => {
+    document.querySelector('#business-name').value = 'Falegnameria Rossi';
+    document.querySelector('#business-phone').value = '333 1234567';
+    document.querySelector('#business-address').value = 'Via Roma 1, Milano';
+    document.querySelector('#business-vat').value = '12345678901';
+    document.querySelector('#business-email').value = 'info@falegnameria.it';
+    document.querySelector('#business-default-vat').value = '10';
+    document.querySelector('#business-quote-prefix').value = '2026/';
+    document.querySelector('#business-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(600);
+
+  const profile = await evaluate(`({
+    name: state.profile && state.profile.name,
+    vat: state.profile && state.profile.vatNumber,
+    defaultVat: state.profile && state.profile.defaultVat,
+    stored: (localStorage.getItem('idesk_business_profile') || '').includes('12345678901'),
+    exports: document.querySelectorAll('[data-export]').length
+  })`);
+
+  check('Dati attività salvati', profile.name === 'Falegnameria Rossi' && profile.vat === '12345678901');
+  check('IVA predefinita salvata', profile.defaultVat === 10, String(profile.defaultVat));
+  check('Profilo salvato nel dispositivo', profile.stored);
+  check('Pulsanti di esportazione presenti (4)', profile.exports === 4, String(profile.exports));
+
+  // Nuovo preventivo: IVA predefinita e prefisso numero
+  await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
+  await sleep(500);
+
+  const quoteDefaults = await evaluate(`({
+    vat: document.querySelector('#quote-lines .line-vat').value,
+    number: document.querySelector('#quote-number').value
+  })`);
+
+  check('Nuova riga usa IVA predefinita 10%', quoteDefaults.vat === '10', quoteDefaults.vat);
+  check('Numero preventivo usa il prefisso', quoteDefaults.number === '2026/001', quoteDefaults.number);
+
+  await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
+  await sleep(300);
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};
@@ -279,17 +323,29 @@ async function run() {
     return {
       length: html.length,
       hasClient: html.includes('Mario Rossi'),
-      hasTotal: html.includes('244,00')
+      hasTotal: html.includes('244,00'),
+      hasBusiness: html.includes('Falegnameria Rossi'),
+      hasVatNumber: html.includes('12345678901')
     };
   })()`);
 
-  check('Documento di stampa generato', printed.length > 500 && printed.hasClient && printed.hasTotal);
+  check(
+    'Documento di stampa con dati attività',
+    printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber
+  );
 
   // Pulizia e ritorno al login
   await evaluate('localStorage.clear()');
   await send('Page.reload', { ignoreCache: true });
   await sleep(3000);
   check('Login pulito dopo il test', await evaluate(`!document.querySelector('#auth-screen').hidden`));
+
+  // Recupero password: la finestra si apre dal login
+  await evaluate(`document.querySelector('#btn-forgot').click()`);
+  await sleep(400);
+  check('Finestra recupero password si apre', await evaluate(`!document.querySelector('#forgot-modal').hidden`));
+  await evaluate(`closeModal(document.querySelector('#forgot-modal'))`);
+  await sleep(200);
 
   check('Nessun errore JavaScript', runtimeErrors.length === 0, runtimeErrors.join(' | ').slice(0, 300));
 }

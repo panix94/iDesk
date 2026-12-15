@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | commit `bb5f126` — configurazione Supabase bloccata |
-| **Ultimi test** | Smoke test 22/22 superati il 15 dicembre 2026 |
+| **Ultima modifica all'app** | 15 dicembre 2026 — profilo attività completo, recupero password, export dati |
+| **Ultimi test** | Smoke test 29/29 superati il 15 dicembre 2026 |
 
 ## 1. In sintesi
 
@@ -34,20 +34,27 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v3` in [`service-worker.js`](service-worker.js) |
+| Cache PWA | `idesk-v4` in [`service-worker.js`](service-worker.js) |
 
 ## 3. Cosa funziona
 
 - Login con email e password; creazione account con Supabase Auth.
+- **Recupero password** via email, con scelta della nuova password.
 - **Prova locale** senza account, con dati salvati nel browser.
 - **Clienti:** ricerca, telefono cliccabile (Chiama/WhatsApp), indirizzo, note,
   modifica ed eliminazione.
-- **Preventivi:** righe con descrizione/quantità/prezzo/IVA, totali automatici,
+- **Preventivi:** righe con descrizione/quantità/prezzo/IVA, IVA predefinita,
+  totali automatici, numeri con prefisso personalizzabile,
   stati Bozza/Inviato/Accettato/Rifiutato, stampa o salvataggio in PDF.
 - **Lavori:** collegati al cliente, stato di avanzamento e note.
 - **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
   lavori in corso.
-- **Impostazioni:** nome attività, installazione dell'app, uscita.
+- **Dati attività completi:** nome, telefono, indirizzo, P.IVA, email, IVA
+  predefinita e prefisso numeri; compaiono sui preventivi stampati e si
+  sincronizzano tra PC e telefono.
+- **Esportazione dati:** backup completo (file JSON) e file CSV per clienti,
+  preventivi e lavori, apribili con Excel.
+- **Impostazioni:** dati attività, stato collegamento, installazione dell'app, uscita.
 - **PWA installabile** su PC e telefono.
 - **Sicurezza:** regole RLS; ogni account vede e modifica solo i propri dati.
 
@@ -60,21 +67,24 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
   chiuderle.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
-- La **numerazione dei preventivi** è proposta dal browser: due dispositivi
-  potrebbero proporre lo stesso numero.
+- La **numerazione dei preventivi** è proposta dal browser (con prefisso
+  personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
 - Lo **smoke test non gira in CI** (richiede Chrome); in CI c'è solo il
   controllo di sintassi.
-- La **procedura di backup** del database non è ancora definita e testata.
+- L'**esportazione dei dati** esiste (backup JSON e CSV); il backup automatico
+  del database resta da attivare e provare.
+- Il **logo** dell'attività e le **pagine legali** (privacy e termini) non ci
+  sono ancora.
 
 ## 5. Prossimi passi
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Validare il piano con 3-5 artigiani | Interviste da 15 minuti (schema nel piano, §12) |
-| Alta | Realizzare la Tappa 1 | Profilo attività, recupero password, export, logo/PDF, privacy, landing |
-| Media | Aprire i primi account beta | Onboarding personale e raccolta feedback |
-| Media | Definire backup e ambiente di prova | Protegge i dati dei clienti |
+| Alta | Completare la Tappa 1 | Restano: logo sui preventivi, privacy/termini, pagina pubblica, cancellazione account |
+| Media | Aprire i primi account di prova | Avvio guidato e raccolta feedback; le interviste sono rinviate per scelta |
+| Media | Attivare e provare il backup del database | L'esportazione manuale esiste già |
 | Bassa | Automatizzare gli abbonamenti | Solo dopo i primi clienti paganti |
+| Bassa | Server pagato e app Android | Direzione futura già scritta nel piano, §15; dopo i primi clienti |
 
 ## 6. File e documentazione
 

@@ -223,14 +223,49 @@
           </div>
 
           <div class="settings-grid">
-            <section class="panel">
-              <h3>La tua attività</h3>
-              <p class="muted small">Il nome appare in alto sui preventivi stampati.</p>
+            <section class="panel panel-wide">
+              <h3>Dati dell'attività</h3>
+              <p class="muted small">Questi dati compaiono sui preventivi stampati.</p>
               <form id="business-form">
-                <label for="business-name">Nome attività</label>
-                <input id="business-name" type="text" placeholder="Es. Falegnameria Rossi" autocomplete="organization">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="business-name">Nome attività *</label>
+                    <input id="business-name" type="text" placeholder="Es. Falegnameria Rossi" autocomplete="organization" required>
+                  </div>
+                  <div class="field">
+                    <label for="business-phone">Telefono</label>
+                    <input id="business-phone" type="tel" placeholder="Es. 333 1234567" autocomplete="tel">
+                  </div>
+                  <div class="field field-wide">
+                    <label for="business-address">Indirizzo</label>
+                    <input id="business-address" type="text" placeholder="Es. Via Roma 1, Milano" autocomplete="street-address">
+                  </div>
+                  <div class="field">
+                    <label for="business-vat">P.IVA / C.F.</label>
+                    <input id="business-vat" type="text" placeholder="Es. 12345678901">
+                  </div>
+                  <div class="field">
+                    <label for="business-email">Email</label>
+                    <input id="business-email" type="email" placeholder="Es. info@falegnameria.it" autocomplete="email">
+                  </div>
+                  <div class="field">
+                    <label for="business-default-vat">IVA predefinita</label>
+                    <select id="business-default-vat">
+                      <option value="22">22%</option>
+                      <option value="10">10%</option>
+                      <option value="5">5%</option>
+                      <option value="4">4%</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="business-quote-prefix">Prefisso preventivi</label>
+                    <input id="business-quote-prefix" type="text" placeholder="Es. 2026/" maxlength="20">
+                  </div>
+                </div>
+                <p class="hint-box">Il prefisso è facoltativo. Se lo scrivi, i nuovi preventivi useranno quel formato (es. 2026/001).</p>
                 <div class="btn-row">
-                  <button type="submit" class="btn primary">Salva nome</button>
+                  <button type="submit" class="btn primary">Salva dati attività</button>
                 </div>
               </form>
             </section>
@@ -244,6 +279,17 @@
               </p>
               <div class="btn-row">
                 <button type="button" class="btn ghost" id="btn-logout-settings">Esci</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h3>I tuoi dati</h3>
+              <p class="muted small">Scarica una copia dei tuoi dati. Il backup JSON contiene tutto; i file CSV si aprono con Excel.</p>
+              <div class="btn-row">
+                <button type="button" class="btn ghost" data-export="json">Backup completo (JSON)</button>
+                <button type="button" class="btn ghost" data-export="clients">Clienti (CSV)</button>
+                <button type="button" class="btn ghost" data-export="quotes">Preventivi (CSV)</button>
+                <button type="button" class="btn ghost" data-export="jobs">Lavori (CSV)</button>
               </div>
             </section>
 
@@ -320,6 +366,8 @@
           <p id="auth-info" class="form-success" hidden></p>
           <button type="submit" class="btn primary btn-block" id="auth-submit">Accedi</button>
         </form>
+
+        <p class="auth-forgot"><button type="button" class="link-btn" id="btn-forgot">Password dimenticata?</button></p>
 
         <div class="or"><span>oppure</span></div>
 
@@ -456,6 +504,54 @@
         <div class="modal-actions">
           <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= RECUPERO PASSWORD ================= -->
+  <div class="modal-backdrop" id="forgot-modal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="forgot-title">
+      <div class="modal-head">
+        <h2 id="forgot-title">Password dimenticata?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <p class="muted">Scrivi l'email del tuo account: ti invieremo un link per scegliere una nuova password.</p>
+      <form id="forgot-form">
+        <div class="field">
+          <label for="forgot-email">Email</label>
+          <input id="forgot-email" type="email" placeholder="nome@esempio.it" autocomplete="email" required>
+        </div>
+        <p id="forgot-error" class="form-error" hidden></p>
+        <p id="forgot-message" class="form-success" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary" id="forgot-submit">Invia link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= NUOVA PASSWORD ================= -->
+  <div class="modal-backdrop" id="reset-password-modal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="reset-password-title">
+      <div class="modal-head">
+        <h2 id="reset-password-title">Scegli una nuova password</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <p class="muted">La password deve avere almeno 6 caratteri. Dopo il salvataggio potrai accedere con quella nuova.</p>
+      <form id="reset-password-form">
+        <div class="field">
+          <label for="reset-password">Nuova password</label>
+          <input id="reset-password" type="password" minlength="6" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="reset-password-confirm">Ripeti la nuova password</label>
+          <input id="reset-password-confirm" type="password" minlength="6" autocomplete="new-password" required>
+        </div>
+        <p id="reset-password-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="submit" class="btn primary" id="reset-password-submit">Salva password</button>
         </div>
       </form>
     </div>
