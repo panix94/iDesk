@@ -52,6 +52,7 @@ create table if not exists public.quotes (
   subtotal numeric(12,2) not null default 0,
   vat_total numeric(12,2) not null default 0,
   total numeric(12,2) not null default 0,
+  payments jsonb not null default '[]'::jsonb,
   notes text default '',
   created_at timestamptz not null default now()
 );
@@ -64,9 +65,11 @@ create table if not exists public.jobs (
   user_id uuid not null references auth.users(id) on delete cascade,
   client_id uuid references public.clients(id) on delete set null,
   apartment_id uuid references public.apartments(id) on delete set null,
+  quote_id uuid references public.quotes(id) on delete set null,
   title text not null,
   status text not null default 'Da iniziare'
     check (status in ('Da iniziare', 'In corso', 'Completato')),
+  photos jsonb not null default '[]'::jsonb,
   notes text default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
