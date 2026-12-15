@@ -726,6 +726,12 @@ function renderClients() {
     const initial = (c.name || '?').trim().charAt(0).toUpperCase();
     const phone = (c.phone || '').trim();
     const apartmentCount = state.apartments.filter((a) => a.client_id === c.id).length;
+    const linkedJobs = state.jobs.filter((j) => j.client_id === c.id).length;
+    const linkedQuotes = state.quotes.filter((q) => q.client_id === c.id).length;
+    const deleteBlocked = linkedJobs > 0 || linkedQuotes > 0;
+    const linkedParts = [];
+    if (linkedJobs > 0) linkedParts.push(linkedJobs + (linkedJobs === 1 ? ' lavoro collegato' : ' lavori collegati'));
+    if (linkedQuotes > 0) linkedParts.push(linkedQuotes + (linkedQuotes === 1 ? ' preventivo collegato' : ' preventivi collegati'));
     return '<article class="client-card">' +
       '<div class="client-top">' +
         '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
@@ -735,11 +741,12 @@ function renderClients() {
         '</div>' +
         '<div class="card-tools">' +
           '<button type="button" class="icon-btn" data-action="edit-client" data-id="' + esc(c.id) + '" aria-label="Modifica cliente">' + ICONS.pencil + '</button>' +
-          '<button type="button" class="icon-btn danger" data-action="delete-client" data-id="' + esc(c.id) + '" aria-label="Elimina cliente">' + ICONS.trash + '</button>' +
+          '<button type="button" class="icon-btn danger' + (deleteBlocked ? ' is-blocked' : '') + '" data-action="delete-client" data-id="' + esc(c.id) + '" aria-label="' + (deleteBlocked ? 'Non eliminabile: cliente con lavori o preventivi collegati' : 'Elimina cliente') + '"' + (deleteBlocked ? ' title="Cliente con lavori o preventivi collegati: non eliminabile"' : '') + '>' + ICONS.trash + '</button>' +
         '</div>' +
       '</div>' +
       (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
       (apartmentCount ? '<p class="muted">' + apartmentCount + (apartmentCount === 1 ? ' appartamento collegato' : ' appartamenti collegati') + '</p>' : '') +
+      (deleteBlocked ? '<p class="muted client-linked">' + esc(linkedParts.join(' · ')) + ' — non eliminabile</p>' : '') +
       (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
       '<div class="client-actions">' +
         '<button type="button" class="btn small primary" data-action="open-client" data-id="' + esc(c.id) + '">Vedi scheda</button>' +

@@ -1097,6 +1097,57 @@ async function run() {
     deleteBlocked.toast.replace(/\\s+/g, ' ').slice(0, 120)
   );
 
+  // Cliente con SOLI preventivi: stessa regola (non eliminabile, cestino segnato)
+  await evaluate(`document.querySelector('[data-action="new-client"]').click()`);
+  await sleep(250);
+  await evaluate(`(() => {
+    document.querySelector('#client-name').value = 'Anna Verdi';
+    document.querySelector('#client-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(700);
+  await evaluate(`(() => {
+    const c = state.clients.find((x) => x.name === 'Anna Verdi');
+    state.quotes.push({ id: 'smoke-quote-solo', client_id: c.id, number: 'SMOKE/1', status: 'Bozza', lines: [], total: 0 });
+    renderClients();
+    return true;
+  })()`);
+  await sleep(400);
+  const quoteOnlyMarked = await evaluate(`(() => {
+    const c = state.clients.find((x) => x.name === 'Anna Verdi');
+    const b = document.querySelector('[data-action="delete-client"][data-id="' + c.id + '"]');
+    return {
+      blockedClass: b.classList.contains('is-blocked'),
+      label: b.getAttribute('aria-label') || '',
+      note: document.querySelector('#clients-list').textContent.includes('non eliminabile')
+    };
+  })()`);
+  await evaluate(`document.querySelector('[data-action="delete-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click()`);
+  await sleep(450);
+  const quoteOnlyBlocked = await evaluate(`({
+    confirmOpen: !document.querySelector('#confirm-modal').hidden,
+    toast: document.querySelector('#toasts').textContent,
+    stillThere: !!state.clients.find((x) => x.name === 'Anna Verdi')
+  })`);
+  // Pulizia: tolgo il preventivo finto, poi l'eliminazione torna possibile
+  await evaluate(`(() => {
+    state.quotes = state.quotes.filter((q) => q.id !== 'smoke-quote-solo');
+    renderClients();
+    document.querySelector('[data-action="delete-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click();
+    return true;
+  })()`);
+  await sleep(450);
+  await evaluate(`document.querySelector('#confirm-ok').click()`);
+  await sleep(600);
+  const quoteOnlyCleaned = await evaluate(`!state.clients.find((x) => x.name === 'Anna Verdi')`);
+  check(
+    'Cliente con soli preventivi non eliminabile (cestino segnato)',
+    quoteOnlyMarked.blockedClass && quoteOnlyMarked.note &&
+      !quoteOnlyBlocked.confirmOpen && quoteOnlyBlocked.toast.includes('preventiv') && quoteOnlyBlocked.stillThere &&
+      quoteOnlyCleaned,
+    JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyCleaned })
+  );
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};

@@ -123,9 +123,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v33`).
+- Cache dell'app aggiornata (`idesk-v34`).
 
 ### Fixed
+- Clienti con soli preventivi collegati: ora non si possono eliminare
+  (come quelli con lavori); sulla scheda il cestino è segnato attenuato
+  con i conteggi e la scritta “non eliminabile”.
 - Pulsante “+” delle azioni rapide: il segno è ora un disegno vettoriale con
   attributi propri (dimensione, colore, spessore), così resta visibile
   anche con una versione precedente del foglio di stile in cache.

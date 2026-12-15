@@ -187,6 +187,10 @@ svg { display: block; }
 .icon-btn:active { background-color: var(--primary-soft); transform: scale(.95); }
 .icon-btn.danger:hover { background-color: var(--red-soft); color: var(--red); }
 .icon-btn.danger:active { background-color: color-mix(in srgb, var(--red-soft) 82%, var(--red-line)); }
+/* Cestino "segnato": cliente con lavori/preventivi, non eliminabile
+   (il pulsante resta cliccabile per mostrare il perché) */
+.icon-btn.is-blocked { opacity: .45; cursor: not-allowed; }
+.client-linked { font-size: .8rem; }
 .icon-btn svg { width: 20px; height: 20px; }
 
 .link-btn {

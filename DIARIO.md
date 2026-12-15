@@ -45,6 +45,7 @@
 | 15 dicembre 2026 | Menu laterale PC: voci scorrevole in verticale su finestra bassa, utente/logout ancorati | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Pulsante “+” sempre visibile (attributi propri) e barrina del menu laterale più visibile | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Voci del menu laterale PC più basse (40px) | — | Pubblicato (vedi voce) |
+| 16 dicembre 2026 | Clienti con lavori o preventivi non eliminabili (segnati in scheda) + handoff di sessione | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1500,6 +1501,53 @@ barrina): più voci visibili prima di dover scorrere.
 
 **Prossimo:** riverifica dell'utente su PC riducendo l'altezza della
 finestra; poi testi legali/dati per la vendita.
+
+---
+
+## 16 dicembre 2026 — Clienti non eliminabili con lavori/preventivi + handoff
+
+**Obiettivo:** su indicazione dell'utente, segnare che i clienti con lavori
+o preventivi non si possono eliminare, e chiudere la sessione lunga con
+un handoff completo (regola del contesto in AGENTS.md).
+
+**Verifica iniziale:** nel codice il blocco esisteva solo per i **lavori**;
+con i soli preventivi l'eliminazione era permessa e i preventivi restavano
+senza nome (comportamento anche scritto nella Guida). La regola segnata
+qui sotto è quindi anche una modifica di comportamento.
+
+**Modifiche:**
+- `js/actions.js` — `delete-client`: blocco unico se ci sono lavori
+  **o** preventivi collegati, con messaggio che elenca entrambi i conteggi
+  e invita a eliminare prima lavori e preventivi; rimossa la vecchia
+  conferma “i preventivi resteranno senza nome” (non più raggiungibile).
+- `js/render.js` — sulla scheda cliente, se bloccato: cestino con classe
+  `is-blocked` (attenuato, cursore “non consentito”, resta cliccabile per
+  mostrare il perché), `title`/etichetta accessibile esplicativi e riga
+  “N lavori · M preventivi collegati — non eliminabile”.
+- `css/style.css` — `.icon-btn.is-blocked` e `.client-linked`.
+  Cache `idesk-v34`.
+- Guida/Aiuto aggiornata (prima diceva il contrario per i soli preventivi).
+
+**Handoff di sessione:**
+- `HANDOFF.md`: intestazione aggiornata (ultima modifica e chiusura
+  16 dicembre con ripartenza da chat nuova), regola clienti riscritta in
+  §3, prossimi passi (§5) riallineati: riverifica utente, importazione
+  file di prova, testi legali/prezzo/email; poi prova artigiani.
+- Questa voce di diario.
+
+**Test:**
+- Smoke test con profilo pulito: **99/99** (nuovo controllo: cliente con
+  soli preventivi — cestino segnato `is-blocked`, niente conferma,
+  avviso con “preventivi”, cliente ancora presente; tolto il preventivo,
+  l'eliminazione torna possibile e il cliente viene eliminato).
+- Foto della lista Clienti con la scritta “non eliminabile”.
+- **Pubblicazione:** commit di questo blocco; CI e sito verificati dopo
+  il push (vedi risposta di sessione).
+
+**Prossimo:** nella nuova chat dire “riprendi” (l'agente rilegge
+`HANDOFF.md` e le ultime voci del diario), poi: riverifica dell'utente
+sul telefono installato, importazione del file di prova, testi legali
+e dati definitivi per la vendita.
 
 ---
 

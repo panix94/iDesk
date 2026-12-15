@@ -77,15 +77,22 @@ async function handleAction(action, id) {
     const client = state.clients.find((c) => c.id === id);
     if (!client) return;
 
+    /* Regola (segnalata anche sulla scheda cliente): un cliente con lavori
+       o preventivi collegati non si elimina. Prima vanno eliminati
+       lavori e preventivi collegati. */
     const linkedJobs = state.jobs.filter((j) => j.client_id === id).length;
-    if (linkedJobs > 0) {
-      toast('Non puoi eliminare “' + client.name + '”: ha ' + linkedJobs + (linkedJobs === 1 ? ' lavoro collegato' : ' lavori collegati') + '. Elimina prima i lavori, poi potrai eliminarlo.', 'error');
+    const linkedQuotes = state.quotes.filter((q) => q.client_id === id).length;
+    if (linkedJobs > 0 || linkedQuotes > 0) {
+      const parts = [];
+      if (linkedJobs > 0) parts.push(linkedJobs + (linkedJobs === 1 ? ' lavoro collegato' : ' lavori collegati'));
+      if (linkedQuotes > 0) parts.push(linkedQuotes + (linkedQuotes === 1 ? ' preventivo collegato' : ' preventivi collegati'));
+      toast('Non puoi eliminare “' + client.name + '”: ha ' + parts.join(' e ') + '. Elimina prima lavori e preventivi collegati, poi potrai eliminarlo.', 'error');
       return;
     }
 
     const ok = await askConfirm({
       title: 'Eliminare il cliente?',
-      message: 'Vuoi eliminare “' + client.name + '”? I preventivi collegati resteranno, ma senza il nome del cliente.',
+      message: 'Vuoi eliminare “' + client.name + '”?',
       confirmLabel: 'Elimina',
       danger: true
     });

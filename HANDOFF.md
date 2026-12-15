@@ -10,9 +10,9 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — nuova grafica Rovere (tema C), logo Armadio ovunque (marchio, scheda Chrome, icone app), pulsanti piatti che cambiano colore premendo, barra telefono a 4 voci con Impostazioni sempre ultima e tendina tirando su, pulsante + azioni rapide; prima importazione backup e correzioni clienti |
-| **Ultimi test** | Smoke test 97/97 superati il 15 dicembre 2026 (anche in CI) |
-| **Chiusura sessione 15 dic** | Tutto pubblicato, CI verde e sito verificato; in attesa di: riverifica utente sulle funzioni vendibili e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
+| **Ultima modifica all'app** | 16 dicembre 2026 — clienti con lavori **o preventivi** non eliminabili (cestino segnato sulla scheda); prima, stessa data: cassetto del telefono trascinabile senza linguetta, indietro leggero (doppia pressione per uscire dal Riepilogo), menu laterale PC scorrevole su finestra bassa con voci più basse, pulsante “+” marrone centrato; 15 dicembre: grafica Rovere e logo Armadio |
+| **Ultimi test** | Smoke test 99/99 superati il 16 dicembre 2026 (anche in CI) |
+| **Chiusura sessione 16 dic (handoff)** | Chat lunga chiusa su richiesta con handoff completo: tutto pubblicato, CI verde e sito verificato. Ripartire da una chat nuova dicendo «riprendi». In attesa di: riverifica utente dal telefono installato (indietro vero, trascinamento barra, finestra PC bassa) e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
 ## 1. In sintesi
 
@@ -37,7 +37,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v33` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v34` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -48,10 +48,12 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   rifiuta e l'app lo spiega con un messaggio chiaro).
 - **Prova locale** senza account, con dati salvati nel browser.
 - **Clienti:** ricerca, telefono cliccabile (Chiama/WhatsApp), indirizzo, note,
-  modifica ed eliminazione **bloccata se ha lavori collegati** (prima vanno
-  eliminati i lavori); quando un lavoro/preventivo non ha cliente si legge
-  “Senza cliente”, mentre “Cliente eliminato” resta solo per i riferimenti
-  a clienti rimossi con preventivi rimasti.
+  modifica ed eliminazione **bloccata se ha lavori o preventivi collegati**
+  (decisione utente del 16 dicembre 2026: prima vanno eliminati lavori e
+  preventivi; sulla scheda il cestino è segnato attenuato con la scritta
+  “— non eliminabile” e il perché); quando un lavoro/preventivo non ha
+  cliente si legge “Senza cliente”, mentre “Cliente eliminato” resta solo
+  per riferimenti storici/dati importati a clienti non più presenti.
 - **Preventivi:** righe con descrizione/quantità/prezzo/IVA, IVA predefinita,
   totali automatici, numeri con prefisso personalizzabile,
   stati Bozza/Inviato/Accettato/Rifiutato, stampa o salvataggio in PDF,
@@ -205,7 +207,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Riverifica utente delle funzioni vendibili e importazione del file di prova, poi testi legali/dati definitivi per la vendita | Fatte il 15 dicembre: pagamenti, conversione preventivo→lavoro, foto, soldi/magazzino separati, WhatsApp, interventi+calendario, listino, import backup. Restano: file `idesk-dati-prova.json` da importare nell'account personale dell'utente (sessione già autenticata), Privacy/Termini senza segnaposto (servono dati dell'utente), email assistenza e prezzo definitivi in landing. Fatta il 15 dicembre anche la nuova grafica Rovere (pagina di prova rimossa dopo l'applicazione) |
+| Alta | Riverifica utente (grafica, menu trascinabile, tasto indietro, clienti non eliminabili) e importazione del file di prova, poi testi legali/dati definitivi per la vendita | Fatte 15–16 dicembre: pagamenti, conversione preventivo→lavoro, foto, soldi/magazzino separati, WhatsApp, interventi+calendario, listino, import backup, grafica Rovere con logo Armadio, menu telefono a 4 voci trascinabile, pulsante +, indietro leggero, pulsanti piatti, clienti con lavori/preventivi non eliminabili. Restano: riverifica dell'utente dal telefono installato, file `idesk-dati-prova.json` da importare nell'account personale (sessione già autenticata), Privacy/Termini senza segnaposto (servono dati dell'utente), email assistenza e prezzo definitivi in landing |
 | Media | Attivare e provare il backup del database | Export **e import** manuali disponibili e provati; controllo API eseguito (0 backup automatici, atteso col gratuito): piano Pro quando si vende |
 | Media | Prova con i primi artigiani | Solo dopo i punti sopra (decisione utente: prima un prodotto vendibile, poi gli artigiani) |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
