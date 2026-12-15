@@ -27,6 +27,7 @@
 | 15 dicembre 2026 | Attivazioni residue: canali automatici redirect/backup, registrazioni aperte | — | Pubblicato |
 | 15 dicembre 2026 | Token aggiornato: redirect applicati e verificati, backup controllato | — | Pubblicato |
 | 15 dicembre 2026 | Grafica Bottega centralizzata e piano anti-debito (ADR-010) | — | Pubblicato |
+| 15 dicembre 2026 | Split di `js/app.js` in 8 file per sezione (ADR-010 eseguita) | — | Pubblicato |
 
 ---
 
@@ -748,6 +749,45 @@ il push.
 **Prossimo:** riverifica dell'utente sulla grafica nuova (telefono e PC);
 poi, prima di nuove funzioni, lo split di `js/app.js` secondo ADR-010.
 Resta la prova del recupero password con email vera.
+
+---
+
+## 15 dicembre 2026 — Split di `js/app.js` in 8 file per sezione
+
+**Obiettivo:** eseguire la parte principale di ADR-010 prima di nuove
+funzioni, su “procedi” dell'utente: `js/app.js` era arrivato a 3.284 righe
+in un unico file.
+
+**Modifiche:**
+- Taglio meccanico ai confini di sezione esistenti, stesso ordine di
+  caricamento in `index.html`: `utils.js` (440 righe, aiuti/stato/profilo),
+  `store.js` (283, magazziniere), `auth.js` (650, schermate/accessi/avvio),
+  `render.js` (674, rendering), `modals.js` (603, finestre e moduli),
+  `actions.js` (259, azioni pulsanti), `print.js` (99, stampa),
+  `events.js` (280, collegamenti + chiamata `boot()`). Apostrofo iniziale
+  di sezione e `'use strict'` in ogni file; `js/app.js` rimosso (resta in
+  Git). Nessuna riga di logica modificata.
+- `service-worker.js`: elenco file aggiornato, cache `idesk-v16`.
+- CI: controllo sintassi esteso a `js/*.js` con un ciclo (i prossimi file
+  saranno coperti senza altre modifiche).
+
+**Test:**
+- `node --check` su tutti i file in `js/`, `service-worker.js` e
+  `tests/smoke.mjs`: superati.
+- Smoke test completo dopo lo split: **58/58**, identico a prima
+  (stessi controlli, nessun errore JavaScript).
+
+**Problemi:** nessuno. L'unico rischio tipico (ordine di caricamento e
+variabili condivise tra file) è coperto dal test completo.
+
+**Pubblicazione:** commit dello split e di questo aggiornamento
+documenti (handoff, mappa del codice, architettura, contributo, ADR-010);
+CI e sito verificati online dopo il push.
+
+**Prossimo:** riverifica dell'utente su telefono/grafica; poi prova con i
+primi artigiani. Nuove funzioni solo dentro i file di sezione giusti;
+soglie ADR-010 per i prossimi split (css oltre ~1.600 righe, smoke oltre
+~1.200).
 
 ---
 

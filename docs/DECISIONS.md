@@ -240,6 +240,10 @@ debito man mano che funzioni e pagine crescevano.
     spezzare in file classici per sezione (aiuti/stato, `Store`, auth,
     rendering, azioni, stampa), caricati in ordine da `index.html`,
     senza build; un refactor per volta, smoke test completo prima/dopo.
+    (Eseguito il 15 dicembre 2026 su richiesta dell'utente: otto file —
+    `utils`, `store`, `auth`, `render`, `modals`, `actions`, `print`,
+    `events` — taglio ai confini di sezione esistenti, comportamento
+    invariato verificato con smoke test 58/58 prima e dopo.)
   - `css/style.css` oltre ~1.600 righe: spezzare per componente
     (base, layout, componenti, finestre, stampa); `theme.css` resta primo.
   - `tests/smoke.mjs` oltre ~1.200 righe: spezzare per area con harness

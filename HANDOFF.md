@@ -10,7 +10,7 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — grafica Bottega centralizzata (tema unico + pagine pubbliche), guardia cache in CI; prima: telefono, promemoria, Photon, duplicazioni |
+| **Ultima modifica all'app** | 15 dicembre 2026 — grafica Bottega centralizzata, logica divisa in 8 file per sezione (ADR-010), guardia cache in CI; prima: telefono, promemoria, Photon, duplicazioni |
 | **Ultimi test** | Smoke test 58/58 superati il 15 dicembre 2026 |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript + guardia cache PWA su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v15` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v16` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -143,7 +143,6 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Alta | Riverifica dell'utente sul telefono, poi prova con i primi artigiani | Revisione del 15 dic lavorata e pubblicata (telefono, promemoria, indirizzi Photon, duplicazione lavori). Google Maps resta un'opzione futura se Photon non basta (serve account Google con pagamento collegato per la chiave) |
 | Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; resta la prova con email vera |
 | Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
-| Alta | Spezzare i file grandi prima di nuove funzioni | Piano e soglie in [`docs/DECISIONS.md`](docs/DECISIONS.md) ADR-010 (chiesto dall'utente il 15 dicembre: centralizzare prima che la complessità cresca) |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
 ## 6. File e documentazione
@@ -156,7 +155,14 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | [`css/style.css`](css/style.css) | Grafica responsive (PC/telefono) e stampa |
 | [`css/theme.css`](css/theme.css) | Tema unico Bottega: tutti i colori e le scelte grafiche (unico punto da modificare per cambiare tema) |
 | [`css/public.css`](css/public.css) | Stili delle pagine pubbliche (landing, Privacy, Termini, Guida/Aiuto) |
-| [`js/app.js`](js/app.js) | Tutta la logica: stato, auth, dati, rendering, stampa |
+| [`js/utils.js`](js/utils.js) | Aiuti, icone, stato, profilo, costanti |
+| [`js/store.js`](js/store.js) | Magazziniere dei dati (locale o Supabase) |
+| [`js/auth.js`](js/auth.js) | Schermate, ingresso/uscita, accessi e avvio |
+| [`js/render.js`](js/render.js) | Rendering delle sezioni |
+| [`js/modals.js`](js/modals.js) | Finestre e moduli (preventivi, lavori, appartamenti) |
+| [`js/actions.js`](js/actions.js) | Azioni dei pulsanti |
+| [`js/print.js`](js/print.js) | Stampa del preventivo |
+| [`js/events.js`](js/events.js) | Collegamento dei comandi e avvio (chiama `boot()`) |
 | [`js/config.js`](js/config.js) | URL e chiave pubblica Supabase (unico punto da modificare) |
 | [`service-worker.js`](service-worker.js) | Cache offline e aggiornamenti PWA |
 | [`manifest.json`](manifest.json) | Nome, icone e colori per l'installazione |

@@ -30,10 +30,17 @@ Gli script sono caricati in quest'ordine:
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
-<script src="js/app.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/render.js"></script>
+<script src="js/modals.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/print.js"></script>
+<script src="js/events.js"></script>
 ```
 
-## 2. `js/app.js` — sezioni e funzioni
+## 2. Logica divisa per sezione — sezioni e funzioni (ordine dei file: utils, store, auth, render, modals, actions, print, events)
 
 | Area | Funzioni / elementi | Note |
 |---|---|---|
@@ -164,7 +171,7 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ### Cambiare un testo o uno stile
 
-1. Modifica `index.html`, `js/app.js` o `css/style.css`.
+1. Modifica `index.html`, il file JS della sezione giusta (mappa qui sopra) o `css/style.css` (per i colori: `css/theme.css`).
 2. Se cambi l'app shell, incrementa `CACHE_NAME`.
 3. Aggiorna `CHANGELOG.md` (sezione `[Unreleased]`).
 4. Verifica su PC e telefono.

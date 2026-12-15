@@ -7,7 +7,7 @@
 iDesk è una **Single Page Application statica** (PWA) per artigiani.
 Non usa framework, bundler o sistemi di build: bastano HTML, CSS e JavaScript.
 
-- **Un solo file di logica:** `js/app.js`.
+- **Logica in file classici per sezione:** otto file in `js/` caricati in ordine da `index.html`, nessun modulo ES né build (ADR-010).
 - **Due modalità dati:** Prova locale (`localStorage`) e cloud (Supabase).
 - **Backend:** Supabase (autenticazione + PostgreSQL + regole RLS).
 - **Pubblicazione:** GitHub Pages, con percorsi relativi.
@@ -21,7 +21,7 @@ Utente
 index.html + css/style.css
   │
   ├── js/config.js        URL + chiave pubblica Supabase (fissa)
-  ├── js/app.js           tutta la logica
+  ├── js/*.js (8 file)    logica divisa per sezione (utils → events)
   │     ├── boot()        avvio
   │     ├── Auth          login / registrazione / sessione
   │     ├── Store         adapter dei dati
@@ -46,7 +46,7 @@ Supabase
 | `index.html` | Struttura delle schermate, modali, area di stampa, caricamento script |
 | `css/style.css` | Grafica, layout PC/telefono, modali, stampa |
 | `js/config.js` | Unico punto con URL e chiave pubblica Supabase |
-| `js/app.js` | Stato, auth, dati, rendering, eventi, stampa |
+| `js/utils.js` … `js/events.js` | Logica divisa per sezione, in ordine: aiuti/stato, Store, auth/avvio, rendering, finestre, azioni, stampa, eventi+avvio |
 | `manifest.json` | Nome, icone, colori per l'installazione PWA |
 | `service-worker.js` | Cache dell'app shell e funzionamento offline |
 | `supabase/schema.sql` | Schema completo del database + RLS |
@@ -54,7 +54,7 @@ Supabase
 
 ## 4. Avvio dell'app (`boot`)
 
-La funzione `boot()` in `js/app.js` esegue, in ordine:
+La funzione `boot()` (definita in `js/auth.js`, chiamata alla fine di `js/events.js`) esegue, in ordine:
 
 1. `hydrateIcons()` — inserisce le icone SVG nei segnaposto `[data-icon]`.
 2. `registerServiceWorker()` — registra il service worker (solo su http/https).
@@ -189,7 +189,7 @@ Dettagli: [`SECURITY.md`](../SECURITY.md) e [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ## 12. Limiti noti
 
-- `js/app.js` è un unico file; non ci sono moduli ES.
+- La logica è divisa in otto file classici per sezione; non ci sono moduli ES (scelta ADR-010, senza build).
 - Non c'è un router: ricaricando la pagina si torna al Riepilogo.
 - I dati della Prova locale **non** vengono migrati automaticamente al cloud.
 - La numerazione dei preventivi è lato client.

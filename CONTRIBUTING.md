@@ -38,7 +38,7 @@ account usa **“Prova locale”**.
 - **GitHub Pages**: tutti i percorsi devono restare relativi.
 - **PC**: menu laterale. **Telefono**: barra in basso e pulsanti grandi.
 - **Lingua dell'interfaccia**: italiano semplice.
-- **Un solo file di logica**: `js/app.js` (per ora).
+- **Logica in file classici per sezione**: `js/utils.js`, `store.js`, `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`, `events.js`, caricati in questo ordine da `index.html` (soglie di split in `docs/DECISIONS.md` ADR-010).
 - **Nessun segreto nel repository**: solo la chiave pubblica Supabase.
 
 ## 4. Convenzioni di codice
@@ -105,8 +105,7 @@ usa i link.
 ## 7. Controlli prima del commit
 
 ```bash
-node --check js/app.js
-node --check js/config.js
+for f in js/*.js; do node --check "$f"; done
 node --check service-worker.js
 node --check tests/smoke.mjs
 ```

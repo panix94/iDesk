@@ -69,7 +69,11 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   Le pagine pubbliche (landing, Privacy, Termini, Aiuto) condividono un
   solo foglio (`css/public.css`) invece di stili copiati. Icona
   dell'app ricolorata in terracotta.
-- Cache dell'app aggiornata (`idesk-v14`).
+- Codice organizzato in più file per sezione (`js/utils.js`, `store.js`,
+  `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
+  `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
+  usa l'app, più facile crescere senza confusione (ADR-010).
+- Cache dell'app aggiornata (`idesk-v16`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
