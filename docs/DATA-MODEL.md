@@ -43,7 +43,7 @@ auth.users (Supabase)
 
 Un cliente può avere più appartamenti/immobili. La tabella è stata aggiunta
 il 15 dicembre 2026 (migrazione
-[`20261215_tabella_appartamenti.sql`](../supabase/migrations/20261215_tabella_appartamenti.sql)).
+[`20261215120100_tabella_appartamenti.sql`](../supabase/migrations/20261215120100_tabella_appartamenti.sql)).
 
 | Campo | Tipo | Vincoli | Note |
 |---|---|---|---|

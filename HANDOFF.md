@@ -91,9 +91,11 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   verificato: dipende dal suo account.
 - Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
   chiuderle. Nell'app esiste l'interruttore per la modalità su invito.
-- Le **attivazioni amministratore** (migrazioni cancellazione, appartamenti
-  e collegamento appartamenti, redirect email, backup) sono documentate in
-  [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md) e restano da eseguire.
+- Le **attivazioni amministratore** sono in [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md):
+  il canale automatico delle migrazioni è predisposto (GitHub Actions),
+  mancano solo i due segreti del repository da inserire a mano (token
+  Supabase + password database) per caricare cancellazione, appartamenti
+  e collegamento. Redirect email e backup restano da fare.
   Le parti a pagamento (piano Pro, dominio, email) sono rinviate per scelta.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
@@ -103,7 +105,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - L'**esportazione dei dati** esiste (backup JSON e CSV); il backup automatico
   del database resta da attivare e provare.
 - L'**eliminazione con account** richiede una volta la migrazione
-  [`20261215_cancellazione_account.sql`](supabase/migrations/20261215_cancellazione_account.sql)
+  [`20261215120000_cancellazione_account.sql`](supabase/migrations/20261215120000_cancellazione_account.sql)
   nell'SQL Editor di Supabase. Senza, l'app avvisa e non tocca nulla.
 - Le pagine **Privacy** e **Termini** sono bozze con campi tra parentesi quadre
   (titolare, contatti, foro) da completare e far rileggere prima della vendita.

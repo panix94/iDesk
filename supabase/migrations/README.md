@@ -6,14 +6,18 @@ Da ora, ogni modifica a un database **già esistente** va salvata qui come
 migrazione separata, con nome:
 
 ```text
-AAAAMMGG_descrizione_breve.sql
+AAAAMMGGHHMMSS_descrizione_breve.sql
 ```
 
 Esempio:
 
 ```text
-20261220_add_client_email.sql
+20261220123000_add_client_email.sql
 ```
+
+Il codice iniziale è la data e l'ora: garantisce ordine di applicazione
+e nomi unici. **Non modificare mai un file già applicato** al database:
+per correggere, crea una nuova migrazione.
 
 ## Regole
 
@@ -34,6 +38,6 @@ Esempio:
 
 | File | Cosa attiva |
 |---|---|
-| [`20261215_cancellazione_account.sql`](20261215_cancellazione_account.sql) | Funzione `delete_my_account()` per il pulsante “Elimina il mio account” |
-| [`20261215_tabella_appartamenti.sql`](20261215_tabella_appartamenti.sql) | Tabella `apartments` (immobili dei clienti, con verifica online) |
-| [`20261215_collegamento_appartamenti.sql`](20261215_collegamento_appartamenti.sql) | Colonna `apartment_id` su preventivi e lavori (dopo la tabella appartamenti) |
+| [`20261215120000_cancellazione_account.sql`](20261215120000_cancellazione_account.sql) | Funzione `delete_my_account()` per il pulsante “Elimina il mio account” |
+| [`20261215120100_tabella_appartamenti.sql`](20261215120100_tabella_appartamenti.sql) | Tabella `apartments` (immobili dei clienti, con verifica online) |
+| [`20261215120200_collegamento_appartamenti.sql`](20261215120200_collegamento_appartamenti.sql) | Colonna `apartment_id` su preventivi e lavori (dopo la tabella appartamenti) |

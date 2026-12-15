@@ -31,7 +31,7 @@ toccare i dati (in sicurezza). Per attivarlo:
 
 1. Apri Supabase e scegli il progetto **iDesk**.
 2. Menu a sinistra **SQL Editor** → **New query**.
-3. Apri il file [`supabase/migrations/20261215_cancellazione_account.sql`](../supabase/migrations/20261215_cancellazione_account.sql),
+3. Apri il file [`supabase/migrations/20261215120000_cancellazione_account.sql`](../supabase/migrations/20261215120000_cancellazione_account.sql),
    copia tutto il contenuto e incollalo nella query.
 4. Premi **Run**. Deve finire senza errori.
 5. Verifica (facoltativo): esegui `select proname from pg_proc where proname = 'delete_my_account';`
@@ -44,14 +44,47 @@ inserisci un cliente, poi elimina l'account dall'app e controlla che non
 riesca più ad accedere.
 
 **Stessa procedura per gli appartamenti:** esegui anche il file
-[`20261215_tabella_appartamenti.sql`](../supabase/migrations/20261215_tabella_appartamenti.sql)
+[`20261215120100_tabella_appartamenti.sql`](../supabase/migrations/20261215120100_tabella_appartamenti.sql)
 nello stesso modo. Senza, nella scheda cliente compare l'avviso
 “funzione non ancora attiva” e gli altri dati continuano a funzionare.
 Poi esegui anche
-[`20261215_collegamento_appartamenti.sql`](../supabase/migrations/20261215_collegamento_appartamenti.sql),
+[`20261215120200_collegamento_appartamenti.sql`](../supabase/migrations/20261215120200_collegamento_appartamenti.sql),
 che aggiunge il collegamento appartamento a preventivi e lavori: senza,
 le tendine mostrano “collegamento non attivo” e i documenti si salvano
 comunque, senza collegamento.
+
+### Caricamento automatico (consigliato: lo fa l'agente da GitHub)
+
+Il repository ha già il pulsante automatico
+(«Migrazioni Supabase» in GitHub Actions): scarica i file di
+`supabase/migrations/` e li applica al database vero, in ordine.
+Serve **una sola attivazione tua** (circa 5 minuti, senza scrivere codice):
+
+1. **Token di accesso.** Su Supabase: icona del tuo profilo (in alto a
+   destra) → **Account Settings** → **Access Tokens** → crea un token
+   chiamato per esempio `iDesk caricamenti`, e copialo subito (si vede
+   una sola volta).
+2. **Password del database.** Nel progetto: ⚙️ **Project Settings** →
+   **Database** → **Reset database password**: scegli una password che
+   ricorderai (salvala nel tuo gestore di password o su carta, a casa).
+   Cambiarla non influisce sull'app, che usa email/password degli utenti
+   e la chiave pubblica già presente nel codice.
+3. **Segreti su GitHub.** Apri
+   [github.com/panix94/iDesk](https://github.com/panix94/iDesk) →
+   **Settings** → **Secrets and variables** → **Actions** →
+   **New repository secret**, due volte:
+   - nome `SUPABASE_ACCESS_TOKEN`, valore il token del passo 1;
+   - nome `SUPABASE_DB_PASSWORD`, valore la password del passo 2.
+4. **Fatto.** Dimmi “segreti pronti”: carico io le tre migrazioni già
+   pronte (cancellazione, tabella appartamenti, collegamento) e verifico
+   l'esito. In futuro scrivo io il file di migrazione, lo pubblico e il
+   caricamento parte da solo.
+
+> **Sicurezza:** i due segreti non vanno mai scritti in chat, nel codice
+> o nelle issue: GitHub li maschera nei registri. Se un segreto viene
+> esposto, rigeneralo (token nuovo da Supabase / nuova password database)
+> e aggiorna il segreto su GitHub. Il token può essere revocato in
+> qualsiasi momento dalla stessa pagina Access Tokens.
 
 ## 2. Recupero password (link via email)
 

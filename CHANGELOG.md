@@ -17,7 +17,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   sui preventivi.
 - Pagina pubblica di presentazione, con pagine Privacy e Termini di servizio.
 - Eliminazione account/dati dalle Impostazioni (in cloud richiede la
-  migrazione `20261215_cancellazione_account.sql`).
+  migrazione `20261215120000_cancellazione_account.sql`).
 - Checklist “primi passi” nel Riepilogo per i nuovi utenti.
 - Pagina Guida/Aiuto (`aiuto.html`) con le istruzioni operative.
 - Modalità gratuita senza scadenza (contatore di prova pronto ma spento) e
@@ -37,6 +37,11 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   (filtrata per cliente), riga “Appartamento” nelle schede e nelle ricerche,
   e indirizzo dell'immobile nel preventivo stampato/PDF. Senza la migrazione
   di collegamento l'app salva i documenti senza collegamento e avvisa.
+- Caricamento automatico delle migrazioni Supabase tramite GitHub Actions
+  (`supabase-migrate.yml` + CLI ufficiale); migrazioni rinominate con
+  timestamp unico. Attivazione con due segreti del repository (vedi guida
+  amministratore): finché non sono inseriti, le migrazioni restano da
+  applicare a mano.
 
 ### Changed
 - Cache dell'app aggiornata (`idesk-v9`).

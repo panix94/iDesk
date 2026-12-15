@@ -20,6 +20,7 @@
 | 15 dicembre 2026 | Funzioni: duplicazione, scheda cliente, ricerche | — | Pubblicato |
 | 15 dicembre 2026 | Appartamenti del cliente con ricerca e verifica online | — | Pubblicato |
 | 15 dicembre 2026 | Appartamento collegato a preventivi e lavori | — | Pubblicato |
+| 15 dicembre 2026 | Caricamento automatico migrazioni (canale predisposto) | — | In attesa dei segreti |
 
 ---
 
@@ -220,7 +221,7 @@ pagina pubblica, Privacy/Termini ed eliminazione account/dati.
   completare e far rileggere prima della vendita.
 - Eliminazione: in Prova locale cancella subito i dati di prova. Con account
   chiama la funzione `delete_my_account()` creata dalla migrazione
-  `supabase/migrations/20261215_cancellazione_account.sql` (da eseguire una
+  `supabase/migrations/20261215120000_cancellazione_account.sql` (da eseguire una
   volta nell'SQL Editor); senza migrazione l'app avvisa e non tocca nulla.
 - Cache dell'app aggiornata a `idesk-v5`; pagine pubbliche incluse nella cache.
 - Aggiornati piano (§6), handoff, changelog e guide ai test.
@@ -418,6 +419,49 @@ sito verificato online dopo il push.
 **Prossimo:** funzioni candidate — promemoria nel Riepilogo per i preventivi
 inviati da più giorni, duplicazione anche per i lavori — e prova gratuita
 sul campo con i primi artigiani.
+
+---
+
+## 15 dicembre 2026 — Caricamento automatico delle migrazioni (predisposto)
+
+**Obiettivo:** rispondere alla richiesta “puoi caricare tu su Supabase?”:
+predisporre il canale ufficiale così che le migrazioni partano da automazione
+pubblicata, senza che l'utente debba incollare SQL a mano.
+
+**Contesto:** l'agente non ha accesso all'account Supabase dell'utente e non
+deve mai ricevere segreti in chat. La via professionale è: token personale +
+password del database salvati come segreti GitHub Actions (mai nel codice),
+poi il workflow applica le migrazioni con la CLI ufficiale.
+
+**Modifiche:**
+- Workflow `.github/workflows/supabase-migrate.yml`: su push a `main` che
+  tocca le migrazioni/config, oppure a mano dalla scheda Actions; collega il
+  progetto e fa `supabase db push --remote --password ... --yes`, con
+  controllo esplicito dei segreti e un solo caricamento alla volta.
+- Generato `supabase/config.jsonc` con la CLI ufficiale (3.6.0) e rinominate
+  le tre migrazioni con timestamp unico
+  (`20261215120000_cancellazione_account`, `...120100_tabella_appartamenti`,
+  `...120200_collegamento_appartamenti`), riferimenti aggiornati in tutti i
+  documenti. Regola nuova: mai modificare una migrazione già applicata.
+- Guida amministratore aggiornata: attivazione in 4 passi (token Supabase,
+  reset password database, due segreti GitHub, via libera all'agente) con
+  avvisi di sicurezza. Resta il metodo manuale come riserva.
+
+**Test:**
+- Versioni e flag della CLI verificati in locale (`--version`, `db push --help`).
+- YAML e contenuti riletti; collegamenti interni verificati.
+- **Non ancora eseguito sul database vero:** mancano i due segreti, quindi
+  le tre migrazioni risultano ancora da applicare (l'app degrada in sicurezza).
+
+**Problemi:** nessuno nel canale predisposto.
+
+**Pubblicazione:** commit con messaggio
+`ci: caricamento automatico delle migrazioni Supabase`; sito verificato online.
+
+**Prossimo:** l'utente inserisce `SUPABASE_ACCESS_TOKEN` e
+`SUPABASE_DB_PASSWORD` nei segreti del repository, poi l'agente avvia il
+workflow, controlla l'applicazione delle tre migrazioni e chiude le
+attivazioni amministratore.
 
 ---
 
