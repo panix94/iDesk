@@ -176,9 +176,9 @@ molto di più di un indirizzo generico.
 
 ## 7. Checklist di lancio (Tappa 1 chiusa)
 
-- [ ] Migrazione cancellazione account eseguita e provata con account finto.
-- [ ] Migrazione tabella appartamenti eseguita; ricerca indirizzo online provata.
-- [ ] Migrazione collegamento appartamenti (preventivi/lavori) eseguita.
+- [x] Migrazione cancellazione account eseguita e provata con account finto. (15 dicembre 2026, via flusso automatico)
+- [x] Migrazione tabella appartamenti eseguita; ricerca indirizzo online provata. (15 dicembre 2026)
+- [x] Migrazione collegamento appartamenti (preventivi/lavori) eseguita. (15 dicembre 2026)
 - [ ] Recupero password provato con email vera.
 - [ ] Deciso: registrazioni aperte oppure su invito (entrambi gli interruttori allineati).
 - [ ] Backup: piano/attivazione controllati e export provato.

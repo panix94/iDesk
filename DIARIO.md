@@ -21,6 +21,7 @@
 | 15 dicembre 2026 | Appartamenti del cliente con ricerca e verifica online | — | Pubblicato |
 | 15 dicembre 2026 | Appartamento collegato a preventivi e lavori | — | Pubblicato |
 | 15 dicembre 2026 | Caricamento automatico migrazioni (canale predisposto) | — | In attesa dei segreti |
+| 15 dicembre 2026 | Migrazioni applicate su Supabase via flusso automatico | — | Fatto |
 
 ---
 
@@ -462,6 +463,46 @@ poi il workflow applica le migrazioni con la CLI ufficiale.
 `SUPABASE_DB_PASSWORD` nei segreti del repository, poi l'agente avvia il
 workflow, controlla l'applicazione delle tre migrazioni e chiude le
 attivazioni amministratore.
+
+---
+
+## 15 dicembre 2026 — Migrazioni applicate su Supabase via flusso automatico
+
+**Obiettivo:** caricare davvero le tre migrazioni sul database dopo
+l'inserimento dei segreti, come richiesto dall'utente (“caricamenti su
+Supabase fatti da te”).
+
+**Modifiche:**
+- L'utente ha creato il token dedicato `iDesk caricamenti` (accesso al solo
+  progetto iDesk, permessi minimi: impostazioni progetto, database e
+  migrazioni in lettura/scrittura, pooling in sola lettura, mai in scadenza)
+  e impostato i due segreti del repository
+  (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`). Nessun valore è mai
+  passato in chat o nel codice.
+- Avviato da agente il flusso “Migrazioni Supabase”: collegamento riuscito,
+  applicazione delle tre migrazioni in ordine (cancellazione account,
+  tabella appartamenti, collegamento appartamenti); il file
+  `README.md` delle migrazioni è stato correttamente saltato.
+- Le due email di errore precedenti delle 1:44 erano i tentativi prima
+  dell'inserimento dei segreti (arresto volontario al controllo segreti);
+  uno di essi aveva anche intercettato un nome di strumento non più valido,
+  corretto usando `npx` con la CLI 3.6.0 già verificata.
+- Regola annotata in `AGENTS.md`: a circa 300.000 di contesto si fa handoff
+  completo (diario + handoff + commit) e si riparte con una chat nuova.
+
+**Test:**
+- Flusso GitHub Actions concluso con successo; registro: “Apply 3 migrations
+  on project iDesk”, tre “Applying migration …”, “Finished supabase db push”.
+- Controllo dei segreti: presenti entrambi i nomi (valori mai esposti).
+
+**Problemi:** nessuno nell'esecuzione finale.
+
+**Pubblicazione:** commit con messaggio
+`docs: migrazioni applicate e regola handoff a 300k`; verificato dopo il push.
+
+**Prossimo:** redirect email per il recupero password (passo manuale in
+guida amministratore), poi continuare con le funzioni (promemoria preventivi
+inviati, duplicazione lavori) e la prova gratuita sul campo.
 
 ---
 

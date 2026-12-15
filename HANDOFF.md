@@ -92,11 +92,11 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
   chiuderle. Nell'app esiste l'interruttore per la modalità su invito.
 - Le **attivazioni amministratore** sono in [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md):
-  il canale automatico delle migrazioni è predisposto (GitHub Actions),
-  mancano solo i due segreti del repository da inserire a mano (token
-  Supabase + password database) per caricare cancellazione, appartamenti
-  e collegamento. Redirect email e backup restano da fare.
-  Le parti a pagamento (piano Pro, dominio, email) sono rinviate per scelta.
+  canale automatico delle migrazioni attivo e provato il 15 dicembre 2026 —
+  le tre migrazioni (cancellazione, appartamenti, collegamento) sono
+  applicate sul database vero tramite segreti GitHub, senza valori in codice
+  o in chat. Restano da fare: redirect email per il recupero password e
+  backup. Le parti a pagamento (piano Pro, dominio, email) sono rinviate.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
@@ -117,7 +117,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Priorità | Attività | Note |
 |---|---|---|
 | Alta | Sviluppare le prossime funzioni utili e provarle sul campo | Fatte: duplicazione preventivi, scheda cliente, ricerche, appartamenti collegati. Candidate: promemoria preventivi in attesa, duplicazione lavori |
-| Media | Eseguire le attivazioni gratuite della guida amministratore | Migrazione cancellazione, redirect email, registrazioni aperte/invito |
+| Media | Completare le attivazioni gratuite residue | Redirect email recupero password, decisione registrazioni aperte/invito (migrazioni già applicate via flusso automatico) |
 | Media | Attivare e provare il backup del database | L'esportazione manuale esiste già; il piano a pagamento viene dopo |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
