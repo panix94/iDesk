@@ -300,11 +300,18 @@ function exportData(kind) {
   if (kind === 'json') {
     const backup = {
       app: 'iDesk',
+      version: 2,
       exported_at: new Date().toISOString(),
       profile: state.profile || emptyBusinessProfile(),
       clients: state.clients,
+      apartments: state.apartments,
       quotes: state.quotes,
-      jobs: state.jobs
+      jobs: state.jobs,
+      interventions: state.interventions,
+      entries: state.entries,
+      materials: state.materials,
+      materialMovements: state.materialMovements,
+      priceItems: state.priceItems
     };
     downloadFile('idesk-backup-' + today + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
     toast('Backup scaricato.', 'success');
@@ -360,6 +367,214 @@ function exportData(kind) {
     ]);
     downloadFile('idesk-lavori-' + today + '.csv', csv, 'text/csv;charset=utf-8');
     toast('File lavori scaricato.', 'success');
+  }
+}
+
+
+/* ---------- Importazione di un backup (ripristino) ---------- */
+async function importBackupData(data) {
+  const asArray = (v) => (Array.isArray(v) ? v : []);
+  const clients = asArray(data.clients);
+  const apartments = asArray(data.apartments);
+  const quotes = asArray(data.quotes);
+  const jobs = asArray(data.jobs);
+  const interventions = asArray(data.interventions);
+  const entries = asArray(data.entries);
+  const materials = asArray(data.materials);
+  const movements = asArray(data.materialMovements);
+  const priceItems = asArray(data.priceItems);
+
+  const clientMap = new Map();
+  const apartmentMap = new Map();
+  const quoteMap = new Map();
+  const jobMap = new Map();
+  const materialMap = new Map();
+  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0 };
+
+  for (const c of clients) {
+    const beforeIds = new Set(state.clients.map((x) => x.id));
+    await Store.saveClient({
+      id: null,
+      name: String(c.name || '').trim() || 'Cliente importato',
+      phone: String(c.phone || '').trim(),
+      address: String(c.address || '').trim(),
+      notes: String(c.notes || '').trim()
+    });
+    const created = state.clients.find((x) => !beforeIds.has(x.id));
+    if (created) { clientMap.set(c.id, created.id); counts.clients++; }
+  }
+
+  for (const a of apartments) {
+    const newClientId = clientMap.get(a.client_id);
+    if (!newClientId) continue;
+    const beforeIds = new Set(state.apartments.map((x) => x.id));
+    await Store.saveApartment({
+      id: null,
+      client_id: newClientId,
+      label: String(a.label || '').trim(),
+      address: String(a.address || '').trim(),
+      city: String(a.city || '').trim(),
+      postal_code: String(a.postal_code || '').trim(),
+      lat: a.lat, lng: a.lng,
+      verified: a.verified === true,
+      source: String(a.source || '').trim(),
+      notes: String(a.notes || '').trim()
+    });
+    const created = state.apartments.find((x) => !beforeIds.has(x.id));
+    if (created) { apartmentMap.set(a.id, created.id); counts.apartments++; }
+  }
+
+  for (const q of quotes) {
+    const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
+      description: String(l.description || '').trim(),
+      qty: Math.max(0, Number(l.qty) || 0),
+      price: Math.max(0, Number(l.price) || 0),
+      vat: Math.min(100, Math.max(0, Number(l.vat) || 0))
+    })).filter((l) => l.description || l.qty > 0 || l.price > 0);
+    const totals = calculateTotals(lines);
+    const beforeIds = new Set(state.quotes.map((x) => x.id));
+    await Store.saveQuote({
+      id: null,
+      client_id: clientMap.get(q.client_id) || null,
+      apartment_id: apartmentMap.get(q.apartment_id) || null,
+      number: String(q.number || '').trim(),
+      date: String(q.date || '').slice(0, 10) || todayISO(),
+      status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
+      lines,
+      subtotal: totals.subtotal,
+      vat_total: totals.vatTotal,
+      total: totals.total,
+      payments: normalizePayments(q.payments),
+      notes: String(q.notes || '').trim()
+    });
+    const created = state.quotes.find((x) => !beforeIds.has(x.id));
+    if (created) { quoteMap.set(q.id, created.id); counts.quotes++; }
+  }
+
+  for (const j of jobs) {
+    const beforeIds = new Set(state.jobs.map((x) => x.id));
+    await Store.saveJob({
+      id: null,
+      client_id: clientMap.get(j.client_id) || null,
+      apartment_id: apartmentMap.get(j.apartment_id) || null,
+      quote_id: quoteMap.get(j.quote_id) || null,
+      photos: normalizePhotos(j.photos),
+      work_date: String(j.work_date || '').slice(0, 10) || null,
+      title: String(j.title || '').trim() || 'Lavoro importato',
+      status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
+      notes: String(j.notes || '').trim()
+    });
+    const created = state.jobs.find((x) => !beforeIds.has(x.id));
+    if (created) { jobMap.set(j.id, created.id); counts.jobs++; }
+  }
+
+  for (const i of interventions) {
+    const newJobId = jobMap.get(i.job_id);
+    if (!newJobId) continue;
+    await Store.insertInterventionRecord({
+      ...normalizeIntervention(i),
+      job_id: newJobId
+    });
+    counts.interventions++;
+  }
+
+  for (const m of materials) {
+    const beforeIds = new Set(state.materials.map((x) => x.id));
+    await Store.saveMaterial({
+      id: null,
+      name: String(m.name || '').trim() || 'Materiale importato',
+      unit: String(m.unit || 'pz').trim() || 'pz',
+      quantity: Number(m.quantity) || 0,
+      unit_cost: Number(m.unit_cost) || 0,
+      supplier: String(m.supplier || '').trim(),
+      reorder_level: Number(m.reorder_level) || 0,
+      notes: String(m.notes || '').trim()
+    });
+    const created = state.materials.find((x) => !beforeIds.has(x.id));
+    if (created) { materialMap.set(m.id, created.id); counts.materials++; }
+  }
+
+  for (const mv of movements) {
+    const newMaterialId = materialMap.get(mv.material_id);
+    if (!newMaterialId) continue;
+    await Store.insertMovementRecord({
+      material_id: newMaterialId,
+      job_id: jobMap.get(mv.job_id) || null,
+      kind: mv.kind,
+      quantity: Number(mv.quantity) || 0,
+      unit_cost: Number(mv.unit_cost) || 0,
+      date: String(mv.date || '').slice(0, 10) || todayISO(),
+      supplier: String(mv.supplier || '').trim(),
+      notes: String(mv.notes || '').trim()
+    });
+    counts.movements++;
+  }
+
+  for (const e of entries) {
+    const normalized = normalizeEntry(e);
+    await Store.saveEntry({
+      ...normalized,
+      id: null,
+      job_id: jobMap.get(normalized.job_id) || null,
+      quote_id: quoteMap.get(normalized.quote_id) || null
+    });
+    counts.entries++;
+  }
+
+  for (const p of priceItems) {
+    await Store.savePriceItem({ ...normalizePriceItem(p), id: null });
+    counts.priceItems++;
+  }
+
+  if (data.profile && (data.profile.name || data.profile.vatNumber)) {
+    await saveBusinessProfile(data.profile);
+  }
+
+  return counts;
+}
+
+async function handleImportBackupFile(file) {
+  if (!file) return;
+
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch (err) {
+    toast('Il file non è un backup leggibile: scegli il file JSON scaricato da iDesk.', 'error');
+    return;
+  }
+  if (!data || data.app !== 'iDesk') {
+    toast('Questo file non è un backup di iDesk.', 'error');
+    return;
+  }
+
+  const countOf = (key) => (Array.isArray(data[key]) ? data[key].length : 0);
+  const summary =
+    countOf('clients') + ' clienti, ' +
+    countOf('quotes') + ' preventivi, ' +
+    countOf('jobs') + ' lavori, ' +
+    countOf('interventions') + ' interventi, ' +
+    countOf('materials') + ' materiali, ' +
+    countOf('entries') + ' registrazioni soldi, ' +
+    countOf('priceItems') + ' voci di listino. ' +
+    'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
+    'I dati attività del file sostituiranno quelli attuali. Continuare?';
+
+  const ok = await askConfirm({
+    title: 'Importare il backup?',
+    message: summary,
+    confirmLabel: 'Importa',
+    danger: false
+  });
+  if (!ok) return;
+
+  try {
+    const counts = await importBackupData(data);
+    renderAll();
+    toast('Backup importato: ' + counts.clients + ' clienti, ' + counts.quotes + ' preventivi, ' + counts.jobs + ' lavori, ' + counts.interventions + ' interventi, ' + counts.materials + ' materiali aggiunti.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast('Importazione non riuscita: ' + (err.message || 'riprova con un altro file.'), 'error');
   }
 }
 

@@ -85,6 +85,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
   in costanti uniche nel codice (`js/modals.js`).
 
+- **Importazione del backup:** dalle Impostazioni si può ripristinare un
+  file JSON di backup (ora completo di appartamenti, interventi, soldi,
+  magazzino e listino): i dati si aggiungono a quelli attuali con
+  collegamenti ricostruiti e nuovi ID, i dati attività del file vengono
+  applicati. Prima il backup si poteva solo scaricare.
+
 ### Changed
 - **Grafica rifatta — tema “Bottega”**: fondo carta calda, accento
   terracotta, titoli con carattere serif e ombre leggere in tutta l'app
@@ -97,7 +103,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v26`).
+- Cache dell'app aggiornata (`idesk-v27`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

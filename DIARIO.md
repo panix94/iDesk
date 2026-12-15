@@ -36,6 +36,7 @@
 | 15 dicembre 2026 | Interventi schedulati, calendario e menu Soldi/Magazzino separati | — | Pubblicato |
 | 15 dicembre 2026 | Pulsante + delle quantità a scatti di 1 (non più 0,01) | — | Pubblicato |
 | 15 dicembre 2026 | Cliente senza collegamento etichettato bene e non eliminabile con lavori | — | Pubblicato |
+| 15 dicembre 2026 | Importazione backup e file dati di prova per l'account vero | — | Pubblicato |
 
 ---
 
@@ -1108,6 +1109,51 @@ conferma email; l'account personale `panix_94@hotmail.it` esisteva già
 e non è stato toccato — la registrazione restituisce una risposta
 mascherata senza cambiare nulla), poi riverifica e chiusura dei testi
 per la vendita.
+
+---
+
+## 15 dicembre 2026 — Importazione backup e file dati di prova
+
+**Obiettivo:** permettere il ripristino da backup (finora solo export) e
+consegnare all'utente i dati inventati dentro il suo account personale
+`panix_94@hotmail.it`, che esisteva già.
+
+**Contesto:** chiarito in sessione che l'account personale esisteva già
+(la registrazione restituisce una risposta mascherata senza cambiare
+nulla). Un account separato `panix_94+idesk@hotmail.it` è stato creato e
+popolato come demo (conteggi verificati), ma l'utente vuole i dati di
+prova nel suo account vero: senza condividere password, la via pulita è
+un file da importare nella propria sessione già autenticata.
+
+**Modifiche:**
+- Export JSON esteso a versione 2 (appartamenti, interventi, entrate,
+  materiali, movimenti e listino oltre a clienti/preventivi/lavori).
+- Importazione dalle Impostazioni (“Ripristina da un backup”): lettura e
+  validazione del file, riepilogo con conferma, inserimento con nuovi ID
+  e rimappatura di tutti i collegamenti (cliente, appartamento,
+  preventivo, lavoro, materiale), movimenti inseriti come storico senza
+  ricalcolare le giacenze, dati attività del file applicati a fine
+  importazione. I dati esistenti non vengono cancellati.
+- Nuovi metodi Store `insertInterventionRecord`/`insertMovementRecord`
+  per gli inserimenti storici dell'importazione.
+
+**Test:**
+- Smoke test: **92/92** (conferma richiesta + importazione simulata con
+  collegamenti rimappati verificati su tutte le entità).
+- File di prova generato e riletto: 4 clienti, 2 appartamenti,
+  3 preventivi, 2 lavori, 4 interventi, 3 materiali, 2 movimenti,
+  3 registrazioni, 3 voci di listino e foto dimostrativa.
+
+**Problemi:** nessuno funzionale. Nota di sicurezza registrata: mai
+chiedere/condividere password in chat; l'importazione avviene nella
+sessione già autenticata dell'utente.
+
+**Pubblicazione:** cache `idesk-v27`, commit di questo blocco; CI e
+sito verificati dopo il push. File dati consegnato in
+`Downloads\idesk-dati-prova.json` sul PC dell'utente (fuori repository).
+
+**Prossimo:** l'utente importa il file nel proprio account e prova le
+funzioni; poi testi legali/dati definitivi per la vendita.
 
 ---
 

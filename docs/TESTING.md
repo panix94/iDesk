@@ -211,9 +211,12 @@ Il test:
 34. verifica gli incrementi dei campi quantità (scatti di 1, importi a
     centesimi);
 35. verifica le etichette cliente (Senza cliente vs Cliente eliminato);
-36. verifica l'eliminazione bloccata di un cliente con lavori collegati.
+36. verifica l'eliminazione bloccata di un cliente con lavori collegati;
+37. verifica l'importazione di un backup simulato (conferma richiesta e
+    collegamenti rimappati su clienti, preventivi, lavori, interventi,
+    materiali, movimenti, entrate e listino).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 90 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 92 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

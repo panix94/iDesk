@@ -111,7 +111,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 38. Etichette cliente: “Senza cliente” se non c'è, “Cliente eliminato” se
     il riferimento punta a un cliente rimosso.
 39. Eliminazione cliente con lavori collegati bloccata con messaggio chiaro.
-40. Nessun errore JavaScript.
+40. Importazione backup: conferma richiesta e dati importati con
+    collegamenti rimappati.
+41. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

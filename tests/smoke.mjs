@@ -1118,6 +1118,61 @@ async function run() {
     printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber && printed.hasLogo && printed.hasApartment
   );
 
+  // Importazione backup simulata: file con collegamenti da rimappare
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  await evaluate(`(() => {
+    const data = {
+      app: 'iDesk', version: 2,
+      profile: { name: 'Importata SRL', vatNumber: '999', defaultVat: 22 },
+      clients: [{ id: 'old-c1', name: 'Cliente Importato', phone: '111', address: 'Via Prova 1', notes: '' }],
+      apartments: [{ id: 'old-a1', client_id: 'old-c1', label: 'Casa importata', address: 'Via Prova 1', city: 'Genova', postal_code: '16100', verified: true, source: 'online', notes: '' }],
+      quotes: [{ id: 'old-q1', client_id: 'old-c1', apartment_id: 'old-a1', number: 'IMP/001', date: todayISO(), status: 'Accettato', lines: [{ description: 'Voce importata', qty: 1, price: 100, vat: 22 }], subtotal: 100, vat_total: 22, total: 122, payments: [{ date: todayISO(), amount: 22, method: 'Contanti', notes: 'Acconto import' }], notes: '' }],
+      jobs: [{ id: 'old-j1', client_id: 'old-c1', apartment_id: 'old-a1', quote_id: 'old-q1', title: 'Lavoro importato', status: 'Da iniziare', notes: '', photos: [], work_date: null }],
+      interventions: [{ id: 'old-i1', job_id: 'old-j1', title: 'Sopralluogo importato', date: todayISO(), time: '10:00', status: 'Programmato', notes: '' }],
+      materials: [{ id: 'old-m1', name: 'Materiale importato', unit: 'pz', quantity: 10, unit_cost: 2, supplier: '', reorder_level: 0, notes: '' }],
+      materialMovements: [{ id: 'old-mv1', material_id: 'old-m1', job_id: 'old-j1', kind: 'uso', quantity: 2, unit_cost: 2, date: todayISO(), supplier: '', notes: '' }],
+      entries: [{ id: 'old-e1', kind: 'spesa', amount: 15, date: todayISO(), category: 'Varie', description: 'Spesa importata', contact_name: '', method: 'Carta', job_id: 'old-j1', quote_id: null, notes: '' }],
+      priceItems: [{ id: 'old-p1', description: 'Voce importata listino', price: 30, vat: 22, notes: '' }]
+    };
+    const file = new File([JSON.stringify(data)], 'backup.json', { type: 'application/json' });
+    const input = document.querySelector('#import-backup-file');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(600);
+
+  check(
+    'Importazione backup: conferma richiesta',
+    await evaluate(`!document.querySelector('#confirm-modal').hidden`)
+  );
+
+  await evaluate(`document.querySelector('#confirm-ok').click()`);
+  await sleep(2500);
+
+  const imported = await evaluate(`(() => {
+    const job = state.jobs.find((j) => j.title === 'Lavoro importato');
+    const quote = state.quotes.find((q) => q.number === 'IMP/001');
+    return {
+      clients: state.clients.filter((c) => c.name === 'Cliente Importato').length,
+      linked: !!(job && quote && job.quote_id === quote.id),
+      interventions: state.interventions.filter((i) => i.title === 'Sopralluogo importato').length,
+      materials: state.materials.filter((m) => m.name === 'Materiale importato').length,
+      entries: state.entries.filter((e) => e.description === 'Spesa importata').length,
+      prices: state.priceItems.filter((p) => p.description === 'Voce importata listino').length
+    };
+  })()`);
+
+  check(
+    'Backup importato con collegamenti rimappati',
+    imported.clients === 1 && imported.linked && imported.interventions === 1 &&
+      imported.materials === 1 && imported.entries === 1 && imported.prices === 1,
+    JSON.stringify(imported)
+  );
+
   // Schermo piccolo (telefono): i campi vanno in fila, uno sotto l'altro
   await evaluate(`showView('settings')`);
   await send('Emulation.setDeviceMetricsOverride', {

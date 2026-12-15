@@ -11,7 +11,7 @@
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 15 dicembre 2026 — interventi schedulati con calendario mese/settimana/giorno, menu separati Soldi e Magazzino, prima soldi completi/magazzino e grafica Bottega |
-| **Ultimi test** | Smoke test 90/90 superati il 15 dicembre 2026 (anche in CI) |
+| **Ultimi test** | Smoke test 92/92 superati il 15 dicembre 2026 (anche in CI) |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v26` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v27` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -113,8 +113,11 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - **Dati attività completi:** nome, telefono, indirizzo, P.IVA, email, IVA
   predefinita, prefisso numeri e **logo** (ridimensionato in automatico);
   compaiono sui preventivi stampati e si sincronizzano tra PC e telefono.
-- **Esportazione dati:** backup completo (file JSON) e file CSV per clienti,
-  preventivi e lavori, apribili con Excel.
+- **Esportazione e ripristino dati:** backup completo (file JSON con tutti
+  i dati, versione 2) e file CSV per clienti, preventivi e lavori;
+  **importazione del backup** dalle Impostazioni (i dati si aggiungono a
+  quelli attuali con collegamenti rimappati e nuovi ID; i dati attività
+  del file sostituiscono quelli salvati).
 - **Eliminazione account/dati:** in Prova locale cancella subito i dati di
   prova; con account chiama la funzione del database (serve la migrazione,
   vedi §4).

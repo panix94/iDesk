@@ -630,6 +630,56 @@ const Store = {
       if (error) throw error;
     }
     await this.loadAll();
+  },
+
+  /* Inserimenti diretti per l'importazione di un backup: i record
+     arrivano già con giacenze e collegamenti definitivi, quindi qui
+     non si applicano le regole dei movimenti (niente doppi conteggi). */
+  async insertInterventionRecord(record) {
+    const payload = normalizeIntervention(record);
+    payload.job_id = record.job_id || null;
+    const now = new Date().toISOString();
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.interventions)) d.interventions = [];
+      d.interventions.push({ id: uid(), created_at: now, updated_at: now, ...payload });
+      saveLocalData(d);
+    } else {
+      if (state.interventionsUnavailable) throw new Error('Interventi non ancora attivi sul server.');
+      const { error } = await state.supa.from('interventions')
+        .insert({ ...payload, user_id: state.user.id });
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async insertMovementRecord(record) {
+    const kind = MATERIAL_KINDS.includes(record.kind) ? record.kind : 'acquisto';
+    const payload = {
+      material_id: record.material_id || null,
+      job_id: record.job_id || null,
+      kind,
+      quantity: round2(Number(record.quantity) || 0),
+      unit_cost: round2(Math.max(0, Number(record.unit_cost) || 0)),
+      date: String(record.date || '').slice(0, 10) || todayISO(),
+      supplier: String(record.supplier || '').trim().slice(0, 120),
+      notes: String(record.notes || '').trim().slice(0, 200)
+    };
+    const now = new Date().toISOString();
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.materialMovements)) d.materialMovements = [];
+      d.materialMovements.push({ id: uid(), created_at: now, ...payload });
+      saveLocalData(d);
+    } else {
+      if (state.materialsUnavailable) throw new Error('Magazzino non ancora attivo sul server.');
+      const { error } = await state.supa.from('material_movements')
+        .insert({ ...payload, user_id: state.user.id });
+      if (error) throw error;
+    }
+    await this.loadAll();
   }
 };
 

@@ -229,6 +229,15 @@ function bindEvents() {
     });
   }
 
+  const importInput = $('#import-backup-file');
+  if (importInput) {
+    importInput.addEventListener('change', async (event) => {
+      const picked = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (picked) await handleImportBackupFile(picked);
+    });
+  }
+
   const deleteBtn = $('#btn-delete-account');
   if (deleteBtn) deleteBtn.addEventListener('click', deleteAccount);
 
