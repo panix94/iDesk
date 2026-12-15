@@ -38,6 +38,7 @@
 | 15 dicembre 2026 | Cliente senza collegamento etichettato bene e non eliminabile con lavori | — | Pubblicato |
 | 15 dicembre 2026 | Importazione backup e file dati di prova per l'account vero | — | Pubblicato |
 | 15 dicembre 2026 | Handoff di chiusura sessione (ripartire da chat nuova) | — | Pubblicato |
+| 15 dicembre 2026 | Prove grafiche legno: tre temi, sei loghi, pulsanti tattili | — | Solo locale, da scegliere |
 
 ---
 
@@ -1189,6 +1190,57 @@ circa 300.000.
 prova nell'account personale, riverifica delle funzioni vendibili,
 raccolta dei dati per Privacy/Termini, email assistenza e prezzo
 definitivi; solo dopo, prova con i primi artigiani.
+
+---
+
+## 15 dicembre 2026 — Prove grafiche legno: tre temi, sei loghi, pulsanti tattili
+
+**Obiettivo:** su richiesta dell'utente, rifare la direzione grafica con
+palette tipo legno (il primo artigiano sarà un falegname che monta
+arredamenti) e rivedere il logo, sperimentando prima su una pagina di
+prove senza toccare l'app vera.
+
+**Modifiche:**
+- Nuova pagina autonoma `prove-grafiche.html` (HTML/CSS/JS in un unico
+  file, nessuna risorsa esterna), **non** inserita nella cache PWA,
+  non collegata dall'app e non pubblicata: tre temi commutabili dal
+  vivo (A Legno chiaro e miele, B Noce scuro e ottone con menu
+  laterale scuro, C Rovere moderno e salvia), sei proposte di logo
+  vettoriali mostrate a tre dimensioni (icona app, menu PC, piccolo)
+  — vite d'ottone, marchio a fuoco, armadio, banco da lavoro, anelli
+  del tronco, D di legno — con scelta “mi piace di più” che applica
+  il logo a barra e anteprime dei menu.
+- Pulsanti “a pressione vera” (bordo inferiore che si accorcia
+  premendo, trasporto 4px in giù), ondina al tocco, vibrazione
+  facoltativa su telefono (interruttore di prova; non attiva di
+  default), filtri a pastiglia, contatore a scatti di 1, interruttore.
+  Schede d'esempio da falegname (cliente, preventivo con barra di
+  pagamento “tavola con manopola d'ottone”, lavoro con interventi),
+  anteprime menu PC/telefono e campi di modulo. Sezione finale che
+  compone il riassunto delle scelte in un testo copiabile.
+- Nessuna modifica all'app (`index.html`, CSS, JS, icone): la grafica
+  attuale “Bottega” resta in funzione finché l'utente non sceglie.
+
+**Test:**
+- Pagina servita in locale e controllata in Chrome: viste PC
+  (1280px) e telefono (390px, misurata 390/390 senza scorrimento
+  orizzontale), tutti e tre i temi applicati dal vivo, selezione
+  logo e riepilogo scelte verificati (tema+logo+pulsanti nel testo).
+- Corrette in sessione, dalle foto di verifica: quadretti colore
+  invisibili (span inline senza altezza), pulsanti tema troppo alti
+  su telefono, avviso in basso troppo grande su schermi piccoli,
+  icona “martello” sostituita, ancoraggi sotto la barra fissa.
+
+**Problemi:** nessuno funzionale. La pagina è volutamente fuori
+dalla pubblicazione (come la precedente `proposals.html`): entra
+online solo se e quando l'utente lo chiede; dopo la scelta verrà
+applicata all'app vera (tema in `css/theme.css`, logo e icone,
+cache PWA aggiornata) e la pagina di prova rimossa.
+
+**Prossimo:** l'utente prova la pagina (file locale oppure
+`http://127.0.0.1:8766/prove-grafiche.html` col server di sessione)
+e comunica tema, logo e tipo di pulsanti; poi si applica la
+direzione scelta all'app e si pubblica.
 
 ---
 

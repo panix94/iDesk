@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="chiaro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDesk — Prove grafiche palette legno</title>
+<meta name="description" content="Pagina di prova per scegliere colori, logo, pulsanti e schede di iDesk. Non fa parte dell'app.">
+<style>
+/* ============================================================
+   PAGINA DI PROVE — non è l'app.
+   Serve a scegliere: tema legno, logo, pulsanti "a pressione",
+   card e menu. Le scelte si vedono subito cambiando tema sopra.
+   ============================================================ */
+
+/* ---------- Tema A: Legno chiaro e miele (evoluzione dell'attuale) ---------- */
+:root, [data-theme="chiaro"] {
+  --bg: #FAF5EB;
+  --surface: #FFFEF9;
+  --surface-2: #F6EDDB;
+  --ink: #2E241A;
+  --ink-soft: #6B5844;
+  --muted: #8A7967;
+  --line: #E8DCC8;
+  --line-strong: #D8C4A2;
+  --primary: #A45E28;
+  --primary-dark: #8A4C1E;
+  --primary-soft: #F6E7D3;
+  --on-primary: #FFF9EF;
+  --accent: #C08A3E;
+  --wood-1: #E4BE8A;
+  --wood-2: #B9814E;
+  --wood-3: #7E5527;
+  --btn-edge: #6E3F16;
+  --sidebar-bg: #FFFEF9;
+  --sidebar-ink: #2E241A;
+  --sidebar-muted: #8A7967;
+  --sidebar-active-bg: #F6E7D3;
+  --sidebar-active-ink: #8A4C1E;
+  --sidebar-line: #E8DCC8;
+  --success: #4E7A51;
+  --success-soft: #E9F1E4;
+  --danger: #B3261E;
+  --danger-soft: #F9E9E2;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(90,65,35,.06), 0 10px 26px rgba(90,65,35,.08);
+  --shadow-pop: 0 18px 40px rgba(90,65,35,.16);
+}
+
+/* ---------- Tema B: Noce scuro e ottone (bottega premium) ---------- */
+[data-theme="noce"] {
+  --bg: #F3EDE2;
+  --surface: #FFFDF7;
+  --surface-2: #EFE3CE;
+  --ink: #2B1D12;
+  --ink-soft: #6A5540;
+  --muted: #96836C;
+  --line: #E0D2B8;
+  --line-strong: #C9B18A;
+  --primary: #8C5E28;
+  --primary-dark: #6E4718;
+  --primary-soft: #F0DFC0;
+  --on-primary: #FFF6E2;
+  --accent: #C9993F;
+  --wood-1: #C79A63;
+  --wood-2: #8A5A33;
+  --wood-3: #4E3016;
+  --btn-edge: #4A2F0D;
+  --sidebar-bg: #2B1D12;
+  --sidebar-ink: #F3E9D7;
+  --sidebar-muted: #CBB59A;
+  --sidebar-active-bg: #C9993F;
+  --sidebar-active-ink: #2B1D12;
+  --sidebar-line: #4E3A24;
+  --success: #4E7A51;
+  --success-soft: #E9F1E4;
+  --danger: #AE2B1E;
+  --danger-soft: #F9E9E2;
+  --radius: 11px;
+  --shadow: 0 1px 2px rgba(58,38,18,.08), 0 12px 28px rgba(58,38,18,.12);
+  --shadow-pop: 0 20px 44px rgba(58,38,18,.22);
+}
+
+/* ---------- Tema C: Rovere moderno e salvia (pulito) ---------- */
+[data-theme="rovere"] {
+  --bg: #F6F5EF;
+  --surface: #FFFFFF;
+  --surface-2: #EFEDE2;
+  --ink: #2C2A20;
+  --ink-soft: #5F5B4A;
+  --muted: #8C8774;
+  --line: #E3E0D2;
+  --line-strong: #CFC9B0;
+  --primary: #6F5B34;
+  --primary-dark: #57512B;
+  --primary-soft: #ECE9D8;
+  --on-primary: #FFFDF2;
+  --accent: #7D8C66;
+  --wood-1: #D9C29A;
+  --wood-2: #A68A5B;
+  --wood-3: #6E5636;
+  --btn-edge: #453A1E;
+  --sidebar-bg: #FFFFFF;
+  --sidebar-ink: #2C2A20;
+  --sidebar-muted: #8C8774;
+  --sidebar-active-bg: #E7EAD9;
+  --sidebar-active-ink: #57512B;
+  --sidebar-line: #E3E0D2;
+  --success: #5F7350;
+  --success-soft: #E8EDE0;
+  --danger: #B3261E;
+  --danger-soft: #F9E9E2;
+  --radius: 18px;
+  --shadow: 0 1px 3px rgba(60,55,35,.05), 0 12px 30px rgba(60,55,35,.07);
+  --shadow-pop: 0 20px 44px rgba(60,55,35,.14);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+  transition: background .25s ease, color .25s ease;
+}
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; line-height: 1.25; margin: 0; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.small { font-size: .86rem; }
+.wrap { width: min(1120px, 100% - 32px); margin: 0 auto; }
+
+/* ---------- Barra in alto: logo + scelta tema ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 0;
+}
+.topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.08rem; }
+.topbar .brand small { display: block; font-weight: 600; font-size: .72rem; color: var(--muted); }
+.live-logo { display: inline-grid; place-items: center; flex: none; }
+.live-logo svg { width: 100%; height: 100%; display: block; }
+.lg-40 { width: 40px; height: 40px; }
+.lg-44 { width: 44px; height: 44px; }
+.lg-56 { width: 56px; height: 56px; }
+.lg-72 { width: 72px; height: 72px; }
+.lg-28 { width: 28px; height: 28px; }
+.theme-switch { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.theme-btn {
+  border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink-soft);
+  border-radius: 999px; padding: 9px 14px; min-height: 44px; font-weight: 700; font-size: .86rem;
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: transform .08s ease, box-shadow .08s ease, background .15s ease, color .15s ease;
+}
+.theme-btn:active { transform: translateY(2px); }
+.theme-btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.theme-btn .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); flex: none; }
+.anchor-nav {
+  display: flex; gap: 6px; overflow-x: auto; padding: 0 0 10px; scrollbar-width: none;
+}
+.anchor-nav::-webkit-scrollbar { display: none; }
+.anchor-nav a {
+  flex: none; text-decoration: none; color: var(--ink-soft); font-weight: 700; font-size: .82rem;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 13px;
+}
+.anchor-nav a:active { transform: translateY(1px); background: var(--primary-soft); }
+
+/* ---------- Intestazione della pagina prove ---------- */
+.hero { padding: 34px 0 8px; }
+.hero-band {
+  border-radius: 20px; padding: 26px; color: #FFF6E6;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 46px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 7px),
+    linear-gradient(120deg, var(--wood-3), var(--wood-2) 60%, var(--wood-1));
+  box-shadow: var(--shadow-pop);
+  display: flex; gap: 22px; align-items: center; flex-wrap: wrap;
+}
+.hero-band h1 { font-size: clamp(1.5rem, 4vw, 2.1rem); color: #FFF6E6; }
+.hero-band p { color: #F3E4C8; max-width: 620px; margin-top: 8px; }
+.hero-points { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.hero-points span {
+  background: rgba(255,248,232,.16); border: 1px solid rgba(255,248,232,.35);
+  border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700;
+}
+.note {
+  background: var(--primary-soft); border: 1px solid var(--line-strong); color: var(--ink-soft);
+  border-radius: var(--radius); padding: 14px 16px; margin-top: 16px; font-size: .9rem;
+}
+.note strong { color: var(--ink); }
+
+section { padding: 34px 0 6px; }
+section[id] { scroll-margin-top: 158px; }
+.sec-head { max-width: 720px; margin-bottom: 18px; }
+.sec-head h2 { font-size: 1.55rem; }
+.sec-head p { color: var(--muted); margin-top: 6px; }
+.sec-kicker {
+  display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 4px 11px; margin-bottom: 10px;
+}
+
+/* ---------- Loghi ---------- */
+.logo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px,100%),1fr)); gap: 16px; }
+.logo-card {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 20px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px;
+  transition: border-color .15s ease, transform .08s ease;
+}
+.logo-card.selected { border-color: var(--primary); box-shadow: var(--shadow-pop); }
+.logo-card .num {
+  align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line-strong);
+  border-radius: 999px; padding: 3px 11px; font-size: .74rem; font-weight: 800; color: var(--ink-soft);
+}
+.logo-card.selected .num { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.logo-stage {
+  display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap;
+  background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 14px; padding: 18px;
+}
+.logo-stage .cap { font-size: .7rem; color: var(--muted); font-weight: 700; text-align: center; margin-top: 6px; }
+.logo-sizes { display: flex; align-items: flex-end; gap: 14px; }
+.logo-on-dark {
+  background: var(--wood-3); border-radius: 14px; padding: 14px 16px; display: inline-flex; align-items: center; gap: 10px;
+  color: #FFF6E6; font-weight: 800;
+}
+.logo-card h3 { font-size: 1.08rem; }
+.logo-card p { color: var(--muted); font-size: .9rem; }
+
+/* ---------- Pulsanti: quelli attuali e quelli "a pressione" ---------- */
+.btn {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 11px 18px; border-radius: 13px; border: 1.5px solid transparent;
+  font-weight: 750; font-size: .93rem; text-decoration: none; background: var(--surface); color: var(--ink);
+  transition: transform .07s ease, box-shadow .07s ease, background .15s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
+}
+.btn svg.ic { width: 19px; height: 19px; flex: none; }
+.btn:active { transform: translateY(2px) scale(.99); }
+
+/* Pulsante principale "a pressione vera": ha un bordo sotto, come un tasto fisico */
+.btn-press {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 88%, #fff), var(--primary));
+  color: var(--on-primary); border-color: var(--btn-edge);
+  box-shadow: 0 5px 0 var(--btn-edge), 0 12px 22px rgba(60,38,15,.22), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.btn-press:hover { background: linear-gradient(180deg, var(--primary), var(--primary-dark)); }
+.btn-press:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--btn-edge), 0 5px 12px rgba(60,38,15,.20), inset 0 1px 0 rgba(255,255,255,.2);
+}
+/* Bottone secondario "tavola": sembra un pezzo di legno chiaro con bordo */
+.btn-wood {
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  border-color: var(--line-strong); color: var(--ink);
+  box-shadow: 0 4px 0 var(--line-strong), 0 8px 18px rgba(90,65,35,.10), inset 0 1px 0 #fff;
+}
+.btn-wood:hover { border-color: var(--wood-2); }
+.btn-wood:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line-strong), 0 4px 10px rgba(90,65,35,.10); }
+.btn-ghost { background: var(--surface); border-color: var(--line); color: var(--ink-soft); }
+.btn-ghost:active { background: var(--surface-2); }
+.btn-danger-press {
+  background: linear-gradient(180deg, #C93A2E, var(--danger)); color: #FFF6EF; border-color: #7E1B14;
+  box-shadow: 0 5px 0 #7E1B14, 0 12px 22px rgba(120,30,20,.20), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.btn-danger-press:active { transform: translateY(4px); box-shadow: 0 1px 0 #7E1B14, 0 5px 12px rgba(120,30,20,.18); }
+.btn-wa { background: #E6F5EA; color: #146C3C; border-color: #BFE3CD; box-shadow: 0 4px 0 #9CCBA9; }
+.btn-wa:active { transform: translateY(3px); box-shadow: 0 1px 0 #9CCBA9; }
+.btn.small { min-height: 42px; padding: 8px 13px; font-size: .84rem; border-radius: 11px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn-block { width: 100%; }
+.ripple-ink {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: rgba(255,255,255,.45); transform: scale(0); animation: ripple .45s ease-out forwards;
+}
+.btn-wood .ripple-ink, .btn-ghost .ripple-ink { background: rgba(120,85,45,.22); }
+@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+
+.icon-btn {
+  width: 46px; height: 46px; min-width: 46px; display: inline-grid; place-items: center;
+  border-radius: 13px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-soft);
+  box-shadow: 0 3px 0 var(--line); transition: transform .07s ease, box-shadow .07s ease, background .15s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); background: var(--surface-2); }
+.icon-btn svg.ic { width: 20px; height: 20px; }
+.icon-btn.danger { color: var(--danger); }
+
+.fab {
+  width: 62px; height: 62px; border-radius: 50%; font-size: 1.7rem; line-height: 1; font-weight: 700;
+  display: grid; place-items: center; color: var(--on-primary);
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--accent) 75%, #fff), var(--primary) 72%);
+  border: 2px solid var(--btn-edge);
+  box-shadow: 0 6px 0 var(--btn-edge), 0 16px 28px rgba(60,38,15,.30);
+}
+.fab:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--btn-edge), 0 8px 16px rgba(60,38,15,.25); }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 20px; box-shadow: var(--shadow);
+}
+.panel h3 { font-size: 1.02rem; margin-bottom: 4px; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.press-note { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px,100%),1fr)); gap: 12px; margin-top: 14px; }
+.press-note .item { background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 13px; padding: 13px 15px; font-size: .88rem; color: var(--ink-soft); }
+.press-note .item strong { color: var(--ink); display: block; margin-bottom: 2px; }
+
+/* Chip, interruttore, stepper */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink-soft);
+  padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: .86rem; min-height: 44px;
+  box-shadow: 0 3px 0 var(--line); transition: transform .07s ease, box-shadow .07s ease, background .15s ease;
+}
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.chip.active { background: var(--primary); border-color: var(--btn-edge); color: var(--on-primary); box-shadow: 0 3px 0 var(--btn-edge); }
+
+.switch-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.switch { position: relative; width: 58px; height: 34px; flex: none; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch .track {
+  position: absolute; inset: 0; border-radius: 999px; background: var(--line-strong);
+  border: 1.5px solid var(--line-strong); transition: background .18s ease; pointer-events: none;
+  box-shadow: inset 0 2px 5px rgba(60,38,15,.18);
+}
+.switch .knob {
+  position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #EFE6D2); border: 1.5px solid var(--line-strong);
+  box-shadow: 0 2px 5px rgba(60,38,15,.25); transition: transform .18s ease; pointer-events: none;
+}
+.switch input:checked ~ .track { background: var(--primary); border-color: var(--btn-edge); }
+.switch input:checked ~ .knob { transform: translateX(24px); }
+.switch input:focus-visible ~ .track { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.stepper { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line-strong); border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: 0 3px 0 var(--line); }
+.stepper button {
+  width: 52px; min-height: 50px; border: 0; background: var(--surface-2); font-size: 1.35rem; font-weight: 800; color: var(--primary-dark);
+}
+.stepper button:active { background: var(--primary-soft); transform: scale(.96); }
+.stepper output { min-width: 64px; display: grid; place-items: center; font-size: 1.15rem; font-weight: 800; padding: 0 8px; }
+
+/* ---------- Palette ---------- */
+.theme-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px,100%),1fr)); gap: 16px; margin-bottom: 16px; }
+.theme-card {
+  text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: 18px;
+  padding: 18px; box-shadow: var(--shadow); width: 100%;
+  transition: border-color .15s ease, transform .07s ease;
+}
+.theme-card:active { transform: translateY(2px); }
+.theme-card[aria-pressed="true"] { border-color: var(--primary); }
+.theme-card h3 { font-size: 1.05rem; margin-bottom: 4px; }
+.theme-card p { color: var(--muted); font-size: .88rem; }
+.mini-palette { display: flex; gap: 6px; margin-top: 12px; }
+.mini-palette i { display: block; height: 26px; flex: 1; border-radius: 8px; border: 1px solid rgba(0,0,0,.12); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px,100%),1fr)); gap: 12px; }
+.swatch {
+  border: 1.5px solid var(--line-strong); border-radius: 15px; overflow: hidden; background: var(--surface);
+  padding: 0; text-align: left; width: 100%; transition: transform .07s ease;
+}
+.swatch:active { transform: translateY(2px); }
+.swatch .color { display: block; height: 52px; border-bottom: 1px solid rgba(0,0,0,.10); }
+.swatch .meta { padding: 10px 12px; }
+.swatch .name { font-weight: 800; font-size: .86rem; display: block; }
+.swatch .hex { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- Schede / card da falegname ---------- */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px,100%),1fr)); gap: 14px; margin-bottom: 16px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+  display: flex; gap: 14px; align-items: flex-start; box-shadow: var(--shadow);
+  border-top: 4px solid var(--wood-2);
+}
+.stat-tile {
+  width: 48px; height: 48px; border-radius: 14px; flex: none; display: grid; place-items: center;
+  font-weight: 900; font-size: 1.15rem; background: var(--primary-soft); color: var(--primary-dark);
+  border: 1px solid var(--line-strong); box-shadow: inset 0 -3px 0 rgba(90,58,20,.14);
+}
+.stat-tile.green { background: var(--success-soft); color: var(--success); }
+.stat-tile svg.ic { width: 23px; height: 23px; }
+.stat-label { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0; }
+.stat-value { font-size: 1.55rem; font-weight: 850; letter-spacing: -.02em; margin: 1px 0 0; }
+.stat-hint { font-size: .8rem; color: var(--muted); margin: 2px 0 0; }
+
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px,100%),1fr)); gap: 16px; }
+.demo-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 19px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.demo-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+.card-top { display: flex; gap: 12px; align-items: flex-start; }
+.avatar {
+  width: 48px; height: 48px; border-radius: 15px; flex: none; display: grid; place-items: center;
+  font-weight: 900; color: #FFF6E6;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 2px, transparent 2px 12px), linear-gradient(140deg, var(--wood-1), var(--wood-3));
+  border: 1px solid var(--wood-3); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18);
+}
+.card-title { flex: 1; min-width: 0; }
+.card-title h3 { font-size: 1.02rem; font-family: inherit; font-weight: 800; }
+.card-title p { color: var(--muted); font-size: .84rem; margin-top: 1px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+  font-size: .74rem; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+}
+.badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.badge-green { background: var(--success-soft); color: var(--success); border-color: color-mix(in srgb, var(--success) 30%, transparent); }
+.badge-amber { background: var(--primary-soft); color: var(--primary-dark); border-color: var(--line-strong); }
+.badge-gray { background: var(--surface-2); color: var(--muted); border-color: var(--line); }
+.amount-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.amount { font-size: 1.45rem; font-weight: 850; letter-spacing: -.02em; }
+.pay-bar { height: 15px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong); box-shadow: inset 0 2px 4px rgba(90,58,20,.14); overflow: visible; }
+.pay-fill {
+  position: relative; height: 100%; width: 62%; border-radius: 999px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 2px, transparent 2px 11px), linear-gradient(90deg, var(--wood-1), var(--wood-2));
+}
+.pay-fill::after {
+  content: ""; position: absolute; right: -8px; top: 50%; transform: translateY(-50%);
+  width: 19px; height: 19px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFE9A8, var(--accent) 68%, var(--wood-3));
+  border: 1.5px solid var(--wood-3); box-shadow: 0 2px 5px rgba(60,38,15,.3);
+}
+.pay-label { font-size: .82rem; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.photo-ph {
+  height: 108px; border-radius: 14px; border: 1.5px solid var(--wood-3); position: relative; overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 54px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px),
+    linear-gradient(135deg, var(--wood-1), var(--wood-2) 55%, var(--wood-3));
+  display: grid; place-items: center; color: #FFF6E6; font-weight: 800; text-shadow: 0 1px 4px rgba(0,0,0,.45);
+}
+.timeline { display: flex; flex-direction: column; }
+.t-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); align-items: flex-start; }
+.t-row:last-child { border-bottom: 0; }
+.t-dot { width: 13px; height: 13px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--accent); border: 2px solid var(--wood-3); }
+.t-dot.done { background: var(--success); border-color: var(--success); }
+.t-main { flex: 1; min-width: 0; }
+.t-main strong { display: block; font-size: .9rem; }
+.t-main span { color: var(--muted); font-size: .8rem; }
+
+/* ---------- Menu: anteprima PC e telefono ---------- */
+.mock-grid { display: grid; grid-template-columns: 1.35fr .85fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .mock-grid { grid-template-columns: 1fr; } }
+.mock-label { font-weight: 800; font-size: .86rem; margin-bottom: 8px; }
+.desktop-mock {
+  border: 1.5px solid var(--line-strong); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-pop);
+  display: grid; grid-template-columns: 218px 1fr; background: var(--bg); min-height: 340px;
+}
+.mock-sidebar {
+  background: var(--sidebar-bg); color: var(--sidebar-ink); padding: 18px 13px;
+  display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--sidebar-line);
+}
+[data-theme="noce"] .mock-sidebar {
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 2px, transparent 2px 44px), linear-gradient(180deg, #352413, var(--sidebar-bg));
+}
+.mock-brand { display: flex; align-items: center; gap: 10px; font-weight: 850; font-size: 1.05rem; padding: 2px 6px; }
+.mock-brand small { display: block; font-size: .68rem; font-weight: 650; color: var(--sidebar-muted); }
+.mock-nav { display: flex; flex-direction: column; gap: 4px; }
+.mock-nav button {
+  display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+  border: 0; background: transparent; color: var(--sidebar-muted); font-weight: 700; font-size: .9rem;
+  padding: 11px 12px; border-radius: 12px; min-height: 46px; transition: transform .07s ease, background .15s ease;
+}
+.mock-nav button svg.ic { width: 21px; height: 21px; flex: none; }
+.mock-nav button:hover { background: color-mix(in srgb, var(--sidebar-active-bg) 32%, transparent); color: var(--sidebar-ink); }
+.mock-nav button:active { transform: scale(.98); }
+.mock-nav button.active { background: var(--sidebar-active-bg); color: var(--sidebar-active-ink); }
+.mock-main { padding: 20px; }
+.mock-main h3 { font-size: 1.25rem; margin-bottom: 4px; }
+.mock-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.mock-mini { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+.mock-mini .big { font-size: 1.3rem; font-weight: 850; }
+
+.phone-mock {
+  width: min(340px, 100%); margin: 0 auto; border: 2.5px solid var(--ink); border-radius: 34px; overflow: hidden;
+  background: var(--bg); box-shadow: var(--shadow-pop);
+}
+.phone-notch { height: 24px; display: grid; place-items: center; background: var(--surface); }
+.phone-notch i { width: 78px; height: 7px; border-radius: 99px; background: var(--line-strong); display: block; }
+.phone-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.phone-head strong { font-size: .98rem; }
+.phone-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 250px; }
+.bottom-nav {
+  display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sidebar-bg); color: var(--sidebar-muted);
+  border-top: 1px solid var(--sidebar-line); padding: 8px 6px 12px;
+}
+[data-theme="noce"] .bottom-nav {
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 2px, transparent 2px 44px), linear-gradient(180deg, #352413, var(--sidebar-bg));
+}
+.bottom-nav button {
+  border: 0; background: transparent; color: inherit; font-size: .64rem; font-weight: 750;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px 5px; border-radius: 999px; min-height: 52px;
+  transition: transform .07s ease, background .15s ease, color .15s ease;
+}
+.bottom-nav button svg.ic { width: 21px; height: 21px; }
+.bottom-nav button:active { transform: scale(.93); }
+.bottom-nav button.active { background: var(--sidebar-active-bg); color: var(--sidebar-active-ink); }
+
+/* ---------- Moduli ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: .84rem; font-weight: 800; color: var(--ink-soft); }
+input[type="search"], input[type="text"], input[type="number"], select {
+  width: 100%; padding: 13px 14px; border: 1.5px solid var(--line-strong); border-radius: 13px;
+  background: var(--surface); color: var(--ink); min-height: 50px;
+  box-shadow: inset 0 2px 4px rgba(90,58,20,.06); transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent); }
+.search-box { position: relative; }
+.search-box svg.ic { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; color: var(--muted); pointer-events: none; }
+.search-box input { padding-left: 44px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 620px) { .form-grid { grid-template-columns: 1fr; } .desktop-mock { grid-template-columns: 1fr; } .mock-sidebar { display: none; } }
+
+/* ---------- Scelte finali ---------- */
+.choice-box { display: flex; flex-direction: column; gap: 16px; }
+textarea {
+  width: 100%; min-height: 164px; resize: vertical; padding: 14px; border: 1.5px solid var(--line-strong);
+  border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: .92rem; line-height: 1.6;
+}
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 90px); z-index: 99;
+  background: var(--wood-3); color: #FFF6E6; font-weight: 800; border-radius: 16px; padding: 12px 20px;
+  box-shadow: var(--shadow-pop); transition: transform .25s ease; width: min(92vw, 440px); text-align: center; font-size: .92rem;
+}
+.toast.show { transform: translate(-50%, 0); }
+footer { padding: 36px 0 60px; color: var(--muted); font-size: .86rem; text-align: center; }
+svg.ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 620px) {
+  .theme-switch { margin-left: 0; width: 100%; }
+  .theme-btn { flex: 1 1 0; justify-content: center; min-height: 50px; padding: 8px 8px; font-size: .8rem; line-height: 1.2; }
+  .theme-btn .dot { display: none; }
+  .hero-band { padding: 20px; }
+  .btn { min-height: 50px; }
+  section[id] { scroll-margin-top: 205px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Simboli: loghi e icone disegnati una volta sola, usati in tutta la pagina -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gWoodDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9A6636"/><stop offset=".55" stop-color="#7A4E27"/><stop offset="1" stop-color="#5C3A1D"/>
+    </linearGradient>
+    <linearGradient id="gOak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EBCB96"/><stop offset=".55" stop-color="#D3A96E"/><stop offset="1" stop-color="#B9814E"/>
+    </linearGradient>
+    <linearGradient id="gBrass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2C96B"/><stop offset="1" stop-color="#B97E2E"/>
+    </linearGradient>
+
+    <!-- 1 · Vite d'ottone: la iD di oggi, col puntino che diventa una vite -->
+    <symbol id="lg-vite" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="23" fill="url(#gWoodDark)"/>
+      <path d="M-5 30 C25 22 55 38 105 26" fill="none" stroke="#FFF" stroke-opacity=".10" stroke-width="5"/>
+      <path d="M-5 72 C30 64 60 80 105 68" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="6"/>
+      <rect x="26" y="44" width="12" height="35" rx="3" fill="#FFF8EC"/>
+      <path fill="#FFF8EC" fill-rule="evenodd" d="M46 40h15a19.5 19.5 0 0 1 0 39H46z M57 50h5a9.5 9.5 0 0 1 0 19h-5z"/>
+      <circle cx="32" cy="29" r="8.5" fill="url(#gBrass)" stroke="#5C3A1D" stroke-width="2"/>
+      <path d="M27.5 25.5 L36.5 32.5" stroke="#5C3A1D" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 2 · Marchio a fuoco: timbro su una tavola chiara -->
+    <symbol id="lg-fuoco" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="23" fill="url(#gOak)"/>
+      <path d="M33 4 V96 M67 4 V96" stroke="#8A5A33" stroke-opacity=".45" stroke-width="2.5"/>
+      <path d="M4 38 C30 30 62 46 96 34 M4 70 C32 62 60 78 96 66" fill="none" stroke="#8A5A33" stroke-opacity=".22" stroke-width="4"/>
+      <circle cx="50" cy="51" r="31" fill="none" stroke="#5C3A1D" stroke-width="5"/>
+      <circle cx="50" cy="51" r="24" fill="none" stroke="#5C3A1D" stroke-opacity=".55" stroke-width="2"/>
+      <text x="50" y="63" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#5C3A1D">iD</text>
+    </symbol>
+
+    <!-- 3 · Armadio: due ante con maniglie d'ottone -->
+    <symbol id="lg-armadio" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="23" fill="url(#gWoodDark)"/>
+      <rect x="19" y="15" width="62" height="8" rx="3" fill="url(#gOak)"/>
+      <rect x="24" y="23" width="52" height="57" rx="4" fill="url(#gOak)"/>
+      <path d="M50 23 V80" stroke="#7A4E27" stroke-width="3.5"/>
+      <rect x="42.5" y="47" width="4.5" height="13" rx="2.25" fill="#5C3A1D"/>
+      <rect x="53" y="47" width="4.5" height="13" rx="2.25" fill="#5C3A1D"/>
+      <path d="M30 82 v6 M70 82 v6" stroke="#EBCB96" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 4 · Banco da lavoro: piano, cassetto e gambe -->
+    <symbol id="lg-banco" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="23" fill="url(#gWoodDark)"/>
+      <rect x="14" y="30" width="72" height="12" rx="4" fill="url(#gOak)"/>
+      <path d="M20 36 H80" stroke="#8A5A33" stroke-opacity=".5" stroke-width="2.5"/>
+      <rect x="35" y="48" width="30" height="14" rx="3" fill="none" stroke="#EBCB96" stroke-width="3.5"/>
+      <circle cx="50" cy="55" r="3.4" fill="url(#gBrass)"/>
+      <rect x="21" y="42" width="8" height="40" rx="3" fill="#C79A63"/>
+      <rect x="71" y="42" width="8" height="40" rx="3" fill="#C79A63"/>
+      <rect x="29" y="68" width="42" height="6" rx="3" fill="#8A5A33"/>
+    </symbol>
+
+    <!-- 5 · Anelli del tronco: il legno tagliato -->
+    <symbol id="lg-anelli" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="23" fill="#F0DDB6"/>
+      <circle cx="46" cy="50" r="37" fill="none" stroke="#5C3A1D" stroke-width="7"/>
+      <circle cx="46" cy="50" r="29" fill="none" stroke="#A8743D" stroke-width="6"/>
+      <circle cx="46" cy="50" r="21" fill="none" stroke="#C79A63" stroke-width="6"/>
+      <circle cx="46" cy="50" r="13" fill="none" stroke="#8A5A33" stroke-width="5"/>
+      <circle cx="46" cy="50" r="4.5" fill="#5C3A1D"/>
+      <path d="M46 50 L72 24" stroke="#5C3A1D" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 6 · D di legno: la lettera D è una tavola -->
+    <symbol id="lg-dlegno" viewBox="0 0 100 100">
+      <defs><clipPath id="clipD"><path d="M38 20h20a30 30 0 0 1 0 60H38z"/></clipPath></defs>
+      <rect width="100" height="100" rx="23" fill="#33220F"/>
+      <rect x="20" y="44" width="11" height="34" rx="3" fill="#FFF8EC"/>
+      <path fill="url(#gOak)" fill-rule="evenodd" d="M38 20h20a30 30 0 0 1 0 60H38z M50 32h9a18 18 0 0 1 0 36h-9z"/>
+      <g clip-path="url(#clipD)" stroke="#7A4E27" stroke-opacity=".55" stroke-width="3">
+        <path d="M46 14 V86 M62 14 V86"/>
+        <path d="M30 40 C48 34 66 44 88 36" fill="none" stroke-opacity=".3"/>
+      </g>
+      <circle cx="25.5" cy="29" r="8" fill="url(#gBrass)" stroke="#33220F" stroke-width="2"/>
+      <path d="M21.5 26 L29.5 32" stroke="#33220F" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- Icone semplici (tratto, come quelle dell'app) -->
+    <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol>
+    <symbol id="ic-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.8-3.2 3-5 6-5s5.2 1.8 6 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.5 15.2c2 .3 3.6 1.9 4.3 4.8"/></symbol>
+    <symbol id="ic-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M8.5 12h7M8.5 16h7"/></symbol>
+    <symbol id="ic-brief" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="13" rx="2"/><path d="M9 7.5V6a3 3 0 0 1 3-3v0a3 3 0 0 1 3 3v1.5M3 13h18"/></symbol>
+    <symbol id="ic-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="ic-box" viewBox="0 0 24 24"><path d="M12 3 21 7.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+    <symbol id="ic-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="currentColor"/></symbol>
+    <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M21 16.9v2.6a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.5 4.2 2 2 0 0 1 3.5 2h2.6a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L7.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.85.57 2.8.7A2 2 0 0 1 21 16.9z"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></symbol>
+    <symbol id="ic-pin" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="ic-hammer" viewBox="0 0 24 24"><path d="m13 11 8-8M10.5 6.5 17.5 13.5l-2.8 2.8-7-7zM8 13l3 3-6.5 6.5-3-3z"/></symbol>
+  </defs>
+</svg>
+
+<!-- Barra di scelta tema (appiccicata in alto) -->
+<header class="topbar">
+  <div class="wrap">
+    <div class="topbar-in">
+      <div class="brand">
+        <span class="live-logo lg-40"><svg aria-hidden="true"><use class="js-logo-use" href="#lg-vite"></use></svg></span>
+        <span>iDesk · Prove grafiche<small>Palette legno — pagina di prova, app vera intatta</small></span>
+      </div>
+      <div class="theme-switch" role="group" aria-label="Scegli il tema legno">
+        <button type="button" class="theme-btn" data-theme-btn="chiaro" aria-pressed="true"><span class="dot" style="background:#B9814E"></span>A · Legno chiaro</button>
+        <button type="button" class="theme-btn" data-theme-btn="noce" aria-pressed="false"><span class="dot" style="background:#4E3016"></span>B · Noce e ottone</button>
+        <button type="button" class="theme-btn" data-theme-btn="rovere" aria-pressed="false"><span class="dot" style="background:#7D8C66"></span>C · Rovere moderno</button>
+      </div>
+    </div>
+    <nav class="anchor-nav" aria-label="Sezioni della pagina di prova">
+      <a href="#logo">Logo</a><a href="#colori">Colori</a><a href="#pulsanti">Pulsanti e tocco</a>
+      <a href="#schede">Schede</a><a href="#menu">Menu PC e telefono</a><a href="#moduli">Moduli</a><a href="#scelte">Le tue scelte</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Presentazione -->
+  <div class="hero">
+    <div class="hero-band">
+      <span class="live-logo lg-72"><svg aria-hidden="true"><use class="js-logo-use" href="#lg-vite"></use></svg></span>
+      <div>
+        <h1>Stessa app, vestito da falegnameria</h1>
+        <p>Il primo artigiano che prova iDesk monta arredamenti: cucine, armadi, librerie. Questa pagina serve a toccare con mano tre modi di vestire l'app di legno vero — e a scegliere il logo — prima di cambiare la grafica vera.</p>
+        <div class="hero-points">
+          <span>Premi i pulsanti: si abbassano davvero</span>
+          <span>Cambia tema A / B / C qui sopra</span>
+          <span>Segna il logo che ti piace di più</span>
+        </div>
+      </div>
+    </div>
+    <div class="note"><strong>Come usarla:</strong> scorri, premi, cambia tema. Alla fine, la sezione “Le tue scelte” riassume tutto in un testo da copiare e mandarmi. Finché non scegli, l'app vera non viene toccata.</div>
+  </div>
+
+  <!-- 1 · Logo -->
+  <section id="logo">
+    <div class="sec-head">
+      <span class="sec-kicker">1 · Il logo</span>
+      <h2>Sei idee di logo, da grandi a piccolissime</h2>
+      <p>Ogni idea è disegnata vettoriale: stessa forma perfetta a 512 pixel (icona installata) e a 28 pixel (menu del telefono). Premi “Mi piace di più” sulla tua preferita: la vedrai comparire in alto e nelle anteprime del menu. Dal vivo alcuni dettagli si perdono in piccolo — la riga “dimensioni” serve proprio a giudicare anche quello.</p>
+    </div>
+    <div class="logo-grid" id="logoGrid">
+
+      <article class="logo-card" data-logo-id="lg-vite" data-logo-name="1 · Vite d'ottone">
+        <span class="num">Proposta 1</span>
+        <div class="logo-stage">
+          <div><span class="live-logo lg-72"><svg><use href="#lg-vite"></use></svg></span><div class="cap">Icona app</div></div>
+          <div class="logo-sizes">
+            <div><span class="live-logo lg-40"><svg><use href="#lg-vite"></use></svg></span><div class="cap">Menu PC</div></div>
+            <div><span class="live-logo lg-28"><svg><use href="#lg-vite"></use></svg></span><div class="cap">Piccolo</div></div>
+          </div>
+          <span class="logo-on-dark"><span class="live-logo lg-28"><svg><use href="#lg-vite"></use></svg></span>iDesk</span>
+        </div>
+        <h3>Vite d'ottone</h3>
+        <p>La “iD” di oggi resta, ma è incisa su legno scuro e il puntino della i diventa la testa di una vite d'ottone. Evoluzione sicura: chi conosce già iDesk la riconosce subito.</p>
+        <button type="button" class="btn btn-wood small" data-pick-logo aria-pressed="false">Mi piace di più</button>
+      </article>
+
+      <article class="logo-card" data-logo-id="lg-fuoco" data-logo-name="2 · Marchio a fuoco">
+        <span class="num">Proposta 2</span>
+        <div class="logo-stage">
+          <div><span class="live-logo lg-72"><svg><use href="#lg-fuoco"></use></svg></span><div class="cap">Icona app</div></div>
+          <div class="logo-sizes">
+            <div><span class="live-logo lg-40"><svg><use href="#lg-fuoco"></use></svg></span><div class="cap">Menu PC</div></div>
+            <div><span class="live-logo lg-28"><svg><use href="#lg-fuoco"></use></svg></span><div class="cap">Piccolo</div></div>
+          </div>
+          <span class="logo-on-dark"><span class="live-logo lg-28"><svg><use href="#lg-fuoco"></use></svg></span>iDesk</span>
+        </div>
+        <h3>Marchio a fuoco</h3>
+        <p>Come il timbro che il falegname brucia sulle sue tavole: “iD” dentro un cerchio, su una tavola di rovere chiaro con le giunture. Caldo e artigianale, molto diverso dal solito quadrato tech.</p>
+        <button type="button" class="btn btn-wood small" data-pick-logo aria-pressed="false">Mi piace di più</button>
+      </article>
+
+      <article class="logo-card" data-logo-id="lg-armadio" data-logo-name="3 · Armadio">
+        <span class="num">Proposta 3</span>
+        <div class="logo-stage">
+          <div><span class="live-logo lg-72"><svg><use href="#lg-armadio"></use></svg></span><div class="cap">Icona app</div></div>
+          <div class="logo-sizes">
+            <div><span class="live-logo lg-40"><svg><use href="#lg-armadio"></use></svg></span><div class="cap">Menu PC</div></div>
+            <div><span class="live-logo lg-28"><svg><use href="#lg-armadio"></use></svg></span><div class="cap">Piccolo</div></div>
+          </div>
+          <span class="logo-on-dark"><span class="live-logo lg-28"><svg><use href="#lg-armadio"></use></svg></span>iDesk</span>
+        </div>
+        <h3>Armadio</h3>
+        <p>Un armadio a due ante con le maniglie d'ottone: ciò che il primo artigiano monta davvero nelle case. Si capisce al volo “legno e arredamenti”, ma si allontana dal nome iDesk.</p>
+        <button type="button" class="btn btn-wood small" data-pick-logo aria-pressed="false">Mi piace di più</button>
+      </article>
+
+      <article class="logo-card" data-logo-id="lg-banco" data-logo-name="4 · Banco da lavoro">
+        <span class="num">Proposta 4</span>
+        <div class="logo-stage">
+          <div><span class="live-logo lg-72"><svg><use href="#lg-banco"></use></svg></span><div class="cap">Icona app</div></div>
+          <div class="logo-sizes">
+            <div><span class="live-logo lg-40"><svg><use href="#lg-banco"></use></svg></span><div class="cap">Menu PC</div></div>
+            <div><span class="live-logo lg-28"><svg><use href="#lg-banco"></use></svg></span><div class="cap">Piccolo</div></div>
+          </div>
+          <span class="logo-on-dark"><span class="live-logo lg-28"><svg><use href="#lg-banco"></use></svg></span>iDesk</span>
+        </div>
+        <h3>Banco da lavoro</h3>
+        <p>Il banco del falegname visto di fronte: piano spesso, cassetto con pomello d'ottone e gambe. È il “desk” di iDesk tradotto in bottega — funziona anche per altri artigiani, non solo falegnami.</p>
+        <button type="button" class="btn btn-wood small" data-pick-logo aria-pressed="false">Mi piace di più</button>
+      </article>
+
+      <article class="logo-card" data-logo-id="lg-anelli" data-logo-name="5 · Anelli del tronco">
+        <span class="num">Proposta 5</span>
+        <div class="logo-stage">
+          <div><span class="live-logo lg-72"><svg><use href="#lg-anelli"></use></svg></span><div class="cap">Icona app</div></div>
+          <div class="logo-sizes">
+            <div><span class="live-logo lg-40"><svg><use href="#lg-anelli"></use></svg></span><div class="cap">Menu PC</div></div>
+            <div><span class="live-logo lg-28"><svg><use href="#lg-anelli"></use></svg></span><div class="cap">Piccolo</div></div>
+          </div>
+          <span class="logo-on-dark"><span class="live-logo lg-28"><svg><use href="#lg-anelli"></use></svg></span>iDesk</span>
+        </div>
+        <h3>Anelli del tronco</h3>
+        <p>La sezione di un tronco appena tagliato: cerchi concentrici in tre toni di legno. È il segno più “materiale” di tutti; da piccolo resta una macchia di cerchi, senza lettere.</p>
+        <button type="button" class="btn btn-wood small" data-pick-logo aria-pressed="false">Mi piace di più</button>
+      </article>
+
+      <article class="logo-card" data-logo-id="lg-dlegno" data-logo-name="6 · D di legno">
+        <span class="num">Proposta 6</span>
+        <div class="logo-stage">
+          <div><span class="live-logo lg-72"><svg><use href="#lg-dlegno"></use></svg></span><div class="cap">Icona app</div></div>
+          <div class="logo-sizes">
+            <div><span class="live-logo lg-40"><svg><use href="#lg-dlegno"></use></svg></span><div class="cap">Menu PC</div></div>
+            <div><span class="live-logo lg-28"><svg><use href="#lg-dlegno"></use></svg></span><div class="cap">Piccolo</div></div>
+          </div>
+          <span class="logo-on-dark"><span class="live-logo lg-28"><svg><use href="#lg-dlegno"></use></svg></span>iDesk</span>
+        </div>
+        <h3>D di legno</h3>
+        <p>La “D” è una tavola di rovere con le giunture in vista, la “i” è bianca e il puntino è ancora una vite d'ottone. Più grintosa della 1: la lettera grande si legge anche da lontano.</p>
+        <button type="button" class="btn btn-wood small" data-pick-logo aria-pressed="false">Mi piace di più</button>
+      </article>
+
+    </div>
+    <p class="small muted" style="margin-top:12px">Consiglio mio: per l'icona installata sul telefono resta imbattibile una proposta con le lettere (1, 2 o 6). Le 3, 4 e 5 raccontano il mestiere ma, senza il nome, su uno schermo piccolo possono sembrare generiche.</p>
+  </section>
+
+  <!-- 2 · Colori -->
+  <section id="colori">
+    <div class="sec-head">
+      <span class="sec-kicker">2 · I colori</span>
+      <h2>Tre legni, tre caratteri</h2>
+      <p>Premi una scheda per vedere il tema applicato a tutta questa pagina: pulsanti, schede e menu cambiano insieme. I quadretti qui sotto mostrano i colori del tema attivo — toccali per copiare il codice colore.</p>
+    </div>
+    <div class="theme-cards">
+      <button type="button" class="theme-card" data-theme-btn="chiaro" aria-pressed="true">
+        <h3>A · Legno chiaro e miele</h3>
+        <p>Evoluzione naturale dell'attuale “Bottega”: carta calda, rovere chiaro, accento miele. Luminosa, adatta a lavorare all'aperto col telefono in mano.</p>
+        <span class="mini-palette"><i style="background:#FAF5EB"></i><i style="background:#E4BE8A"></i><i style="background:#B9814E"></i><i style="background:#A45E28"></i><i style="background:#5C3A1D"></i></span>
+      </button>
+      <button type="button" class="theme-card" data-theme-btn="noce" aria-pressed="false">
+        <h3>B · Noce scuro e ottone</h3>
+        <p>La falegnameria di pregio: menu laterale in noce scuro (come un mobile finito), ottone per i dettagli e le maniglie. Più elegante, un po' più “serio”.</p>
+        <span class="mini-palette"><i style="background:#F3EDE2"></i><i style="background:#C79A63"></i><i style="background:#8A5A33"></i><i style="background:#C9993F"></i><i style="background:#2B1D12"></i></span>
+      </button>
+      <button type="button" class="theme-card" data-theme-btn="rovere" aria-pressed="false">
+        <h3>C · Rovere moderno e salvia</h3>
+        <p>Legno chiaro ma più pulito e moderno, con un verde salvia al posto del miele. Angoli più morbidi. Il più “app da telefono” dei tre.</p>
+        <span class="mini-palette"><i style="background:#F6F5EF"></i><i style="background:#D9C29A"></i><i style="background:#A68A5B"></i><i style="background:#7D8C66"></i><i style="background:#6F5B34"></i></span>
+      </button>
+    </div>
+    <div class="swatches" id="swatches" aria-live="polite">
+      <button type="button" class="swatch" data-var="--bg" data-name="Sfondo carta"><span class="color" style="background:var(--bg)"></span><span class="meta"><span class="name">Sfondo carta</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--surface" data-name="Schede"><span class="color" style="background:var(--surface)"></span><span class="meta"><span class="name">Schede</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--ink" data-name="Testo"><span class="color" style="background:var(--ink)"></span><span class="meta"><span class="name">Testo</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--primary" data-name="Colore principale"><span class="color" style="background:var(--primary)"></span><span class="meta"><span class="name">Pulsanti principali</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--wood-1" data-name="Legno chiaro"><span class="color" style="background:var(--wood-1)"></span><span class="meta"><span class="name">Legno chiaro</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--wood-2" data-name="Legno medio"><span class="color" style="background:var(--wood-2)"></span><span class="meta"><span class="name">Legno medio</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--wood-3" data-name="Legno scuro"><span class="color" style="background:var(--wood-3)"></span><span class="meta"><span class="name">Legno scuro</span><span class="hex"></span></span></button>
+      <button type="button" class="swatch" data-var="--accent" data-name="Ottone / dettaglio"><span class="color" style="background:var(--accent)"></span><span class="meta"><span class="name">Ottone / dettaglio</span><span class="hex"></span></span></button>
+    </div>
+  </section>
+
+  <!-- 3 · Pulsanti e feedback tattile -->
+  <section id="pulsanti">
+    <div class="sec-head">
+      <span class="sec-kicker">3 · Pulsanti e tocco</span>
+      <h2>Pulsanti che si “sentono” sotto il dito</h2>
+      <p>Oggi i pulsanti si rimpiccioliscono appena quando li premi. La prova qui sotto li fa abbassare come tasto fisico di una macchina: il bordo sotto si accorcia mentre scendi. Tienili premuti un attimo e guarda la differenza. Sul telefono, se attivi l'interruttore qui sotto, senti anche una piccola vibrazione.</p>
+    </div>
+    <div class="panel">
+      <h3>Prova a premere — tema attivo: <span id="themeNameNow">A · Legno chiaro</span></h3>
+      <p class="small muted" style="margin-bottom:16px">Da telefono questi pulsanti sono grandi come nell'app vera (almeno 48 pixel di altezza).</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-press ripple-fold" data-tactile>+ Nuovo preventivo</button>
+        <button type="button" class="btn btn-wood ripple-fold" data-tactile>Chiama il cliente</button>
+        <button type="button" class="btn btn-ghost ripple-fold" data-tactile>Annulla</button>
+        <button type="button" class="btn btn-wa ripple-fold" data-tactile>WhatsApp</button>
+      </div>
+      <div class="btn-row" style="margin-top:14px">
+        <button type="button" class="btn btn-press small ripple-fold" data-tactile>Salva</button>
+        <button type="button" class="btn btn-wood small" data-tactile>Modifica</button>
+        <button type="button" class="btn btn-danger-press small" data-tactile>Elimina</button>
+        <button type="button" class="btn btn-press small" disabled>Non attivo</button>
+        <button type="button" class="icon-btn" data-tactile aria-label="Modifica scheda"><svg class="ic"><use href="#ic-doc"></use></svg></button>
+        <button type="button" class="icon-btn danger" data-tactile aria-label="Elimina scheda"><svg class="ic"><use href="#ic-box"></use></svg></button>
+        <button type="button" class="fab" data-tactile aria-label="Aggiungi">+</button>
+      </div>
+      <div class="press-note">
+        <div class="item"><strong>Il bordo sotto</strong>Fa il pulsante “spesso” come un tasto vero: non è solo colore, è un pezzetto di spessore che sparisce quando premi.</div>
+        <div class="item"><strong>L'ondina al tocco</strong>Un cerchio chiaro parte dal dito e si allarga. Si vede bene su PC col mouse, si sente meno sul telefono: lì aiuta di più l'abbassamento.</div>
+        <div class="item"><strong>La vibrazione (telefono)</strong>Un “toc” di 10 millisecondi a ogni pressione. Utile in bottega, col telefono in mano e le mani sporche di segatura: sai di aver premuto senza guardare.</div>
+        <div class="item"><strong>Chi ha problemi di movimento</strong>Se il sistema ha “riduci movimento” attivo, animazioni e ondine si spengono da sole. L'app resta usabile allo stesso modo.</div>
+      </div>
+      <div class="switch-row" style="margin-top:18px">
+        <label class="switch">
+          <input type="checkbox" id="vibrateToggle" aria-label="Attiva la vibrazione ai tocchi di prova">
+          <span class="track"></span><span class="knob"></span>
+        </label>
+        <span><strong>Vibrazione ai tocchi di prova</strong><br><span class="small muted">Provala qui in basso coi pulsanti + e −. Funziona solo su telefono/tablet, su PC non vibra nulla.</span></span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>Filtri e quantità — gli altri comandi che si toccano ogni giorno</h3>
+      <p class="small muted" style="margin-bottom:14px">I filtri a pastiglia si abbassano come i pulsanti; il contatore segna i pannelli a scatti di 1 (come la correzione già fatta nell'app).</p>
+      <div class="chips" id="chipDemo" role="group" aria-label="Filtro di prova">
+        <button type="button" class="chip active" data-tactile aria-pressed="true">Tutti</button>
+        <button type="button" class="chip" data-tactile aria-pressed="false">Bozza</button>
+        <button type="button" class="chip" data-tactile aria-pressed="false">Inviati</button>
+        <button type="button" class="chip" data-tactile aria-pressed="false">Accettati</button>
+      </div>
+      <div class="btn-row" style="margin-top:18px">
+        <span style="font-weight:700">Pannelli rovere:</span>
+        <span class="stepper">
+          <button type="button" id="stepMinus" aria-label="Diminuisci">−</button>
+          <output id="stepOut" aria-live="polite">2</output>
+          <button type="button" id="stepPlus" aria-label="Aumenta">+</button>
+        </span>
+        <span class="small muted" id="stepHint">2 pannelli · minimo 0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · Schede -->
+  <section id="schede">
+    <div class="sec-head">
+      <span class="sec-kicker">4 · Le schede</span>
+      <h2>Schede d'esempio, col lavoro del falegname</h2>
+      <p>Stesse informazioni dell'app vera, ma con un bordo color legno in cima, barre di pagamento fatte come una tavola con la manopola d'ottone, e pulsanti che si abbassano. Passaci sopra col mouse (o toccale su telefono): si sollevano appena, come una scheda appoggiata sul banco.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-tile green">€</span><div><p class="stat-label">Incassato</p><p class="stat-value">3.240 €</p><p class="stat-hint">Questo mese · 6 pagamenti</p></div></div>
+      <div class="stat-card"><span class="stat-tile">€</span><div><p class="stat-label">Da incassare</p><p class="stat-value">1.610 €</p><p class="stat-hint">Da preventivi accettati</p></div></div>
+      <div class="stat-card"><span class="stat-tile"><svg class="ic"><use href="#ic-brief"></use></svg></span><div><p class="stat-label">Lavori aperti</p><p class="stat-value">3</p><p class="stat-hint">1 finisce questa settimana</p></div></div>
+    </div>
+
+    <div class="cards-grid">
+      <article class="demo-card">
+        <div class="card-top">
+          <span class="avatar">RB</span>
+          <div class="card-title"><h3>Famiglia Rossi</h3><p>Cucina su misura in rovere</p></div>
+          <span class="badge badge-green">Cliente</span>
+        </div>
+        <p class="small muted" style="display:flex;gap:7px;align-items:flex-start"><svg class="ic" style="width:16px;height:16px;flex:none;margin-top:2px"><use href="#ic-pin"></use></svg>Via delle Robinie 14 — appartamento con cucina da rifare, seconda casa</p>
+        <div class="btn-row" style="margin-top:auto">
+          <button type="button" class="btn btn-wood small" data-tactile><svg class="ic"><use href="#ic-phone"></use></svg>Chiama</button>
+          <button type="button" class="btn btn-wa small" data-tactile>WhatsApp</button>
+          <button type="button" class="btn btn-ghost small" data-tactile>Vedi scheda</button>
+        </div>
+      </article>
+
+      <article class="demo-card">
+        <div class="card-top">
+          <div class="card-title"><h3>Preventivo 2026/014</h3><p>Famiglia Rossi · Cucina + pensili</p></div>
+          <span class="badge badge-amber">Inviato</span>
+        </div>
+        <div class="amount-row"><span class="amount">4.850 €</span><span class="small muted">IVA inclusa</span></div>
+        <div>
+          <div class="pay-bar" role="img" aria-label="Pagati 1.500 euro su 4.850"><div class="pay-fill"></div></div>
+          <div class="pay-label" style="margin-top:8px"><span>Pagato 1.500 € (acconto)</span><strong style="color:var(--ink)">Mancano 3.350 €</strong></div>
+        </div>
+        <div class="btn-row" style="margin-top:auto">
+          <button type="button" class="btn btn-press small" data-tactile>Registra pagamento</button>
+          <button type="button" class="btn btn-ghost small" data-tactile>Stampa</button>
+        </div>
+      </article>
+
+      <article class="demo-card">
+        <div class="photo-ph">FOTO DEL LAVORO<br><span class="small" style="font-weight:650">qui nell'app vera ci sono le foto del mobile</span></div>
+        <div class="card-top" style="margin-top:2px">
+          <div class="card-title"><h3>Montaggio armadio a 6 ante</h3><p>Camera da letto · signora Bianchi</p></div>
+          <span class="badge badge-green">In corso</span>
+        </div>
+        <div class="timeline">
+          <div class="t-row"><span class="t-dot done"></span><div class="t-main"><strong>Sopralluogo e misure</strong><span>Completato · 9 dicembre</span></div></div>
+          <div class="t-row"><span class="t-dot"></span><div class="t-main"><strong>Montaggio e regolazione ante</strong><span>Domani · dalle 9:00</span></div></div>
+          <div class="t-row"><span class="t-dot" style="background:var(--surface);border-color:var(--line-strong)"></span><div class="t-main"><strong>Consegna e controllo finale</strong><span>Da programmare</span></div></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 5 · Menu -->
+  <section id="menu">
+    <div class="sec-head">
+      <span class="sec-kicker">5 · Menu PC e telefono</span>
+      <h2>Lo stesso legno, due schermi</h2>
+      <p>Su PC il menu sta a sinistra; su telefono in basso, con pulsanti grandi. Prova a cambiare tema (in alto) e a premere le voci: in questo tema il menu attivo è pieno e si “vede” anche a telefono lontano. Il logo che hai scelto sopra compare qui.</p>
+    </div>
+    <div class="mock-grid">
+      <div>
+        <p class="mock-label">Versione PC — menu laterale</p>
+        <div class="desktop-mock">
+          <aside class="mock-sidebar">
+            <div class="mock-brand">
+              <span class="live-logo lg-44"><svg><use class="js-logo-use" href="#lg-vite"></use></svg></span>
+              <span>iDesk<small>Il banco dell'artigiano</small></span>
+            </div>
+            <nav class="mock-nav" aria-label="Menu di prova PC">
+              <button type="button" class="active" data-tactile><svg class="ic"><use href="#ic-grid"></use></svg>Riepilogo</button>
+              <button type="button" data-tactile><svg class="ic"><use href="#ic-users"></use></svg>Clienti</button>
+              <button type="button" data-tactile><svg class="ic"><use href="#ic-doc"></use></svg>Preventivi</button>
+              <button type="button" data-tactile><svg class="ic"><use href="#ic-brief"></use></svg>Lavori</button>
+              <button type="button" data-tactile><svg class="ic"><use href="#ic-cal"></use></svg>Calendario</button>
+              <button type="button" data-tactile><svg class="ic"><use href="#ic-wallet"></use></svg>Soldi</button>
+              <button type="button" data-tactile><svg class="ic"><use href="#ic-box"></use></svg>Magazzino</button>
+            </nav>
+          </aside>
+          <div class="mock-main">
+            <h3>Buongiorno, Marco</h3>
+            <p class="small muted">Falegnameria · montaggi e su misura</p>
+            <div class="mock-cards">
+              <div class="mock-mini"><p class="stat-label">Da incassare</p><p class="big">1.610 €</p><p class="small muted">2 preventivi accettati</p></div>
+              <div class="mock-mini"><p class="stat-label">Prossimo intervento</p><p class="big" style="font-size:1.05rem">Domani · 9:00</p><p class="small muted">Montaggio armadio</p></div>
+            </div>
+            <div class="btn-row" style="margin-top:16px">
+              <button type="button" class="btn btn-press small" data-tactile>+ Nuovo preventivo</button>
+              <button type="button" class="btn btn-wood small" data-tactile>+ Nuovo lavoro</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="mock-label">Versione telefono — barra in basso</p>
+        <div class="phone-mock">
+          <div class="phone-notch"><i></i></div>
+          <div class="phone-head">
+            <span class="live-logo lg-28"><svg><use class="js-logo-use" href="#lg-vite"></use></svg></span>
+            <strong>Riepilogo</strong>
+          </div>
+          <div class="phone-body">
+            <div class="mock-mini"><p class="stat-label">Incassato oggi</p><p class="big">350 €</p><p class="small muted">Saldo armadio · contanti</p></div>
+            <div class="mock-mini"><p class="stat-label">Da fare domani</p><p class="big" style="font-size:1.02rem">Montaggio armadio · ore 9:00</p><p class="small muted">Signora Bianchi, Via Roma 8</p></div>
+          </div>
+          <nav class="bottom-nav" aria-label="Menu di prova telefono">
+            <button type="button" class="active" data-tactile><svg class="ic"><use href="#ic-grid"></use></svg><span>Riepilogo</span></button>
+            <button type="button" data-tactile><svg class="ic"><use href="#ic-users"></use></svg><span>Clienti</span></button>
+            <button type="button" data-tactile><svg class="ic"><use href="#ic-doc"></use></svg><span>Preventivi</span></button>
+            <button type="button" data-tactile><svg class="ic"><use href="#ic-brief"></use></svg><span>Lavori</span></button>
+            <button type="button" data-tactile><svg class="ic"><use href="#ic-cal"></use></svg><span>Agenda</span></button>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Moduli -->
+  <section id="moduli">
+    <div class="sec-head">
+      <span class="sec-kicker">6 · Campi da compilare</span>
+      <h2>Scrivere resta semplice, con un bordo più caldo</h2>
+      <p>Stessi campi dell'app: bordo spesso quanto basta per vederli col sole, e un alone color legno quando ci entri dentro. Prova a toccare i campi.</p>
+    </div>
+    <div class="panel">
+      <div class="search-box" style="max-width:480px;margin-bottom:16px">
+        <svg class="ic"><use href="#ic-search"></use></svg>
+        <input type="search" placeholder="Cerca cliente, via, telefono…" aria-label="Cerca di prova">
+      </div>
+      <form class="form-grid" onsubmit="return false">
+        <div class="field"><label for="f-cliente">Cliente</label><input id="f-cliente" type="text" placeholder="Es. Famiglia Rossi"></div>
+        <div class="field"><label for="f-cat">Categoria</label>
+          <select id="f-cat"><option>Cucine su misura</option><option>Armadi e cabine armadio</option><option>Porte e finiture</option><option>Restauro mobili</option></select>
+        </div>
+        <div class="field"><label for="f-importo">Importo (€)</label><input id="f-importo" type="number" step="0.01" placeholder="0,00"></div>
+        <div class="field"><label for="f-data">Data intervento</label><input id="f-data" type="text" placeholder="gg/mm/aaaa"></div>
+      </form>
+      <div class="btn-row" style="margin-top:18px">
+        <button type="button" class="btn btn-ghost" data-tactile>Annulla</button>
+        <button type="button" class="btn btn-press" data-tactile>Salva scheda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · Scelte -->
+  <section id="scelte">
+    <div class="sec-head">
+      <span class="sec-kicker">7 · Le tue scelte</span>
+      <h2>Dimmi cosa tenere: il testo si scrive da solo</h2>
+      <p>Ogni volta che cambi tema, logo o preferenza pulsanti, il riquadro qui sotto si aggiorna. Quando sei soddisfatto, premi “Copia le scelte” e incollamele in chat (o ricopia a mano i tre punti).</p>
+    </div>
+    <div class="panel choice-box">
+      <div class="switch-row" role="group" aria-label="Preferenza pulsanti">
+        <strong>Pulsanti:</strong>
+        <span class="chips" id="btnPref">
+          <button type="button" class="chip active" data-btn-pref="A pressione vera (quelli di questa pagina)" aria-pressed="true">A pressione vera</button>
+          <button type="button" class="chip" data-btn-pref="Morbidi come oggi (si rimpiccioliscono appena)" aria-pressed="false">Morbidi come oggi</button>
+        </span>
+      </div>
+      <label for="summaryBox" style="font-weight:800">Riepilogo da copiare</label>
+      <textarea id="summaryBox" readonly aria-live="polite"></textarea>
+      <div class="btn-row">
+        <button type="button" class="btn btn-press" id="copySummary">Copia le scelte</button>
+        <span class="small muted" id="copyHint">Finché non hai scelto logo e tema, il testo lo dice chiaramente.</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Pagina di prova di iDesk — creata per scegliere grafica e logo. Nell'app vera non cambia nulla finché non confermi.</div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+<noscript><p style="text-align:center;padding:12px">Per cambiare tema e salvare le scelte serve JavaScript; la pagina resta comunque leggibile.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+
+  var state = {
+    theme: 'chiaro',
+    themeName: 'A · Legno chiaro e miele',
+    logoId: '',
+    logoName: '',
+    btnPref: 'A pressione vera (quelli di questa pagina)'
+  };
+  var themeNames = {
+    chiaro: 'A · Legno chiaro e miele',
+    noce: 'B · Noce scuro e ottone',
+    rovere: 'C · Rovere moderno e salvia'
+  };
+
+  /* ---------- Tema: cambia le variabili e aggiorna i testi palette ---------- */
+  function refreshSwatchLabels() {
+    var styles = getComputedStyle(root);
+    document.querySelectorAll('.swatch').forEach(function (sw) {
+      var v = (styles.getPropertyValue(sw.dataset.var) || '').trim();
+      sw.querySelector('.hex').textContent = v;
+    });
+  }
+
+  function setTheme(name) {
+    state.theme = name;
+    state.themeName = themeNames[name] || name;
+    root.dataset.theme = name;
+    document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.themeBtn === name));
+    });
+    var label = document.getElementById('themeNameNow');
+    if (label) label.textContent = state.themeName;
+    refreshSwatchLabels();
+    updateSummary();
+  }
+
+  document.querySelectorAll('[data-theme-btn]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setTheme(btn.dataset.themeBtn); });
+  });
+
+  /* Copia il codice colore toccando un quadretto */
+  document.querySelectorAll('.swatch').forEach(function (sw) {
+    sw.addEventListener('click', function () {
+      var hex = sw.querySelector('.hex').textContent.trim();
+      copyText(hex, 'Colore copiato: ' + hex);
+    });
+  });
+
+  function copyText(text, okMsg) {
+    function done() { if (okMsg) showToast(okMsg); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* il testo resta selezionabile a mano */ }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- Logo: scegli e applicalo a barra e anteprime ---------- */
+  document.querySelectorAll('[data-pick-logo]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var card = btn.closest('.logo-card');
+      var already = card.classList.contains('selected');
+      document.querySelectorAll('.logo-card').forEach(function (c) {
+        c.classList.remove('selected');
+        var b = c.querySelector('[data-pick-logo]');
+        b.setAttribute('aria-pressed', 'false');
+        b.textContent = 'Mi piace di più';
+      });
+      if (already) {
+        state.logoId = ''; state.logoName = '';
+      } else {
+        card.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.textContent = 'Scelto ✓ Premi ancora per togliere';
+        state.logoId = card.dataset.logoId;
+        state.logoName = card.dataset.logoName;
+        document.querySelectorAll('.js-logo-use').forEach(function (u) {
+          u.setAttribute('href', '#' + state.logoId);
+        });
+        showToast('Logo scelto: ' + state.logoName + ' — guarda barra e menu qui sotto');
+      }
+      updateSummary();
+    });
+  });
+
+  /* ---------- Feedback tattile: ondina + vibrazione facoltativa ---------- */
+  var vibrateToggle = document.getElementById('vibrateToggle');
+  function tactile(el, event) {
+    if (vibrateToggle && vibrateToggle.checked && navigator.vibrate) navigator.vibrate(12);
+    if (!el.classList.contains('ripple-fold')) return;
+    var rect = el.getBoundingClientRect();
+    var x = event.clientX - rect.left, y = event.clientY - rect.top;
+    if (!x && !y) { x = rect.width / 2; y = rect.height / 2; }
+    var ink = document.createElement('span');
+    ink.className = 'ripple-ink';
+    var size = Math.max(rect.width, rect.height);
+    ink.style.width = ink.style.height = size + 'px';
+    ink.style.left = (x - size / 2) + 'px';
+    ink.style.top = (y - size / 2) + 'px';
+    el.appendChild(ink);
+    setTimeout(function () { ink.remove(); }, 500);
+  }
+  document.querySelectorAll('[data-tactile]').forEach(function (el) {
+    el.addEventListener('click', function (ev) { tactile(el, ev); });
+  });
+
+  /* ---------- Chip filtro: uno solo attivo ---------- */
+  var chipDemo = document.getElementById('chipDemo');
+  if (chipDemo) {
+    chipDemo.querySelectorAll('.chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        chipDemo.querySelectorAll('.chip').forEach(function (c) {
+          c.classList.remove('active'); c.setAttribute('aria-pressed', 'false');
+        });
+        chip.classList.add('active'); chip.setAttribute('aria-pressed', 'true');
+      });
+    });
+  }
+
+  /* ---------- Menu di prova: una sola voce attiva per gruppo ---------- */
+  document.querySelectorAll('.mock-nav, .bottom-nav').forEach(function (group) {
+    group.querySelectorAll('button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        group.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+      });
+    });
+  });
+
+  /* ---------- Contatore pannelli ---------- */
+  var qty = 2, out = document.getElementById('stepOut');
+  var minus = document.getElementById('stepMinus'), plus = document.getElementById('stepPlus');
+  var hint = document.getElementById('stepHint');
+  function drawQty() {
+    out.textContent = String(qty);
+    minus.disabled = qty <= 0;
+    hint.textContent = qty + (qty === 1 ? ' pannello' : ' pannelli') + (qty === 0 ? ' · minimo raggiunto' : ' · minimo 0');
+  }
+  plus.addEventListener('click', function () { qty += 1; drawQty(); if (vibrateToggle.checked && navigator.vibrate) navigator.vibrate(8); });
+  minus.addEventListener('click', function () { if (qty > 0) qty -= 1; drawQty(); if (vibrateToggle.checked && navigator.vibrate) navigator.vibrate(8); });
+  drawQty();
+
+  /* ---------- Preferenza pulsanti ---------- */
+  var btnPref = document.getElementById('btnPref');
+  btnPref.querySelectorAll('[data-btn-pref]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      btnPref.querySelectorAll('.chip').forEach(function (c) {
+        c.classList.remove('active'); c.setAttribute('aria-pressed', 'false');
+      });
+      chip.classList.add('active'); chip.setAttribute('aria-pressed', 'true');
+      state.btnPref = chip.dataset.btnPref;
+      updateSummary();
+    });
+  });
+  vibrateToggle.addEventListener('change', updateSummary);
+
+  /* ---------- Riepilogo scelte ---------- */
+  var summaryBox = document.getElementById('summaryBox');
+  function updateSummary() {
+    var lines = [
+      'iDesk — scelte grafiche (dalla pagina di prova)',
+      '1) Tema colori: ' + state.themeName + (state.theme === 'chiaro' ? ' (ancora da confermare: è quello acceso di partenza)' : ''),
+      '2) Logo: ' + (state.logoName ? state.logoName : 'ancora da scegliere tra le 6 proposte'),
+      '3) Pulsanti: ' + state.btnPref,
+      '4) Vibrazione al tocco sul telefono: ' + (vibrateToggle.checked ? 'sì, mi piace' : 'no / non provata'),
+      '',
+      'Note mie: ______________________'
+    ];
+    summaryBox.value = lines.join('\n');
+  }
+  updateSummary();
+  refreshSwatchLabels();
+
+  document.getElementById('copySummary').addEventListener('click', function () {
+    copyText(summaryBox.value, 'Scelte copiate: incollale in chat');
+    document.getElementById('copyHint').textContent = 'Se il copia automatico non va, seleziona il testo qui sopra e copialo a mano.';
+  });
+})();
+</script>
+</body>
+</html>
