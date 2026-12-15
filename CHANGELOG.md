@@ -56,6 +56,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   controllo dei backup Supabase (vedi `docs/ADMIN-SETUP.md` §1–2 e §4:
   servono i permessi `auth_config_read`/`auth_config_write` e
   `backups_read` nel token).
+- Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
+  aggiornamento della cache PWA blocca la pubblicazione (prima andava
+  ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
+  in costanti uniche in `js/app.js`.
 
 ### Changed
 - **Grafica rifatta — tema “Bottega”**: fondo carta calda, accento

@@ -2500,8 +2500,13 @@ function apartmentResultKey(result) {
   return result && result.osm_id ? (result.osm_type || '') + '/' + result.osm_id : '';
 }
 
+/* Indirizzi dei motori di ricerca indirizzi: unici punti da toccare
+   se un servizio cambia o si aggiunge un terzo motore. */
+const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+const PHOTON_SEARCH_URL = 'https://photon.komoot.io/api/';
+
 async function fetchApartmentsNominatim(query) {
-  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
+  const url = NOMINATIM_SEARCH_URL + '?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
   const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
   if (!response.ok) throw new Error('HTTP ' + response.status);
 
@@ -2518,7 +2523,7 @@ async function fetchApartmentsNominatim(query) {
 }
 
 async function fetchApartmentsPhoton(query) {
-  const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=6';
+  const url = PHOTON_SEARCH_URL + '?q=' + encodeURIComponent(query) + '&limit=6';
   const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
   if (!response.ok) throw new Error('HTTP ' + response.status);
 

@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Prepara Node.js
         uses: actions/setup-node@v4
@@ -24,3 +26,20 @@ jobs:
           node --check js/config.js
           node --check service-worker.js
           node --check tests/smoke.mjs
+
+      # Se cambiano gli asset dell'app senza toccare service-worker.js,
+      # la PWA installata continuerebbe a vedere la vecchia copia:
+      # la cache va aggiornata a mano, questo controllo lo ricorda.
+      - name: Cache aggiornata se cambiano gli asset
+        run: |
+          files=$(git diff --name-only HEAD~1 HEAD)
+          echo "File cambiati in questo commit:"
+          echo "$files"
+          assets=$(echo "$files" | grep -E '^(css/|js/|index\.html|manifest\.json|icons/)' || true)
+          if [ -n "$assets" ] && ! echo "$files" | grep -qx 'service-worker.js'; then
+            echo "::error::Asset dell'app modificati senza aggiornare CACHE_NAME in service-worker.js."
+            echo "Asset modificati:"
+            echo "$assets"
+            exit 1
+          fi
+          echo "Controllo cache OK"
