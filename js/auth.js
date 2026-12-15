@@ -14,6 +14,10 @@ function showScreen(name) {
   $('#app').hidden = name !== 'app';
   $('#auth-screen').hidden = name !== 'auth';
   window.scrollTo({ top: 0 });
+  /* La barra del telefono si misura solo a schermata visibile */
+  if (name === 'app' && typeof positionBottomMenu === 'function') {
+    requestAnimationFrame(() => positionBottomMenu(false));
+  }
 }
 
 function hideAuthMessages() {

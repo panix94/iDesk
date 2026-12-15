@@ -41,6 +41,7 @@
 | 15 dicembre 2026 | Prove grafiche legno: tre temi, sei loghi, pulsanti tattili | — | Solo locale, da scegliere |
 | 15 dicembre 2026 | Grafica applicata: Rovere, logo Armadio, pulsanti a pressione, menu a 5 voci e azioni rapide | — | Pubblicato (vedi voce) |
 | 15 dicembre 2026 | Correzioni: pulsanti piatti, menu a 4 voci con Impostazioni ultima, tasto indietro funzionante | — | Pubblicato (vedi voce) |
+| 15 dicembre 2026 | Cassetto trascinabile senza linguetta e indietro leggero senza schermata iniziale | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1367,6 +1368,47 @@ senza mai riaprire un modulo appena creato/modificato.
 **Prossimo:** riverifica dell'utente (pulsanti piatti, barra a 4 voci,
 tasto indietro vero da telefono installato); poi testi legali/dati per
 la vendita.
+
+---
+
+## 15 dicembre 2026 — Cassetto trascinabile senza linguetta e indietro leggero
+
+**Obiettivo:** altre due correzioni dell'utente: (1) andando indietro
+compariva ogni tanto la schermata di apertura (la pagina si ricaricava
+attraversando la cronologia / si usciva per riaprirla) ed era pesante;
+(2) la linguetta “Altro” sopra la barra non deve esistere: si trascina in
+su la barra stessa e il cassetto sale mostrando le categorie nascoste.
+
+**Modifiche:**
+- **Indietro leggero:** la pila `navHistory` ora ricorda anche la
+  posizione di scorrimento (`{view, scrollY}`); il ritorno usa
+  `revealViewOnly()` (mostra la schermata com'era, niente ridisegno,
+  niente animazione fadeIn) salvo che i dati siano cambiati nel
+  frattempo (`dataMutatedAt` vs `viewRenderedAt`, aggiornati anche da
+  `renderAll`). Nel Riepilogo l'uscita richiede una seconda pressione
+  entro 2 secondi (avviso con toast): niente più attraversamenti fuori
+  dall'app che ricaricano la pagina con la schermata iniziale.
+- **Cassetto `#bottom-menu`:** tendina e barra nello stesso contenitore
+  fisso; chiuso è traslato giù dell'altezza della tendina (si vede solo
+  la barra), trascinando in su (dito o mouse, eventi pointer) sale col
+  dito e a fine gesto si aggancia aperto/chiuso. Rimossa la linguetta
+  `#more-handle` (HTML e CSS); resta `#more-toggle` invisibile ma
+  raggiungibile da tastiera (si mostra solo al focus). La tendina usa
+  `inert` quando chiusa. Il tocco finale di un trascinamento continua a
+  non attivare la voce sotto il dito (`lastBarSwipeAt`).
+
+**Test:**
+- Sintassi JS aggiornata: superata.
+- Smoke test con profilo pulito: **98/98** (check tendina aggiornato al
+  cassetto `#bottom-menu`/`#more-toggle`; check indietro invariato).
+- Verifiche visive telefono: barra a 4 voci senza linguetta, cassetto
+  aperto con le 4 categorie nascoste, Impostazioni con Impostazioni
+  fissa.
+- **Pubblicazione:** cache `idesk-v30`, commit di questo blocco; CI e
+  sito verificati dopo il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente dal telefono installato (trascinata
+in su della barra e tasto indietro vero); poi testi legali/dati vendita.
 
 ---
 

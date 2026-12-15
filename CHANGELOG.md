@@ -123,12 +123,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v29`).
+- Cache dell'app aggiornata (`idesk-v30`).
 
 ### Fixed
 - Tasto indietro del telefono/browser: prima usciva dall'app. Ora chiude il
-  modulo aperto, poi torna alla schermata precedente; dopo aver salvato un
-  modulo non lo riapre mai. Esce solo dal Riepilogo.
+  modulo aperto, poi torna alla schermata precedente in modo leggero (riappare
+  com'era, senza ridisegno); dopo aver salvato un modulo non lo riapre mai.
+  Dal Riepilogo esce con una seconda pressione entro 2 secondi.
+- Barra del telefono trascinabile: niente più linguetta “Altro” — si trascina
+  in su la barra stessa e il cassetto sale e mostra le altre categorie.
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
   fila, uno sotto l'altro (Impostazioni/dati attività, finestra appartamento e
   righe del preventivo), con pulsanti grandi e impilati nelle finestre.

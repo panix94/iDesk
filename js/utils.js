@@ -164,6 +164,8 @@ const state = {
   moneyCategory: 'all',
   view: 'dashboard',
   navHistory: [],
+  viewRenderedAt: {},
+  dataMutatedAt: 0,
   authTab: 'login',
   quoteFilter: 'all',
   jobFilter: 'all',

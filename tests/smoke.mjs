@@ -1266,14 +1266,14 @@ async function run() {
     JSON.stringify(mobileNav)
   );
 
-  await evaluate(`document.querySelector('#more-handle').click()`);
-  await sleep(250);
-  const sheetOpen = await evaluate(`!document.querySelector('#more-sheet').hidden`);
+  await evaluate(`document.querySelector('#more-toggle').click()`);
+  await sleep(400);
+  const sheetOpen = await evaluate(`document.querySelector('#bottom-menu').classList.contains('open')`);
   await evaluate(`document.querySelector('.bottom-sheet button[data-nav="money"]').click()`);
   await sleep(350);
   const sheetNav = await evaluate(`({
     view: state.view,
-    closed: document.querySelector('#more-sheet').hidden
+    closed: !document.querySelector('#bottom-menu').classList.contains('open')
   })`);
   check(
     'Tendina Altro: apre, naviga e si chiude',

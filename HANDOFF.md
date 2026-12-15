@@ -101,9 +101,12 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   alimentano il costo materiali del lavoro).
 - **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
   e impilati nelle finestre (verificato a 375px). **Tasto indietro:**
-  chiude il modulo aperto, poi torna alla schermata precedente (pila in
-  `state.navHistory` + sentinella in cronologia, `js/events.js`); dopo aver
-  salvato un modulo non lo riapre mai; esce solo dal Riepilogo.
+  chiude il modulo aperto, poi torna alla schermata precedente in modo
+  leggero (riappare com'era, con lo scorrimento, senza ridisegno né
+  animazione se i dati non sono cambiati; pila `state.navHistory` +
+  sentinella in cronologia in `js/events.js`); dopo aver salvato un modulo
+  non lo riapre mai; dal Riepilogo esce solo con una seconda pressione
+  entro 2 secondi (niente schermata iniziale a sorpresa).
 - **Grafica “Rovere moderno e salvia”** (scelta il 15 dicembre 2026 sulla
   pagina di prova, poi rimossa): rovere chiaro, salvia, titoli serif,
   angoli morbidi, **logo Armadio** (`icons/logo-armadio.svg`) in app,
@@ -117,8 +120,10 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - **Menu telefono a 4 voci + azioni rapide:** la barra in basso mostra
   4 voci — le 3 scelte in Impostazioni → “Menu del telefono” (salvate per
   dispositivo in `idesk_menu_settings`) più **Impostazioni sempre, ultima
-  a destra**; le altre categorie stanno nella tendina che si apre tirando
-  su la barra/linguetta “Altro”. Pulsante tondo “+” in basso a
+  a destra**; le altre categorie stanno nel cassetto che si apre
+  **trascinando in su la barra stessa** (nessuna linguetta “Altro”:
+  contenitore unico `#bottom-menu` che sale col dito/mouse; `#more-toggle`
+  invisibile solo per tastiera). Pulsante tondo “+” in basso a
   destra con preventivo/lavoro/intervento/cliente/entrata/spesa/materiale
   (disattivabile nelle stesse Impostazioni). Su PC il menu laterale resta
   completo con tutte le voci.

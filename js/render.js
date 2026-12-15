@@ -33,13 +33,6 @@ function markActiveNav(name) {
     const navName = btn.getAttribute('data-nav');
     btn.classList.toggle('active', navName === name || (name === 'client-detail' && navName === 'clients'));
   });
-  /* La linguetta "Altro" si illumina quando la voce aperta sta nella tendina */
-  const handle = $('#more-handle');
-  if (handle) {
-    const effective = name === 'client-detail' ? 'clients' : name;
-    const inBar = [...state.menuSettings.bar.filter((n) => n !== 'settings'), 'settings'];
-    handle.classList.toggle('active', !inBar.includes(effective));
-  }
 }
 
 /* Barra in basso del telefono: 3 voci scelte più Impostazioni, sempre per
@@ -62,6 +55,7 @@ function renderBottomMenu() {
   if (nav) nav.style.gridTemplateColumns = 'repeat(' + Math.max(1, inBar.length) + ', 1fr)';
   const wrap = $('#quick-wrap');
   if (wrap) wrap.hidden = !state.menuSettings.quick;
+  if (typeof positionBottomMenu === 'function') positionBottomMenu(false);
 }
 
 function showView(name) {
@@ -70,7 +64,7 @@ function showView(name) {
      I moduli salvati non entrano in questa pila (non sono schermate):
      ecco perché indietro non riapre mai un inserimento/modifica. */
   if (!handlingBackNavigation && state.view && name !== state.view) {
-    state.navHistory.push(state.view);
+    state.navHistory.push({ view: state.view, scrollY: window.scrollY || 0 });
     if (state.navHistory.length > 50) state.navHistory.shift();
   }
   state.view = name;
@@ -92,10 +86,31 @@ function showView(name) {
   if (name === 'calendar') renderCalendar();
   if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
 
+  state.viewRenderedAt[name] = Date.now();
   window.scrollTo({ top: 0 });
 }
 
+/* Indietro, in versione leggera: mostra la schermata com'era (con la sua
+   posizione di scorrimento), senza ridisegnarla e senza animazione.
+   Usata dal tasto indietro quando i dati non sono cambiati nel frattempo. */
+function revealViewOnly(name, scrollY) {
+  state.view = name;
+  $$('.view').forEach((view) => { view.hidden = view.id !== 'view-' + name; });
+  const el = document.getElementById('view-' + name);
+  if (el) {
+    el.classList.add('no-anim');
+    setTimeout(() => el.classList.remove('no-anim'), 300);
+  }
+  markActiveNav(name);
+  const title = $('#page-title');
+  if (title) title.textContent = VIEW_TITLES[name];
+  window.scrollTo(0, scrollY || 0);
+}
+
 function renderAll() {
+  const now = Date.now();
+  state.dataMutatedAt = now;
+  Object.keys(VIEW_TITLES).forEach((v) => { state.viewRenderedAt[v] = now; });
   renderDashboard();
   renderClients();
   renderClientDetail();

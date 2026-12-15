@@ -597,20 +597,20 @@
       </main>
     </div>
 
-    <!-- Altre voci del telefono: 3 scelte + Impostazioni in barra,
-         le altre categorie tirando su la barra (linguetta "Altro"). -->
-    <div class="bottom-sheet" id="more-sheet" hidden>
-      <div class="sheet-grab" aria-hidden="true"><span></span></div>
-      <p class="sheet-title">Altre voci</p>
-      <div class="sheet-items" id="more-sheet-items"></div>
+    <!-- Barra del telefono trascinabile: tirandola in su sale insieme alla
+         tendina e mostra le categorie che non stanno in barra. Nessuna
+         linguetta: il pulsante qui sotto è solo per chi usa la tastiera. -->
+    <div class="bottom-menu" id="bottom-menu">
+      <button type="button" class="more-toggle" id="more-toggle" aria-expanded="false" aria-controls="more-sheet" aria-label="Apri le altre voci del menu">Altre voci</button>
+      <nav class="bottomnav" aria-label="Menu inferiore. Trascina in su per le altre categorie">
+        <span class="bottomnav-items" id="bottomnav-items"></span>
+      </nav>
+      <div class="bottom-sheet" id="more-sheet">
+        <div class="sheet-grab" aria-hidden="true"><span></span></div>
+        <p class="sheet-title">Altre voci</p>
+        <div class="sheet-items" id="more-sheet-items"></div>
+      </div>
     </div>
-
-    <nav class="bottomnav" aria-label="Menu inferiore">
-      <button type="button" class="more-handle" id="more-handle" aria-expanded="false" aria-controls="more-sheet" aria-label="Apri le altre voci del menu">
-        <span class="grab-pill"></span><span class="handle-label">Altro<i class="chev"></i></span>
-      </button>
-      <span class="bottomnav-items" id="bottomnav-items"></span>
-    </nav>
 
     <!-- Pulsante tondo in basso a destra: azioni rapide -->
     <div class="quick-wrap" id="quick-wrap">

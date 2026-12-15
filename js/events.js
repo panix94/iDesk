@@ -188,14 +188,39 @@ function pressRipple(event) {
    scorrimento non deve anche attivare la voce toccata per sbaglio. */
 let lastBarSwipeAt = 0;
 
-function setMoreSheet(open) {
+/* Cassetto del menu: tendina + barra nello stesso contenitore fisso in basso.
+   Chiuso, il contenitore è spostato giù dell'altezza della tendina (si vede
+   solo la barra); trascinando in su, contenitore e barra salgono insieme
+   e i riquadri delle altre categorie compaiono sopra la barra. */
+function sheetShiftPx() {
   const sheet = $('#more-sheet');
-  const handle = $('#more-handle');
-  if (!sheet || !handle) return;
-  sheet.hidden = !open;
-  handle.classList.toggle('open', open);
-  handle.setAttribute('aria-expanded', String(open));
-  handle.setAttribute('aria-label', open ? 'Chiudi le altre voci del menu' : 'Apri le altre voci del menu');
+  if (!sheet) return 0;
+  const cs = getComputedStyle(sheet);
+  return sheet.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+}
+
+function positionBottomMenu(animate) {
+  const box = $('#bottom-menu');
+  const sheet = $('#more-sheet');
+  const toggle = $('#more-toggle');
+  if (!box || !sheet) return;
+  const open = box.classList.contains('open');
+  box.style.transition = animate ? '' : 'none';
+  box.style.transform = 'translateY(' + (open ? 0 : sheetShiftPx()) + 'px)';
+  sheet.inert = !open;
+  sheet.setAttribute('aria-hidden', String(!open));
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Chiudi le altre voci del menu' : 'Apri le altre voci del menu');
+  }
+}
+
+function setMoreSheet(open) {
+  const box = $('#bottom-menu');
+  if (!box) return;
+  box.classList.toggle('open', open);
+  if (open) setQuickMenu(false);
+  positionBottomMenu(true);
 }
 
 function setQuickMenu(open) {
@@ -208,16 +233,13 @@ function setQuickMenu(open) {
 }
 
 function bindMoreAndQuick() {
-  const handle = $('#more-handle');
+  const box = $('#bottom-menu');
   const fab = $('#quick-fab');
   const sheet = $('#more-sheet');
   const nav = $('.bottomnav');
-  if (handle && sheet) {
-    handle.addEventListener('click', () => {
-      const open = sheet.hidden;
-      if (open) setQuickMenu(false);
-      setMoreSheet(open);
-    });
+  const toggle = $('#more-toggle');
+  if (toggle && box) {
+    toggle.addEventListener('click', () => setMoreSheet(!box.classList.contains('open')));
   }
   if (fab) {
     fab.addEventListener('click', () => {
@@ -237,27 +259,56 @@ function bindMoreAndQuick() {
   const grab = $('.sheet-grab');
   if (grab) grab.addEventListener('click', () => setMoreSheet(false));
 
-  /* Tirare su la barra (anche partendo da una voce) apre la tendina;
-     tirare giù sulla tendina o sulla barra la chiude. */
-  let touchStartY = null;
+  /* Trascinamento del cassetto (dito o mouse): il contenitore segue il
+     dito; alla fine si aggancia aperto o chiuso. Partendo da una voce
+     della barra e trascinando in su, quella voce non viene attivata. */
+  let dragId = null;
+  let dragStartY = 0;
+  let dragStartShift = 0;
+  let dragMoved = false;
+  function currentShift() {
+    const m = /translateY\((-?[\d.]+)px\)/.exec((box && box.style.transform) || '');
+    if (m) return parseFloat(m[1]);
+    return box && box.classList.contains('open') ? 0 : sheetShiftPx();
+  }
+  function applyShift(px) {
+    if (!box) return;
+    box.style.transition = 'none';
+    box.style.transform = 'translateY(' + Math.max(0, Math.min(sheetShiftPx(), px)) + 'px)';
+  }
   [nav, sheet].forEach((el) => {
     if (!el) return;
-    el.addEventListener('touchstart', (event) => {
-      touchStartY = event.touches[0].clientY;
-    }, { passive: true });
-    el.addEventListener('touchmove', (event) => {
-      if (touchStartY !== null && Math.abs(event.touches[0].clientY - touchStartY) > 10) {
+    el.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      dragId = event.pointerId;
+      dragStartY = event.clientY;
+      dragStartShift = currentShift();
+      dragMoved = false;
+      try { el.setPointerCapture(event.pointerId); } catch (err) { /* niente */ }
+    });
+    el.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== dragId) return;
+      const dy = event.clientY - dragStartY;
+      if (Math.abs(dy) > 8) dragMoved = true;
+      if (dragMoved) {
         event.preventDefault();
+        applyShift(dragStartShift + dy);
       }
-    }, { passive: false });
-    el.addEventListener('touchend', (event) => {
-      if (touchStartY === null) return;
-      const dy = event.changedTouches[0].clientY - touchStartY;
-      touchStartY = null;
-      if (dy < -40) { lastBarSwipeAt = Date.now(); setMoreSheet(true); }
-      else if (dy > 40) { lastBarSwipeAt = Date.now(); setMoreSheet(false); }
-    }, { passive: true });
-    el.addEventListener('touchcancel', () => { touchStartY = null; });
+    });
+    el.addEventListener('pointerup', (event) => {
+      if (event.pointerId !== dragId) return;
+      dragId = null;
+      if (!dragMoved) return;
+      lastBarSwipeAt = Date.now();
+      setMoreSheet(currentShift() < sheetShiftPx() * 0.55);
+    });
+    el.addEventListener('pointercancel', () => {
+      dragId = null;
+      positionBottomMenu(true);
+    });
+  });
+  window.addEventListener('resize', () => {
+    if (dragId === null) positionBottomMenu(false);
   });
 }
 
@@ -265,12 +316,15 @@ function bindMoreAndQuick() {
    Una sola "sentinella" nella cronologia del browser (pushState):
    a ogni indietro il sistema ferma qui dentro, noi chiudiamo il modulo
    aperto oppure torniamo alla schermata precedente, poi rimettiamo la
-   sentinella. Solo nel Riepilogo (schermata principale, niente moduli
-   aperti) l'indietro esce davvero dall'app.
+   sentinella. Nel Riepilogo (schermata principale) servono due pressioni
+   entro 2 secondi per uscire davvero: niente uscite accidentali (e
+   niente riaperture con schermata iniziale a sorpresa).
    Dopo aver salvato un modulo, indietro NON lo riapre: i moduli non
    stanno nella pila delle schermate (navHistory), quindi si torna
-   soltanto alla schermata precedente. */
+   soltanto alla schermata precedente. Il ritorno è leggero: se i dati
+   non sono cambiati, la schermata riappare com'era (revealViewOnly). */
 let exitingByBack = false;
+let lastRootBackAt = 0;
 
 function armBackSentinel() {
   try { history.pushState({ ideskBack: true }, '', location.href); } catch (err) { /* file://: niente storia da intercettare */ }
@@ -292,19 +346,32 @@ function handleBackButton() {
   if (!inApp) { exitingByBack = true; history.back(); return; }
 
   /* 2) Schermata precedente della pila (o una riserva sensata) */
-  let prev = state.navHistory.length ? state.navHistory.pop() : '';
-  if (!prev && state.view === 'client-detail') prev = 'clients';
-  if (!prev && state.view !== 'dashboard') prev = 'dashboard';
-  if (prev && prev !== state.view) {
+  const entry = state.navHistory.length ? state.navHistory.pop() : null;
+  let prevName = typeof entry === 'string' ? entry : (entry && entry.view) || '';
+  const prevScroll = entry && typeof entry === 'object' ? entry.scrollY || 0 : 0;
+  if (!prevName && state.view === 'client-detail') prevName = 'clients';
+  if (!prevName && state.view !== 'dashboard') prevName = 'dashboard';
+  if (prevName && prevName !== state.view) {
     handlingBackNavigation = true;
-    try { showView(prev); } finally { handlingBackNavigation = false; }
+    try {
+      const dirty = (state.dataMutatedAt || 0) > (state.viewRenderedAt[prevName] || 0);
+      if (dirty) showView(prevName);
+      else revealViewOnly(prevName, prevScroll);
+    } finally { handlingBackNavigation = false; }
     armBackSentinel();
     return;
   }
 
-  /* 3) Riepilogo senza nulla sotto: esci davvero */
-  exitingByBack = true;
-  history.back();
+  /* 3) Riepilogo: prima pressione avvisa, seconda entro 2s esce */
+  const now = Date.now();
+  if (now - lastRootBackAt < 2000) {
+    exitingByBack = true;
+    history.back();
+  } else {
+    lastRootBackAt = now;
+    toast('Sei nel Riepilogo: premi di nuovo indietro per uscire.');
+    armBackSentinel();
+  }
 }
 
 function bindBackButton() {
