@@ -193,9 +193,15 @@ Il test:
 22. verifica il tema Bottega unico (colori e titoli serif da `css/theme.css`);
 23. verifica il recupero password: stessa password rifiutata con messaggio
     chiaro, password diversa accettata (Supabase simulato);
-24. verifica il disegno dell'icona euro nella dashboard.
+24. verifica il disegno dell'icona euro nella dashboard;
+25. verifica pagamenti: da incassare dopo accettazione, pagamento completo
+    registrato dalla finestra, incassi/netto in dashboard;
+26. verifica conversione preventivo→lavoro e foto salvata sul lavoro;
+27. verifica soldi e magazzino: entrata/spesa collegate, filtro del
+    registro, materiale, acquisto con giacenza/costo, utilizzo su un
+    lavoro e costo materiali sulla scheda.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 61 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 74 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

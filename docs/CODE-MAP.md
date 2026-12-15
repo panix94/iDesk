@@ -66,6 +66,10 @@ Gli script sono caricati in quest'ordine:
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
 | Lavoro | `openJobModal`, `handleJobSubmit` | Form lavoro |
+| Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
+| Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
+| Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
+| Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
 | Indirizzi online | `searchApartmentsOnline`, `fetchApartmentsNominatim`, `fetchApartmentsPhoton`, `photonFeatureToResult`, `applyApartmentResult` | Cerca appartamenti su Nominatim + Photon, unisce e applica il risultato scelto |
 | Azioni | `handleAction` | Smista i `data-action` |
 | Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |

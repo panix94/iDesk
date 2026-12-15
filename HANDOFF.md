@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — grafica Bottega centralizzata, logica divisa in 8 file per sezione (ADR-010), guardia cache in CI; prima: telefono, promemoria, Photon, duplicazioni |
-| **Ultimi test** | Smoke test 61/61 superati il 15 dicembre 2026 |
+| **Ultima modifica all'app** | 15 dicembre 2026 — soldi completi e magazzino (pagamenti, conversioni, foto, entrate/spese, inventario), prima grafica Bottega centralizzata e split in 8 file (ADR-010) |
+| **Ultimi test** | Smoke test 74/74 superati il 15 dicembre 2026 (anche in CI) |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v18` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v20` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -50,8 +50,11 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - **Preventivi:** righe con descrizione/quantità/prezzo/IVA, IVA predefinita,
   totali automatici, numeri con prefisso personalizzabile,
   stati Bozza/Inviato/Accettato/Rifiutato, stampa o salvataggio in PDF,
-  **duplicazione in un tocco** (nasce una nuova bozza già aperta per modificarla)
-  e **ricerca** per numero, cliente, stato e parole delle righe.
+  **duplicazione in un tocco** (nasce una nuova bozza già aperta per modificarla),
+  **ricerca** per numero, cliente, stato e parole delle righe,
+  **pagamenti** (acconti/saldi registrati con data e metodo; pagato/mancante
+  sulla scheda) e **conversione in lavoro** con un tocco dal preventivo
+  accettato (collegamento `quote_id`, un solo lavoro per preventivo).
 - **Scheda cliente:** pagina per cliente con anagrafica, totali collegati
   (preventivi accettati e lavori aperti), azioni rapide e i suoi preventivi
   e lavori; da lì si creano preventivi/lavori già collegati.
@@ -62,11 +65,20 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   (tendina nei moduli, filtrata per cliente) a preventivi e lavori: compaiono
   nelle schede, nelle ricerche e come “Immobile” nel documento stampato.
 - **Lavori:** collegati al cliente, stato di avanzamento, note, ricerca per
-  titolo, cliente o stato e **duplicazione in un tocco** (copia “Da iniziare”
-  già aperta per modificarla).
-- **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
-  lavori in corso e **promemoria** dei preventivi inviati da più di 7 giorni
+  titolo, cliente o stato, **duplicazione in un tocco** (copia “Da iniziare”
+  già aperta per modificarla), **foto** dal telefono/computer (massimo 6,
+  ridimensionate in automatico) in anteprima sulla scheda, provenienza
+  “da preventivo n.” e riga costi (materiali usati + spese collegate).
+- **Riepilogo:** incassi **pagati** (pagamenti preventivi + entrate
+  manuali), **da incassare** (accettati meno pagato), spese registrate
+  (manuali + acquisti materiali), netto, preventivi in attesa, lavori in
+  corso e **promemoria** dei preventivi inviati da più di 7 giorni
   (contati dalla data del preventivo) ancora senza risposta.
+- **Soldi e magazzino (nuova sezione):** registro unificato di entrate e
+  spese (manuali, pagamenti preventivi, acquisti materiali) con filtri per
+  tipo, categoria, periodo e testo; magazzino con materiali, giacenze,
+  valore, soglia sottoscorta e movimenti di acquisto/utilizzo/rettifica
+  collegati ai lavori (gli utilizzi alimentano il costo materiali del lavoro).
 - **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
   e impilati nelle finestre (verificato a 375px).
 - **Grafica “Bottega”:** carta calda, terracotta, titoli serif, ombre leggere.
@@ -124,6 +136,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
 - Il **promemoria preventivi** conta i giorni dalla data del preventivo,
   perché non è salvata una data di invio.
+- Le **foto dei lavori** sono immagini ridotte salvate nei dati del lavoro
+  (massimo 6): in Prova locale occupano spazio del browser; lo storage
+  dedicato su Supabase è un'evoluzione futura se servono gallerie grandi.
 - Lo **smoke test gira in CI** dal 15 dicembre 2026 (job «Test automatico
   (Chrome)» con server locale e Chrome headless, 58/58 al primo giro);
   resta avviabile in locale come da [`tests/README.md`](tests/README.md).
@@ -143,7 +158,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Chiudere l'MVP, poi prova con i primi artigiani (decisione utente, 15 dicembre) | MVP = funzioni essenziali già presenti + ultimi controlli reali (accesso vero su PC/telefono, export provato, testi legali senza segnaposto prima della vendita). La prova con gli artigiani viene solo dopo la chiusura dell'MVP |
+| Alta | Rendere il gestionale vendibile: funzioni “fighe” prima della prova con artigiani (correzione utente, 15 dicembre) | L'attuale è solo una base di partenza: nessuno comprerebbe un gestionale abbozzato. Servono le funzioni quotidiane complete (soldi, lavori, promemoria, foto, listino) prima di coinvolgere artigiani |
 | Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; prova con email vera superata dall'utente il 15 dicembre |
 | Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |

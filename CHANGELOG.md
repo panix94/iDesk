@@ -56,6 +56,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   controllo dei backup Supabase (vedi `docs/ADMIN-SETUP.md` §1–2 e §4:
   servono i permessi `auth_config_read`/`auth_config_write` e
   `backups_read` nel token).
+- **Soldi completi e magazzino** (sezione “Soldi e magazzino”): pagamenti
+  dei preventivi (acconti/saldi con data e metodo, pagato/mancante sulla
+  scheda), conversione del preventivo accettato in lavoro collegato,
+  entrate/spese manuali collegate ai lavori, registro unificato con filtri
+  (tipo, categoria, periodo, testo) e statistiche spese/netto; magazzino
+  materiali con giacenze, valore, soglia sottoscorta e movimenti di
+  acquisto/utilizzo/rettifica (gli utilizzi alimentano il costo materiali
+  del lavoro). Foto dei lavori dal telefono/computer (massimo 6,
+  ridimensionate in automatico) in anteprima sulla scheda lavoro.
 - Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
   aggiornamento della cache PWA blocca la pubblicazione (prima andava
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
@@ -73,7 +82,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v18`).
+- Cache dell'app aggiornata (`idesk-v20`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

@@ -88,6 +88,7 @@ mostra solo gli appartamenti del cliente scelto.
 | `subtotal` | `numeric(12,2)` | NOT NULL, default `0` | Netto |
 | `vat_total` | `numeric(12,2)` | NOT NULL, default `0` | IVA |
 | `total` | `numeric(12,2)` | NOT NULL, default `0` | Totale |
+| `payments` | `jsonb` | NOT NULL, default `'[]'` | Pagamenti (acconti/saldo), vedi sotto |
 | `notes` | `text` | default `''` | Note |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 
@@ -100,7 +101,13 @@ Valori **esatti** ammessi:
 - `Accettato`
 - `Rifiutato`
 
-Il Riepilogo somma i `total` dei preventivi con stato `Accettato`.
+Il Riepilogo conta gli **incassi pagati** (somma dei `payments` dei
+preventivi `Accettato`, più le entrate manuali) e il **da incassare**
+(`total` degli accettati meno pagato).
+
+Formato di `payments`: array di `{date, amount, method, notes}` con
+`method` in Bonifico/Contanti/Carta/Assegno/Altro; l'app impedisce
+pagamenti oltre il totale del preventivo.
 
 ### Formato di `lines`
 
@@ -136,8 +143,10 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
 | `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
 | `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
+| `quote_id` | `uuid` | FK `quotes(id)` on delete set null | Preventivo di origine (facoltativo; l'app crea un solo lavoro per preventivo) |
 | `title` | `text` | NOT NULL | Titolo del lavoro |
 | `status` | `text` | NOT NULL, default `'Da iniziare'`, check | Vedi stati sotto |
+| `photos` | `jsonb` | NOT NULL, default `'[]'` | Foto ridotte `[{data_url, caption, created_at}]` (massimo 6 dall'app) |
 | `notes` | `text` | default `''` | Note |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL, default `now()` | Aggiornato dall'app |
@@ -150,7 +159,26 @@ Valori **esatti** ammessi:
 - `In corso`
 - `Completato`
 
-## 5. Indici
+## 5. Soldi e magazzino (`entries`, `materials`, `material_movements`)
+
+- `entries`: registrazioni manuali di soldi. `kind` è `entrata` o `spesa`
+  (check), `amount > 0`, `date`, `category`/`description`/`contact_name`
+  (fornitore o cliente), `method`, `job_id` e `quote_id` facoltativi,
+  `notes`. I pagamenti dei preventivi **non** stanno qui: restano in
+  `quotes.payments` e la vista Soldi li unisce a lettura.
+- `materials`: magazzino. `name`, `unit` (testo libero: pz, kg, m…),
+  `quantity` (giacenza, ≥ 0), `unit_cost`, `supplier`, `reorder_level`
+  (soglia sottoscorta, 0 = nessun avviso), `notes`.
+- `material_movements`: movimenti. `kind` in `acquisto` / `uso` /
+  `rettifica` (check), `quantity` <> 0 (uso e acquisto positivi,
+  rettifica con segno), `unit_cost`, `date`, `supplier`, `job_id`
+  facoltativo (obbligatorio per l'uso lato app), `notes`.
+  Regole applicate dall'app: acquisto aumenta la giacenza e aggiorna il
+  costo unitario; uso la diminuisce (bloccato se insufficiente) e alimenta
+  il costo materiali del lavoro; le spese del registro includono gli
+  acquisti (`quantity × unit_cost`) una sola volta.
+
+## 6. Indici
 
 ```sql
 clients_user_idx  on clients(user_id)
@@ -166,7 +194,7 @@ jobs_apartment_idx on jobs(apartment_id)
 
 Servono a rendere più veloci le letture filtrate per utente e per cliente.
 
-## 6. Sicurezza RLS
+## 7. Sicurezza RLS
 
 Su ogni tabella:
 
@@ -187,7 +215,7 @@ Conseguenze:
 - non può inserire righe con un `user_id` diverso;
 - la chiave pubblica può stare nel client: da sola non apre i dati.
 
-## 7. Dati della Prova locale
+## 8. Dati della Prova locale
 
 La modalità locale usa `localStorage['idesk_local_data']` con questa forma:
 
@@ -252,7 +280,7 @@ La modalità locale usa `localStorage['idesk_local_data']` con questa forma:
 
 I dati locali **non** vengono migrati automaticamente al cloud.
 
-## 8. Modificare lo schema
+## 9. Modificare lo schema
 
 `supabase/schema.sql` è lo schema **completo corrente**, usato per una nuova
 installazione. Per modificare un database già esistente:
@@ -268,7 +296,7 @@ installazione. Per modificare un database già esistente:
 > Attenzione: `create table if not exists` **non** aggiunge colonne a una tabella
 > già esistente. Le modifiche vanno sempre fatte con `alter table`.
 
-## 9. Backup e ripristino
+## 10. Backup e ripristino
 
 - Supabase offre backup gestiti dal piano del progetto.
 - Per un export manuale si può usare **Database → Backups** oppure una query
@@ -277,7 +305,7 @@ installazione. Per modificare un database già esistente:
 - I dati della Prova locale si esportano copiando `idesk_local_data` dal browser
   (DevTools → Application → Local Storage).
 
-## 10. Collegamenti
+## 11. Collegamenti
 
 - [`schema.sql`](../supabase/schema.sql)
 - [`ARCHITECTURE.md`](ARCHITECTURE.md)

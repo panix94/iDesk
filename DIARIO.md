@@ -31,6 +31,7 @@
 | 15 dicembre 2026 | Smoke test automatico in CI e azioni aggiornate a v7 | — | Pubblicato |
 | 15 dicembre 2026 | Recupero password provato: messaggio chiaro per stessa password | — | Pubblicato |
 | 15 dicembre 2026 | Icona euro corretta e decisione MVP prima degli artigiani | — | Pubblicato |
+| 15 dicembre 2026 | Versione vendibile: pagamenti, foto, soldi e magazzino | — | Pubblicato |
 
 ---
 
@@ -894,6 +895,64 @@ nella dashboard e registrare la sua decisione di sequenza sul prodotto.
 **Prossimo:** definire insieme la checklist minima dell'MVP e chiuderla
 (accesso reale PC/telefono, export provato, testi legali) prima di
 coinvolgere artigiani esterni.
+
+---
+
+## 15 dicembre 2026 — Versione vendibile: pagamenti, foto, soldi e magazzino
+
+**Obiettivo:** su indicazione dell'utente (“tutte le funzioni fighe”,
+poi “gestione spese, entrate, filtri, magazzino, inventario, materiale
+per lavoro”), trasformare la base in un gestionale vendibile: soldi veri,
+lavori collegati, foto e tracciamento materiali.
+
+**Contesto:** correzione dell'utente alla definizione di MVP: l'attuale
+è solo una base di partenza, nessuno comprerebbe un gestionale abbozzato;
+la prova con gli artigiani viene dopo le funzioni complete.
+
+**Modifiche:**
+- **Database:** migrazioni `...120400` (colonne `jobs.quote_id`,
+  `quotes.payments`, `jobs.photos`) e `...120500` (tabelle `entries`,
+  `materials`, `material_movements` con RLS), applicate sul database vero
+  via flusso automatico (run `49611280260` e `49612443909`). Schema
+  completo aggiornato di conseguenza.
+- **Preventivo → lavoro:** pulsante sulla scheda del preventivo accettato;
+  crea il lavoro collegato (titolo dal numero preventivo) e lo apre;
+  un solo lavoro per preventivo. Pagamenti: finestra dedicata con elenco,
+  registrazione acconto/saldo (data, metodo, nota, blocco oltre il totale)
+  ed eliminazione con conferma.
+- **Foto lavori:** dal telefono/computer nel modulo lavoro, ridimensionate
+  (max 1200px, JPEG), max 6, anteprime con rimozione; miniature sulla
+  scheda lavoro. Degrado sicuro se le colonne mancano (controllo
+  all'avvio come per gli appartamenti).
+- **Soldi e magazzino (nuova sezione):** registro unificato (pagamenti
+  preventivi + entrate/spese manuali + acquisti materiali) con filtri
+  tipo/categoria/periodo/testo e totali del filtro; magazzino con
+  materiali, giacenze, valore, sottoscorta e movimenti
+  acquisto/utilizzo/rettifica collegati ai lavori (controllo
+  disponibilità). Dashboard: incassi pagati, da incassare, spese, netto;
+  scheda lavoro con costi materiali e spese collegate.
+
+**Test:**
+- Smoke test: 61 → **67/67** (pagamenti, conversione, foto), poi
+  **74/74** con soldi/magazzino (entrata/spesa, filtro, materiale,
+  acquisto 100→150, utilizzo →120, costo materiali 3,60 € in scheda).
+  In CI sullo stesso codice.
+- Corretto un bug reale trovato dal test: l'input file veniva azzerato
+  prima di copiare la selezione (elenco FileList svuotato dal browser);
+  ora si copia prima, poi si azzera. Nel test, un selettore ambiguo
+  (pulsante generico vs di riga) simulava il mancato acquisto: reso
+  specifico per riga.
+
+**Problemi:** nessuno funzionale residuo. Limite noto: foto come
+immagini ridotte nei dati (max 6/lavoro), non storage dedicato.
+
+**Pubblicazione:** migrazioni applicate (run sopra), commit delle
+funzioni (`55f20a9`, `35274c0`) e di questa documentazione; CI e sito
+verificati dopo il push.
+
+**Prossimo:** riverifica dell'utente sulle funzioni nuove; poi i pezzi
+rimasti per la vendita (testi legali completi, email assistenza/prezzo
+definitivi) e la prova con i primi artigiani a prodotto completo.
 
 ---
 

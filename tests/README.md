@@ -98,7 +98,11 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 28. Recupero password: stessa password rifiutata con messaggio chiaro,
     password diversa accettata (Supabase simulato).
 29. Icona euro della dashboard disegnata correttamente (arco aperto a destra).
-30. Nessun errore JavaScript.
+30. Pagamenti: da incassare/incassi in dashboard e registrazione dalla finestra.
+31. Preventivo accettato convertito in lavoro collegato, con foto salvata.
+32. Soldi e magazzino: entrate/spese con filtri, materiale, acquisto e
+    utilizzo su un lavoro (giacenza e costo materiali in scheda).
+33. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.
