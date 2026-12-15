@@ -70,6 +70,7 @@ create table if not exists public.jobs (
   status text not null default 'Da iniziare'
     check (status in ('Da iniziare', 'In corso', 'Completato')),
   photos jsonb not null default '[]'::jsonb,
+  work_date date,
   notes text default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -127,6 +128,18 @@ create table if not exists public.material_movements (
   created_at timestamptz not null default now()
 );
 
+-- Listino prezzi riutilizzabile nei preventivi
+create table if not exists public.price_items (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  description text not null,
+  price numeric(12,2) not null default 0 check (price >= 0),
+  vat numeric(5,2) not null default 22,
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- ------------------------------------------------------------
 -- Indici: rendono la ricerca più veloce
 -- ------------------------------------------------------------
@@ -146,6 +159,7 @@ create index if not exists materials_user_idx on public.materials(user_id);
 create index if not exists material_movements_user_idx on public.material_movements(user_id);
 create index if not exists material_movements_material_idx on public.material_movements(material_id);
 create index if not exists material_movements_job_idx on public.material_movements(job_id);
+create index if not exists price_items_user_idx on public.price_items(user_id);
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)
@@ -158,6 +172,7 @@ alter table public.jobs enable row level security;
 alter table public.entries enable row level security;
 alter table public.materials enable row level security;
 alter table public.material_movements enable row level security;
+alter table public.price_items enable row level security;
 
 drop policy if exists "clients_owner_all" on public.clients;
 create policy "clients_owner_all" on public.clients
@@ -203,6 +218,13 @@ create policy "materials_owner_all" on public.materials
 
 drop policy if exists "material_movements_owner_all" on public.material_movements;
 create policy "material_movements_owner_all" on public.material_movements
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "price_items_owner_all" on public.price_items;
+create policy "price_items_owner_all" on public.price_items
   for all
   to authenticated
   using (auth.uid() = user_id)
