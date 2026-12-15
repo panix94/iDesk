@@ -58,7 +58,14 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `backups_read` nel token).
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v13`).
+- **Grafica rifatta — tema “Bottega”**: fondo carta calda, accento
+  terracotta, titoli con carattere serif e ombre leggere in tutta l'app
+  (schermate, accesso, stampa) e nelle pagine pubbliche. Palette in un
+  solo file (`css/theme.css`): per cambiare tema si modifica solo lì.
+  Le pagine pubbliche (landing, Privacy, Termini, Aiuto) condividono un
+  solo foglio (`css/public.css`) invece di stili copiati. Icona
+  dell'app ricolorata in terracotta.
+- Cache dell'app aggiornata (`idesk-v14`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

@@ -90,8 +90,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 23. Ricerca indirizzi con due motori (Nominatim + Photon uniti, senza doppioni).
 24. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
 25. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
-26. Pulizia finale e ritorno al login.
-27. Nessun errore JavaScript.
+26. Tema unico Bottega (colori da `css/theme.css`, titoli serif).
+27. Pulizia finale e ritorno al login.
+28. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

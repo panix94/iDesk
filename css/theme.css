@@ -1,0 +1,73 @@
+/* ============================================================
+   iDesk — Tema unico "Bottega" (scelto il 15 dicembre 2026)
+   ------------------------------------------------------------
+   TUTTI i colori e le scelte grafiche stanno qui, in un posto solo.
+   Per cambiare grafica si modifica SOLO questo file:
+   - l'app carica theme.css + style.css (index.html)
+   - le pagine pubbliche caricano theme.css + public.css
+   Carta calda, accento terracotta, titoli in serif, ombre leggere.
+   ============================================================ */
+
+:root {
+  /* Carta e inchiostro */
+  --bg: #FAF7F1;
+  --surface: #FFFDF8;
+  --ink: #2B2620;
+  --ink-soft: #5A4F42;
+  --muted: #7C7365;
+  --line: #E9DFCF;
+  --line-strong: #D9C9A8;
+  --gray-soft: #EFE9DC;
+
+  /* Accento terracotta (i nomi --blue restano per compatibilità
+     con le classi esistenti: ora puntano alla terracotta) */
+  --primary: #B4552D;
+  --primary-600: #9A4524;
+  --primary-soft: #F8E9DE;
+  --blue: #B4552D;
+  --blue-soft: #F8E9DE;
+
+  /* Caloreoro per avanzamenti e avvisi */
+  --accent: #C98A2B;
+  --amber: #8F5E14;
+  --amber-soft: #F8EDD3;
+  --warn-line: #EAD9AE;
+  --topbar-bg: rgba(250, 247, 241, .88);
+  --line-soft: rgba(233, 223, 207, .7);
+  --shadow-tab: 0 1px 4px rgba(90, 65, 35, .10);
+  --shadow-modal: 0 24px 60px rgba(43, 33, 24, .35);
+  --green-dark: #2F5233;
+  --red-dark: #7F1D1D;
+
+  /* Stati */
+  --green: #4E7A51;
+  --green-soft: #E9F1E4;
+  --red: #B3261E;
+  --red-soft: #F9E9E2;
+  --red-line: #E3B3A6;
+
+  /* Forme e ombre leggere */
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(90, 65, 35, .05), 0 8px 24px rgba(90, 65, 35, .07);
+  --shadow-primary: 0 6px 14px rgba(180, 85, 45, .22);
+  --shadow-logo: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(180, 85, 45, .25);
+  --shadow-preview: 0 18px 40px rgba(90, 65, 35, .10);
+  --overlay: rgba(43, 33, 24, .45);
+
+  /* Focus (tastiera/tocco) */
+  --focus-outline: 3px solid rgba(180, 85, 45, .35);
+  --focus-ring: 0 0 0 3px rgba(180, 85, 45, .14);
+
+  /* Logo e schermata di accesso */
+  --logo-gradient: linear-gradient(135deg, #8F3E20, #C06538);
+  --auth-gradient:
+    radial-gradient(circle at 15% 20%, rgba(232, 161, 92, .28), transparent 42%),
+    radial-gradient(circle at 90% 80%, rgba(201, 122, 74, .25), transparent 42%),
+    linear-gradient(135deg, #2E211A, #5C3420 55%, #B4552D);
+  --auth-art-text: #F1E4D3;
+  --auth-art-text-soft: #EADBC6;
+  --auth-dot: #E8A15C;
+
+  /* Tipografia: titoli con carattere da stampa */
+  --font-display: Georgia, "Times New Roman", serif;
+}

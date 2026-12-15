@@ -752,6 +752,21 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
+  // Tema unico Bottega (css/theme.css): terracotta, carta e titoli serif
+  const themeCheck = await evaluate(`({
+    primary: getComputedStyle(document.querySelector('.btn.primary')).backgroundColor,
+    bg: getComputedStyle(document.body).backgroundColor,
+    headingFont: getComputedStyle(document.querySelector('.hello-title')).fontFamily
+  })`);
+
+  check(
+    'Tema Bottega unico applicato',
+    themeCheck.primary === 'rgb(180, 85, 45)' &&
+      themeCheck.bg === 'rgb(250, 247, 241)' &&
+      themeCheck.headingFont.includes('Georgia'),
+    JSON.stringify(themeCheck)
+  );
+
   // Cancellazione dei dati di prova (locale): torna al login e svuota i dati
   await evaluate(`showView('settings')`);
   await sleep(300);
