@@ -37,6 +37,8 @@ Se torni sul progetto dopo un po', non serve rileggere tutto. Basta partire da:
 - [`HANDOFF.md`](HANDOFF.md) — fotografia dello stato attuale: cosa funziona,
   cosa resta da fare e quali file contano.
 - [`DIARIO.md`](DIARIO.md) — cronologia delle sessioni, con date, test e decisioni.
+- [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md) — dove sta andando il progetto:
+  cliente, offerta, prezzo e tappe per venderlo.
 
 Per il lavoro tecnico:
 
@@ -122,6 +124,7 @@ icons/                le icone dell'app
 supabase/schema.sql   il codice SQL da incollare su Supabase
 docs/                 documentazione tecnica (architettura, codice, dati, test)
 tests/                test automatico dei flussi principali
+PIANO-PRODOTTO.md     strategia, offerta e tappe per vendere l'app
 CONTRIBUTING.md       come lavorare sul progetto e cosa aggiornare
 SECURITY.md           sicurezza, chiavi e checklist
 CHANGELOG.md          storia delle versioni

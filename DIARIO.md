@@ -13,6 +13,7 @@
 | 15 dicembre 2026 | Database predefinito e blocco amministratore | 1.1.0 → 1.2.0 | Online |
 | 15 dicembre 2026 | Metodo di lavoro: handoff e diario | — | Pubblicato |
 | 15 dicembre 2026 | Documentazione tecnica e qualità | — | Pubblicato |
+| 15 dicembre 2026 | Piano prodotto per la vendita | — | Pubblicato |
 
 ---
 
@@ -120,6 +121,34 @@ sito e documenti verificati online il 15 dicembre 2026.
 
 **Prossimo:** usare il metodo dalla prossima sessione; far provare l'app
 all'artigiano su PC e telefono.
+
+---
+
+## 15 dicembre 2026 — Piano prodotto per la vendita
+
+**Obiettivo:** definire come trasformare iDesk in un prodotto vendibile ad
+artigiani con abbonamento mensile.
+
+**Contesto:** richiesta dell'utente di portare l'app a livello professionale e
+venderla a liberi professionisti. Scelte: artigiani, abbonamento mensile e
+piano scritto come primo passo.
+
+**Modifiche:**
+- Creato `PIANO-PRODOTTO.md`: cliente, problema, offerta, prezzo ipotetico
+  (24 €/mese + IVA), cosa manca all'app, tre tappe, canali, numeri, rischi,
+  aspetti legali e intervista di validazione.
+- Aggiornati `HANDOFF.md`, `README.md` e `docs/README.md` con la nuova
+  direzione e i collegamenti al piano.
+
+**Test:** verifica dei collegamenti interni e rilettura dei contenuti.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit `docs: aggiungi il piano prodotto per la vendita`;
+sito e documento verificati online.
+
+**Prossimo:** cinque interviste di validazione, poi la Tappa 1 (profilo
+attività, recupero password, export, logo/PDF, privacy, landing page).
 
 ---
 

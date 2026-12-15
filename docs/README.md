@@ -2,6 +2,8 @@
 
 > Indice di tutti i documenti del progetto.
 > Se sei un programmatore esterno, parti da qui.
+> Per le decisioni di prodotto e di prezzo, leggi anche
+> [`PIANO-PRODOTTO.md`](../PIANO-PRODOTTO.md).
 
 ## Ordine di lettura
 
@@ -22,6 +24,7 @@
 |---|---|---|
 | [`README.md`](../README.md) | Presentazione e istruzioni utente | Sempre |
 | [`HANDOFF.md`](../HANDOFF.md) | Fotografia del progetto | Inizio sessione |
+| [`PIANO-PRODOTTO.md`](../PIANO-PRODOTTO.md) | Strategia, offerta, prezzo e tappe | Per decisioni di prodotto |
 | [`DIARIO.md`](../DIARIO.md) | Cronologia delle sessioni | Per capire una modifica recente |
 | [`CHANGELOG.md`](../CHANGELOG.md) | Modifiche per versione | Per capire una versione |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Workflow e convenzioni | Prima di modificare |

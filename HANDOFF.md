@@ -9,6 +9,7 @@
 | **Ultimo aggiornamento** | 15 dicembre 2026 |
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
+| **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | commit `bb5f126` — configurazione Supabase bloccata |
 | **Ultimi test** | Smoke test 22/22 superati il 15 dicembre 2026 |
 
@@ -19,6 +20,9 @@ Gestisce clienti, preventivi con IVA e stampa, lavori e riepilogo. Funziona su
 PC (menu laterale) e telefono (barra in basso, pulsanti grandi), si installa
 come app e usa Supabase per login e dati condivisi. La modalità **Prova locale**
 permette di usarla senza account, con dati solo su quel dispositivo.
+
+**Direzione:** diventare un prodotto vendibile ad artigiani, con abbonamento
+mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 ## 2. Stato del progetto
 
@@ -49,6 +53,8 @@ permette di usarla senza account, con dati solo su quel dispositivo.
 
 ## 4. Limiti e cose non verificate
 
+- Il prodotto **non è ancora validato** con altri artigiani e non ha clienti
+  paganti.
 - Il **primo accesso reale** dell'artigiano su PC e telefono non è stato
   verificato: dipende dal suo account.
 - Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
@@ -64,10 +70,11 @@ permette di usarla senza account, con dati solo su quel dispositivo.
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Prova reale su PC e telefono | Confermare login e sincronizzazione tra dispositivi |
-| Media | Decidere se chiudere le registrazioni Supabase | Se l'app deve essere usata solo dall'artigiano |
-| Media | Definire un backup periodico dei dati | Supabase → Database → Backups, oppure export manuale |
-| Bassa | Raccogliere le esigenze dopo il primo uso reale | Evitare funzioni inventate prima di usarle |
+| Alta | Validare il piano con 3-5 artigiani | Interviste da 15 minuti (schema nel piano, §12) |
+| Alta | Realizzare la Tappa 1 | Profilo attività, recupero password, export, logo/PDF, privacy, landing |
+| Media | Aprire i primi account beta | Onboarding personale e raccolta feedback |
+| Media | Definire backup e ambiente di prova | Protegge i dati dei clienti |
+| Bassa | Automatizzare gli abbonamenti | Solo dopo i primi clienti paganti |
 
 ## 6. File e documentazione
 
@@ -127,9 +134,12 @@ L'indice completo, con l'ordine di lettura per un programmatore esterno, è in
 
 ## 9. Domande aperte
 
-- L'artigiano vuole impedire la creazione di nuovi account?
-- Con quale frequenza serve un backup dei dati?
-- Dopo il primo uso reale, quali funzioni mancano davvero?
+- Nome e dominio definitivi.
+- Prezzo definitivo dopo le interviste.
+- Chi risponde all'assistenza e con quali orari.
+- Budget per legale, dominio, email e strumenti.
+
+Altre decisioni sono elencate in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md) §13.
 
 ## 10. Come aggiornare questo file
 
