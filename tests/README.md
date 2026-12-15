@@ -97,7 +97,8 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 27. Pulizia finale e ritorno al login.
 28. Recupero password: stessa password rifiutata con messaggio chiaro,
     password diversa accettata (Supabase simulato).
-29. Nessun errore JavaScript.
+29. Icona euro della dashboard disegnata correttamente (arco aperto a destra).
+30. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

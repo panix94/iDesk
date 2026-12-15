@@ -30,6 +30,7 @@
 | 15 dicembre 2026 | Split di `js/app.js` in 8 file per sezione (ADR-010 eseguita) | — | Pubblicato |
 | 15 dicembre 2026 | Smoke test automatico in CI e azioni aggiornate a v7 | — | Pubblicato |
 | 15 dicembre 2026 | Recupero password provato: messaggio chiaro per stessa password | — | Pubblicato |
+| 15 dicembre 2026 | Icona euro corretta e decisione MVP prima degli artigiani | — | Pubblicato |
 
 ---
 
@@ -864,6 +865,35 @@ verificati dopo il push.
 
 **Prossimo:** prova con i primi artigiani su account reali; backup
 mensile manuale finché non arriva il piano Pro.
+
+---
+
+## 15 dicembre 2026 — Icona euro corretta e decisione MVP prima degli artigiani
+
+**Obiettivo:** correggere il simbolo euro “storto” segnalato dall'utente
+nella dashboard e registrare la sua decisione di sequenza sul prodotto.
+
+**Modifiche:**
+- Icona euro (`js/utils.js`): l'arco SVG aveva diametro uguale al raggio
+  dichiarato e direzione sbagliata (C rivolta a destra/ritagliata dal
+  bordo). Nuovo disegno: arco grande aperto a destra
+  (`M16.5 6.6A7 7 0 1 0 16.5 17.4`) con le due barre. Verificato a occhio
+  con un'anteprima ingrandita prima del commit.
+- Decisione utente: la prova con gli artigiani verrà fatta **quando
+  ci sarà un MVP**; registrata in handoff §5 come passo Alta
+  (chiudere l'MVP prima, poi la prova sul campo).
+
+**Test:**
+- Smoke test esteso con controllo sul disegno dell'icona: **61/61**.
+- CI completa dopo il push (sintassi, guardia cache, smoke).
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit di questo blocco; cache `idesk-v18`.
+
+**Prossimo:** definire insieme la checklist minima dell'MVP e chiuderla
+(accesso reale PC/telefono, export provato, testi legali) prima di
+coinvolgere artigiani esterni.
 
 ---
 

@@ -72,7 +72,7 @@ const ICONS = {
   download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
   check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
   clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
-  euro: svgWrap('<path d="M14.5 6.5A5.5 5.5 0 1 0 14.5 17.5"/><path d="M4 10h9"/><path d="M4 14h8"/>')
+  euro: svgWrap('<path d="M4 10h12"/><path d="M4 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>')
 };
 
 function hydrateIcons(root = document) {

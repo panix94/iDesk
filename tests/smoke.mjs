@@ -767,6 +767,17 @@ async function run() {
     JSON.stringify(themeCheck)
   );
 
+  const euroIcon = await evaluate(`(() => {
+    const path = document.querySelector('.stat-icon.green svg path:last-child');
+    return path ? path.getAttribute('d') : '';
+  })()`);
+
+  check(
+    'Icona euro della dashboard corretta',
+    euroIcon === 'M16.5 6.6A7 7 0 1 0 16.5 17.4',
+    euroIcon
+  );
+
   // Cancellazione dei dati di prova (locale): torna al login e svuota i dati
   await evaluate(`showView('settings')`);
   await sleep(300);

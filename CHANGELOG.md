@@ -73,7 +73,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v17`).
+- Cache dell'app aggiornata (`idesk-v18`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
@@ -82,6 +82,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Recupero password: se la nuova password è uguale all'attuale, Supabase la
   rifiuta e ora l'app lo spiega con un messaggio chiaro (“scegli una
   password diversa”) invece dell'errore generico.
+- Icona euro nella dashboard (“Incassi totali”): l'arco era disegnato al
+  contrario e tagliato, sembrava storto; ridisegnata correttamente.
 
 ---
 

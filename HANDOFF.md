@@ -11,7 +11,7 @@
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 15 dicembre 2026 — grafica Bottega centralizzata, logica divisa in 8 file per sezione (ADR-010), guardia cache in CI; prima: telefono, promemoria, Photon, duplicazioni |
-| **Ultimi test** | Smoke test 60/60 superati il 15 dicembre 2026 |
+| **Ultimi test** | Smoke test 61/61 superati il 15 dicembre 2026 |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v17` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v18` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -143,7 +143,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Prova con i primi artigiani | Riverifica utente fatta il 15 dicembre (“funziona tutto” su sito e grafica nuova). Restano lato utente: prova recupero password con email vera; poi primi account artigiani reali. Google Maps resta futura se Photon non basta |
+| Alta | Chiudere l'MVP, poi prova con i primi artigiani (decisione utente, 15 dicembre) | MVP = funzioni essenziali già presenti + ultimi controlli reali (accesso vero su PC/telefono, export provato, testi legali senza segnaposto prima della vendita). La prova con gli artigiani viene solo dopo la chiusura dell'MVP |
 | Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; prova con email vera superata dall'utente il 15 dicembre |
 | Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
