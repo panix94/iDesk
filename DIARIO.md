@@ -22,6 +22,7 @@
 | 15 dicembre 2026 | Appartamento collegato a preventivi e lavori | — | Pubblicato |
 | 15 dicembre 2026 | Caricamento automatico migrazioni (canale predisposto) | — | In attesa dei segreti |
 | 15 dicembre 2026 | Migrazioni applicate su Supabase via flusso automatico | — | Fatto |
+| 15 dicembre 2026 | Handoff serale (revisione utente in corso) | — | Pubblicato |
 
 ---
 
@@ -503,6 +504,43 @@ Supabase fatti da te”).
 **Prossimo:** redirect email per il recupero password (passo manuale in
 guida amministratore), poi continuare con le funzioni (promemoria preventivi
 inviati, duplicazione lavori) e la prova gratuita sul campo.
+
+---
+
+## 15 dicembre 2026 — Handoff serale
+
+**Obiettivo:** chiudere la giornata con tutto salvato online e ripartire
+puliti alla prossima sessione, con una chat nuova.
+
+**Contesto:** l'utente è andato a visionare quanto fatto finora
+(app, pagina pubblica, guida, documenti) e ha chiesto l'handoff prima di
+andare a dormire. Ricordato anche il nuovo flusso automatico di caricamento
+delle migrazioni, già usato con successo in giornata.
+
+**Modifiche:**
+- Verifica finale: working tree pulita, `git push` già allineato
+  (locale = remoto su `b911ac7` prima di questo handoff), GitHub Pages
+  sull'ultimo commit, sito e pagina pubblica raggiungibili.
+- `HANDOFF.md`: aggiunta riga di chiusura serale con revisione utente in
+  corso; corretta la nota sulla cancellazione account (migrazione già
+  applicata, non più “da eseguire”); primo passo aggiornato alla raccolta
+  delle impressioni dell'utente.
+- Questa voce di diario. Nessuna modifica al codice dell'app.
+
+**Test:** controllo dello stato del repository e del sito online
+(pagine principali con risposta OK, flussi recenti verdi).
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit con messaggio
+`docs: handoff serale del 15 dicembre`; verificato dopo il push.
+Da qui in poi vale la regola scritta in `AGENTS.md`: a circa 300.000 di
+contesto si rifà questo stesso passaggio e si riparte con una chat nuova.
+
+**Prossimo:** nella nuova chat dire “Riprendiamo iDesk” (l'agente rilegge
+`HANDOFF.md` e le ultime voci del diario), raccogliere le impressioni
+dell'utente sull'app, poi: redirect email recupero password, backup,
+e funzioni candidate (promemoria preventivi inviati, duplicazione lavori).
 
 ---
 

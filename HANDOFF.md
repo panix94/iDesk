@@ -12,6 +12,7 @@
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 15 dicembre 2026 — collegamento appartamento a preventivi e lavori, immobile in stampa |
 | **Ultimi test** | Smoke test 48/48 superati il 15 dicembre 2026 |
+| **Chiusura serale 15 dic** | Tutto pubblicato e allineato (`b911ac7`); utente in revisione dell'app online: raccogliere impressioni e correzioni alla prossima sessione |
 
 ## 1. In sintesi
 
@@ -104,9 +105,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   controllo di sintassi.
 - L'**esportazione dei dati** esiste (backup JSON e CSV); il backup automatico
   del database resta da attivare e provare.
-- L'**eliminazione con account** richiede una volta la migrazione
+- L'**eliminazione con account** è attiva: la migrazione
   [`20261215120000_cancellazione_account.sql`](supabase/migrations/20261215120000_cancellazione_account.sql)
-  nell'SQL Editor di Supabase. Senza, l'app avvisa e non tocca nulla.
+  è stata applicata il 15 dicembre 2026 via flusso automatico.
 - Le pagine **Privacy** e **Termini** sono bozze con campi tra parentesi quadre
   (titolare, contatti, foro) da completare e far rileggere prima della vendita.
 - La pagina pubblica usa il prezzo ipotesi del piano (24 €/mese + IVA, prova
@@ -116,7 +117,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Sviluppare le prossime funzioni utili e provarle sul campo | Fatte: duplicazione preventivi, scheda cliente, ricerche, appartamenti collegati. Candidate: promemoria preventivi in attesa, duplicazione lavori |
+| Alta | Raccogliere la revisione dell'utente sull'app online, poi sviluppare le prossime funzioni | Revisione iniziata la sera del 15 dic. Fatte: duplicazione preventivi, scheda cliente, ricerche, appartamenti collegati. Candidate: promemoria preventivi in attesa, duplicazione lavori |
 | Media | Completare le attivazioni gratuite residue | Redirect email recupero password, decisione registrazioni aperte/invito (migrazioni già applicate via flusso automatico) |
 | Media | Attivare e provare il backup del database | L'esportazione manuale esiste già; il piano a pagamento viene dopo |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
