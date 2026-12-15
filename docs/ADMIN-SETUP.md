@@ -47,6 +47,11 @@ riesca più ad accedere.
 [`20261215_tabella_appartamenti.sql`](../supabase/migrations/20261215_tabella_appartamenti.sql)
 nello stesso modo. Senza, nella scheda cliente compare l'avviso
 “funzione non ancora attiva” e gli altri dati continuano a funzionare.
+Poi esegui anche
+[`20261215_collegamento_appartamenti.sql`](../supabase/migrations/20261215_collegamento_appartamenti.sql),
+che aggiunge il collegamento appartamento a preventivi e lavori: senza,
+le tendine mostrano “collegamento non attivo” e i documenti si salvano
+comunque, senza collegamento.
 
 ## 2. Recupero password (link via email)
 
@@ -140,6 +145,7 @@ molto di più di un indirizzo generico.
 
 - [ ] Migrazione cancellazione account eseguita e provata con account finto.
 - [ ] Migrazione tabella appartamenti eseguita; ricerca indirizzo online provata.
+- [ ] Migrazione collegamento appartamenti (preventivi/lavori) eseguita.
 - [ ] Recupero password provato con email vera.
 - [ ] Deciso: registrazioni aperte oppure su invito (entrambi gli interruttori allineati).
 - [ ] Backup: piano/attivazione controllati e export provato.
@@ -155,6 +161,7 @@ molto di più di un indirizzo generico.
 |---|---|
 | “La cancellazione automatica non è ancora attiva” | Migrazione §1 non eseguita |
 | “Funzione appartamenti non ancora attiva” in scheda cliente | Migrazione tabella appartamenti (§1) non eseguita |
+| Tendina appartamento “collegamento non attivo” | Migrazione collegamento (§1) non eseguita |
 | Nessun risultato nella ricerca appartamento | Indirizzo troppo generico: aggiungi numero civico e città |
 | Il link email porta a errore | Redirect URLs §2 incomplete |
 | La scheda “Crea account” non compare | `allowPublicSignup: false` in `js/config.js` |

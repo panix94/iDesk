@@ -85,8 +85,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 18. Scheda cliente con dati e storico collegato.
 19. Ricerche in Preventivi e Lavori (filtri per stato e titolo).
 20. Appartamenti del cliente: salvataggio e verifica online con coordinate.
-21. Pulizia finale e ritorno al login.
-22. Nessun errore JavaScript.
+21. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
+22. Pulizia finale e ritorno al login.
+23. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

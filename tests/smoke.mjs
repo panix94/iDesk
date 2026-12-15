@@ -44,6 +44,12 @@ async function evaluate(expression) {
 
   if (result.exceptionDetails) {
     const description = result.exceptionDetails.exception && result.exceptionDetails.exception.description;
+    console.error('\n--- Errore durante una verifica ---');
+    console.error('Espressione:', String(expression).slice(0, 300));
+    if (description) console.error(description);
+    if (result.exceptionDetails.stackTrace) {
+      console.error(JSON.stringify(result.exceptionDetails.stackTrace).slice(0, 1500));
+    }
     throw new Error(description || result.exceptionDetails.text || 'Errore JavaScript nella pagina');
   }
 
@@ -485,6 +491,49 @@ async function run() {
       savedApartment.source === 'online'
   );
 
+  // Collegamento appartamento sul preventivo accettato
+  const apartmentId = await evaluate(`state.apartments[0].id`);
+
+  await evaluate(`openQuoteModal(state.quotes.find((q) => q.status === 'Accettato'))`);
+  await sleep(400);
+
+  const apartmentOptions = await evaluate(
+    `document.querySelectorAll('#quote-apartment option').length`
+  );
+
+  await evaluate(`(() => {
+    document.querySelector('#quote-apartment').value = state.apartments[0].id;
+    document.querySelector('#quote-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(800);
+
+  const linkedQuote = await evaluate(
+    `state.quotes.find((q) => q.status === 'Accettato')`
+  );
+
+  check(
+    'Collegamento appartamento su preventivo salvato',
+    apartmentOptions >= 2 && linkedQuote.apartment_id === apartmentId
+  );
+
+  // Collegamento appartamento sul lavoro
+  await evaluate(`openJobModal(state.jobs[0])`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#job-apartment').value = state.apartments[0].id;
+    document.querySelector('#job-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(800);
+
+  const linkedJob = await evaluate(`state.jobs[0]`);
+
+  check(
+    'Collegamento appartamento su lavoro salvato',
+    linkedJob.apartment_id === apartmentId
+  );
+
   // Ricerca preventivi per stato: resta solo l'accettato
   await evaluate(`showView('quotes')`);
   await sleep(300);
@@ -520,7 +569,7 @@ async function run() {
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};
-    printQuote(state.quotes[0].id);
+    printQuote((state.quotes.find((q) => q.status === 'Accettato') || state.quotes[0]).id);
     const html = document.querySelector('#print-area').innerHTML;
     return {
       length: html.length,
@@ -528,13 +577,14 @@ async function run() {
       hasTotal: html.includes('244,00'),
       hasBusiness: html.includes('Falegnameria Rossi'),
       hasVatNumber: html.includes('12345678901'),
-      hasLogo: html.includes('print-logo') && html.includes('data:image/png')
+      hasLogo: html.includes('print-logo') && html.includes('data:image/png'),
+      hasApartment: html.includes('Immobile:') && html.includes('Casa Via Roma')
     };
   })()`);
 
   check(
     'Documento di stampa con dati attività',
-    printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber && printed.hasLogo
+    printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber && printed.hasLogo && printed.hasApartment
   );
 
   // Cancellazione dei dati di prova (locale): torna al login e svuota i dati

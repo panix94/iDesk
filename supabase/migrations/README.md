@@ -36,3 +36,4 @@ Esempio:
 |---|---|
 | [`20261215_cancellazione_account.sql`](20261215_cancellazione_account.sql) | Funzione `delete_my_account()` per il pulsante “Elimina il mio account” |
 | [`20261215_tabella_appartamenti.sql`](20261215_tabella_appartamenti.sql) | Tabella `apartments` (immobili dei clienti, con verifica online) |
+| [`20261215_collegamento_appartamenti.sql`](20261215_collegamento_appartamenti.sql) | Colonna `apartment_id` su preventivi e lavori (dopo la tabella appartamenti) |

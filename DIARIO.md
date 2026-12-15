@@ -19,6 +19,7 @@
 | 15 dicembre 2026 | Primi passi, Aiuto e modalità gratuita (funzioni prima dei soldi) | — | Pubblicato |
 | 15 dicembre 2026 | Funzioni: duplicazione, scheda cliente, ricerche | — | Pubblicato |
 | 15 dicembre 2026 | Appartamenti del cliente con ricerca e verifica online | — | Pubblicato |
+| 15 dicembre 2026 | Appartamento collegato a preventivi e lavori | — | Pubblicato |
 
 ---
 
@@ -372,6 +373,51 @@ sito verificato online dopo il push.
 **Prossimo:** collegare l'appartamento scelto anche a preventivi e lavori
 (selezionabile nei formulari, indirizzo dell'immobile nel documento),
 poi prova gratuita sul campo.
+
+---
+
+## 15 dicembre 2026 — Appartamento collegato a preventivi e lavori
+
+**Obiettivo:** scegliere l'immobile giusto dentro ogni preventivo e lavoro,
+e mostrarlo nel documento.
+
+**Modifiche:**
+- Colonne `apartment_id` su `quotes` e `jobs` (facoltative, `on delete set
+  null`): schema completo aggiornato e migrazione dedicata da eseguire dopo
+  quella della tabella appartamenti.
+- Tendina “Appartamento (se serve)” nei moduli preventivo e lavoro, filtrata
+  per cliente e aggiornata al cambio cliente; il salvataggio verifica che
+  l'appartamento appartenga davvero al cliente scelto.
+- L'appartamento collegato compare nelle schede preventivo/lavoro, nella
+  scheda cliente, nelle ricerche (preventivi e lavori) e come riga
+  “Immobile: …” nel preventivo stampato/PDF. La duplicazione conserva il
+  collegamento.
+- Degrado sicuro in cloud: all'avvio viene verificata la presenza delle
+  colonne; se mancano, la tendina dice “collegamento non attivo” e i
+  documenti si salvano comunque, senza collegamento (riprovando senza il
+  campo se il server lo rifiuta).
+- Aggiornate guida Aiuto (collegamento nei moduli), modello dati, piano,
+  handoff, changelog, guida amministratore e guide ai test.
+  Cache aggiornata a `idesk-v9`.
+
+**Test:**
+- Controlli di sintassi JavaScript: superati.
+- Smoke test esteso: **48 controlli su 48 superati** (tendina con opzioni,
+  collegamento salvato su preventivo e lavoro, immobile presente nella stampa).
+  Durante lo sviluppo il test ha anche intercettato e corretto un errore
+  nel test stesso (riferimento sbagliato lato verifica, app corretta).
+- Collegamenti interni della documentazione verificati.
+
+**Problemi:** nessuno nell'app. Resta l'attivazione manuale delle due
+migrazioni SQL sul database esistente (gratuita, già in guida amministratore).
+
+**Pubblicazione:** commit con messaggio
+`feat: collega appartamento a preventivi e lavori`;
+sito verificato online dopo il push.
+
+**Prossimo:** funzioni candidate — promemoria nel Riepilogo per i preventivi
+inviati da più giorni, duplicazione anche per i lavori — e prova gratuita
+sul campo con i primi artigiani.
 
 ---
 

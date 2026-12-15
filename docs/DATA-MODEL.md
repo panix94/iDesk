@@ -66,6 +66,9 @@ l'indirizzo, l'utente sceglie un risultato esistente e i campi
 modificato a mano dopo la scelta, torna “non verificato”.
 Se la tabella non esiste ancora sul database, l'app continua a funzionare
 senza appartamenti e mostra un avviso (nessun dato perso).
+Preventivi e lavori possono collegarsi a un appartamento del cliente
+(`apartment_id` facoltativo, `on delete set null`): la tendina nei moduli
+mostra solo gli appartamenti del cliente scelto.
 
 ## 3. Tabella `quotes`
 
@@ -74,6 +77,7 @@ senza appartamenti e mostra un avviso (nessun dato perso).
 | `id` | `uuid` | PK, default `gen_random_uuid()` | |
 | `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
 | `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
+| `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
 | `number` | `text` | NOT NULL, default `''` | Numero preventivo |
 | `date` | `date` | NOT NULL, default `current_date` | Formato `YYYY-MM-DD` |
 | `status` | `text` | NOT NULL, default `'Bozza'`, check | Vedi stati sotto |
@@ -128,6 +132,7 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `id` | `uuid` | PK, default `gen_random_uuid()` | |
 | `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
 | `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
+| `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
 | `title` | `text` | NOT NULL | Titolo del lavoro |
 | `status` | `text` | NOT NULL, default `'Da iniziare'`, check | Vedi stati sotto |
 | `notes` | `text` | default `''` | Note |
@@ -150,8 +155,10 @@ apartments_user_idx   on apartments(user_id)
 apartments_client_idx on apartments(client_id)
 quotes_user_idx   on quotes(user_id)
 quotes_client_idx on quotes(client_id)
+quotes_apartment_idx on quotes(apartment_id)
 jobs_user_idx     on jobs(user_id)
 jobs_client_idx   on jobs(client_id)
+jobs_apartment_idx on jobs(apartment_id)
 ```
 
 Servono a rendere più veloci le letture filtrate per utente e per cliente.
@@ -197,6 +204,7 @@ La modalità locale usa `localStorage['idesk_local_data']` con questa forma:
     {
       "id": "uuid",
       "client_id": "uuid",
+      "apartment_id": null,
       "number": "1",
       "date": "2026-12-15",
       "status": "Bozza",
@@ -228,6 +236,7 @@ La modalità locale usa `localStorage['idesk_local_data']` con questa forma:
     {
       "id": "uuid",
       "client_id": "uuid",
+      "apartment_id": null,
       "title": "Tapparella",
       "status": "In corso",
       "notes": "",

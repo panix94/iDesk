@@ -90,6 +90,7 @@ const state = {
   jobs: [],
   apartments: [],
   apartmentsUnavailable: false,
+  apartmentLinksUnavailable: false,
   view: 'dashboard',
   authTab: 'login',
   quoteFilter: 'all',
@@ -362,6 +363,70 @@ function saveLocalData(d) {
   localStorage.setItem(LS.local, JSON.stringify(d));
 }
 
+/* ---------- Appartamenti: aiuti condivisi ---------- */
+function apartmentById(id) {
+  if (!id) return null;
+  return state.apartments.find((a) => a.id === id) || null;
+}
+
+function apartmentText(apartment) {
+  if (!apartment) return '';
+  return [apartment.label, apartment.address, apartment.city, apartment.postal_code]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function apartmentName(id) {
+  const apartment = apartmentById(id);
+  if (!apartment) return '';
+  return (apartment.label || '').trim() || apartment.address || 'Appartamento';
+}
+
+function fillApartmentSelect(selectEl, clientId, selectedId) {
+  if (!selectEl) return;
+  selectEl.innerHTML = '';
+
+  if (state.apartmentLinksUnavailable) {
+    selectEl.innerHTML = '<option value="">Collegamento non attivo (attivazione server)</option>';
+    selectEl.disabled = true;
+    return;
+  }
+
+  selectEl.disabled = false;
+
+  if (!clientId) {
+    selectEl.innerHTML = '<option value="">Prima scegli il cliente</option>';
+    return;
+  }
+
+  const list = state.apartments.filter((a) => a.client_id === clientId);
+  let html = '<option value="">Nessun appartamento</option>';
+  list.forEach((a) => {
+    const label = (a.label || '').trim() || a.address || 'Appartamento';
+    const extra = a.label && a.address ? ' — ' + a.address : '';
+    html += '<option value="' + esc(a.id) + '">' + esc(label + extra) + '</option>';
+  });
+  selectEl.innerHTML = html;
+
+  if (selectedId) selectEl.value = selectedId;
+}
+
+function getSelectedApartmentId(clientId, apartmentSelectId) {
+  const sel = $(apartmentSelectId);
+  if (!sel || !sel.value) return null;
+
+  const apartment = apartmentById(sel.value);
+  if (!apartment || apartment.client_id !== clientId) return null;
+  return apartment.id;
+}
+
+function isMissingApartmentIdError(err) {
+  if (!err) return false;
+  const msg = String(err.message || '').toLowerCase();
+  const code = String(err.code || '');
+  return code === 'PGRST204' || code === '42703' || msg.includes('apartment_id');
+}
+
 /* ---------- Magazziniere dei dati (locale o Supabase) ---------- */
 const Store = {
   async loadAll() {
@@ -374,6 +439,7 @@ const Store = {
       state.jobs = d.jobs.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
       state.apartments = (d.apartments || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
       state.apartmentsUnavailable = false;
+      state.apartmentLinksUnavailable = false;
       return;
     }
 
@@ -408,6 +474,18 @@ const Store = {
     } else {
       state.apartmentsUnavailable = false;
       state.apartments = apartmentsRes.data || [];
+    }
+
+    try {
+      const [quoteLink, jobLink] = await Promise.all([
+        state.supa.from('quotes').select('apartment_id').limit(1),
+        state.supa.from('jobs').select('apartment_id').limit(1)
+      ]);
+      state.apartmentLinksUnavailable =
+        isMissingApartmentIdError(quoteLink.error) ||
+        isMissingApartmentIdError(jobLink.error);
+    } catch (e) {
+      state.apartmentLinksUnavailable = false;
     }
   },
 
@@ -511,6 +589,7 @@ const Store = {
   async saveQuote(quote) {
     const payload = {
       client_id: quote.client_id || null,
+      apartment_id: quote.apartment_id || null,
       number: quote.number,
       date: quote.date,
       status: quote.status,
@@ -532,13 +611,20 @@ const Store = {
       }
       saveLocalData(d);
     } else {
-      if (quote.id) {
-        const { error } = await state.supa.from('quotes').update(payload).eq('id', quote.id);
-        if (error) throw error;
-      } else {
-        const { error } = await state.supa.from('quotes').insert({ ...payload, user_id: state.user.id });
-        if (error) throw error;
+      if (state.apartmentLinksUnavailable) delete payload.apartment_id;
+
+      let { error } = quote.id
+        ? await state.supa.from('quotes').update(payload).eq('id', quote.id)
+        : await state.supa.from('quotes').insert({ ...payload, user_id: state.user.id });
+
+      if (error && isMissingApartmentIdError(error) && 'apartment_id' in payload) {
+        delete payload.apartment_id;
+        state.apartmentLinksUnavailable = true;
+        ({ error } = quote.id
+          ? await state.supa.from('quotes').update(payload).eq('id', quote.id)
+          : await state.supa.from('quotes').insert({ ...payload, user_id: state.user.id }));
       }
+      if (error) throw error;
     }
 
     await this.loadAll();
@@ -560,6 +646,7 @@ const Store = {
     const now = new Date().toISOString();
     const payload = {
       client_id: job.client_id || null,
+      apartment_id: job.apartment_id || null,
       title: job.title.trim(),
       status: job.status,
       notes: (job.notes || '').trim(),
@@ -577,13 +664,20 @@ const Store = {
       }
       saveLocalData(d);
     } else {
-      if (job.id) {
-        const { error } = await state.supa.from('jobs').update(payload).eq('id', job.id);
-        if (error) throw error;
-      } else {
-        const { error } = await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id });
-        if (error) throw error;
+      if (state.apartmentLinksUnavailable) delete payload.apartment_id;
+
+      let { error } = job.id
+        ? await state.supa.from('jobs').update(payload).eq('id', job.id)
+        : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id });
+
+      if (error && isMissingApartmentIdError(error) && 'apartment_id' in payload) {
+        delete payload.apartment_id;
+        state.apartmentLinksUnavailable = true;
+        ({ error } = job.id
+          ? await state.supa.from('jobs').update(payload).eq('id', job.id)
+          : await state.supa.from('jobs').insert({ ...payload, user_id: state.user.id }));
       }
+      if (error) throw error;
     }
 
     await this.loadAll();
@@ -1572,7 +1666,7 @@ function renderClientDetail() {
       '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
         '<span class="mini-main">' +
           '<span class="mini-title">Preventivo n. ' + esc(q.number || '—') + '</span>' +
-          '<span class="mini-sub">' + esc(fmtDate(q.date)) + '</span>' +
+          '<span class="mini-sub">' + esc(fmtDate(q.date)) + (apartmentName(q.apartment_id) ? ' · ' + esc(apartmentName(q.apartment_id)) : '') + '</span>' +
         '</span>' +
         statusBadge(q.status) +
         '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
@@ -1585,7 +1679,7 @@ function renderClientDetail() {
       '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
         '<span class="mini-main">' +
           '<span class="mini-title">' + esc(j.title) + '</span>' +
-          '<span class="mini-sub">Aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</span>' +
+          '<span class="mini-sub">Aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') + '</span>' +
         '</span>' +
         statusBadge(j.status) +
       '</button>'
@@ -1687,7 +1781,7 @@ function renderQuotes() {
       const linesText = (Array.isArray(q.lines) ? q.lines : [])
         .map((l) => l.description || '')
         .join(' ');
-      return normalizeText([q.number, q.status, q.notes, clientName(q.client_id), linesText].join(' ')).includes(query);
+      return normalizeText([q.number, q.status, q.notes, clientName(q.client_id), apartmentText(apartmentById(q.apartment_id)), linesText].join(' ')).includes(query);
     })
     : byStatus;
 
@@ -1733,7 +1827,9 @@ function renderQuotes() {
           '<span class="quote-number">Preventivo n. ' + esc(q.number || '—') + '</span>' +
           statusBadge(q.status) +
         '</div>' +
-        '<p class="quote-client"><strong>Cliente:</strong> ' + esc(clientName(q.client_id)) + '</p>' +
+        '<p class="quote-client"><strong>Cliente:</strong> ' + esc(clientName(q.client_id)) +
+          (apartmentName(q.apartment_id) ? '<br><strong>Appartamento:</strong> ' + esc(apartmentName(q.apartment_id)) : '') +
+        '</p>' +
         '<p class="quote-sub">' + esc(fmtDate(q.date)) + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
       '</div>' +
       '<div class="quote-side">' +
@@ -1765,7 +1861,7 @@ function renderJobs() {
 
   const filtered = query
     ? byStatus.filter((j) =>
-      normalizeText([j.title, j.status, j.notes, clientName(j.client_id)].join(' ')).includes(query))
+      normalizeText([j.title, j.status, j.notes, clientName(j.client_id), apartmentText(apartmentById(j.apartment_id))].join(' ')).includes(query))
     : byStatus;
 
   const countEl = $('#job-count');
@@ -1813,7 +1909,9 @@ function renderJobs() {
       '<div class="job-head">' +
         '<div>' +
           '<h3>' + esc(j.title) + '</h3>' +
-          '<p class="muted">' + esc(clientName(j.client_id)) + ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
+          '<p class="muted">' + esc(clientName(j.client_id)) +
+            (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') +
+            ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
         '</div>' +
         statusBadge(j.status) +
       '</div>' +
@@ -2100,6 +2198,7 @@ function openQuoteModal(quote) {
   $('#quote-status').value = quote ? quote.status : 'Bozza';
   $('#quote-notes').value = quote ? (quote.notes || '') : '';
   fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
+  fillApartmentSelect($('#quote-apartment'), quote ? quote.client_id : '', quote ? quote.apartment_id : '');
 
   const box = $('#quote-lines');
   box.innerHTML = '';
@@ -2133,6 +2232,7 @@ async function handleQuoteSubmit(event) {
   const quote = {
     id: $('#quote-id').value || null,
     client_id: clientId,
+    apartment_id: getSelectedApartmentId(clientId, '#quote-apartment'),
     number: $('#quote-number').value.trim() || nextQuoteNumber(),
     date: $('#quote-date').value || todayISO(),
     status: $('#quote-status').value,
@@ -2169,6 +2269,7 @@ function openJobModal(job) {
   $('#job-status').value = job ? job.status : 'Da iniziare';
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
+  fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
 
   $('#job-modal-title').textContent = job ? 'Modifica lavoro' : 'Nuovo lavoro';
   openModal('job-modal');
@@ -2180,6 +2281,7 @@ async function handleJobSubmit(event) {
   const job = {
     id: $('#job-id').value || null,
     client_id: $('#job-client').value || null,
+    apartment_id: getSelectedApartmentId($('#job-client').value || null, '#job-apartment'),
     title: $('#job-title').value.trim(),
     status: $('#job-status').value,
     notes: $('#job-notes').value.trim()
@@ -2437,6 +2539,7 @@ async function handleAction(action, id) {
     openQuoteModal(null);
     const sel = $('#quote-client');
     if (sel) sel.value = id;
+    fillApartmentSelect($('#quote-apartment'), id, '');
     return;
   }
 
@@ -2444,6 +2547,7 @@ async function handleAction(action, id) {
     openJobModal(null);
     const sel = $('#job-client');
     if (sel) sel.value = id;
+    fillApartmentSelect($('#job-apartment'), id, '');
     return;
   }
 
@@ -2527,6 +2631,7 @@ async function handleAction(action, id) {
     const copy = {
       id: null,
       client_id: source.client_id || null,
+      apartment_id: source.apartment_id || null,
       number,
       date: todayISO(),
       status: 'Bozza',
@@ -2659,6 +2764,14 @@ function printQuote(id) {
   }
 
   const client = clientById(quote.client_id);
+  const apartment = apartmentById(quote.apartment_id);
+  const apartmentBlock = apartment
+    ? 'Immobile: ' + [
+        (apartment.label || '').trim() || apartment.address || 'Appartamento',
+        apartment.address && (apartment.label || '').trim() ? apartment.address : '',
+        [apartment.postal_code, apartment.city].filter(Boolean).join(' ')
+      ].filter(Boolean).join(' · ')
+    : '';
   const lines = Array.isArray(quote.lines) ? quote.lines : [];
   const profile = state.profile || emptyBusinessProfile();
   const business = profile.name || 'La mia attività';
@@ -2694,8 +2807,10 @@ function printQuote(id) {
   const clientBlock = client
     ? '<strong>' + esc(client.name) + '</strong>' +
       (client.address ? '\n' + esc(client.address) : '') +
+      (apartmentBlock ? '\n' + esc(apartmentBlock) : '') +
       (client.phone ? '\n' + esc(client.phone) : '')
-    : '<strong>Cliente eliminato</strong>';
+    : '<strong>Cliente eliminato</strong>' +
+      (apartmentBlock ? '\n' + esc(apartmentBlock) : '');
 
   $('#print-area').innerHTML =
     '<div class="print-doc">' +
@@ -2802,6 +2917,13 @@ function onDocumentInput(event) {
 }
 
 async function onDocumentChange(event) {
+  if (event.target.id === 'quote-client') {
+    fillApartmentSelect($('#quote-apartment'), event.target.value, '');
+  }
+  if (event.target.id === 'job-client') {
+    fillApartmentSelect($('#job-apartment'), event.target.value, '');
+  }
+
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
 
   const select = event.target.closest('[data-job-status]');

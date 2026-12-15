@@ -33,9 +33,13 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   inserimento a mano = “non verificato”.
 - Nuova tabella `apartments` su Supabase con migrazione dedicata; senza
   migrazione l'app avvisa e continua a funzionare senza appartamenti.
+- Collegamento appartamento a preventivi e lavori: tendina nei moduli
+  (filtrata per cliente), riga “Appartamento” nelle schede e nelle ricerche,
+  e indirizzo dell'immobile nel preventivo stampato/PDF. Senza la migrazione
+  di collegamento l'app salva i documenti senza collegamento e avvisa.
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v8`).
+- Cache dell'app aggiornata (`idesk-v9`).
 
 ### Fixed
 - Niente per ora.

@@ -76,6 +76,9 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Creo due appartamenti per lo stesso cliente e li vedo in scheda.
 - [ ] Cerco un indirizzo online: scelgo il risultato e risulta verificato.
 - [ ] Modifico a mano un indirizzo verificato: torna non verificato.
+- [ ] Nel preventivo scelgo un appartamento del cliente: resta collegato e compare in stampa come “Immobile”.
+- [ ] Nel lavoro scelgo un appartamento: compare sulla scheda del lavoro.
+- [ ] Cambio cliente nel modulo: la tendina appartamenti si aggiorna.
 
 ### Prova locale — preventivi
 
@@ -181,9 +184,10 @@ Il test:
 13. verifica checklist primi passi e modalità invito;
 14. duplica un preventivo e verifica la bozza copia;
 15. apre la scheda cliente e prova le ricerche in Preventivi e Lavori;
-16. salva un appartamento a mano e applica un risultato online verificato.
+16. salva un appartamento a mano e applica un risultato online verificato;
+17. collega l'appartamento a preventivo e lavoro e lo vede in stampa.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 46 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 48 controlli.
 
 ## 6. Test su GitHub Pages
 

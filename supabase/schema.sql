@@ -43,6 +43,7 @@ create table if not exists public.quotes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   client_id uuid references public.clients(id) on delete set null,
+  apartment_id uuid references public.apartments(id) on delete set null,
   number text not null default '',
   date date not null default current_date,
   status text not null default 'Bozza'
@@ -62,6 +63,7 @@ create table if not exists public.jobs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   client_id uuid references public.clients(id) on delete set null,
+  apartment_id uuid references public.apartments(id) on delete set null,
   title text not null,
   status text not null default 'Da iniziare'
     check (status in ('Da iniziare', 'In corso', 'Completato')),
@@ -78,8 +80,10 @@ create index if not exists apartments_user_idx on public.apartments(user_id);
 create index if not exists apartments_client_idx on public.apartments(client_id);
 create index if not exists quotes_user_idx on public.quotes(user_id);
 create index if not exists quotes_client_idx on public.quotes(client_id);
+create index if not exists quotes_apartment_idx on public.quotes(apartment_id);
 create index if not exists jobs_user_idx on public.jobs(user_id);
 create index if not exists jobs_client_idx on public.jobs(client_id);
+create index if not exists jobs_apartment_idx on public.jobs(apartment_id);
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)
