@@ -44,10 +44,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicare a mano.
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v9`).
+- Cache dell'app aggiornata (`idesk-v10`).
 
 ### Fixed
-- Niente per ora.
+- Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
+  fila, uno sotto l'altro (Impostazioni/dati attività, finestra appartamento e
+  righe del preventivo), con pulsanti grandi e impilati nelle finestre.
 
 ---
 

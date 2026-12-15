@@ -538,7 +538,7 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -1222,6 +1222,14 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
   .dash-grid { grid-template-columns: 1fr; }
   .settings-grid { grid-template-columns: 1fr; }
   .quote-meta { grid-template-columns: 1fr; }
+  /* Sul telefono ogni campo va in fila, uno sotto l'altro: si legge bene */
+  .form-grid { grid-template-columns: 1fr; }
+  .search-box { min-width: 0; flex: 1 1 100%; }
+  .quote-main { min-width: 0; }
+  .quick-actions .btn { flex: 1 1 140px; }
+  .detail-head-name { flex-wrap: wrap; }
+  .icon-btn { width: 46px; height: 46px; min-width: 46px; }
+  .card-tools .icon-btn { width: 42px; height: 42px; min-width: 42px; }
 
   .view-head { align-items: flex-start; flex-direction: column; }
   .view-head .btn.primary { width: 100%; }
@@ -1230,10 +1238,17 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
   .quote-total { text-align: left; }
   .quote-actions { justify-content: flex-start; }
 
-  .line-fields { grid-template-columns: 1fr 1fr; }
+  .line-fields { grid-template-columns: 1fr; }
   .line-fields .icon-btn { width: 100%; border: 1px solid var(--line); }
+  .lines-head { flex-wrap: wrap; }
+  .lines-head .btn { flex: 1; }
+  .apt-search-row { flex-direction: column; }
+  .apt-search-row input { min-width: 0; }
+  .apt-search-row .btn { width: 100%; }
+  .modal-actions { flex-direction: column; }
+  .modal-actions .btn { width: 100%; }
 
-  .modal { padding: 20px; border-radius: 18px; max-height: 94dvh; }
+  .modal { padding: 16px; border-radius: 18px; max-height: 94dvh; }
   .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
   .auth-screen { grid-template-columns: 1fr; }
@@ -1248,6 +1263,9 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
   .btn { padding: 10px 14px; }
   .quote-card { padding: 16px; }
   .panel { padding: 16px; }
+  .auth-box { padding: 20px; }
+  .lines-box { padding: 10px; }
+  .line-row { padding: 10px; }
 }
 
 /* ---------- Persone che preferiscono meno animazioni ---------- */

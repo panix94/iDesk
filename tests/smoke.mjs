@@ -587,6 +587,55 @@ async function run() {
     printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber && printed.hasLogo && printed.hasApartment
   );
 
+  // Schermo piccolo (telefono): i campi vanno in fila, uno sotto l'altro
+  await evaluate(`showView('settings')`);
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 375, height: 667, deviceScaleFactor: 2, mobile: true
+  });
+  await sleep(500);
+
+  const mobileForm = await evaluate(`(() => {
+    const name = document.querySelector('#business-name').getBoundingClientRect();
+    const phone = document.querySelector('#business-phone').getBoundingClientRect();
+    const grid = getComputedStyle(document.querySelector('#business-form .form-grid'));
+    return {
+      columns: grid.gridTemplateColumns.trim().split(/\\s+/).length,
+      stacked: phone.top >= name.bottom - 1,
+      wide: phone.width > 250,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+  })()`);
+
+  check(
+    'Telefono: campi attività in una colonna',
+    mobileForm.columns === 1 && mobileForm.stacked && mobileForm.wide && !mobileForm.overflow,
+    JSON.stringify(mobileForm)
+  );
+
+  await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
+  await sleep(500);
+
+  const mobileQuote = await evaluate(`(() => {
+    const qty = document.querySelector('#quote-lines .line-qty').getBoundingClientRect();
+    const price = document.querySelector('#quote-lines .line-price').getBoundingClientRect();
+    const fields = getComputedStyle(document.querySelector('#quote-lines .line-fields'));
+    return {
+      columns: fields.gridTemplateColumns.trim().split(/\\s+/).length,
+      stacked: price.top >= qty.bottom - 1,
+      wide: price.width > 250
+    };
+  })()`);
+
+  check(
+    'Telefono: righe preventivo in una colonna',
+    mobileQuote.columns === 1 && mobileQuote.stacked && mobileQuote.wide,
+    JSON.stringify(mobileQuote)
+  );
+
+  await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(300);
+
   // Cancellazione dei dati di prova (locale): torna al login e svuota i dati
   await evaluate(`showView('settings')`);
   await sleep(300);
