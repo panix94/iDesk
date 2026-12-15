@@ -60,7 +60,7 @@ jobs:
           fi
           echo '--- Configurazione attuale (solo indirizzi, nessun segreto) ---'
           jq -r '"Site URL: \(.site_url // "(assente)")"' auth-before.json
-          jq -r '"Redirect URLs: \(.additional_redirect_urls // "(assenti)")"' auth-before.json
+          jq -r '"Redirect URLs (uri_allow_list): \(.uri_allow_list // "(assenti)")"' auth-before.json
           jq -r '"Registrazioni disabilitate (disable_signup): \(.disable_signup // "(assente)")"' auth-before.json
           jq -r '"Campi presenti nella risposta: \(keys | join(", "))"' auth-before.json
 
@@ -80,7 +80,7 @@ jobs:
               os.environ['REDIRECT_LOCAL_1'],
               os.environ['REDIRECT_LOCAL_2'],
           ]
-          raw = current.get('additional_redirect_urls')
+          raw = current.get('uri_allow_list')
           if isinstance(raw, list):
               existing = [str(x).strip() for x in raw if str(x).strip()]
               as_list = True
@@ -97,11 +97,12 @@ jobs:
           # (http://localhost:3000) o manca: mai sostituire un dominio vero.
           site_new = os.environ['SITE_URL'] if site in ('', 'http://localhost:3000') else site
 
-          # L'API vuole una lista di indirizzi, non una stringa unica:
-          # provato il 15 dicembre, con la stringa risponde 200 ma non salva.
+          # Il campo giusto e uri_allow_list, stringa di indirizzi
+          # separati da virgola (verificato leggendo i campi reali
+          # della risposta Supabase il 15 dicembre).
           body = {
               'site_url': site_new,
-              'additional_redirect_urls': merged,
+              'uri_allow_list': ','.join(merged),
           }
           with open('patch.json', 'w') as f:
               json.dump(body, f)
@@ -140,7 +141,7 @@ jobs:
 
           with open('auth-after.json') as f:
               after = json.load(f)
-          raw = after.get('additional_redirect_urls')
+          raw = after.get('uri_allow_list')
           if isinstance(raw, list):
               redirects = [str(x).strip() for x in raw]
           elif isinstance(raw, str):
