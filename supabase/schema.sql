@@ -128,6 +128,21 @@ create table if not exists public.material_movements (
   created_at timestamptz not null default now()
 );
 
+-- Interventi programmati dentro un lavoro (calendario)
+create table if not exists public.interventions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  job_id uuid not null references public.jobs(id) on delete cascade,
+  title text not null default '',
+  date date not null default current_date,
+  time text not null default '',
+  status text not null default 'Programmato'
+    check (status in ('Programmato', 'In corso', 'Completato', 'Annullato')),
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Listino prezzi riutilizzabile nei preventivi
 create table if not exists public.price_items (
   id uuid primary key default gen_random_uuid(),
@@ -160,6 +175,9 @@ create index if not exists material_movements_user_idx on public.material_moveme
 create index if not exists material_movements_material_idx on public.material_movements(material_id);
 create index if not exists material_movements_job_idx on public.material_movements(job_id);
 create index if not exists price_items_user_idx on public.price_items(user_id);
+create index if not exists interventions_user_idx on public.interventions(user_id);
+create index if not exists interventions_job_idx on public.interventions(job_id);
+create index if not exists interventions_date_idx on public.interventions(date);
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)
@@ -173,6 +191,7 @@ alter table public.entries enable row level security;
 alter table public.materials enable row level security;
 alter table public.material_movements enable row level security;
 alter table public.price_items enable row level security;
+alter table public.interventions enable row level security;
 
 drop policy if exists "clients_owner_all" on public.clients;
 create policy "clients_owner_all" on public.clients
@@ -225,6 +244,13 @@ create policy "material_movements_owner_all" on public.material_movements
 
 drop policy if exists "price_items_owner_all" on public.price_items;
 create policy "price_items_owner_all" on public.price_items
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "interventions_owner_all" on public.interventions;
+create policy "interventions_owner_all" on public.interventions
   for all
   to authenticated
   using (auth.uid() = user_id)
