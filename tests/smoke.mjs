@@ -795,6 +795,45 @@ async function run() {
   await evaluate(`closeModal(document.querySelector('#forgot-modal'))`);
   await sleep(200);
 
+  // Recupero password: stessa password rifiutata con messaggio chiaro,
+  // password diversa accettata (Supabase simulato, nessun dato vero)
+  await evaluate(`(() => {
+    window.__pwSame = true;
+    state.supa = {
+      auth: {
+        updateUser: async () => window.__pwSame
+          ? { error: { message: 'New password should be different from the old password.', code: 'new_password_same_as_old' } }
+          : { error: null },
+        getSession: async () => ({ data: { session: null } })
+      }
+    };
+    openModal('reset-password-modal');
+    document.querySelector('#reset-password').value = 'nuova123';
+    document.querySelector('#reset-password-confirm').value = 'nuova123';
+    document.querySelector('#reset-password-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(600);
+
+  const samePw = await evaluate(`({
+    open: !document.querySelector('#reset-password-modal').hidden,
+    error: document.querySelector('#reset-password-error').textContent
+  })`);
+
+  check(
+    'Stessa password: messaggio chiaro, finestra aperta',
+    samePw.open && samePw.error.includes('password attuale'),
+    samePw.error
+  );
+
+  await evaluate(`window.__pwSame = false; document.querySelector('#reset-password-form').requestSubmit()`);
+  await sleep(600);
+  check(
+    'Password diversa: salvataggio simulato riuscito',
+    await evaluate(`document.querySelector('#reset-password-modal').hidden`)
+  );
+  await evaluate(`state.supa = null; delete window.__pwSame;`);
+
   check('Nessun errore JavaScript', runtimeErrors.length === 0, runtimeErrors.join(' | ').slice(0, 300));
 }
 

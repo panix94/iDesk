@@ -29,6 +29,7 @@
 | 15 dicembre 2026 | Grafica Bottega centralizzata e piano anti-debito (ADR-010) | — | Pubblicato |
 | 15 dicembre 2026 | Split di `js/app.js` in 8 file per sezione (ADR-010 eseguita) | — | Pubblicato |
 | 15 dicembre 2026 | Smoke test automatico in CI e azioni aggiornate a v7 | — | Pubblicato |
+| 15 dicembre 2026 | Recupero password provato: messaggio chiaro per stessa password | — | Pubblicato |
 
 ---
 
@@ -827,6 +828,42 @@ documenti; sito verificato online.
 **Prossimo:** dal lato utente restano la prova del recupero password con
 un'email vera e la prova con i primi artigiani. Dal lato codice, le
 soglie ADR-010 restano la guida (split CSS/test solo oltre soglia).
+
+---
+
+## 15 dicembre 2026 — Recupero password provato: messaggio chiaro per stessa password
+
+**Obiettivo:** chiudere la prova reale del recupero password e sistemare
+l'errore generico visto dall'utente rimettendo la stessa password.
+
+**Contesto:** prova vera superata (link email → finestre corrette →
+nuova password diversa accettata). Reinserendo la password attuale,
+Supabase la rifiuta (“la nuova deve essere diversa dalla vecchia”,
+codice `new_password_same_as_old`) ma l'app mostrava il messaggio
+generico di fallback, per giunta relativo all'accesso.
+
+**Modifiche:**
+- `friendlyAuthError` (`js/utils.js`): riconoscimento codice/testo
+  “stessa password” → «Questa è la password attuale: scegli una password
+  diversa per completare il recupero.»; fallback reso neutro
+  (“completare l'operazione”).
+- Finestra nuova password (`index.html`): avviso che deve essere diversa
+  dall'attuale. Cache `idesk-v17`.
+- Checklist guida amministratore: prova email vera segnata superata.
+
+**Test:**
+- Smoke test esteso (**60/60**): Supabase simulato nel browser —
+  stessa password rifiutata con messaggio chiaro e finestra aperta,
+  password diversa accettata. Sintassi e CI come da flusso abituale.
+
+**Problemi:** nessuno; il comportamento di Supabase è corretto (è un
+rifiuto voluto), mancava solo la traduzione in parole semplici.
+
+**Pubblicazione:** commit di questo blocco e dei documenti; CI e sito
+verificati dopo il push.
+
+**Prossimo:** prova con i primi artigiani su account reali; backup
+mensile manuale finché non arriva il piano Pro.
 
 ---
 

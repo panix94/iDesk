@@ -265,15 +265,26 @@ function toast(message, type = 'info') {
 }
 
 /* ---------- Errori spiegati in parole semplici ---------- */
+/* Vero se Supabase ha rifiutato la nuova password perché uguale alla attuale */
+function isSamePasswordError(err) {
+  const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  const code = String(err && err.code ? err.code : '').toLowerCase();
+  return code === 'new_password_same_as_old' ||
+    msg.includes('different from the old') ||
+    msg.includes('same as the old') ||
+    msg.includes('same password');
+}
+
 function friendlyAuthError(err) {
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  if (isSamePasswordError(err)) return 'Questa è la password attuale: scegli una password diversa per completare il recupero.';
   if (msg.includes('invalid login credentials')) return 'Email o password non corretti. Riprova.';
   if (msg.includes('email not confirmed')) return 'Devi prima confermare la tua email: controlla la posta e clicca il link ricevuto.';
   if (msg.includes('user already registered')) return 'Questa email è già registrata. Passa alla scheda “Accedi”.';
   if (msg.includes('password should be at least')) return 'La password è troppo corta: servono almeno 6 caratteri.';
   if (msg.includes('rate limit')) return 'Troppi tentativi in poco tempo. Aspetta qualche minuto e riprova.';
   if (msg.includes('failed to fetch') || msg.includes('network')) return 'Non riesco a collegarmi a Supabase. Controlla internet e l’indirizzo del progetto.';
-  return 'Non sono riuscito a completare l’accesso. Controlla i dati e riprova.';
+  return 'Non sono riuscito a completare l’operazione. Controlla i dati e riprova.';
 }
 
 function friendlyError(err) {

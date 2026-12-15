@@ -481,7 +481,8 @@ async function handleResetPasswordSubmit(event) {
       showAuth();
     }
   } catch (err) {
-    console.error(err);
+    // Stessa password dell'attuale: rifiuto previsto, non un errore di sistema
+    if (!isSamePasswordError(err)) console.error(err);
     errorEl.textContent = friendlyAuthError(err);
     errorEl.hidden = false;
   } finally {

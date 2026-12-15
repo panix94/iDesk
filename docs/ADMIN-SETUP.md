@@ -217,7 +217,9 @@ molto di più di un indirizzo generico.
 - [x] Recupero password: indirizzi consentiti impostati e riverificati via
       flusso automatico (Site URL di produzione + i tre Redirect URLs).
       (15 dicembre 2026)
-- [ ] Prova del recupero password con un'email vera (account reale).
+- [x] Prova del recupero password con un'email vera (account reale):
+      superata il 15 dicembre 2026; stessa password rifiutata con
+      messaggio chiaro, password diversa accettata.
 - [x] Deciso: registrazioni aperte a tutti (app `allowPublicSignup: true`;
       lato Supabase confermato attivo: alla lettura del 15 dicembre 2026
       `disable_signup` non risulta impostato).

@@ -59,7 +59,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
   aggiornamento della cache PWA blocca la pubblicazione (prima andava
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
-  in costanti uniche in `js/app.js`.
+  in costanti uniche nel codice (`js/modals.js`).
 
 ### Changed
 - **Grafica rifatta — tema “Bottega”**: fondo carta calda, accento
@@ -73,12 +73,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v16`).
+- Cache dell'app aggiornata (`idesk-v17`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
   fila, uno sotto l'altro (Impostazioni/dati attività, finestra appartamento e
   righe del preventivo), con pulsanti grandi e impilati nelle finestre.
+- Recupero password: se la nuova password è uguale all'attuale, Supabase la
+  rifiuta e ora l'app lo spiega con un messaggio chiaro (“scegli una
+  password diversa”) invece dell'errore generico.
 
 ---
 

@@ -190,9 +190,11 @@ Il test:
 19. verifica la ricerca indirizzi con i due motori (fetch simulato);
 20. verifica la duplicazione di un lavoro;
 21. simula uno schermo telefono (375px) e verifica i campi in una colonna;
-22. verifica il tema Bottega unico (colori e titoli serif da `css/theme.css`).
+22. verifica il tema Bottega unico (colori e titoli serif da `css/theme.css`);
+23. verifica il recupero password: stessa password rifiutata con messaggio
+    chiaro, password diversa accettata (Supabase simulato).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 58 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 60 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

@@ -95,7 +95,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 25. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
 26. Tema unico Bottega (colori da `css/theme.css`, titoli serif).
 27. Pulizia finale e ritorno al login.
-28. Nessun errore JavaScript.
+28. Recupero password: stessa password rifiutata con messaggio chiaro,
+    password diversa accettata (Supabase simulato).
+29. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

@@ -11,7 +11,7 @@
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 15 dicembre 2026 — grafica Bottega centralizzata, logica divisa in 8 file per sezione (ADR-010), guardia cache in CI; prima: telefono, promemoria, Photon, duplicazioni |
-| **Ultimi test** | Smoke test 58/58 superati il 15 dicembre 2026 |
+| **Ultimi test** | Smoke test 60/60 superati il 15 dicembre 2026 |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
@@ -35,13 +35,15 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v16` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v17` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
 
 - Login con email e password; creazione account con Supabase Auth.
-- **Recupero password** via email, con scelta della nuova password.
+- **Recupero password** via email, con scelta della nuova password
+  (provato dall'utente il 15 dicembre; se è uguale all'attuale, Supabase la
+  rifiuta e l'app lo spiega con un messaggio chiaro).
 - **Prova locale** senza account, con dati salvati nel browser.
 - **Clienti:** ricerca, telefono cliccabile (Chiama/WhatsApp), indirizzo, note,
   modifica ed eliminazione.
@@ -114,8 +116,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   funziona anche col nuovo token). Indirizzi di recupero **applicati e
   riverificati via flusso** (Site URL di produzione + i tre indirizzi in
   `uri_allow_list`); controllo backup eseguito: 0 backup automatici,
-  atteso col piano gratuito. Resta manuale la prova del recupero password
-  con un'email vera. Le parti a pagamento (piano Pro, dominio, email)
+  atteso col piano gratuito. Prova del recupero password con email vera:
+  superata dall'utente il 15 dicembre. Le parti a pagamento (piano Pro, dominio, email)
   sono rinviate.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
@@ -142,7 +144,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Priorità | Attività | Note |
 |---|---|---|
 | Alta | Prova con i primi artigiani | Riverifica utente fatta il 15 dicembre (“funziona tutto” su sito e grafica nuova). Restano lato utente: prova recupero password con email vera; poi primi account artigiani reali. Google Maps resta futura se Photon non basta |
-| Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; resta la prova con email vera |
+| Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; prova con email vera superata dall'utente il 15 dicembre |
 | Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
