@@ -189,9 +189,10 @@ Il test:
 18. verifica il promemoria dei preventivi inviati da più di 7 giorni;
 19. verifica la ricerca indirizzi con i due motori (fetch simulato);
 20. verifica la duplicazione di un lavoro;
-21. simula uno schermo telefono (375px) e verifica i campi in una colonna.
+21. simula uno schermo telefono (375px) e verifica i campi in una colonna;
+22. verifica il tema Bottega unico (colori e titoli serif da `css/theme.css`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 57 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 58 controlli.
 
 ## 6. Test su GitHub Pages
 

@@ -205,3 +205,57 @@ l'app web esistente, senza riscriverla.
 - Più responsabilità su backup e sicurezza con il server dedicato.
 - Lo store richiede account sviluppatore, pagina privacy e revisione.
 - Dettagli operativi e costi: [`PIANO-PRODOTTO.md` §15](../PIANO-PRODOTTO.md).
+
+---
+
+## ADR-010 — Centralizzare prima di crescere: tema unico, guardia cache, soglie di split
+
+- **Data:** 15 dicembre 2026
+- **Stato:** Accettata (richiesta dell'utente: “deve essere professionale in
+  tutto”, prima che la complessità renda costoso intervenire)
+
+**Contesto**
+Audit del 15 dicembre 2026: `js/app.js` 3.284 righe in un solo file,
+`css/style.css` 1.263 righe, `tests/smoke.mjs` 830 righe; i colori erano
+copiati tra app e quattro pagine pubbliche con stili propri; gli stati
+(`Bozza`, `Inviato`, …) compaiono come letterali in JS, HTML e SQL (circa
+25 occorrenze); l'aggiornamento manuale di `CACHE_NAME` era affidato alla
+memoria a ogni modifica. Il “file unico” era una scelta iniziale
+(ADR-001: niente build, GitHub Pages), giusta per il prototipo ma diventata
+debito man mano che funzioni e pagine crescevano.
+
+**Decisione**
+- **Tema unico (fatto il 15 dicembre 2026):** tutti i colori stanno in
+  `css/theme.css` (tema Bottega); le quattro pagine pubbliche condividono
+  `css/public.css` invece di blocchi `<style>` copiati. Cambiare grafica =
+  toccare `theme.css` (e, per la struttura, `public.css`/`style.css`).
+- **Guardia cache in CI (fatto):** se un commit modifica asset dell'app
+  (`css/`, `js/`, `index.html`, `manifest.json`, `icons/`) senza toccare
+  `service-worker.js`, il controllo su GitHub fallisce.
+- **Costanti per gli indirizzi esterni (fatto):** gli URL dei motori di
+  ricerca indirizzi vivono in due costanti in `js/app.js`
+  (`NOMINATIM_SEARCH_URL`, `PHOTON_SEARCH_URL`).
+- **Soglie di split da rispettare prima di nuove funzioni:**
+  - `js/app.js` oltre ~3.500 righe (o prima di una nuova area grossa):
+    spezzare in file classici per sezione (aiuti/stato, `Store`, auth,
+    rendering, azioni, stampa), caricati in ordine da `index.html`,
+    senza build; un refactor per volta, smoke test completo prima/dopo.
+  - `css/style.css` oltre ~1.600 righe: spezzare per componente
+    (base, layout, componenti, finestre, stampa); `theme.css` resta primo.
+  - `tests/smoke.mjs` oltre ~1.200 righe: spezzare per area con harness
+    comune (connessione CDP ed `evaluate` condivisi).
+  - Stati e valori di dominio: i letterali JS devono corrispondere ai
+    vincoli SQL in `supabase/schema.sql`; quando si tocca una sezione,
+    preferire costanti con nome (es. liste degli stati) invece di nuovi
+    letterali sparsi.
+- **Regola di lavoro:** ogni nuova funzione o pagina dichiara dove vive
+  (file unico esistente o nuovo file condiviso); niente nuovi blocchi di
+  stile o costanti copiate in un secondo posto.
+
+**Conseguenze**
+- Un cambio tema richiede poche righe in un file solo (verificato con il
+  passaggio al tema Bottega).
+- I refactor di split sono lavoro dedicato e verificabile, mai mescolati
+  a nuove funzioni nello stesso commit.
+- Restano consapevolmente semplici: niente bundler, niente framework;
+  la crescita è guidata dalle soglie qui sopra.

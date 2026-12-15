@@ -91,6 +91,8 @@ Gli script sono caricati in quest'ordine:
 
 | Sezione | Contenuto |
 |---|---|
+| Tema unico | `css/theme.css`: palette Bottega, ombre, focus (unico posto dei colori) |
+| Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
 | Variabili e base | Colori, tipografia, reset |
 | Logo / Bottoni / Campi | Componenti riutilizzabili |
 | Struttura dell'app | Layout, sidebar, main, topbar |

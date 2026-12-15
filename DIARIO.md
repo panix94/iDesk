@@ -26,6 +26,7 @@
 | 15 dicembre 2026 | Revisione utente: telefono, promemoria, indirizzi Genova, duplicazione lavori | — | Pubblicato |
 | 15 dicembre 2026 | Attivazioni residue: canali automatici redirect/backup, registrazioni aperte | — | Pubblicato |
 | 15 dicembre 2026 | Token aggiornato: redirect applicati e verificati, backup controllato | — | Pubblicato |
+| 15 dicembre 2026 | Grafica Bottega centralizzata e piano anti-debito (ADR-010) | — | Pubblicato |
 
 ---
 
@@ -693,6 +694,60 @@ documenti; guida online riverificata dopo il push.
 reale dell'utente); revoca del token vecchio; scelta della nuova grafica
 (pagina `proposals.html` in locale, non pubblicata) e rifacimento
 dell'app nella direzione scelta.
+
+---
+
+## 15 dicembre 2026 — Grafica Bottega e centralizzazione (tema, pagine, guardia cache)
+
+**Obiettivo:** rifare la grafica in modo più leggero (scelta dell'utente:
+proposta **B · Bottega** tra tre anteprime) e centralizzare gli stili,
+su richiesta esplicita dell'utente: “il gestionale crescerà, non posso
+permettermi di non avere tutto centralizzato”.
+
+**Contesto:** l'utente ha chiesto dove altro centralizzare prima che la
+complessità renda tardi intervenire. Audit misurato: `js/app.js` 3.284
+righe, `css/style.css` 1.263, `tests/smoke.mjs` 830; stili duplicati nelle
+quattro pagine pubbliche; CACHE_NAME da aggiornare a memoria a ogni
+modifica. Riconosciuto in sessione: la scorciatoia del prototipo andava
+sistemata quando sono cresciute pagine e funzioni, non va ripetuta.
+
+**Modifiche:**
+- **Tema Bottega in tutta l'app** (commit `73d510b`): nuovi colori in
+  `css/theme.css` (carta `#FAF7F1`, inchiostro `#2B2620`, terracotta
+  `#B4552D`), titoli serif (Georgia), ombre leggere, anche in accesso,
+  stampa e manifest; icona ricolorata in terracotta (verificata a occhio).
+  La palette è uscita da `style.css`: restano solo variabili del tema.
+- **Pagine pubbliche unite:** landing, Privacy, Termini e Aiuto non hanno
+  più blocchi `<style>` copiati; condividono `css/public.css`
+  (+ `theme.css`), con le tre pagine semplici sotto `body.page-simple`.
+- **Guardia cache in CI + costanti motori** (`3360532`): il controllo su
+  GitHub fallisce se cambiano asset senza aggiornare `service-worker.js`;
+  URL Nominatim/Photon in due costanti uniche. Cache `idesk-v15`.
+- **ADR-010** in `docs/DECISIONS.md`: soglie per spezzare `app.js`
+  (~3.500 righe), `style.css` (~1.600) e lo smoke test (~1.200) prima di
+  nuove funzioni; stati JS allineati agli SQL. Handoff, mappa del codice
+  e guida ai test aggiornati. Pagina `proposals.html` rimossa dopo la
+  scelta (era solo in locale, mai pubblicata).
+
+**Test:**
+- Sintassi JS aggiornata in CI e in locale.
+- Smoke test: **58/58** (nuovo controllo tema: terracotta, carta, serif),
+  ripetuto dopo le costanti.
+- CI su GitHub dopo il push: guardia cache verde al primo giro
+  (run `49601007223`); nota minore: avviso deprecazione Node 20 nelle
+  actions `checkout@v4`/`setup-node@v4`, da aggiornare con calma.
+
+**Problemi:** nessuno funzionale. Due script di trasformazione locali
+hanno intercettato e corretto un errore di assegnazione e una riga
+CSS diversa dal previsto, senza toccare file (verificato da diff).
+
+**Pubblicazione:** commit `73d510b` (grafica), `3360532` (CI/costanti)
+e questo aggiornamento documenti; sito e guida verificati online dopo
+il push.
+
+**Prossimo:** riverifica dell'utente sulla grafica nuova (telefono e PC);
+poi, prima di nuove funzioni, lo split di `js/app.js` secondo ADR-010.
+Resta la prova del recupero password con email vera.
 
 ---
 

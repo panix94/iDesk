@@ -10,9 +10,9 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — revisione utente: campi telefono in una colonna, promemoria preventivi, ricerca indirizzi a due motori (Photon), duplicazione lavori |
-| **Ultimi test** | Smoke test 57/57 superati il 15 dicembre 2026 |
-| **Sessione 15 dic sera** | Revisione utente raccolta e lavorata, tutto pubblicato; in attesa della riverifica dell'utente sul telefono |
+| **Ultima modifica all'app** | 15 dicembre 2026 — grafica Bottega centralizzata (tema unico + pagine pubbliche), guardia cache in CI; prima: telefono, promemoria, Photon, duplicazioni |
+| **Ultimi test** | Smoke test 58/58 superati il 15 dicembre 2026 |
+| **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
 
@@ -34,8 +34,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Database | Supabase, progetto `brnmxombgeaxcdtubfcr` |
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
-| Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v13` in [`service-worker.js`](service-worker.js) |
+| Controlli automatici | sintassi JavaScript + guardia cache PWA su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
+| Cache PWA | `idesk-v15` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -67,6 +67,10 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   (contati dalla data del preventivo) ancora senza risposta.
 - **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
   e impilati nelle finestre (verificato a 375px).
+- **Grafica “Bottega”:** carta calda, terracotta, titoli serif, ombre leggere.
+  Palette unica in [`css/theme.css`](css/theme.css); pagine pubbliche
+  (landing/Privacy/Termini/Aiuto) in [`css/public.css`](css/public.css):
+  cambiare tema tocca quasi solo `theme.css`.
 - **Checklist “primi passi”:** nel Riepilogo guida i nuovi utenti in 4 passi
   (dati attività, primo cliente, primo preventivo, prima stampa); sparisce a
   passi completati.
@@ -139,7 +143,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Alta | Riverifica dell'utente sul telefono, poi prova con i primi artigiani | Revisione del 15 dic lavorata e pubblicata (telefono, promemoria, indirizzi Photon, duplicazione lavori). Google Maps resta un'opzione futura se Photon non basta (serve account Google con pagamento collegato per la chiave) |
 | Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; resta la prova con email vera |
 | Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
-| Alta | Grafica nuova: scelta della proposta e rifacimento | Pagina `proposals.html` in locale (non pubblicata) con tre direzioni: A Studio, B Bottega, C Notturna. Rifare l'app solo dopo la scelta dell'utente |
+| Alta | Spezzare i file grandi prima di nuove funzioni | Piano e soglie in [`docs/DECISIONS.md`](docs/DECISIONS.md) ADR-010 (chiesto dall'utente il 15 dicembre: centralizzare prima che la complessità cresca) |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
 ## 6. File e documentazione
@@ -150,6 +154,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 |---|---|
 | [`index.html`](index.html) | Schermate, modali e area di stampa |
 | [`css/style.css`](css/style.css) | Grafica responsive (PC/telefono) e stampa |
+| [`css/theme.css`](css/theme.css) | Tema unico Bottega: tutti i colori e le scelte grafiche (unico punto da modificare per cambiare tema) |
+| [`css/public.css`](css/public.css) | Stili delle pagine pubbliche (landing, Privacy, Termini, Guida/Aiuto) |
 | [`js/app.js`](js/app.js) | Tutta la logica: stato, auth, dati, rendering, stampa |
 | [`js/config.js`](js/config.js) | URL e chiave pubblica Supabase (unico punto da modificare) |
 | [`service-worker.js`](service-worker.js) | Cache offline e aggiornamenti PWA |
