@@ -1103,8 +1103,11 @@ cliente con lavori non doveva poter essere eliminato.
 **Problemi:** nessuno.
 
 **Prossimo:** account di prova con dati inventati su richiesta
-dell'utente (in attesa della sua conferma email), poi riverifica e
-chiusura dei testi per la vendita.
+dell'utente (account separato `panix_94+idesk@hotmail.it` in attesa di
+conferma email; l'account personale `panix_94@hotmail.it` esisteva già
+e non è stato toccato — la registrazione restituisce una risposta
+mascherata senza cambiare nulla), poi riverifica e chiusura dei testi
+per la vendita.
 
 ---
 
