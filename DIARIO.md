@@ -23,6 +23,7 @@
 | 15 dicembre 2026 | Caricamento automatico migrazioni (canale predisposto) | — | In attesa dei segreti |
 | 15 dicembre 2026 | Migrazioni applicate su Supabase via flusso automatico | — | Fatto |
 | 15 dicembre 2026 | Handoff serale (revisione utente in corso) | — | Pubblicato |
+| 15 dicembre 2026 | Revisione utente: telefono, promemoria, indirizzi Genova, duplicazione lavori | — | Pubblicato |
 
 ---
 
@@ -541,6 +542,61 @@ contesto si rifà questo stesso passaggio e si riparte con una chat nuova.
 `HANDOFF.md` e le ultime voci del diario), raccogliere le impressioni
 dell'utente sull'app, poi: redirect email recupero password, backup,
 e funzioni candidate (promemoria preventivi inviati, duplicazione lavori).
+
+---
+
+## 15 dicembre 2026 — Revisione utente: telefono, promemoria, indirizzi Genova, duplicazione lavori
+
+**Obiettivo:** raccogliere e lavorare la revisione dell'utente sull'app online,
+poi proseguire con la tabella di marcia (handoff §5).
+
+**Contesto:** l'utente ha segnalato che l'app non è ottimizzata per gli schermi
+piccoli (campi su due colonne poco leggibili) e che OpenStreetMap non trova
+alcune strade di Genova (esempi: Piazza Santa Maria in Via Lata, Vico San
+Donato), chiedendo se si possa usare Google Maps.
+
+**Modifiche:**
+- **Telefono (`33e467b`):** sotto i 960px i campi dei moduli vanno in una
+  colonna sola (`form-grid` in Impostazioni e finestra appartamento, righe del
+  preventivo), pulsanti delle finestre grandi e impilati, ricerca indirizzo con
+  pulsante sotto al campo, griglia clienti senza overflow a 320px. Cache `idesk-v10`.
+- **Promemoria (`8cf347f`):** nel Riepilogo, avviso “Preventivi in attesa di
+  risposta” per gli “Inviato” da più di 7 giorni dalla data del preventivo.
+  Cache `idesk-v11`.
+- **Indirizzi a due motori (`2182cfe`):** la ricerca appartamenti interroga in
+  parallelo Nominatim e **Photon** (Komoot, stessi dati OpenStreetMap, gratis
+  senza chiave) e unisce i risultati senza doppioni. Verifiche dal vivo:
+  “Vico San Donato” senza città su Nominatim trova solo Guglionesi (Molise),
+  Photon trova “Vico di San Donato” a Genova; Piazza Santa Maria in Via Lata
+  trovata a Genova da entrambi. Privacy e Guida aggiornate. Cache `idesk-v12`.
+  Google Maps valutato sulla pagina prezzi ufficiale: prime 10.000 ricerche/
+  mese gratis, ma la chiave vera richiede un account Google Cloud con
+  pagamento collegato e chiave vincolata al dominio — rimandato come opzione
+  futura, non serve per i volumi attuali.
+- **Duplicazione lavori (`1ace95c`):** pulsante con le due pagine sulla scheda
+  lavoro; la copia nasce “Da iniziare” (stesso titolo, cliente, appartamento,
+  note) e si apre subito in modifica. Cache `idesk-v13`.
+- Aggiornati Guida/Aiuto, Privacy, changelog, mappa del codice, modello dati e
+  guida ai test a ogni blocco.
+
+**Test:**
+- `node --check` su `js/app.js`, `js/config.js`, `service-worker.js` e
+  `tests/smoke.mjs`: superati a ogni blocco.
+- Smoke test: 50/50 (telefono), 53/53 (promemoria), 55/55 (due motori,
+  con fetch simulato per la ricerca), **57/57 finale**.
+- Ricerche reali dal vivo su Nominatim e Photon per gli esempi di Genova.
+
+**Problemi:** nessuno bloccante. Limite noto: il promemoria conta i giorni
+dalla data del preventivo, perché non è salvata una data di invio.
+
+**Pubblicazione:** quattro commit per blocco (`33e467b`, `8cf347f`,
+`2182cfe`, `1ace95c`) più questo aggiornamento di diario/handoff/documenti;
+verifica del sito online dopo il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente sul telefono (campi, indirizzi di Genova,
+promemoria, duplicazione lavori); poi attivazioni gratuite residue (redirect
+email recupero password, backup database) e prova con i primi artigiani.
+Google Maps solo se Photon non basta (setup chiave manuale dell'utente).
 
 ---
 

@@ -10,9 +10,9 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — collegamento appartamento a preventivi e lavori, immobile in stampa |
-| **Ultimi test** | Smoke test 48/48 superati il 15 dicembre 2026 |
-| **Chiusura serale 15 dic** | Tutto pubblicato e allineato (`b911ac7`); utente in revisione dell'app online: raccogliere impressioni e correzioni alla prossima sessione |
+| **Ultima modifica all'app** | 15 dicembre 2026 — revisione utente: campi telefono in una colonna, promemoria preventivi, ricerca indirizzi a due motori (Photon), duplicazione lavori |
+| **Ultimi test** | Smoke test 57/57 superati il 15 dicembre 2026 |
+| **Sessione 15 dic sera** | Revisione utente raccolta e lavorata, tutto pubblicato; in attesa della riverifica dell'utente sul telefono |
 
 ## 1. In sintesi
 
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v9` in [`service-worker.js`](service-worker.js) |
+| Cache PWA | `idesk-v13` in [`service-worker.js`](service-worker.js) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -54,14 +54,19 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   (preventivi accettati e lavori aperti), azioni rapide e i suoi preventivi
   e lavori; da lì si creano preventivi/lavori già collegati.
 - **Appartamenti:** più immobili per cliente, con ricerca indirizzo online
-  (OpenStreetMap/Nominatim): il risultato scelto risulta “verificato” con
+  a due motori gratuiti (OpenStreetMap/Nominatim + Photon, che trova anche
+  vie senza città o con nomi un po' diversi): il risultato scelto risulta “verificato” con
   coordinate; l'inserimento a mano risulta “non verificato”. **Collegabili**
   (tendina nei moduli, filtrata per cliente) a preventivi e lavori: compaiono
   nelle schede, nelle ricerche e come “Immobile” nel documento stampato.
-- **Lavori:** collegati al cliente, stato di avanzamento, note e ricerca per
-  titolo, cliente o stato.
+- **Lavori:** collegati al cliente, stato di avanzamento, note, ricerca per
+  titolo, cliente o stato e **duplicazione in un tocco** (copia “Da iniziare”
+  già aperta per modificarla).
 - **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
-  lavori in corso.
+  lavori in corso e **promemoria** dei preventivi inviati da più di 7 giorni
+  (contati dalla data del preventivo) ancora senza risposta.
+- **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
+  e impilati nelle finestre (verificato a 375px).
 - **Checklist “primi passi”:** nel Riepilogo guida i nuovi utenti in 4 passi
   (dati attività, primo cliente, primo preventivo, prima stampa); sparisce a
   passi completati.
@@ -101,6 +106,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
+- Il **promemoria preventivi** conta i giorni dalla data del preventivo,
+  perché non è salvata una data di invio.
 - Lo **smoke test non gira in CI** (richiede Chrome); in CI c'è solo il
   controllo di sintassi.
 - L'**esportazione dei dati** esiste (backup JSON e CSV); il backup automatico
@@ -117,7 +124,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Raccogliere la revisione dell'utente sull'app online, poi sviluppare le prossime funzioni | Revisione iniziata la sera del 15 dic. Fatte: duplicazione preventivi, scheda cliente, ricerche, appartamenti collegati. Candidate: promemoria preventivi in attesa, duplicazione lavori |
+| Alta | Riverifica dell'utente sul telefono, poi prova con i primi artigiani | Revisione del 15 dic lavorata e pubblicata (telefono, promemoria, indirizzi Photon, duplicazione lavori). Google Maps resta un'opzione futura se Photon non basta (serve account Google con pagamento collegato per la chiave) |
 | Media | Completare le attivazioni gratuite residue | Redirect email recupero password, decisione registrazioni aperte/invito (migrazioni già applicate via flusso automatico) |
 | Media | Attivare e provare il backup del database | L'esportazione manuale esiste già; il piano a pagamento viene dopo |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |

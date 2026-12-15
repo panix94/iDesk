@@ -54,11 +54,12 @@ Gli script sono caricati in quest'ordine:
 | Avvio | `boot` | Chiamata in fondo al file |
 | Navigazione | `showView`, `renderAll` | Nessun router |
 | Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
-| Rendering | `renderDashboard`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML |
+| Rendering | `renderDashboard`, `renderOnboarding`, `renderQuoteReminders`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML |
 | Modali | `openModal`, `closeModal`, `askConfirm` | Focus e conferme |
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
 | Lavoro | `openJobModal`, `handleJobSubmit` | Form lavoro |
+| Indirizzi online | `searchApartmentsOnline`, `fetchApartmentsNominatim`, `fetchApartmentsPhoton`, `photonFeatureToResult`, `applyApartmentResult` | Cerca appartamenti su Nominatim + Photon, unisce e applica il risultato scelto |
 | Azioni | `handleAction` | Smista i `data-action` |
 | Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |
 | Eventi | `onDocumentClick`, `onDocumentInput`, `onDocumentChange`, `bindEvents` | Delegazione eventi |
@@ -81,8 +82,8 @@ Gli script sono caricati in quest'ordine:
 | Azione | Effetto |
 |---|---|
 | `new-client` / `edit-client` / `delete-client` | Gestione cliente |
-| `new-quote` / `edit-quote` / `delete-quote` / `print-quote` | Gestione preventivo |
-| `new-job` / `edit-job` / `delete-job` | Gestione lavoro |
+| `new-quote` / `edit-quote` / `duplicate-quote` / `delete-quote` / `print-quote` | Gestione preventivo |
+| `new-job` / `edit-job` / `duplicate-job` / `delete-job` | Gestione lavoro |
 | `clear-client-search` | Azzera la ricerca clienti |
 | `clear-quote-filter` / `clear-job-filter` | Azzera i filtri |
 

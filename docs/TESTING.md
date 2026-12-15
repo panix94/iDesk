@@ -185,9 +185,13 @@ Il test:
 14. duplica un preventivo e verifica la bozza copia;
 15. apre la scheda cliente e prova le ricerche in Preventivi e Lavori;
 16. salva un appartamento a mano e applica un risultato online verificato;
-17. collega l'appartamento a preventivo e lavoro e lo vede in stampa.
+17. collega l'appartamento a preventivo e lavoro e lo vede in stampa;
+18. verifica il promemoria dei preventivi inviati da più di 7 giorni;
+19. verifica la ricerca indirizzi con i due motori (fetch simulato);
+20. verifica la duplicazione di un lavoro;
+21. simula uno schermo telefono (375px) e verifica i campi in una colonna.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 48 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 57 controlli.
 
 ## 6. Test su GitHub Pages
 

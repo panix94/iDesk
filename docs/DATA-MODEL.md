@@ -60,8 +60,11 @@ il 15 dicembre 2026 (migrazione
 | `notes` | `text` | default `''` | Note libere |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 
-La verifica online usa **OpenStreetMap (Nominatim)**: l'app cerca
-l'indirizzo, l'utente sceglie un risultato esistente e i campi
+La verifica online usa due motori gratuiti sugli stessi dati
+OpenStreetMap (**Nominatim** + **Photon** di Komoot, solo Italia):
+l'app cerca l'indirizzo in entrambi, unisce i risultati eliminando i
+doppioni per identificativo OSM, l'utente sceglie un risultato
+esistente e i campi
 `(verified, source, lat, lng)` vengono salvati. Se l'indirizzo viene
 modificato a mano dopo la scelta, torna “non verificato”.
 Se la tabella non esiste ancora sul database, l'app continua a funzionare
