@@ -207,9 +207,11 @@ Il test:
 31. verifica gli interventi: creato dentro il lavoro convertito;
 32. verifica il calendario in mese, settimana e giorno, con
     completamento e riapertura di un intervento;
-33. verifica menu separati Soldi/Magazzino e la schermata Magazzino.
+33. verifica menu separati Soldi/Magazzino e la schermata Magazzino;
+34. verifica gli incrementi dei campi quantità (scatti di 1, importi a
+    centesimi).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 87 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 88 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

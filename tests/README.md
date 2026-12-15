@@ -107,7 +107,8 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 35. Interventi schedulati nel lavoro e calendario mese/settimana/giorno
     (completa/riapri dal dettaglio).
 36. Menu con Soldi e Magazzino separati nelle proprie schermate.
-37. Nessun errore JavaScript.
+37. Pulsante + delle quantità: scatti di 1 (importi a centesimi).
+38. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

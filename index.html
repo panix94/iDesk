@@ -914,7 +914,7 @@
         <h2 id="material-modal-title">Nuovo materiale</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="material-form">
+      <form id="material-form" novalidate>
         <input type="hidden" id="material-id">
         <div class="field">
           <label for="material-name">Nome materiale *</label>
@@ -933,7 +933,7 @@
         </div>
         <div class="field">
           <label for="material-quantity">Quantità in magazzino</label>
-          <input id="material-quantity" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 100">
+          <input id="material-quantity" type="number" min="0" step="1" inputmode="decimal" placeholder="Es. 100">
         </div>
         <div class="field">
           <label for="material-cost">Costo per unità (€)</label>
@@ -945,7 +945,7 @@
         </div>
         <div class="field">
           <label for="material-reorder">Soglia sottoscorta (0 = nessun avviso)</label>
-          <input id="material-reorder" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 20">
+          <input id="material-reorder" type="number" min="0" step="1" inputmode="decimal" placeholder="Es. 20">
         </div>
         <div class="field">
           <label for="material-notes">Nota (facoltativa)</label>
@@ -967,7 +967,7 @@
         <h2 id="movement-modal-title">Movimento di magazzino</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="movement-form">
+      <form id="movement-form" novalidate>
         <div class="field">
           <label for="movement-kind">Tipo di movimento</label>
           <select id="movement-kind">
@@ -982,7 +982,7 @@
         </div>
         <div class="field">
           <label for="movement-quantity">Quantità *</label>
-          <input id="movement-quantity" type="number" step="0.01" inputmode="decimal" placeholder="Es. 50 (per rettifiche anche −5)" required>
+          <input id="movement-quantity" type="number" step="1" inputmode="decimal" placeholder="Es. 50 (per rettifiche anche −5)" required>
         </div>
         <div class="field">
           <label for="movement-cost">Costo per unità (€)</label>

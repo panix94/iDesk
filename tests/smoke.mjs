@@ -474,6 +474,20 @@ async function run() {
   })`);
 
   check('Nuova riga usa IVA predefinita 10%', quoteDefaults.vat === '10', quoteDefaults.vat);
+
+  const qtySteps = await evaluate(`({
+    lineQty: document.querySelector('#quote-lines .line-qty').step,
+    linePrice: document.querySelector('#quote-lines .line-price').step,
+    materialQty: document.querySelector('#material-quantity').step,
+    movementQty: document.querySelector('#movement-quantity').step,
+    paymentAmount: document.querySelector('#payment-amount').step
+  })`);
+  check(
+    'Pulsante +: quantità a scatti di 1, importi a centesimi',
+    qtySteps.lineQty === '1' && qtySteps.materialQty === '1' && qtySteps.movementQty === '1' &&
+      qtySteps.linePrice === '0.01' && qtySteps.paymentAmount === '0.01',
+    JSON.stringify(qtySteps)
+  );
   check('Numero preventivo usa il prefisso', quoteDefaults.number === '2026/001', quoteDefaults.number);
 
   await evaluate(`closeModal(document.querySelector('#quote-modal'))`);

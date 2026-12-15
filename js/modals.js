@@ -133,7 +133,7 @@ function lineTemplate(line) {
     '<input type="text" class="line-desc" placeholder="Descrizione (es. Riparazione porta)" value="' + esc(l.description || '') + '">' +
     '<div class="line-fields">' +
       '<div class="field"><label>Quantità</label>' +
-        '<input type="number" class="line-qty" min="0" step="0.01" inputmode="decimal" value="' + esc(qty) + '"></div>' +
+        '<input type="number" class="line-qty" min="0" step="1" inputmode="decimal" value="' + esc(qty) + '"></div>' +
       '<div class="field"><label>Prezzo €</label>' +
         '<input type="number" class="line-price" min="0" step="0.01" inputmode="decimal" value="' + esc(price) + '"></div>' +
       '<div class="field"><label>IVA %</label>' +

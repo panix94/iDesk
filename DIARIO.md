@@ -34,6 +34,7 @@
 | 15 dicembre 2026 | Versione vendibile: pagamenti, foto, soldi e magazzino | — | Pubblicato |
 | 15 dicembre 2026 | Sollecito WhatsApp, data intervento e listino prezzi | — | Pubblicato |
 | 15 dicembre 2026 | Interventi schedulati, calendario e menu Soldi/Magazzino separati | — | Pubblicato |
+| 15 dicembre 2026 | Pulsante + delle quantità a scatti di 1 (non più 0,01) | — | Pubblicato |
 
 ---
 
@@ -1045,6 +1046,34 @@ delle funzioni e di questa documentazione; CI e sito verificati.
 **Prossimo:** riverifica dell'utente su calendario e menu separati;
 poi testi legali/dati per la vendita e prova con i primi artigiani a
 prodotto completo.
+
+---
+
+## 15 dicembre 2026 — Pulsante + delle quantità a scatti di 1
+
+**Obiettivo:** correggere su segnalazione dell'utente («clicco più per
+aggiungere unità e mi dà 0,01, poi 0,02, in tutte le parti dell'app»).
+
+**Modifiche:**
+- `step` da `0.01` a `1` nei campi quantità: riga del preventivo
+  (quantità), giacenza e soglia sottoscorta magazzino, quantità dei
+  movimenti. Restano a centesimi gli importi in euro (prezzo riga,
+  pagamenti, entrate/spese, costi unitari, prezzo di listino).
+- Formulari magazzino/movimenti con `novalidate`: i decimali scritti a
+  mano (es. 2,5 kg) restano accettati dai controlli dell'app anche con
+  passo di scatto intero.
+
+**Test:** smoke test esteso (**88/88**): quantità a scatti di 1 e importi
+a centesimi, verificati sui campi reali (riga preventivo, magazzino,
+movimenti, pagamento). CI completa dopo il push.
+
+**Problemi:** nessuno (la segnalazione era corretta in tutte le parti
+quantità; gli importi a centesimi sono voluti).
+
+**Pubblicazione:** cache `idesk-v24`, commit di questo blocco.
+
+**Prossimo:** riverifica dell'utente con il pulsante +; poi testi
+legali/dati per la vendita.
 
 ---
 
