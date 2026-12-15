@@ -33,6 +33,13 @@ function onDocumentClick(event) {
     return;
   }
 
+  const moneyChip = event.target.closest('#money-kind-filters .chip');
+  if (moneyChip) {
+    state.moneyKind = moneyChip.getAttribute('data-money-kind');
+    renderMoney();
+    return;
+  }
+
   const filterBtn = event.target.closest('#quote-filters .chip, #job-filters .chip');
   if (filterBtn) {
     const filter = filterBtn.getAttribute('data-filter');
@@ -224,6 +231,34 @@ function bindEvents() {
   $('#job-form').addEventListener('submit', handleJobSubmit);
 
   $('#payment-form').addEventListener('submit', handlePaymentSubmit);
+
+  $('#entry-form').addEventListener('submit', handleEntrySubmit);
+  $('#material-form').addEventListener('submit', handleMaterialSubmit);
+  $('#movement-form').addEventListener('submit', handleMovementSubmit);
+
+  const moneySearch = $('#money-search');
+  if (moneySearch) {
+    moneySearch.addEventListener('input', (event) => {
+      state.moneySearch = event.target.value;
+      renderMoney();
+    });
+  }
+  const moneyPeriod = $('#money-period');
+  if (moneyPeriod) {
+    moneyPeriod.addEventListener('change', (event) => {
+      state.moneyPeriod = event.target.value;
+      renderMoney();
+    });
+  }
+  const moneyCategory = $('#money-category');
+  if (moneyCategory) {
+    moneyCategory.addEventListener('change', (event) => {
+      state.moneyCategory = event.target.value;
+      renderMoney();
+    });
+  }
+  const movementMaterial = $('#movement-material');
+  if (movementMaterial) movementMaterial.addEventListener('change', () => refreshMovementDefaults());
 
   const jobPhotoInput = $('#job-photo-file');
   if (jobPhotoInput) {

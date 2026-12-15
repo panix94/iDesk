@@ -361,7 +361,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin: 22px 0;
 }
@@ -1055,6 +1055,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .payment-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .payment-row:last-child { border-bottom: 0; }
 
+.money-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.money-filters .search-box { flex: 1 1 220px; max-width: 340px; min-width: 0; }
+.money-filters select { width: auto; min-width: 160px; }
+
 /* ---------- Messaggi in basso ---------- */
 .toasts {
   position: fixed;
@@ -1182,7 +1186,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     background: rgba(255, 255, 255, .97);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--line);

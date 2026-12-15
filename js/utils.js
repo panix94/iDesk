@@ -72,7 +72,8 @@ const ICONS = {
   download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
   check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
   clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
-  euro: svgWrap('<path d="M4 10h12"/><path d="M4 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>')
+  euro: svgWrap('<path d="M4 10h12"/><path d="M4 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>'),
+  chart: svgWrap('<path d="M6 20v-7"/><path d="M12 20V5"/><path d="M18 20v-11"/>')
 };
 
 function hydrateIcons(root = document) {
@@ -105,6 +106,15 @@ const state = {
   quoteJobLinkUnavailable: false,
   paymentsUnavailable: false,
   jobPhotosUnavailable: false,
+  entries: [],
+  materials: [],
+  materialMovements: [],
+  entriesUnavailable: false,
+  materialsUnavailable: false,
+  moneySearch: '',
+  moneyKind: 'all',
+  moneyPeriod: 'all',
+  moneyCategory: 'all',
   view: 'dashboard',
   authTab: 'login',
   quoteFilter: 'all',
@@ -378,10 +388,13 @@ function localData() {
     const d = raw ? JSON.parse(raw) : null;
     if (d && Array.isArray(d.clients) && Array.isArray(d.quotes) && Array.isArray(d.jobs)) {
       if (!Array.isArray(d.apartments)) d.apartments = [];
+      if (!Array.isArray(d.entries)) d.entries = [];
+      if (!Array.isArray(d.materials)) d.materials = [];
+      if (!Array.isArray(d.materialMovements)) d.materialMovements = [];
       return d;
     }
   } catch (e) { /* dati rovinati: riparto da zero */ }
-  return { clients: [], quotes: [], jobs: [], apartments: [] };
+  return { clients: [], quotes: [], jobs: [], apartments: [], entries: [], materials: [], materialMovements: [] };
 }
 
 function saveLocalData(d) {
@@ -493,5 +506,80 @@ function normalizePhotos(list) {
 function jobFromQuote(quoteId) {
   if (!quoteId) return null;
   return state.jobs.find((j) => j.quote_id === quoteId) || null;
+}
+
+/* ---------- Soldi (entrate/spese) e magazzino: aiuti condivisi ---------- */
+const ENTRY_KINDS = ['entrata', 'spesa'];
+const MATERIAL_KINDS = ['acquisto', 'uso', 'rettifica'];
+
+function normalizeEntry(entry) {
+  const e = entry || {};
+  return {
+    kind: ENTRY_KINDS.includes(e.kind) ? e.kind : 'spesa',
+    amount: round2(Math.max(0, Number(e.amount) || 0)),
+    date: String(e.date || '').slice(0, 10) || todayISO(),
+    category: String(e.category || '').trim().slice(0, 60) || 'Varie',
+    description: String(e.description || '').trim().slice(0, 160),
+    contact_name: String(e.contact_name || '').trim().slice(0, 120),
+    method: PAYMENT_METHODS.includes(e.method) ? e.method : 'Bonifico',
+    job_id: e.job_id || null,
+    quote_id: e.quote_id || null,
+    notes: String(e.notes || '').trim().slice(0, 200)
+  };
+}
+
+function jobById(id) {
+  if (!id) return null;
+  return state.jobs.find((j) => j.id === id) || null;
+}
+
+function materialById(id) {
+  if (!id) return null;
+  return state.materials.find((m) => m.id === id) || null;
+}
+
+function fillJobSelect(selectEl, selectedId, placeholder) {
+  if (!selectEl) return;
+  let html = '<option value="">' + esc(placeholder || 'Nessun lavoro collegato') + '</option>';
+  state.jobs.forEach((j) => {
+    const label = (j.title || 'Lavoro') + (j.client_id ? ' — ' + clientName(j.client_id) : '');
+    html += '<option value="' + esc(j.id) + '">' + esc(label) + '</option>';
+  });
+  selectEl.innerHTML = html;
+  if (selectedId) selectEl.value = selectedId;
+}
+
+function formatQty(value) {
+  const n = round2(Number(value) || 0);
+  if (Number.isInteger(n)) return String(n);
+  return n.toFixed(2).replace('.', ',').replace(/0$/, '');
+}
+
+function manualEntriesTotal(kind) {
+  return round2(state.entries
+    .map(normalizeEntry)
+    .filter((e) => e.kind === kind)
+    .reduce((sum, e) => sum + e.amount, 0));
+}
+
+function purchasesTotal() {
+  return round2(state.materialMovements
+    .filter((m) => m.kind === 'acquisto')
+    .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
+}
+
+function jobMaterialCost(jobId) {
+  if (!jobId) return 0;
+  return round2(state.materialMovements
+    .filter((m) => m.kind === 'uso' && m.job_id === jobId)
+    .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
+}
+
+function jobLinkedExpenses(jobId) {
+  if (!jobId) return 0;
+  return round2(state.entries
+    .map(normalizeEntry)
+    .filter((e) => e.kind === 'spesa' && e.job_id === jobId)
+    .reduce((sum, e) => sum + e.amount, 0));
 }
 

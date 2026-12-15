@@ -778,6 +778,138 @@ async function run() {
     String(photoSaved).slice(0, 30)
   );
 
+  // Soldi: spesa collegata al lavoro convertito ed entrata varia
+  await evaluate(`showView('money')`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('[data-action="new-entry"][data-id="spesa"]').click();
+    document.querySelector('#entry-amount').value = '50';
+    document.querySelector('#entry-category').value = 'Carburante';
+    document.querySelector('#entry-description').value = 'Benzina furgone';
+    document.querySelector('#entry-job').value = state.jobs.find((j) => j.quote_id).id;
+    document.querySelector('#entry-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+  await evaluate(`(() => {
+    document.querySelector('[data-action="new-entry"][data-id="entrata"]').click();
+    document.querySelector('#entry-amount').value = '20';
+    document.querySelector('#entry-category').value = 'Varie';
+    document.querySelector('#entry-description').value = 'Rimborso spese';
+    document.querySelector('#entry-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const entriesCheck = await evaluate(`state.entries.map((e) => e.kind + ':' + e.amount).sort().join(',')`);
+  check(
+    'Entrata e spesa manuali registrate',
+    entriesCheck === 'entrata:20,spesa:50',
+    entriesCheck
+  );
+
+  await evaluate(`showView('dashboard')`);
+  await sleep(400);
+  const moneyDash = await evaluate(`({
+    expenses: document.querySelector('#stat-expenses').textContent.replace(/\\s/g, ''),
+    net: document.querySelector('#stat-net').textContent.replace(/\\s/g, '')
+  })`);
+  check(
+    'Dashboard: spese 50 e netto 214',
+    /50,00/.test(moneyDash.expenses) && /214,00/.test(moneyDash.net),
+    JSON.stringify(moneyDash)
+  );
+
+  await evaluate(`showView('money')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-money-kind="spesa"]').click()`);
+  await sleep(400);
+  const moneyFilterText = await evaluate(`document.querySelector('#money-list').textContent`);
+  check(
+    'Filtro registro: solo spese',
+    moneyFilterText.includes('Carburante') && !moneyFilterText.includes('Rimborso spese')
+  );
+  await evaluate(`document.querySelector('[data-money-kind="all"]').click()`);
+  await sleep(300);
+
+  // Magazzino: materiale, acquisto e utilizzo su un lavoro
+  await evaluate(`document.querySelector('[data-action="new-material"]').click()`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#material-name').value = 'Vite 4x40';
+    document.querySelector('#material-unit').value = 'pz';
+    document.querySelector('#material-quantity').value = '100';
+    document.querySelector('#material-cost').value = '0.10';
+    document.querySelector('#material-supplier').value = 'Ferramenta Rossi';
+    document.querySelector('#material-reorder').value = '20';
+    document.querySelector('#material-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const materialCreated = await evaluate(`({
+    count: state.materials.length,
+    qty: state.materials[0] && state.materials[0].quantity
+  })`);
+  check(
+    'Materiale creato in magazzino',
+    materialCreated.count === 1 && materialCreated.qty === 100,
+    JSON.stringify(materialCreated)
+  );
+
+  const materialId = await evaluate(`state.materials[0].id`);
+  await evaluate(`document.querySelector('[data-action="new-movement"][data-id="acquisto|${materialId}"]').click()`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#movement-quantity').value = '50';
+    document.querySelector('#movement-cost').value = '0.12';
+    document.querySelector('#movement-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const afterPurchase = await evaluate(`({
+    qty: state.materials[0].quantity,
+    cost: state.materials[0].unit_cost,
+    movements: state.materialMovements.length,
+    modalOpen: !document.querySelector('#movement-modal').hidden,
+    modalError: document.querySelector('#movement-error').textContent,
+    materialValue: document.querySelector('#movement-material').value,
+    kindValue: document.querySelector('#movement-kind').value
+  })`);
+  check(
+    'Acquisto: giacenza 150 e costo aggiornato',
+    afterPurchase.qty === 150 && afterPurchase.cost === 0.12,
+    JSON.stringify(afterPurchase)
+  );
+
+  await evaluate(`document.querySelector('[data-action="new-movement"][data-id="uso|${materialId}"]').click()`);
+  await sleep(400);
+  await evaluate(`(() => {
+    document.querySelector('#movement-quantity').value = '30';
+    document.querySelector('#movement-job').value = state.jobs.find((j) => j.quote_id).id;
+    document.querySelector('#movement-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(900);
+
+  const afterUse = await evaluate(`({
+    qty: state.materials[0].quantity,
+    uses: state.materialMovements.filter((m) => m.kind === 'uso').length
+  })`);
+  check(
+    'Utilizzo: giacenza 120 e movimento registrato',
+    afterUse.qty === 120 && afterUse.uses === 1,
+    JSON.stringify(afterUse)
+  );
+
+  await evaluate(`showView('jobs'); state.jobSearch = ''; renderJobs();`);
+  await sleep(400);
+  check(
+    'Costo materiali visibile sulla scheda lavoro',
+    await evaluate(`document.querySelector('#jobs-list').textContent.includes('Materiali usati: 3,60')`)
+  );
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};

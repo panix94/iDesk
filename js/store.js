@@ -19,6 +19,11 @@ const Store = {
         String(b.created_at || '').localeCompare(String(a.created_at || '')));
       state.jobs = d.jobs.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
       state.apartments = (d.apartments || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      state.entries = (d.entries || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      state.materials = (d.materials || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'it'));
+      state.materialMovements = (d.materialMovements || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      state.entriesUnavailable = false;
+      state.materialsUnavailable = false;
       state.apartmentsUnavailable = false;
       state.apartmentLinksUnavailable = false;
       state.quoteJobLinkUnavailable = false;
@@ -29,11 +34,14 @@ const Store = {
 
     if (!state.supa) throw new Error('Supabase non collegato');
 
-    const [clients, apartmentsRes, quotes, jobs] = await Promise.all([
+    const [clients, apartmentsRes, quotes, jobs, entriesRes, materialsRes, movementsRes] = await Promise.all([
       state.supa.from('clients').select('*').order('name', { ascending: true }),
       state.supa.from('apartments').select('*').order('created_at', { ascending: false }),
       state.supa.from('quotes').select('*').order('date', { ascending: false }),
-      state.supa.from('jobs').select('*').order('created_at', { ascending: false })
+      state.supa.from('jobs').select('*').order('created_at', { ascending: false }),
+      state.supa.from('entries').select('*').order('date', { ascending: false }),
+      state.supa.from('materials').select('*').order('name', { ascending: true }),
+      state.supa.from('material_movements').select('*').order('date', { ascending: false })
     ]);
 
     if (clients.error) throw clients.error;
@@ -43,6 +51,23 @@ const Store = {
     state.clients = clients.data || [];
     state.quotes = quotes.data || [];
     state.jobs = jobs.data || [];
+
+    const isTableMissing = (error) => {
+      if (!error) return false;
+      const msg = String(error.message || '').toLowerCase();
+      const code = String(error.code || '');
+      return msg.includes('does not exist') || msg.includes('schema cache') ||
+        code === '42P01' || code === 'PGRST205';
+    };
+    if (entriesRes.error && !isTableMissing(entriesRes.error)) throw entriesRes.error;
+    state.entriesUnavailable = !!entriesRes.error;
+    state.entries = entriesRes.data || [];
+
+    if (materialsRes.error && !isTableMissing(materialsRes.error)) throw materialsRes.error;
+    if (movementsRes.error && !isTableMissing(movementsRes.error)) throw movementsRes.error;
+    state.materialsUnavailable = !!materialsRes.error || !!movementsRes.error;
+    state.materials = materialsRes.data || [];
+    state.materialMovements = movementsRes.data || [];
 
     if (apartmentsRes.error) {
       const msg = String(apartmentsRes.error.message || '').toLowerCase();
@@ -333,6 +358,155 @@ const Store = {
       if (error) throw error;
     }
     await this.loadAll();
+  },
+  async saveEntry(entry) {
+    const payload = normalizeEntry(entry);
+    if (!(payload.amount > 0)) throw new Error('Scrivi un importo maggiore di zero.');
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.entries)) d.entries = [];
+      if (entry.id) {
+        const i = d.entries.findIndex((e) => e.id === entry.id);
+        if (i === -1) throw new Error('Registrazione non trovata');
+        d.entries[i] = { ...d.entries[i], ...payload };
+      } else {
+        d.entries.push({ id: uid(), created_at: new Date().toISOString(), ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (state.entriesUnavailable) throw new Error('Soldi non ancora attivi sul server: ricarica più tardi.');
+      const { error } = entry.id
+        ? await state.supa.from('entries').update(payload).eq('id', entry.id)
+        : await state.supa.from('entries').insert({ ...payload, user_id: state.user.id });
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async deleteEntry(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.entries = (d.entries || []).filter((e) => e.id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('entries').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async saveMaterial(material) {
+    const payload = {
+      name: String(material.name || '').trim(),
+      unit: String(material.unit || 'pz').trim().slice(0, 20) || 'pz',
+      quantity: round2(Math.max(0, Number(material.quantity) || 0)),
+      unit_cost: round2(Math.max(0, Number(material.unit_cost) || 0)),
+      supplier: String(material.supplier || '').trim().slice(0, 120),
+      reorder_level: round2(Math.max(0, Number(material.reorder_level) || 0)),
+      notes: String(material.notes || '').trim().slice(0, 200),
+      updated_at: new Date().toISOString()
+    };
+    if (!payload.name) throw new Error('Scrivi il nome del materiale.');
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.materials)) d.materials = [];
+      if (material.id) {
+        const i = d.materials.findIndex((m) => m.id === material.id);
+        if (i === -1) throw new Error('Materiale non trovato');
+        d.materials[i] = { ...d.materials[i], ...payload };
+      } else {
+        d.materials.push({ id: uid(), created_at: payload.updated_at, ...payload });
+      }
+      saveLocalData(d);
+    } else {
+      if (state.materialsUnavailable) throw new Error('Magazzino non ancora attivo sul server: ricarica più tardi.');
+      const { error } = material.id
+        ? await state.supa.from('materials').update(payload).eq('id', material.id)
+        : await state.supa.from('materials').insert({ ...payload, user_id: state.user.id });
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async deleteMaterial(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.materials = (d.materials || []).filter((m) => m.id !== id);
+      d.materialMovements = (d.materialMovements || []).filter((m) => m.material_id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('materials').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async saveMovement(movement) {
+    const kind = MATERIAL_KINDS.includes(movement.kind) ? movement.kind : 'acquisto';
+    let quantity = round2(Number(movement.quantity) || 0);
+    if (kind === 'rettifica') {
+      if (quantity === 0) throw new Error('Per una rettifica inserisci una quantità diversa da zero.');
+    } else {
+      quantity = Math.abs(quantity);
+      if (!(quantity > 0)) throw new Error('Inserisci una quantità maggiore di zero.');
+    }
+    if (kind === 'uso' && !movement.job_id) {
+      throw new Error('Per registrare un utilizzo scegli il lavoro.');
+    }
+
+    const now = new Date().toISOString();
+    const unitCost = round2(Math.max(0, Number(movement.unit_cost) || 0));
+    const payload = {
+      job_id: movement.job_id || null,
+      kind,
+      quantity,
+      unit_cost: unitCost,
+      date: String(movement.date || '').slice(0, 10) || todayISO(),
+      supplier: String(movement.supplier || '').trim().slice(0, 120),
+      notes: String(movement.notes || '').trim().slice(0, 200)
+    };
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.materials)) d.materials = [];
+      if (!Array.isArray(d.materialMovements)) d.materialMovements = [];
+      const material = d.materials.find((m) => m.id === movement.material_id);
+      if (!material) throw new Error('Materiale non trovato');
+      const delta = kind === 'acquisto' ? quantity : (kind === 'uso' ? -quantity : quantity);
+      const newQty = round2(Number(material.quantity || 0) + delta);
+      if (newQty < 0) throw new Error('Disponibilità insufficiente: in magazzino ce ne sono ' + formatQty(material.quantity) + '.');
+      material.quantity = newQty;
+      if (kind === 'acquisto') material.unit_cost = unitCost;
+      material.updated_at = now;
+      d.materialMovements.unshift({ id: uid(), created_at: now, material_id: material.id, ...payload });
+      saveLocalData(d);
+    } else {
+      if (state.materialsUnavailable) throw new Error('Magazzino non ancora attivo sul server: ricarica più tardi.');
+      const material = state.materials.find((m) => m.id === movement.material_id);
+      if (!material) throw new Error('Materiale non trovato');
+      const delta = kind === 'acquisto' ? quantity : (kind === 'uso' ? -quantity : quantity);
+      const newQty = round2(Number(material.quantity || 0) + delta);
+      if (newQty < 0) throw new Error('Disponibilità insufficiente: in magazzino ce ne sono ' + formatQty(material.quantity) + '.');
+
+      const { data: inserted, error: insError } = await state.supa
+        .from('material_movements')
+        .insert({ ...payload, material_id: material.id, user_id: state.user.id })
+        .select('id').single();
+      if (insError) throw insError;
+
+      const materialUpdate = { quantity: newQty, updated_at: now };
+      if (kind === 'acquisto') materialUpdate.unit_cost = unitCost;
+      const { error: updError } = await state.supa
+        .from('materials').update(materialUpdate).eq('id', material.id);
+      if (updError) {
+        await state.supa.from('material_movements').delete().eq('id', inserted.id);
+        throw updError;
+      }
+    }
+    await this.loadAll();
   }
+
 };
 

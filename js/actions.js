@@ -280,6 +280,75 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'new-entry') {
+    openEntryModal(null, id === 'spesa' ? 'spesa' : 'entrata');
+    return;
+  }
+
+  if (action === 'edit-entry') {
+    openEntryModal(state.entries.find((e) => e.id === id) || null);
+    return;
+  }
+
+  if (action === 'delete-entry') {
+    const entry = state.entries.find((e) => e.id === id);
+    if (!entry) return;
+    const normalized = normalizeEntry(entry);
+    const ok = await askConfirm({
+      title: 'Eliminare la registrazione?',
+      message: 'Vuoi eliminare la registrazione di ' + fmtMoney(normalized.amount) + ' del ' + fmtDate(normalized.date) + '? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteEntry(id);
+      renderAll();
+      toast('Registrazione eliminata.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-material') {
+    openMaterialModal(null);
+    return;
+  }
+
+  if (action === 'edit-material') {
+    openMaterialModal(materialById(id));
+    return;
+  }
+
+  if (action === 'delete-material') {
+    const material = materialById(id);
+    if (!material) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il materiale?',
+      message: 'Vuoi eliminare “' + material.name + '”? Anche i suoi movimenti registrati verranno eliminati. L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteMaterial(id);
+      renderAll();
+      toast('Materiale eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-movement') {
+    const [kind, materialId] = String(id || '').split('|');
+    openMovementModal(kind, materialId || '');
+    return;
+  }
+
   if (action === 'delete-job') {
     const job = state.jobs.find((j) => j.id === id);
     if (!job) return;

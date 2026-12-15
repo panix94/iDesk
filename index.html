@@ -45,6 +45,9 @@
         <button type="button" class="nav-item" data-nav="jobs">
           <span data-icon="briefcase"></span><span>Lavori</span>
         </button>
+        <button type="button" class="nav-item" data-nav="money">
+          <span data-icon="euro"></span><span>Soldi e magazzino</span>
+        </button>
         <button type="button" class="nav-item" data-nav="settings">
           <span data-icon="settings"></span><span>Impostazioni</span>
         </button>
@@ -100,7 +103,7 @@
               <div>
                 <p class="stat-label">Incassi totali</p>
                 <p class="stat-value" id="stat-revenue">0,00 €</p>
-                <p class="stat-hint">Preventivi accettati</p>
+                <p class="stat-hint" id="stat-revenue-hint">Pagamenti e altre entrate</p>
               </div>
             </article>
             <article class="stat-card">
@@ -109,6 +112,22 @@
                 <p class="stat-label">Da incassare</p>
                 <p class="stat-value" id="stat-collect">0,00 €</p>
                 <p class="stat-hint">Accettati, non ancora pagati</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon amber"><span data-icon="euro"></span></div>
+              <div>
+                <p class="stat-label">Spese</p>
+                <p class="stat-value" id="stat-expenses">0,00 €</p>
+                <p class="stat-hint">Registrate e acquisti materiali</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon green"><span data-icon="chart"></span></div>
+              <div>
+                <p class="stat-label">Netto</p>
+                <p class="stat-value" id="stat-net">0,00 €</p>
+                <p class="stat-hint">Entrate meno spese</p>
               </div>
             </article>
             <article class="stat-card">
@@ -258,6 +277,83 @@
           <div id="jobs-list" class="stack"></div>
         </section>
 
+        <!-- ---------- SOLDI E MAGAZZINO ---------- -->
+        <section class="view" id="view-money" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Soldi e magazzino</h2>
+              <p class="muted">Entrate, spese, materiali e giacenze dei tuoi lavori.</p>
+            </div>
+            <div class="detail-actions" style="margin-top:0">
+              <button type="button" class="btn primary" data-action="new-entry" data-id="entrata"><span data-icon="plus"></span> Nuova entrata</button>
+              <button type="button" class="btn ghost" data-action="new-entry" data-id="spesa"><span data-icon="plus"></span> Nuova spesa</button>
+              <button type="button" class="btn ghost" data-action="new-material"><span data-icon="plus"></span> Nuovo materiale</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-icon green"><span data-icon="euro"></span></div>
+              <div>
+                <p class="stat-label">Entrate (filtro)</p>
+                <p class="stat-value" id="money-in">0,00 €</p>
+                <p class="stat-hint">Pagamenti, entrate e materiali venduti</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon amber"><span data-icon="euro"></span></div>
+              <div>
+                <p class="stat-label">Spese (filtro)</p>
+                <p class="stat-value" id="money-out">0,00 €</p>
+                <p class="stat-hint">Registrate e acquisti materiali</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon green"><span data-icon="chart"></span></div>
+              <div>
+                <p class="stat-label">Netto (filtro)</p>
+                <p class="stat-value" id="money-net">0,00 €</p>
+                <p class="stat-hint">Entrate meno spese del filtro</p>
+              </div>
+            </article>
+          </div>
+
+          <section class="panel" style="margin-bottom:16px">
+            <div class="panel-head">
+              <h3>Registro soldi</h3>
+            </div>
+            <div class="money-filters">
+              <div class="search-box">
+                <span data-icon="search"></span>
+                <input type="search" id="money-search" placeholder="Cerca descrizione, categoria, fornitore…" aria-label="Cerca nel registro soldi">
+              </div>
+              <div class="chips" id="money-kind-filters" style="margin-bottom:0">
+                <button type="button" class="chip active" data-money-kind="all">Tutti</button>
+                <button type="button" class="chip" data-money-kind="entrata">Entrate</button>
+                <button type="button" class="chip" data-money-kind="spesa">Spese</button>
+              </div>
+              <select id="money-period" aria-label="Periodo">
+                <option value="all">Tutti i periodi</option>
+                <option value="month">Questo mese</option>
+                <option value="last30">Ultimi 30 giorni</option>
+                <option value="year">Quest’anno</option>
+              </select>
+              <select id="money-category" aria-label="Categoria"></select>
+            </div>
+            <div id="money-list" class="mini-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Magazzino</h3>
+              <button type="button" class="btn small ghost" data-action="new-movement" data-id="acquisto|">Compra/usa materiale</button>
+            </div>
+            <div id="materials-list" class="mini-list"></div>
+            <h3 style="margin:22px 0 4px">Ultimi movimenti</h3>
+            <div id="movements-list" class="mini-list"></div>
+          </section>
+        </section>
+
         <!-- ---------- IMPOSTAZIONI ---------- -->
         <section class="view" id="view-settings" hidden>
           <div class="view-head">
@@ -391,6 +487,7 @@
       <button type="button" data-nav="clients"><span data-icon="users"></span><span>Clienti</span></button>
       <button type="button" data-nav="quotes"><span data-icon="file"></span><span>Preventivi</span></button>
       <button type="button" data-nav="jobs"><span data-icon="briefcase"></span><span>Lavori</span></button>
+      <button type="button" data-nav="money"><span data-icon="euro"></span><span>Soldi</span></button>
       <button type="button" data-nav="settings"><span data-icon="settings"></span><span>Altro</span></button>
     </nav>
   </div>
@@ -594,6 +691,183 @@
         <div class="modal-actions">
           <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= ENTRATA / SPESA MANUALE ================= -->
+  <div class="modal-backdrop" id="entry-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
+      <div class="modal-head">
+        <h2 id="entry-modal-title">Nuova registrazione</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="entry-form">
+        <input type="hidden" id="entry-id">
+        <div class="field">
+          <label for="entry-kind">Tipo</label>
+          <select id="entry-kind">
+            <option value="entrata">Entrata</option>
+            <option value="spesa">Spesa</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="entry-amount">Importo (€) *</label>
+          <input id="entry-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 50,00" required>
+        </div>
+        <div class="field">
+          <label for="entry-date">Data</label>
+          <input id="entry-date" type="date">
+        </div>
+        <div class="field">
+          <label for="entry-category">Categoria</label>
+          <input id="entry-category" type="text" placeholder="Es. Carburante, Materiali, Servizi…" list="entry-categories">
+          <datalist id="entry-categories">
+            <option value="Materiali"></option>
+            <option value="Carburante"></option>
+            <option value="Attrezzature"></option>
+            <option value="Servizi"></option>
+            <option value="Affitto"></option>
+            <option value="Varie"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="entry-description">Descrizione</label>
+          <input id="entry-description" type="text" placeholder="Es. Benzina furgone, vendita materiale…">
+        </div>
+        <div class="field">
+          <label for="entry-contact">Fornitore / cliente</label>
+          <input id="entry-contact" type="text" placeholder="Es. Ferramenta Rossi">
+        </div>
+        <div class="field">
+          <label for="entry-method">Come è stato pagato/ricevuto</label>
+          <select id="entry-method">
+            <option value="Bonifico">Bonifico</option>
+            <option value="Contanti">Contanti</option>
+            <option value="Carta">Carta</option>
+            <option value="Assegno">Assegno</option>
+            <option value="Altro">Altro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="entry-job">Lavoro collegato (se serve)</label>
+          <select id="entry-job"></select>
+        </div>
+        <div class="field">
+          <label for="entry-notes">Nota (facoltativa)</label>
+          <input id="entry-notes" type="text" placeholder="Es. scontrino in cartella…">
+        </div>
+        <p id="entry-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary" id="entry-submit">Salva registrazione</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MATERIALE DI MAGAZZINO ================= -->
+  <div class="modal-backdrop" id="material-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="material-modal-title">
+      <div class="modal-head">
+        <h2 id="material-modal-title">Nuovo materiale</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="material-form">
+        <input type="hidden" id="material-id">
+        <div class="field">
+          <label for="material-name">Nome materiale *</label>
+          <input id="material-name" type="text" placeholder="Es. Viti 4×40, silicone…" required>
+        </div>
+        <div class="field">
+          <label for="material-unit">Unità di misura</label>
+          <input id="material-unit" type="text" placeholder="Es. pz, kg, m, confezione…" list="material-units">
+          <datalist id="material-units">
+            <option value="pz"></option>
+            <option value="kg"></option>
+            <option value="m"></option>
+            <option value="confezione"></option>
+            <option value="litri"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="material-quantity">Quantità in magazzino</label>
+          <input id="material-quantity" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 100">
+        </div>
+        <div class="field">
+          <label for="material-cost">Costo per unità (€)</label>
+          <input id="material-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 0,10">
+        </div>
+        <div class="field">
+          <label for="material-supplier">Fornitore abituale</label>
+          <input id="material-supplier" type="text" placeholder="Es. Ferramenta Rossi">
+        </div>
+        <div class="field">
+          <label for="material-reorder">Soglia sottoscorta (0 = nessun avviso)</label>
+          <input id="material-reorder" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 20">
+        </div>
+        <div class="field">
+          <label for="material-notes">Nota (facoltativa)</label>
+          <input id="material-notes" type="text" placeholder="Es. scatola in scaffale B">
+        </div>
+        <p id="material-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary" id="material-submit">Salva materiale</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MOVIMENTO DI MAGAZZINO ================= -->
+  <div class="modal-backdrop" id="movement-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title">
+      <div class="modal-head">
+        <h2 id="movement-modal-title">Movimento di magazzino</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="movement-form">
+        <div class="field">
+          <label for="movement-kind">Tipo di movimento</label>
+          <select id="movement-kind">
+            <option value="acquisto">Acquisto (entra in magazzino)</option>
+            <option value="uso">Utilizzo per un lavoro (esce dal magazzino)</option>
+            <option value="rettifica">Rettifica giacenza (+ o −)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="movement-material">Materiale *</label>
+          <select id="movement-material" required></select>
+        </div>
+        <div class="field">
+          <label for="movement-quantity">Quantità *</label>
+          <input id="movement-quantity" type="number" step="0.01" inputmode="decimal" placeholder="Es. 50 (per rettifiche anche −5)" required>
+        </div>
+        <div class="field">
+          <label for="movement-cost">Costo per unità (€)</label>
+          <input id="movement-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo abituale del materiale">
+        </div>
+        <div class="field">
+          <label for="movement-date">Data</label>
+          <input id="movement-date" type="date">
+        </div>
+        <div class="field">
+          <label for="movement-job">Lavoro collegato</label>
+          <select id="movement-job"></select>
+        </div>
+        <div class="field">
+          <label for="movement-supplier">Fornitore (per acquisti)</label>
+          <input id="movement-supplier" type="text" placeholder="Es. Ferramenta Rossi">
+        </div>
+        <div class="field">
+          <label for="movement-notes">Nota (facoltativa)</label>
+          <input id="movement-notes" type="text" placeholder="Es. usato per la casa di Mario Rossi">
+        </div>
+        <p id="movement-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary" id="movement-submit">Registra movimento</button>
         </div>
       </form>
     </div>

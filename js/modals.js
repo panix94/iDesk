@@ -489,6 +489,240 @@ async function handleJobSubmit(event) {
   }
 }
 
+/* ---------- Soldi: entrate e spese manuali ---------- */
+let entryEditingId = null;
+
+function storeErrorText(err) {
+  const msg = String(err && err.message ? err.message : '');
+  if (msg && msg.length <= 180 && !msg.includes('relation') && !msg.toLowerCase().includes('jwt')) return msg;
+  return friendlyError(err);
+}
+
+function openEntryModal(entry, presetKind) {
+  entryEditingId = entry ? entry.id : null;
+  const normalized = entry ? normalizeEntry(entry) : null;
+
+  const title = $('#entry-modal-title');
+  if (title) title.textContent = entry ? 'Modifica registrazione' : 'Nuova registrazione';
+  $('#entry-id').value = entry ? entry.id : '';
+  $('#entry-kind').value = normalized ? normalized.kind : (presetKind === 'spesa' ? 'spesa' : 'entrata');
+  $('#entry-amount').value = normalized ? String(normalized.amount) : '';
+  $('#entry-date').value = normalized ? normalized.date : todayISO();
+  $('#entry-category').value = normalized ? normalized.category : '';
+  $('#entry-description').value = normalized ? normalized.description : '';
+  $('#entry-contact').value = normalized ? normalized.contact_name : '';
+  $('#entry-method').value = normalized ? normalized.method : 'Bonifico';
+  $('#entry-notes').value = normalized ? normalized.notes : '';
+  fillJobSelect($('#entry-job'), normalized ? normalized.job_id : '', 'Nessun lavoro collegato');
+
+  const err = $('#entry-error');
+  if (err) err.hidden = true;
+  const submit = $('#entry-submit');
+  if (submit) submit.disabled = !!state.entriesUnavailable;
+
+  openModal('entry-modal');
+}
+
+async function handleEntrySubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#entry-error');
+  errorEl.hidden = true;
+
+  const amount = round2(numVal($('#entry-amount').value));
+  if (!(amount > 0)) {
+    errorEl.textContent = 'Scrivi un importo maggiore di zero.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const existing = entryEditingId ? state.entries.find((e) => e.id === entryEditingId) : null;
+  const entry = {
+    id: entryEditingId,
+    kind: $('#entry-kind').value,
+    amount,
+    date: $('#entry-date').value || todayISO(),
+    category: $('#entry-category').value.trim() || 'Varie',
+    description: $('#entry-description').value.trim(),
+    contact_name: $('#entry-contact').value.trim(),
+    method: $('#entry-method').value,
+    job_id: $('#entry-job').value || null,
+    quote_id: existing ? (existing.quote_id || null) : null,
+    notes: $('#entry-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await Store.saveEntry(entry);
+    closeModal($('#entry-modal'));
+    renderAll();
+    toast(entry.id ? 'Registrazione aggiornata.' : 'Registrazione salvata.', 'success');
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = storeErrorText(err);
+    errorEl.hidden = false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ---------- Magazzino: materiali e movimenti ---------- */
+let materialEditingId = null;
+
+function openMaterialModal(material) {
+  materialEditingId = material ? material.id : null;
+
+  const title = $('#material-modal-title');
+  if (title) title.textContent = material ? 'Modifica materiale' : 'Nuovo materiale';
+  $('#material-id').value = material ? material.id : '';
+  $('#material-name').value = material ? (material.name || '') : '';
+  $('#material-unit').value = material ? (material.unit || 'pz') : 'pz';
+  $('#material-quantity').value = material ? String(material.quantity ?? '') : '';
+  $('#material-cost').value = material ? String(material.unit_cost ?? '') : '';
+  $('#material-supplier').value = material ? (material.supplier || '') : '';
+  $('#material-reorder').value = material ? String(material.reorder_level ?? '') : '';
+  $('#material-notes').value = material ? (material.notes || '') : '';
+
+  const err = $('#material-error');
+  if (err) err.hidden = true;
+  const submit = $('#material-submit');
+  if (submit) submit.disabled = !!state.materialsUnavailable;
+
+  openModal('material-modal');
+}
+
+async function handleMaterialSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#material-error');
+  errorEl.hidden = true;
+
+  const name = $('#material-name').value.trim();
+  if (!name) {
+    errorEl.textContent = 'Scrivi il nome del materiale.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const material = {
+    id: materialEditingId,
+    name,
+    unit: $('#material-unit').value.trim() || 'pz',
+    quantity: numVal($('#material-quantity').value),
+    unit_cost: numVal($('#material-cost').value),
+    supplier: $('#material-supplier').value.trim(),
+    reorder_level: numVal($('#material-reorder').value),
+    notes: $('#material-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await Store.saveMaterial(material);
+    closeModal($('#material-modal'));
+    renderAll();
+    toast(material.id ? 'Materiale aggiornato.' : 'Materiale aggiunto al magazzino.', 'success');
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = storeErrorText(err);
+    errorEl.hidden = false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function fillMaterialSelect(selectEl, selectedId) {
+  if (!selectEl) return;
+  let html = '<option value="">Scegli un materiale…</option>';
+  state.materials.forEach((m) => {
+    html += '<option value="' + esc(m.id) + '">' + esc(m.name) + ' — ' + esc(formatQty(m.quantity) + ' ' + (m.unit || 'pz')) + '</option>';
+  });
+  selectEl.innerHTML = html;
+  if (selectedId) selectEl.value = selectedId;
+}
+
+function refreshMovementDefaults() {
+  const material = materialById($('#movement-material') && $('#movement-material').value);
+  if (!material) return;
+  const costInput = $('#movement-cost');
+  if (costInput && !costInput.value) costInput.value = String(material.unit_cost ?? '');
+  const supplierInput = $('#movement-supplier');
+  if (supplierInput && !supplierInput.value) supplierInput.value = material.supplier || '';
+}
+
+function openMovementModal(kind, materialId) {
+  const title = $('#movement-modal-title');
+  if (title) title.textContent = 'Movimento di magazzino';
+  $('#movement-kind').value = (kind === 'uso' || kind === 'rettifica') ? kind : 'acquisto';
+  fillMaterialSelect($('#movement-material'), materialId || '');
+  fillJobSelect($('#movement-job'), '', 'Nessun lavoro collegato');
+  $('#movement-quantity').value = '';
+  $('#movement-cost').value = '';
+  $('#movement-date').value = todayISO();
+  $('#movement-supplier').value = '';
+  $('#movement-notes').value = '';
+
+  const err = $('#movement-error');
+  if (err) err.hidden = true;
+  const submit = $('#movement-submit');
+  if (submit) submit.disabled = !!state.materialsUnavailable;
+
+  refreshMovementDefaults();
+  openModal('movement-modal');
+}
+
+async function handleMovementSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#movement-error');
+  errorEl.hidden = true;
+
+  const materialId = $('#movement-material').value;
+  const material = materialById(materialId);
+  if (!material) {
+    errorEl.textContent = 'Scegli il materiale.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const kind = $('#movement-kind').value;
+  const jobId = $('#movement-job').value || null;
+  if (kind === 'uso' && !jobId) {
+    errorEl.textContent = 'Per registrare un utilizzo scegli il lavoro a cui hai usato il materiale.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const quantity = numVal($('#movement-quantity').value);
+  const rawCost = $('#movement-cost').value.trim();
+  const movement = {
+    material_id: materialId,
+    job_id: jobId,
+    kind,
+    quantity,
+    unit_cost: rawCost === '' ? Number(material.unit_cost || 0) : numVal(rawCost),
+    date: $('#movement-date').value || todayISO(),
+    supplier: $('#movement-supplier').value.trim(),
+    notes: $('#movement-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await Store.saveMovement(movement);
+    closeModal($('#movement-modal'));
+    renderAll();
+    toast(kind === 'acquisto' ? 'Acquisto registrato: giacenza aggiornata.' : (kind === 'uso' ? 'Utilizzo registrato.' : 'Rettifica registrata.'), 'success');
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = storeErrorText(err);
+    errorEl.hidden = false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 /* ---------- Appartamenti del cliente ---------- */
 let aptSearchResults = [];
 let aptSearchTimer = null;

@@ -18,6 +18,7 @@ const VIEW_TITLES = {
   'client-detail': 'Scheda cliente',
   quotes: 'Preventivi',
   jobs: 'Lavori svolti',
+  money: 'Soldi e magazzino',
   settings: 'Impostazioni'
 };
 
@@ -40,6 +41,7 @@ function showView(name) {
   if (name === 'client-detail') renderClientDetail();
   if (name === 'quotes') renderQuotes();
   if (name === 'jobs') renderJobs();
+  if (name === 'money') renderMoney();
   if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
 
   window.scrollTo({ top: 0 });
@@ -51,6 +53,7 @@ function renderAll() {
   renderClientDetail();
   renderQuotes();
   renderJobs();
+  renderMoney();
   renderSettingsInfo();
   updateModeUI();
 }
@@ -207,14 +210,22 @@ function renderDashboard() {
   $('#hello-sub').textContent = sub;
 
   const accepted = state.quotes.filter((q) => q.status === 'Accettato');
-  const revenue = accepted.reduce((sum, q) => sum + quotePaidTotal(q), 0);
+  const revenue = round2(accepted.reduce((sum, q) => sum + quotePaidTotal(q), 0) + manualEntriesTotal('entrata'));
   const toCollect = accepted.reduce((sum, q) => sum + quoteRemaining(q), 0);
+  const expenses = round2(manualEntriesTotal('spesa') + purchasesTotal());
+  const netMoney = round2(revenue - expenses);
   const pending = state.quotes.filter((q) => q.status === 'Bozza' || q.status === 'Inviato').length;
   const activeJobs = state.jobs.filter((j) => j.status !== 'Completato').length;
 
   $('#stat-revenue').textContent = fmtMoney(revenue);
+  const revenueHint = $('#stat-revenue-hint');
+  if (revenueHint) revenueHint.textContent = 'Pagamenti e altre entrate';
   const collectEl = $('#stat-collect');
   if (collectEl) collectEl.textContent = fmtMoney(toCollect);
+  const expensesEl = $('#stat-expenses');
+  if (expensesEl) expensesEl.textContent = fmtMoney(expenses);
+  const netEl = $('#stat-net');
+  if (netEl) netEl.textContent = fmtMoney(netMoney);
   $('#stat-pending').textContent = String(pending);
   $('#stat-jobs').textContent = String(activeJobs);
   renderOnboarding();
@@ -252,6 +263,172 @@ function renderDashboard() {
       '</button>';
     }).join('');
   }
+}
+
+/* ---------- Soldi e magazzino ---------- */
+function buildMoneyRows() {
+  const rows = [];
+
+  state.entries.forEach((e) => {
+    const entry = normalizeEntry(e);
+    rows.push({
+      key: 'manual-' + e.id, source: 'manual', id: e.id, kind: entry.kind,
+      amount: entry.amount, date: entry.date, category: entry.category,
+      description: entry.description, contact: entry.contact_name, method: entry.method,
+      job_id: entry.job_id, quote_id: entry.quote_id, notes: entry.notes
+    });
+  });
+
+  state.quotes.forEach((q) => {
+    const linked = jobFromQuote(q.id);
+    normalizePayments(q.payments).forEach((p, i) => {
+      rows.push({
+        key: 'quote-' + q.id + '-' + i, source: 'quote', kind: 'entrata',
+        amount: p.amount, date: p.date, category: 'Preventivi',
+        description: 'Pagamento preventivo n. ' + (q.number || '—'),
+        contact: clientName(q.client_id), method: p.method,
+        job_id: linked ? linked.id : null, quote_id: q.id, notes: p.notes
+      });
+    });
+  });
+
+  state.materialMovements.filter((m) => m.kind === 'acquisto').forEach((m) => {
+    const material = materialById(m.material_id);
+    const amount = round2(Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0));
+    if (!(amount > 0)) return;
+    rows.push({
+      key: 'purchase-' + m.id, source: 'purchase', kind: 'spesa', amount,
+      date: m.date, category: 'Materiali',
+      description: formatQty(m.quantity) + ' ' + (material ? (material.unit || 'pz') : '') + ' · ' + (material ? material.name : 'Materiale'),
+      contact: m.supplier || (material ? material.supplier : ''), method: '',
+      job_id: m.job_id || null, quote_id: null, notes: m.notes || ''
+    });
+  });
+
+  rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  return rows;
+}
+
+function moneyPeriodMatch(dateStr, period) {
+  if (!period || period === 'all') return true;
+  const d = new Date(String(dateStr || '').length === 10 ? dateStr + 'T00:00:00' : dateStr);
+  if (Number.isNaN(d.getTime())) return false;
+  const now = new Date();
+  if (period === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  if (period === 'year') return d.getFullYear() === now.getFullYear();
+  if (period === 'last30') return daysSinceISO(dateStr) <= 30;
+  return true;
+}
+
+function renderMaterials() {
+  const list = $('#materials-list');
+  const movementsBox = $('#movements-list');
+  if (!list) return;
+
+  if (state.materialsUnavailable) {
+    list.innerHTML = '<p class="mini-empty">Magazzino non ancora attivo sul server.<br>Ricarica più tardi.</p>';
+    if (movementsBox) movementsBox.innerHTML = '';
+    return;
+  }
+
+  if (!state.materials.length) {
+    list.innerHTML = '<p class="mini-empty">Magazzino vuoto.<br>Aggiungi il primo materiale.</p>';
+  } else {
+    list.innerHTML = state.materials.map((m) => {
+      const qty = Number(m.quantity || 0);
+      const cost = Number(m.unit_cost || 0);
+      const low = Number(m.reorder_level || 0) > 0 && qty <= Number(m.reorder_level || 0);
+      return '<div class="payment-row">' +
+        '<span class="m-main"><span class="m-name">' + esc(m.name) + (low ? ' <span class="chip wait">Sottoscorta</span>' : '') + '</span>' +
+        '<span class="m-meta">' + esc(formatQty(qty) + ' ' + (m.unit || 'pz')) + ' in magazzino · ' + esc(fmtMoney(cost)) + ' cad. · Valore ' + esc(fmtMoney(round2(qty * cost))) + (m.supplier ? ' · ' + esc(m.supplier) : '') + '</span></span>' +
+        '<span class="card-tools">' +
+          '<button type="button" class="btn small ghost" data-action="new-movement" data-id="acquisto|' + esc(m.id) + '">Compra</button>' +
+          '<button type="button" class="btn small ghost" data-action="new-movement" data-id="uso|' + esc(m.id) + '">Usa</button>' +
+          '<button type="button" class="icon-btn" data-action="edit-material" data-id="' + esc(m.id) + '" aria-label="Modifica materiale">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-material" data-id="' + esc(m.id) + '" aria-label="Elimina materiale">' + ICONS.trash + '</button>' +
+        '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  if (movementsBox) {
+    const recent = state.materialMovements.slice(0, 8);
+    movementsBox.innerHTML = recent.length ? recent.map((m) => {
+      const material = materialById(m.material_id);
+      const job = jobById(m.job_id);
+      const label = m.kind === 'acquisto' ? 'Acquisto' : (m.kind === 'uso' ? 'Utilizzo' : 'Rettifica');
+      const delta = m.kind === 'uso' || Number(m.quantity || 0) < 0 ? '−' : '+';
+      return '<div class="payment-row"><span class="m-main"><span class="m-name">' + esc(label + ' · ' + (material ? material.name : 'Materiale eliminato')) + '</span>' +
+        '<span class="m-meta">' + esc(fmtDate(m.date)) + ' · ' + esc(delta + formatQty(Math.abs(Number(m.quantity || 0)))) + ' ' + (material ? esc(material.unit || 'pz') : '') + (job ? ' · ' + esc(job.title) : '') + (m.supplier ? ' · ' + esc(m.supplier) : '') + '</span></span>' +
+        '<span class="m-amt">' + esc(fmtMoney(Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0))) + '</span></div>';
+    }).join('') : '<p class="mini-empty">Nessun movimento ancora.</p>';
+  }
+}
+
+function renderMoney() {
+  const list = $('#money-list');
+  if (!list) return;
+
+  $$('#money-kind-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.getAttribute('data-money-kind') === state.moneyKind);
+  });
+
+  const allRows = buildMoneyRows();
+
+  const catSel = $('#money-category');
+  if (catSel) {
+    const categories = [...new Set(allRows.map((r) => r.category).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'it'));
+    if (state.moneyCategory !== 'all' && !categories.includes(state.moneyCategory)) state.moneyCategory = 'all';
+    catSel.innerHTML = '<option value="all">Tutte le categorie</option>' +
+      categories.map((c) => '<option value="' + esc(c) + '"' + (c === state.moneyCategory ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  }
+
+  const query = normalizeText(state.moneySearch);
+  const filtered = allRows.filter((r) => {
+    if (state.moneyKind !== 'all' && r.kind !== state.moneyKind) return false;
+    if (state.moneyCategory !== 'all' && r.category !== state.moneyCategory) return false;
+    if (!moneyPeriodMatch(r.date, state.moneyPeriod)) return false;
+    if (!query) return true;
+    const job = jobById(r.job_id);
+    return normalizeText([r.description, r.category, r.contact, r.method, r.notes, job ? job.title : ''].join(' ')).includes(query);
+  });
+
+  const totIn = round2(filtered.filter((r) => r.kind === 'entrata').reduce((sum, r) => sum + r.amount, 0));
+  const totOut = round2(filtered.filter((r) => r.kind === 'spesa').reduce((sum, r) => sum + r.amount, 0));
+  const setMoney = (sel, value) => { const el = $(sel); if (el) el.textContent = fmtMoney(value); };
+  setMoney('#money-in', totIn);
+  setMoney('#money-out', totOut);
+  setMoney('#money-net', round2(totIn - totOut));
+
+  if (!filtered.length) {
+    list.innerHTML = emptyState(
+      'Nessun movimento con questi filtri',
+      'Allarga periodo o categoria, oppure registra una nuova entrata o spesa.',
+      'Nuova entrata',
+      'new-entry'
+    );
+    renderMaterials();
+    return;
+  }
+
+  list.innerHTML = filtered.map((r) => {
+    const job = jobById(r.job_id);
+    const sign = r.kind === 'entrata' ? '+' : '−';
+    const sourceLabel = r.source === 'quote' ? 'Preventivo' : (r.source === 'purchase' ? 'Acquisto materiale' : 'Registrazione');
+    return '<div class="payment-row">' +
+      '<span class="m-main"><span class="m-name">' + esc(sign + ' ' + fmtMoney(r.amount)) + (r.description ? ' · ' + esc(r.description) : '') + '</span>' +
+      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span>' +
+      '<span class="chip ' + (r.kind === 'entrata' ? 'ok' : 'plain') + '">' + esc(sourceLabel) + '</span>' +
+      (r.source === 'manual'
+        ? '<span class="card-tools"><button type="button" class="icon-btn" data-action="edit-entry" data-id="' + esc(r.id) + '" aria-label="Modifica registrazione">' + ICONS.pencil + '</button><button type="button" class="icon-btn danger" data-action="delete-entry" data-id="' + esc(r.id) + '" aria-label="Elimina registrazione">' + ICONS.trash + '</button></span>'
+        : (r.source === 'quote'
+          ? '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(r.quote_id) + '">Preventivo</button>'
+          : '')) +
+    '</div>';
+  }).join('');
+
+  renderMaterials();
 }
 
 /* ---------- Clienti ---------- */
@@ -605,6 +782,12 @@ function renderJobs() {
         : { width: '15%', cls: 'p-gray' });
     const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
     const photos = normalizePhotos(j.photos);
+    const matCost = jobMaterialCost(j.id);
+    const linkedExp = jobLinkedExpenses(j.id);
+    const moneyLine = [
+      matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
+      linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
+    ].filter(Boolean).join(' · ');
 
     return '<article class="job-card">' +
       '<div class="job-head">' +
@@ -619,6 +802,7 @@ function renderJobs() {
       '</div>' +
       '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
       (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
+      (moneyLine ? '<p class="quote-sub">' + esc(moneyLine) + '</p>' : '') +
       (photos.length
         ? '<div class="job-photos">' + photos.slice(0, 3).map((p) => '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + (photos.length > 3 ? '<span class="job-photos-more">+' + (photos.length - 3) + '</span>' : '') + '</div>'
         : '') +
