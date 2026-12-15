@@ -1,0 +1,153 @@
+# Guida amministratore — impostazioni una tantum
+
+> Istruzioni pratiche per l'amministratore di iDesk (chi ha accesso a GitHub e
+> a Supabase). In parole semplici, nell'ordine giusto.
+> La parte utente è già pronta nell'app: qui si attivano i servizi del pannello.
+>
+> **Ordine di lavoro (15 dicembre 2026):** prima le funzioni, poi le cose a
+> pagamento. Per ora l'app è in modalità **gratuita senza scadenza**
+> (`trialDays: 0` in `js/config.js`, contatore spento). Le sezioni a pagamento
+> (§4 piano Pro, §6 dominio/email) si attivano più avanti, quando si vende.
+
+## 0. Le quattro attivazioni
+
+| # | Cosa | Dove | Tempo |
+|---|---|---|---|
+| 1 | Cancellazione account online | Supabase → SQL Editor | 2 minuti |
+| 2 | Link di recupero password | Supabase → Authentication → URL Configuration | 3 minuti |
+| 3 | Registrazioni aperte oppure su invito | Supabase + `js/config.js` | 3 minuti |
+| 4 | Backup automatici del database | Supabase (piano a pagamento) | 10 minuti |
+
+Poi, separatamente: completare Privacy/Termini, dominio ed email professionale
+(sezioni 5 e 6).
+
+---
+
+## 1. Cancellazione account (`delete_my_account`)
+
+Senza questo passaggio il pulsante “Elimina il mio account” si rifiuta di
+toccare i dati (in sicurezza). Per attivarlo:
+
+1. Apri Supabase e scegli il progetto **iDesk**.
+2. Menu a sinistra **SQL Editor** → **New query**.
+3. Apri il file [`supabase/migrations/20261215_cancellazione_account.sql`](../supabase/migrations/20261215_cancellazione_account.sql),
+   copia tutto il contenuto e incollalo nella query.
+4. Premi **Run**. Deve finire senza errori.
+5. Verifica (facoltativo): esegui `select proname from pg_proc where proname = 'delete_my_account';`
+   deve restituire una riga.
+
+Fatto: l'utente può eliminare da solo account e dati collegati.
+
+**Attenzione:** prova prima con un account di prova: crea un utente finto,
+inserisci un cliente, poi elimina l'account dall'app e controlla che non
+riesca più ad accedere.
+
+## 2. Recupero password (link via email)
+
+Il link “Password dimenticata?” invia un collegamento che deve tornare
+all'indirizzo giusto del sito. In Supabase:
+
+1. **Authentication** → **URL Configuration**.
+2. **Site URL**: `https://panix94.github.io/iDesk/`
+   (se in futuro userai un dominio tuo, sostituiscilo).
+3. **Redirect URLs**: aggiungi
+   - `https://panix94.github.io/iDesk/`
+   - `http://localhost:8765/` e `http://127.0.0.1:8765/` (solo per le prove sul PC)
+4. Salva e prova con un account vero: richiedi la password, apri il link
+   dall'email e verifica che si apra la finestra “Scegli una nuova password”.
+
+Se il link porta a una pagina di errore, quasi sempre manca l'indirizzo
+esatto in **Redirect URLs**.
+
+## 3. Registrazioni aperte oppure solo su invito
+
+Ci sono due interruttori, da usare insieme:
+
+| Modalità | Nell'app (`js/config.js`) | Su Supabase |
+|---|---|---|
+| Aperta a tutti | `allowPublicSignup: true` | Authentication: registrazioni email attive |
+| Solo su invito | `allowPublicSignup: false` | Authentication: registrazioni email spente |
+
+- **Solo su invito (consigliato per i primi clienti):** metti `false` nel
+  file, fai commit e push. La scheda “Crea account” sparisce. I nuovi account
+  li crei tu da **Authentication → Users → Add user** (email + password;
+  spunta “Auto Confirm User” così il cliente entra subito).
+- **Aperta:** `true` e registrazioni attive su Supabase: chiunque può crearsi
+  l'account dalla pagina pubblica.
+
+In entrambi i casi, per cambiare `js/config.js` serve solo modificare il file
+su GitHub (icona matita) e salvare: il sito si aggiorna da solo.
+
+## 4. Backup automatici del database
+
+I dati dei clienti sono in Supabase. Per proteggerli:
+
+1. Passa il progetto al **piano Pro** di Supabase (circa 25 $/mese): include
+   backup giornalieri e punti di ripristino.
+2. Controlla in **Database → Backups** che i backup esistano.
+3. **Prova pratica una volta:** scarica da iDesk un “Backup completo (JSON)”
+   con un account di prova e verifica che si apra. L'export è la tua seconda
+   rete di sicurezza.
+4. Promemoria: una volta al mese, scarica un backup da Impostazioni.
+
+## 5. Completare Privacy e Termini
+
+Le pagine [`privacy.html`](../privacy.html) e [`termini.html`](../termini.html)
+sono bozze corrette nella forma, con campi tra `[parentesi quadre]` da riempire:
+
+| Campo | Dove trovarlo |
+|---|---|
+| Nome titolare e P.IVA | I tuoi dati fiscali |
+| Email privacy / assistenza | La email professionale (vedi §6) |
+| Regione del database | Nella home del progetto Supabase è indicato dove si trova (es. Europa centrale) |
+| Città del foro (Termini) | La tua città / sede |
+
+Dopo aver sostituito i campi: togli il commento iniziale `DA COMPLETARE...`
+nei due file, aggiorna la data in alto e fai rileggere i testi a un
+professionista (commercialista/avvocato) prima di vendere.
+Aggiorna anche la data quando cambi il contenuto.
+
+## 6. Dominio ed email professionale
+
+Non serve per iniziare, ma per vendere serve: `nome@tuodominio.it` tocca
+molto di più di un indirizzo generico.
+
+1. **Acquista il dominio** (10-20 €/anno) da un registrar italiano o
+   internazionale (Aruba, OVH, Cloudflare...). Scegli un nome libero anche
+   come marchio, non solo come indirizzo web.
+2. **Email professionale** (5-10 €/mese, es. Google Workspace o Microsoft 365):
+   crea almeno `info@`, `privacy@` e `assistenza@`. Poi aggiorna i segnaposto
+   `[email ...]` nelle pagine pubbliche e legali.
+3. **Collega il dominio al sito (GitHub Pages):**
+   - DNS, record **A** sul dominio nudo (@):
+     `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - DNS, record **CNAME** per `www`: `panix94.github.io.`
+   - Su GitHub: repository → **Settings → Pages → Custom domain**: scrivi il
+     dominio, salva e spunta **Enforce HTTPS** quando è attivo.
+   - Attendi la propagazione (da minuti a qualche ora).
+4. **Dopo il dominio**, aggiorna in Supabase (sezione 2):
+   Site URL e Redirect URLs con il nuovo indirizzo `https://tuodominio.it/`.
+   Il codice dell'app non cambia: i percorsi sono relativi e il collegamento
+   al database resta in `js/config.js`.
+
+## 7. Checklist di lancio (Tappa 1 chiusa)
+
+- [ ] Migrazione cancellazione account eseguita e provata con account finto.
+- [ ] Recupero password provato con email vera.
+- [ ] Deciso: registrazioni aperte oppure su invito (entrambi gli interruttori allineati).
+- [ ] Backup: piano/attivazione controllati e export provato.
+- [ ] Privacy e Termini senza parentesi quadre, riletti da un professionista.
+- [ ] Email di assistenza vera nella pagina pubblica e nella guida.
+- [ ] (Quando pronto) Dominio collegato e URL aggiornati su Supabase.
+- [ ] Prova reale su PC **e** telefono con un account vero: login, cliente,
+      preventivo con logo, stampa, sincronizzazione.
+
+## 8. Se qualcosa non funziona
+
+| Sintomo | Controllo probabile |
+|---|---|
+| “La cancellazione automatica non è ancora attiva” | Migrazione §1 non eseguita |
+| Il link email porta a errore | Redirect URLs §2 incomplete |
+| La scheda “Crea account” non compare | `allowPublicSignup: false` in `js/config.js` |
+| Nuovi utenti non riescono a registrarsi | Registrazioni spente su Supabase (§3) |
+| Il sito continua a mostrare la vecchia versione | Attendi la fine del build di GitHub Pages; la cache si aggiorna da sola |

@@ -103,10 +103,10 @@ database e strumenti; da lì in poi il prodotto si mantiene.
 | Profilo attività | dati completi e logo, sincronizzati | — | Alta |
 | Preventivi | funzionano, logo e dati fiscali nel PDF, prefisso numeri | validità e condizioni nel documento | Alta |
 | Dati | export JSON/CSV disponibile | backup automatico del database | Alta |
-| Registrazioni | aperte a tutti | inviti o prova controllata per i primi clienti | Media |
-| Pagamenti | nessuno | stato piano/abbonamento, incassi manuali, poi automatici | Media |
+| Registrazioni | aperte a tutti; interruttore “solo su invito” pronto nel codice (default aperto) | inviti o prova controllata per i primi clienti | Media |
+| Pagamenti | nessuno; app gratuita senza scadenza (contatore di prova pronto ma spento) | stato piano/abbonamento, incassi manuali, poi automatici | Media |
 | Legale | pagine Privacy e Termini presenti (bozze con campi da completare) | completamento campi e revisione professionale | Alta |
-| Supporto | nessuno | email/WhatsApp, FAQ, video brevi | Media |
+| Supporto | pagina Guida/Aiuto presente | email/WhatsApp veri, video brevi | Media |
 | Qualità | smoke test locale | test con due account, ambiente di prova, monitoraggio errori | Media |
 | Branding | nome iDesk | dominio (indirizzo del sito) ed email professionali, verifica del marchio | Media |
 

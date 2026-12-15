@@ -18,9 +18,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Pagina pubblica di presentazione, con pagine Privacy e Termini di servizio.
 - Eliminazione account/dati dalle Impostazioni (in cloud richiede la
   migrazione `20261215_cancellazione_account.sql`).
+- Checklist “primi passi” nel Riepilogo per i nuovi utenti.
+- Pagina Guida/Aiuto (`aiuto.html`) con le istruzioni operative.
+- Modalità gratuita senza scadenza (contatore di prova pronto ma spento) e
+  interruttore per la registrazione solo su invito.
+- Guida amministratore `docs/ADMIN-SETUP.md` per le attivazioni su
+  Supabase, dominio ed email (parti a pagamento rinviate).
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v5`).
+- Cache dell'app aggiornata (`idesk-v6`).
 
 ### Fixed
 - Niente per ora.

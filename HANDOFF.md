@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — logo preventivi, pagine pubbliche/legali, cancellazione account |
-| **Ultimi test** | Smoke test 34/34 superati il 15 dicembre 2026 |
+| **Ultima modifica all'app** | 15 dicembre 2026 — checklist primi passi, pagina Aiuto, modalità gratuita |
+| **Ultimi test** | Smoke test 38/38 superati il 15 dicembre 2026 |
 
 ## 1. In sintesi
 
@@ -34,7 +34,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v5` in [`service-worker.js`](service-worker.js) |
+| Cache PWA | `idesk-v6` in [`service-worker.js`](service-worker.js) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -50,6 +50,13 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - **Lavori:** collegati al cliente, stato di avanzamento e note.
 - **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
   lavori in corso.
+- **Checklist “primi passi”:** nel Riepilogo guida i nuovi utenti in 4 passi
+  (dati attività, primo cliente, primo preventivo, prima stampa); sparisce a
+  passi completati.
+- **Modalità gratuita attuale (decisione 15 dic 2026):** funzioni prima dei
+  soldi. Nessuna scadenza: il contatore di prova è pronto nel codice ma spento
+  (`trialDays: 0`); la registrazione è aperta, con interruttore per la
+  modalità su invito (`allowPublicSignup`).
 - **Dati attività completi:** nome, telefono, indirizzo, P.IVA, email, IVA
   predefinita, prefisso numeri e **logo** (ridimensionato in automatico);
   compaiono sui preventivi stampati e si sincronizzano tra PC e telefono.
@@ -59,7 +66,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   prova; con account chiama la funzione del database (serve la migrazione,
   vedi §4).
 - **Pagina pubblica** di presentazione con funzioni, prezzo e domande
-  frequenti; pagine **Privacy** e **Termini di servizio** collegate.
+  frequenti; pagine **Privacy**, **Termini di servizio** e **Guida/Aiuto**
+  collegate.
 - **Impostazioni:** dati attività, stato collegamento, installazione dell'app, uscita.
 - **PWA installabile** su PC e telefono.
 - **Sicurezza:** regole RLS; ogni account vede e modifica solo i propri dati.
@@ -71,7 +79,11 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - Il **primo accesso reale** dell'artigiano su PC e telefono non è stato
   verificato: dipende dal suo account.
 - Le **registrazioni** su Supabase sono ancora aperte; non è stato deciso se
-  chiuderle.
+  chiuderle. Nell'app esiste l'interruttore per la modalità su invito.
+- Le **attivazioni amministratore** (migrazione cancellazione, redirect
+  email, backup) sono documentate in
+  [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md) e restano da eseguire.
+  Le parti a pagamento (piano Pro, dominio, email) sono rinviate per scelta.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
@@ -91,11 +103,10 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Chiusura Tappa 1 amministrativa | Eseguire la migrazione cancellazione account; completare Privacy/Termini (campi tra quadre); email assistenza e dominio |
-| Media | Aprire i primi account di prova | Avvio guidato e raccolta feedback; le interviste sono rinviate per scelta |
-| Media | Attivare e provare il backup del database | L'esportazione manuale esiste già |
-| Bassa | Automatizzare gli abbonamenti | Solo dopo i primi clienti paganti |
-| Bassa | Server pagato e app Android | Direzione futura già scritta nel piano, §15; dopo i primi clienti |
+| Alta | Provare l'app gratis con i primi artigiani | Funzioni prima dei soldi (decisione 15 dic): feedback reale, niente pagamenti per ora |
+| Media | Eseguire le attivazioni gratuite della guida amministratore | Migrazione cancellazione, redirect email, registrazioni aperte/invito |
+| Media | Attivare e provare il backup del database | L'esportazione manuale esiste già; il piano a pagamento viene dopo |
+| Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
 ## 6. File e documentazione
 

@@ -34,6 +34,7 @@
 | [`TESTING.md`](TESTING.md) | Checklist e smoke test | Prima di pubblicare |
 | [`DECISIONS.md`](DECISIONS.md) | ADR: perché è così | Per capire una scelta |
 | [`SECURITY.md`](../SECURITY.md) | Sicurezza e segreti | Sempre, prima di pubblicare |
+| [`ADMIN-SETUP.md`](ADMIN-SETUP.md) | Attivazioni amministratore (Supabase, dominio, email) | Prima del lancio |
 | [`migrations/README.md`](../supabase/migrations/README.md) | Come cambiare il database | Se modifichi lo schema |
 
 ## Regola d'oro

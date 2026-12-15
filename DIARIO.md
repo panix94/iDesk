@@ -16,6 +16,7 @@
 | 15 dicembre 2026 | Piano prodotto per la vendita | — | Pubblicato |
 | 15 dicembre 2026 | Tappa 1, primo blocco: profilo, password, export | — | Pubblicato |
 | 15 dicembre 2026 | Tappa 1, secondo blocco: logo, pagine pubbliche, eliminazione | — | Pubblicato |
+| 15 dicembre 2026 | Primi passi, Aiuto e modalità gratuita (funzioni prima dei soldi) | — | Pubblicato |
 
 ---
 
@@ -237,6 +238,52 @@ delle pagine legali prima di vendere.
 
 **Prossimo:** chiusura amministrativa della Tappa 1 (migrazione, Privacy/Termini
 completi, email di assistenza, dominio), poi primi account di prova.
+
+---
+
+## 15 dicembre 2026 — Primi passi, Aiuto e modalità gratuita
+
+**Obiettivo:** aiutare i nuovi utenti a usare subito l'app e tenere il lavoro
+pronto per la vendita, **senza** far pagare nulla ora.
+
+**Contesto:** decisione dell'utente — prima sviluppare le funzioni, poi le
+cose a pagamento; per ora sviluppare come se l'app fosse gratis. Quindi:
+piano Pro di Supabase, dominio/email professionali, abbonamenti, server
+pagato e app Android restano scritti nel piano (§15) ma rimandati.
+
+**Modifiche:**
+- Checklist “Per iniziare in 4 passi” nel Riepilogo: dati attività, primo
+  cliente, primo preventivo, prima stampa. Si aggiorna da sola e sparisce a
+  passi completati.
+- Pagina `aiuto.html` (Guida e aiuto) collegata da Impostazioni: primi passi,
+  clienti, preventivi/stampa, lavori, backup, password, installazione,
+  eliminazione.
+- Contatore di prova da 30 giorni pronto nel codice ma **spento**
+  (`trialDays: 0` = gratuita senza scadenza; pill e riga Piano si adattano).
+  L'eventuale blocco a prova scaduta (`enforceTrial`) resta disinserito.
+- Interruttore registrazioni: `allowPublicSignup` in `js/config.js`
+  (default aperto/gratuito; con `false` la scheda “Crea account” sparisce
+  e resta la nota “solo su invito”).
+- Guida amministratore `docs/ADMIN-SETUP.md`: attivazioni gratuite su
+  Supabase (migrazione cancellazione, redirect email, registrazioni) e,
+  separatamente, i passi per backup a pagamento, dominio ed email.
+- Cache dell'app aggiornata a `idesk-v6`; pagina Aiuto inclusa nella cache.
+
+**Test:**
+- Controlli di sintassi JavaScript: superati.
+- Smoke test esteso: **38 controlli su 38 superati** (pagina Aiuto,
+  modalità invito apri/chiudi registrazione, checklist 4 passi → 3 completati).
+- Collegamenti interni della documentazione verificati.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit con messaggio
+`feat: checklist primi passi, guida aiuto e modalità gratuita`;
+sito verificato online dopo il push.
+
+**Prossimo:** continuare con le funzioni utili ai primi artigiani (a scelta:
+ricerca/filtri più ricchi, duplicazione preventivo, promemoria scadenze) e
+prova gratuita sul campo; le attivazioni a pagamento restano per dopo.
 
 ---
 

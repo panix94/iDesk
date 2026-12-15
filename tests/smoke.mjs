@@ -127,16 +127,38 @@ async function run() {
     const landing = await get('landing.html');
     const privacy = await get('privacy.html');
     const termini = await get('termini.html');
+    const help = await get('aiuto.html');
     return {
       landing: landing.status === 200 && landing.text.includes('Preventivi professionali'),
       privacy: privacy.status === 200 && privacy.text.includes('Informativa privacy'),
-      termini: termini.status === 200 && termini.text.includes('Termini di servizio')
+      termini: termini.status === 200 && termini.text.includes('Termini di servizio'),
+      help: help.status === 200 && help.text.includes('Guida e aiuto')
     };
   })()`);
 
   check('Pagina pubblica raggiungibile', publicPages.landing);
   check('Pagina Privacy raggiungibile', publicPages.privacy);
   check('Pagina Termini raggiungibile', publicPages.termini);
+  check('Pagina Aiuto raggiungibile', publicPages.help);
+
+  // Modalità invito: la scheda di registrazione si nasconde e riappare
+  const inviteCheck = await evaluate(`(() => {
+    const tab = document.querySelector('[data-auth-tab="signup"]');
+    window.IDESK_DEFAULTS.allowPublicSignup = false;
+    applySignupVisibility();
+    const hiddenWhenClosed = tab.hidden;
+    window.IDESK_DEFAULTS.allowPublicSignup = true;
+    applySignupVisibility();
+    return {
+      hiddenWhenClosed,
+      visibleWhenReopened: !tab.hidden
+    };
+  })()`);
+
+  check(
+    'Modalità invito nasconde la scheda registrazione',
+    inviteCheck.hiddenWhenClosed && inviteCheck.visibleWhenReopened
+  );
 
   // Parto da uno stato pulito
   await evaluate('localStorage.clear()');
@@ -146,6 +168,16 @@ async function run() {
   await evaluate(`document.querySelector('#btn-local').click()`);
   await sleep(900);
   check('Prova locale aperta', await evaluate(`!document.querySelector('#app').hidden`));
+
+  const onboardingStart = await evaluate(`({
+    visible: !document.querySelector('#onboarding-box').hidden,
+    steps: document.querySelectorAll('#onboarding-box .onboarding-list li').length
+  })`);
+
+  check(
+    'Checklist primi passi visibile (4 passi)',
+    onboardingStart.visible && onboardingStart.steps === 4
+  );
 
   // Cliente
   await evaluate(`document.querySelector('[data-action="new-client"]').click()`);
@@ -349,6 +381,12 @@ async function run() {
   })`);
 
   check('Logo attività salvato nel profilo', logoCheck.logo && logoCheck.preview);
+
+  const onboardingProgress = await evaluate(
+    `document.querySelectorAll('#onboarding-box .onboarding-list li.done').length`
+  );
+
+  check('Checklist primi passi aggiornata (3 passi su 4)', onboardingProgress === 3, String(onboardingProgress));
 
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {

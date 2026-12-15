@@ -58,6 +58,9 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] La pagina pubblica, la Privacy e i Termini si aprono e sono leggibili da telefono.
 - [ ] “Cancella i dati di prova” (locale) svuota i dati e torna al login.
 - [ ] “Elimina il mio account” (cloud, migrazione attiva) elimina account e dati.
+- [ ] La checklist “primi passi” si aggiorna e sparisce a passi completati.
+- [ ] La pagina Guida/Aiuto si apre e le istruzioni sono chiare.
+- [ ] Con `allowPublicSignup: false` la scheda “Crea account” sparisce.
 
 ### Prova locale — clienti
 
@@ -166,9 +169,10 @@ Il test:
 9. verifica che la stampa contenga i dati attività (nome, P.IVA e logo);
 10. verifica le pagine pubbliche (presentazione, Privacy, Termini);
 11. cancella i dati di prova e verifica il ritorno al login;
-12. apre la finestra di recupero password dal login.
+12. apre la finestra di recupero password dal login;
+13. verifica checklist primi passi e modalità invito.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 34 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 38 controlli.
 
 ## 6. Test su GitHub Pages
 

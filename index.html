@@ -74,6 +74,7 @@
         </div>
         <div class="topbar-right">
           <span class="mode-pill" id="mode-pill" hidden>Prova locale</span>
+          <span class="mode-pill" id="trial-pill" hidden>Prova gratuita</span>
         </div>
       </header>
 
@@ -87,6 +88,8 @@
               <p class="muted" id="hello-sub">Ecco come sta andando il tuo lavoro.</p>
             </div>
           </div>
+
+          <section class="panel onboarding-box" id="onboarding-box" hidden></section>
 
           <div class="stats-grid">
             <article class="stat-card">
@@ -309,6 +312,7 @@
                 <a class="btn ghost" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
                 <a class="btn ghost" href="termini.html" target="_blank" rel="noopener">Termini di servizio</a>
                 <a class="btn ghost" href="landing.html" target="_blank" rel="noopener">Pagina pubblica</a>
+                <a class="btn ghost" href="aiuto.html" target="_blank" rel="noopener">Guida e aiuto</a>
               </div>
             </section>
 
@@ -379,6 +383,7 @@
           <button type="button" class="tab active" data-auth-tab="login" role="tab" aria-selected="true">Accedi</button>
           <button type="button" class="tab" data-auth-tab="signup" role="tab" aria-selected="false">Crea account</button>
         </div>
+        <p class="auth-hint" id="signup-closed-note" hidden>Registrazione solo su invito: per un account contatta l'assistenza. Hai già un account? Usa la scheda “Accedi”.</p>
 
         <form id="auth-form" novalidate>
           <div class="field">

@@ -74,7 +74,9 @@ function hydrateIcons(root = document) {
 const LS = {
   mode: 'idesk_mode',
   local: 'idesk_local_data',
-  business: 'idesk_business_profile'
+  business: 'idesk_business_profile',
+  trial: 'idesk_trial_started',
+  printed: 'idesk_printed'
 };
 
 const state = {
@@ -91,7 +93,8 @@ const state = {
   jobFilter: 'all',
   clientSearch: '',
   installPrompt: null,
-  editingQuote: null
+  editingQuote: null,
+  trialStartedAt: null
 };
 
 /* ---------- Dati dell'attività ---------- */
@@ -279,12 +282,61 @@ function friendlyError(err) {
 function getConfig() {
   const defaults = window.IDESK_DEFAULTS;
   if (defaults && defaults.supabaseUrl && defaults.supabaseKey) {
+    const trialDays = Number(defaults.trialDays);
     return {
       url: String(defaults.supabaseUrl).replace(/\/+$/, ''),
-      key: defaults.supabaseKey
+      key: defaults.supabaseKey,
+      allowPublicSignup: defaults.allowPublicSignup !== false,
+      trialDays: Number.isFinite(trialDays) && trialDays >= 0 ? Math.floor(trialDays) : 30,
+      enforceTrial: defaults.enforceTrial === true
     };
   }
   return null;
+}
+
+/* ---------- Prova gratuita (30 giorni) ---------- */
+function getTrialInfo() {
+  const cfg = getConfig();
+  const daysTotal = cfg ? cfg.trialDays : 30;
+
+  if (daysTotal <= 0) {
+    return { startedAt: null, daysTotal: 0, daysLeft: 0, expired: false, unlimited: true };
+  }
+
+  let startedRaw = '';
+  if (state.mode === 'local') {
+    try { startedRaw = localStorage.getItem(LS.trial) || ''; } catch (e) { startedRaw = ''; }
+  } else {
+    startedRaw = state.trialStartedAt || '';
+  }
+
+  const started = startedRaw ? Date.parse(startedRaw) : NaN;
+  if (!Number.isFinite(started)) {
+    return { startedAt: null, daysTotal, daysLeft: daysTotal, expired: false };
+  }
+
+  const elapsed = Math.floor((Date.now() - started) / 86400000);
+  const daysLeft = Math.max(0, daysTotal - elapsed);
+  return {
+    startedAt: startedRaw,
+    daysTotal,
+    daysLeft,
+    expired: elapsed >= daysTotal
+  };
+}
+
+/* ---------- Registrazione aperta oppure solo su invito ---------- */
+function applySignupVisibility() {
+  const cfg = getConfig();
+  const allowed = !cfg || cfg.allowPublicSignup !== false;
+
+  $$('[data-auth-tab="signup"]').forEach((btn) => { btn.hidden = !allowed; });
+
+  const note = $('#signup-closed-note');
+  if (note) note.hidden = allowed;
+
+  if (!allowed && state.authTab === 'signup') setAuthTab('login');
+  return allowed;
 }
 
 /* ---------- Dati della prova locale ---------- */
@@ -513,6 +565,7 @@ function showAuth(notice = '') {
   const pass = $('#auth-password');
   if (pass) pass.value = '';
   setAuthTab('login');
+  applySignupVisibility();
 }
 
 function setAuthTab(tab) {
@@ -542,6 +595,11 @@ async function enterLocal(showMessage = true) {
   state.user = null;
   state.supa = null;
   state.profile = loadBusinessProfile();
+  try {
+    if (!localStorage.getItem(LS.trial)) {
+      localStorage.setItem(LS.trial, new Date().toISOString());
+    }
+  } catch (e) { /* niente: la prova locale funziona comunque */ }
   localStorage.setItem(LS.mode, 'local');
 
   try {
@@ -564,6 +622,26 @@ async function enterCloud() {
 
   const meta = state.user && state.user.user_metadata ? state.user.user_metadata : {};
   profileFromMeta(meta);
+
+  if (meta.trial_started_at) {
+    state.trialStartedAt = String(meta.trial_started_at);
+  } else {
+    state.trialStartedAt = new Date().toISOString();
+    if (state.supa) {
+      try {
+        await state.supa.auth.updateUser({ data: { trial_started_at: state.trialStartedAt } });
+      } catch (e) { /* non blocco l'ingresso per un dettaglio */ }
+    }
+  }
+
+  const cfgNow = getConfig();
+  if (cfgNow && cfgNow.enforceTrial && getTrialInfo().expired) {
+    try { await state.supa.auth.signOut(); } catch (e) { /* esco comunque */ }
+    state.mode = null;
+    state.user = null;
+    showAuth('Il periodo di prova gratuito è terminato. Contatta l’assistenza per continuare a usare iDesk.');
+    return;
+  }
 
   try {
     await Store.loadAll();
@@ -1015,6 +1093,18 @@ function updateModeUI() {
   $('#side-user-name').textContent = name;
   $('#side-user-name').title = name;
   $('#side-avatar').textContent = (name[0] || 'i').toUpperCase();
+
+  const trialPill = $('#trial-pill');
+  if (trialPill) {
+    if (isLocal) {
+      trialPill.hidden = true;
+    } else {
+      const trial = getTrialInfo();
+      trialPill.hidden = trial.daysTotal <= 0;
+      trialPill.textContent = trial.expired ? 'Prova terminata' : 'Prova: ' + trial.daysLeft + ' giorni';
+      trialPill.classList.toggle('warn', trial.expired || trial.daysLeft <= 3);
+    }
+  }
 }
 
 /* ---------- Installazione come app ---------- */
@@ -1060,6 +1150,7 @@ async function boot() {
   registerServiceWorker();
   setupInstallPrompt();
   bindEvents();
+  applySignupVisibility();
 
   const localMode = localStorage.getItem(LS.mode) === 'local';
   const cfg = getConfig();
@@ -1204,6 +1295,42 @@ function emptyState(title, text, actionLabel, actionName) {
     '</div>';
 }
 
+/* ---------- Primi passi (checklist nel Riepilogo) ---------- */
+function renderOnboarding() {
+  const box = $('#onboarding-box');
+  if (!box) return;
+
+  const p = state.profile || emptyBusinessProfile();
+  let printed = false;
+  try { printed = localStorage.getItem(LS.printed) === '1'; } catch (e) { printed = false; }
+
+  const steps = [
+    { done: !!(p.name && p.vatNumber), text: 'Completa i dati della tua attività (nome, P.IVA e logo)' },
+    { done: state.clients.length > 0, text: 'Aggiungi il primo cliente' },
+    { done: state.quotes.length > 0, text: 'Crea il primo preventivo' },
+    { done: printed, text: 'Prova a stampare o salvare un preventivo in PDF' }
+  ];
+
+  if (steps.every((s) => s.done)) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+
+  box.hidden = false;
+  box.innerHTML =
+    '<h3>Per iniziare in 4 passi</h3>' +
+    '<p class="muted small">Manca poco: segna in ordine questi quattro punti e iDesk è pronto.</p>' +
+    '<ul class="onboarding-list">' +
+    steps.map((s) =>
+      '<li class="' + (s.done ? 'done' : '') + '">' +
+        '<span class="onb-icon">' + (s.done ? '✓' : '○') + '</span>' +
+        '<span>' + esc(s.text) + '</span>' +
+      '</li>'
+    ).join('') +
+    '</ul>';
+}
+
 /* ---------- Riepilogo ---------- */
 function renderDashboard() {
   const hour = new Date().getHours();
@@ -1225,6 +1352,7 @@ function renderDashboard() {
   $('#stat-revenue').textContent = fmtMoney(revenue);
   $('#stat-pending').textContent = String(pending);
   $('#stat-jobs').textContent = String(activeJobs);
+  renderOnboarding();
 
   const latestQuotes = state.quotes.slice(0, 4);
   const quotesBox = $('#dash-quotes');
@@ -1459,8 +1587,21 @@ function renderSettingsInfo() {
   const modeLabel = isLocal ? 'Prova locale' : 'Supabase (online)';
   const account = state.user && state.user.email ? state.user.email : (isLocal ? 'Nessun account (prova)' : '—');
 
+  let planLabel;
+  if (isLocal) {
+    planLabel = 'Prova locale (senza account)';
+  } else {
+    const trial = getTrialInfo();
+    planLabel = trial.daysTotal <= 0
+      ? 'Gratuito (nessuna scadenza)'
+      : (trial.expired
+        ? 'Prova gratuita terminata'
+        : 'Prova gratuita · ' + trial.daysLeft + ' giorni rimasti su ' + trial.daysTotal);
+  }
+
   box.innerHTML =
     '<div class="connection-line"><span>Modalità</span><strong>' + esc(modeLabel) + '</strong></div>' +
+    '<div class="connection-line"><span>Piano</span><strong>' + esc(planLabel) + '</strong></div>' +
     '<div class="connection-line"><span>Account</span><strong>' + esc(account) + '</strong></div>' +
     '<div class="connection-line"><span>Dove sono i dati</span><strong>' + (isLocal ? 'Solo su questo dispositivo' : 'Sincronizzati online') + '</strong></div>' +
     '<div class="connection-line"><span>Database</span><strong>' + (getConfig() ? 'Collegato' : 'Non configurato') + '</strong></div>';
@@ -2001,6 +2142,9 @@ function printQuote(id) {
       (quote.notes ? '<div class="print-notes"><strong>Note:</strong>\n' + esc(quote.notes) + '</div>' : '') +
       '<div class="print-foot">Preventivo generato con iDesk · ' + esc(new Date().toLocaleDateString('it-IT')) + '</div>' +
     '</div>';
+
+  try { localStorage.setItem(LS.printed, '1'); } catch (e) { /* niente */ }
+  renderOnboarding();
 
   setTimeout(() => window.print(), 80);
 }
