@@ -17,6 +17,7 @@
 | 15 dicembre 2026 | Tappa 1, primo blocco: profilo, password, export | — | Pubblicato |
 | 15 dicembre 2026 | Tappa 1, secondo blocco: logo, pagine pubbliche, eliminazione | — | Pubblicato |
 | 15 dicembre 2026 | Primi passi, Aiuto e modalità gratuita (funzioni prima dei soldi) | — | Pubblicato |
+| 15 dicembre 2026 | Funzioni: duplicazione, scheda cliente, ricerche | — | Pubblicato |
 
 ---
 
@@ -284,6 +285,48 @@ sito verificato online dopo il push.
 **Prossimo:** continuare con le funzioni utili ai primi artigiani (a scelta:
 ricerca/filtri più ricchi, duplicazione preventivo, promemoria scadenze) e
 prova gratuita sul campo; le attivazioni a pagamento restano per dopo.
+
+---
+
+## 15 dicembre 2026 — Funzioni: duplicazione, scheda cliente, ricerche
+
+**Obiettivo:** aggiungere le funzioni quotidiane più utili agli artigiani,
+restando in modalità gratuita (prima le funzioni, poi i soldi).
+
+**Modifiche:**
+- **Duplica preventivo:** pulsante dedicato su ogni scheda; crea una copia in
+  bozza con nuovo numero (anche con prefisso personalizzato), data di oggi,
+  stesse righe/cliente/note e totali ricalcolati, poi apre subito l'editor
+  della copia.
+- **Scheda cliente:** nuova pagina per cliente (da “Vedi scheda” nelle
+  card clienti) con anagrafica, conteggi (preventivi, totale accettati,
+  lavori aperti), azioni Chiama/WhatsApp/Modifica e pulsanti per creare
+  preventivi/lavori già collegati; sotto, lo storico completo.
+  Se il cliente viene eliminato, la scheda mostra un avviso con ritorno
+  all'elenco.
+- **Ricerche nuove:** casella e conteggio in Preventivi (numero, cliente,
+  stato, note, descrizioni righe) e in Lavori (titolo, cliente, stato, note),
+  combinabili con i filtri a pulsante esistenti. “Mostra tutti” azzera
+  ricerca e filtro. Ricerca insensibile ad accenti e maiuscole.
+- Aggiornate pagina Aiuto, piano, handoff, changelog e guide ai test.
+- Cache dell'app aggiornata a `idesk-v7`.
+
+**Test:**
+- Controlli di sintassi JavaScript: superati.
+- Smoke test esteso: **43 controlli su 43 superati** (duplicazione con editor
+  aperto, scheda cliente visibile con storico, ricerca preventivi per stato
+  e ricerca lavori per titolo).
+- Collegamenti interni della documentazione verificati.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit con messaggio
+`feat: duplicazione preventivi, scheda cliente e ricerche`;
+sito verificato online dopo il push.
+
+**Prossimo:** funzioni candidate utili sul campo — promemoria preventivi
+inviati da più giorni nel Riepilogo, duplicazione anche per i lavori —
+poi prova gratuita con i primi artigiani.
 
 ---
 

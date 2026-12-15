@@ -51,8 +51,10 @@ La versione 1 è quella che vendiamo: alcune cose ci sono già, altre sono nella
 Tappa 1 (vedi punto 7).
 
 **Include**
-- Clienti: rubrica con ricerca, telefono, WhatsApp, indirizzo, note.
-- Preventivi: righe, quantità, prezzo, IVA, totali automatici, stati.
+- Clienti: rubrica con ricerca, scheda completa per cliente, telefono,
+  WhatsApp, indirizzo, note.
+- Preventivi: righe, quantità, prezzo, IVA, totali automatici, stati,
+  duplicazione in un tocco e ricerca.
 - Stampa/PDF con logo e dati fiscali dell'attività.
 - Numerazione preventivi per account.
 - Lavori: stato, note, cliente collegato.
@@ -101,7 +103,7 @@ database e strumenti; da lì in poi il prodotto si mantiene.
 |---|---|---|---|
 | Account | login, creazione account, recupero password | cancellazione da attivare con la migrazione SQL; conferma email da verificare | Alta |
 | Profilo attività | dati completi e logo, sincronizzati | — | Alta |
-| Preventivi | funzionano, logo e dati fiscali nel PDF, prefisso numeri | validità e condizioni nel documento | Alta |
+| Preventivi | funzionano, logo e dati fiscali nel PDF, prefisso numeri, duplicabili e ricercabili | validità e condizioni nel documento | Alta |
 | Dati | export JSON/CSV disponibile | backup automatico del database | Alta |
 | Registrazioni | aperte a tutti; interruttore “solo su invito” pronto nel codice (default aperto) | inviti o prova controllata per i primi clienti | Media |
 | Pagamenti | nessuno; app gratuita senza scadenza (contatore di prova pronto ma spento) | stato piano/abbonamento, incassi manuali, poi automatici | Media |

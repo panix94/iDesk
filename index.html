@@ -171,6 +171,21 @@
           <div id="clients-list" class="card-grid"></div>
         </section>
 
+        <!-- ---------- SCHEDA CLIENTE ---------- -->
+        <section class="view" id="view-client-detail" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Scheda cliente</h2>
+              <p class="muted">Anagrafica, preventivi e lavori di questo cliente.</p>
+            </div>
+            <button type="button" class="btn ghost" data-nav="clients">
+              <span data-icon="arrowLeft"></span> Torna ai clienti
+            </button>
+          </div>
+
+          <div id="client-detail-content"></div>
+        </section>
+
         <!-- ---------- PREVENTIVI ---------- -->
         <section class="view" id="view-quotes" hidden>
           <div class="view-head">
@@ -189,6 +204,14 @@
             <button type="button" class="chip" data-filter="Inviato">Inviato</button>
             <button type="button" class="chip" data-filter="Accettato">Accettato</button>
             <button type="button" class="chip" data-filter="Rifiutato">Rifiutato</button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input type="search" id="quote-search" placeholder="Cerca per numero, cliente o descrizione…" aria-label="Cerca preventivo">
+            </div>
+            <span class="count-pill" id="quote-count"></span>
           </div>
 
           <div id="quotes-list" class="stack"></div>
@@ -211,6 +234,14 @@
             <button type="button" class="chip" data-filter="Da iniziare">Da iniziare</button>
             <button type="button" class="chip" data-filter="In corso">In corso</button>
             <button type="button" class="chip" data-filter="Completato">Completato</button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input type="search" id="job-search" placeholder="Cerca per titolo, cliente o stato…" aria-label="Cerca lavoro">
+            </div>
+            <span class="count-pill" id="job-count"></span>
           </div>
 
           <div id="jobs-list" class="stack"></div>

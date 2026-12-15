@@ -747,6 +747,16 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
 .onb-icon { font-weight: 800; color: var(--primary); min-width: 20px; text-align: center; }
 .onboarding-list li.done .onb-icon { color: #16a34a; }
 
+.detail-head-name { display: flex; align-items: center; gap: 14px; }
+.detail-meta { margin-top: 12px; font-size: .92rem; }
+.detail-meta p { margin: 4px 0; }
+.detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+
+@media (max-width: 959px) {
+  .detail-grid { grid-template-columns: 1fr; }
+}
+
 .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
 .hint-box {

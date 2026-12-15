@@ -24,9 +24,13 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   interruttore per la registrazione solo su invito.
 - Guida amministratore `docs/ADMIN-SETUP.md` per le attivazioni su
   Supabase, dominio ed email (parti a pagamento rinviate).
+- Duplicazione preventivo in un tocco (nuova bozza con nuovo numero, aperta
+  per la modifica) e ricerca in Preventivi e Lavori.
+- Scheda cliente completa: anagrafica, totali, azioni rapide e storico
+  preventivi/lavori del cliente.
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v6`).
+- Cache dell'app aggiornata (`idesk-v7`).
 
 ### Fixed
 - Niente per ora.

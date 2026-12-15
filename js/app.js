@@ -55,6 +55,7 @@ const ICONS = {
   pencil: svgWrap('<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'),
   trash: svgWrap('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
   print: svgWrap('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
+  copy: svgWrap('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
   x: svgWrap('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   arrowLeft: svgWrap('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
   download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
@@ -92,6 +93,9 @@ const state = {
   quoteFilter: 'all',
   jobFilter: 'all',
   clientSearch: '',
+  quoteSearch: '',
+  jobSearch: '',
+  selectedClientId: null,
   installPrompt: null,
   editingQuote: null,
   trialStartedAt: null
@@ -1190,6 +1194,7 @@ async function boot() {
 const VIEW_TITLES = {
   dashboard: 'Riepilogo',
   clients: 'Clienti',
+  'client-detail': 'Scheda cliente',
   quotes: 'Preventivi',
   jobs: 'Lavori svolti',
   settings: 'Impostazioni'
@@ -1202,7 +1207,8 @@ function showView(name) {
   $$('.view').forEach((view) => { view.hidden = view.id !== 'view-' + name; });
 
   $$('.side-nav .nav-item, .bottomnav button').forEach((btn) => {
-    btn.classList.toggle('active', btn.getAttribute('data-nav') === name);
+    const navName = btn.getAttribute('data-nav');
+    btn.classList.toggle('active', navName === name || (name === 'client-detail' && navName === 'clients'));
   });
 
   const title = $('#page-title');
@@ -1210,6 +1216,7 @@ function showView(name) {
 
   if (name === 'dashboard') renderDashboard();
   if (name === 'clients') renderClients();
+  if (name === 'client-detail') renderClientDetail();
   if (name === 'quotes') renderQuotes();
   if (name === 'jobs') renderJobs();
   if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
@@ -1220,6 +1227,7 @@ function showView(name) {
 function renderAll() {
   renderDashboard();
   renderClients();
+  renderClientDetail();
   renderQuotes();
   renderJobs();
   renderSettingsInfo();
@@ -1445,14 +1453,102 @@ function renderClients() {
       '</div>' +
       (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
       (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
-      (phone
-        ? '<div class="client-actions">' +
-            '<a class="btn small ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
-            '<a class="btn small wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>' +
-          '</div>'
-        : '') +
+      '<div class="client-actions">' +
+        '<button type="button" class="btn small primary" data-action="open-client" data-id="' + esc(c.id) + '">Vedi scheda</button>' +
+        (phone
+          ? '<a class="btn small ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
+            '<a class="btn small wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
+          : '') +
+      '</div>' +
     '</article>';
   }).join('');
+}
+
+/* ---------- Scheda cliente ---------- */
+function renderClientDetail() {
+  const box = $('#client-detail-content');
+  if (!box) return;
+
+  const client = clientById(state.selectedClientId);
+  if (!client) {
+    box.innerHTML = state.selectedClientId
+      ? '<section class="panel"><h3>Cliente non trovato</h3><p class="muted">Potrebbe essere stato eliminato.</p><div class="btn-row"><button type="button" class="btn ghost" data-nav="clients">Torna ai clienti</button></div></section>'
+      : '';
+    return;
+  }
+
+  const quotes = state.quotes.filter((q) => q.client_id === client.id);
+  const jobs = state.jobs.filter((j) => j.client_id === client.id);
+  const acceptedTotal = quotes
+    .filter((q) => q.status === 'Accettato')
+    .reduce((sum, q) => sum + Number(q.total || 0), 0);
+  const openingJobs = jobs.filter((j) => j.status !== 'Completato').length;
+  const phone = (client.phone || '').trim();
+  const initial = (client.name || '?').trim().charAt(0).toUpperCase();
+
+  const quoteRows = quotes.length
+    ? quotes.map((q) =>
+      '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">Preventivo n. ' + esc(q.number || '—') + '</span>' +
+          '<span class="mini-sub">' + esc(fmtDate(q.date)) + '</span>' +
+        '</span>' +
+        statusBadge(q.status) +
+        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
+      '</button>'
+    ).join('')
+    : '<p class="mini-empty">Nessun preventivo per questo cliente.</p>';
+
+  const jobRows = jobs.length
+    ? jobs.map((j) =>
+      '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(j.title) + '</span>' +
+          '<span class="mini-sub">Aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</span>' +
+        '</span>' +
+        statusBadge(j.status) +
+      '</button>'
+    ).join('')
+    : '<p class="mini-empty">Nessun lavoro per questo cliente.</p>';
+
+  box.innerHTML =
+    '<section class="panel">' +
+      '<div class="detail-head-name">' +
+        '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
+        '<div>' +
+          '<h3 style="margin:0">' + esc(client.name) + '</h3>' +
+          '<p class="muted" style="margin:2px 0 0">' +
+            quotes.length + (quotes.length === 1 ? ' preventivo' : ' preventivi') +
+            ' · accettati ' + esc(fmtMoney(acceptedTotal)) +
+            ' · ' + openingJobs + (openingJobs === 1 ? ' lavoro aperto' : ' lavori aperti') +
+          '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="detail-meta">' +
+        (client.address ? '<p>' + ICONS.pin + ' ' + esc(client.address) + '</p>' : '') +
+        (phone ? '<p>' + ICONS.phone + ' ' + esc(phone) + '</p>' : '') +
+        (client.notes ? '<p>' + esc(client.notes) + '</p>' : '') +
+      '</div>' +
+      '<div class="detail-actions">' +
+        (phone
+          ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
+            '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
+          : '') +
+        '<button type="button" class="btn ghost" data-action="edit-client" data-id="' + esc(client.id) + '">' + ICONS.pencil + ' Modifica</button>' +
+        '<button type="button" class="btn primary" data-action="new-quote-for-client" data-id="' + esc(client.id) + '">Nuovo preventivo</button>' +
+        '<button type="button" class="btn ghost" data-action="new-job-for-client" data-id="' + esc(client.id) + '">Nuovo lavoro</button>' +
+      '</div>' +
+    '</section>' +
+    '<div class="detail-grid">' +
+      '<section class="panel">' +
+        '<div class="panel-head"><h3>Preventivi</h3></div>' +
+        '<div class="mini-list">' + quoteRows + '</div>' +
+      '</section>' +
+      '<section class="panel">' +
+        '<div class="panel-head"><h3>Lavori</h3></div>' +
+        '<div class="mini-list">' + jobRows + '</div>' +
+      '</section>' +
+    '</div>';
 }
 
 /* ---------- Preventivi ---------- */
@@ -1464,9 +1560,26 @@ function renderQuotes() {
     chip.classList.toggle('active', chip.getAttribute('data-filter') === state.quoteFilter);
   });
 
-  const filtered = state.quoteFilter === 'all'
+  const query = normalizeText(state.quoteSearch);
+  const byStatus = state.quoteFilter === 'all'
     ? state.quotes
     : state.quotes.filter((q) => q.status === state.quoteFilter);
+
+  const filtered = query
+    ? byStatus.filter((q) => {
+      const linesText = (Array.isArray(q.lines) ? q.lines : [])
+        .map((l) => l.description || '')
+        .join(' ');
+      return normalizeText([q.number, q.status, q.notes, clientName(q.client_id), linesText].join(' ')).includes(query);
+    })
+    : byStatus;
+
+  const countEl = $('#quote-count');
+  if (countEl) {
+    countEl.textContent = (query || state.quoteFilter !== 'all')
+      ? filtered.length + ' di ' + state.quotes.length
+      : state.quotes.length + (state.quotes.length === 1 ? ' preventivo' : ' preventivi');
+  }
 
   if (!state.quotes.length) {
     list.innerHTML = emptyState(
@@ -1479,12 +1592,19 @@ function renderQuotes() {
   }
 
   if (!filtered.length) {
-    list.innerHTML = emptyState(
-      'Nessun preventivo in questo stato',
-      'Cambia filtro qui sopra per vedere gli altri preventivi.',
-      'Mostra tutti',
-      'clear-quote-filter'
-    );
+    list.innerHTML = query
+      ? emptyState(
+        'Nessun preventivo trovato',
+        'Prova a cercare con un altro numero, nome cliente o parola delle righe.',
+        'Mostra tutti i preventivi',
+        'clear-quote-search'
+      )
+      : emptyState(
+        'Nessun preventivo in questo stato',
+        'Cambia filtro qui sopra per vedere gli altri preventivi.',
+        'Mostra tutti',
+        'clear-quote-filter'
+      );
     return;
   }
 
@@ -1503,6 +1623,7 @@ function renderQuotes() {
         '<p class="quote-total">' + esc(fmtMoney(q.total)) + '</p>' +
         '<div class="quote-actions">' +
           '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>' +
+          '<button type="button" class="icon-btn" data-action="duplicate-quote" data-id="' + esc(q.id) + '" aria-label="Duplica preventivo" title="Duplica preventivo">' + ICONS.copy + '</button>' +
           '<button type="button" class="icon-btn" data-action="edit-quote" data-id="' + esc(q.id) + '" aria-label="Modifica preventivo">' + ICONS.pencil + '</button>' +
           '<button type="button" class="icon-btn danger" data-action="delete-quote" data-id="' + esc(q.id) + '" aria-label="Elimina preventivo">' + ICONS.trash + '</button>' +
         '</div>' +
@@ -1520,9 +1641,22 @@ function renderJobs() {
     chip.classList.toggle('active', chip.getAttribute('data-filter') === state.jobFilter);
   });
 
-  const filtered = state.jobFilter === 'all'
+  const query = normalizeText(state.jobSearch);
+  const byStatus = state.jobFilter === 'all'
     ? state.jobs
     : state.jobs.filter((j) => j.status === state.jobFilter);
+
+  const filtered = query
+    ? byStatus.filter((j) =>
+      normalizeText([j.title, j.status, j.notes, clientName(j.client_id)].join(' ')).includes(query))
+    : byStatus;
+
+  const countEl = $('#job-count');
+  if (countEl) {
+    countEl.textContent = (query || state.jobFilter !== 'all')
+      ? filtered.length + ' di ' + state.jobs.length
+      : state.jobs.length + (state.jobs.length === 1 ? ' lavoro' : ' lavori');
+  }
 
   if (!state.jobs.length) {
     list.innerHTML = emptyState(
@@ -1535,12 +1669,19 @@ function renderJobs() {
   }
 
   if (!filtered.length) {
-    list.innerHTML = emptyState(
-      'Nessun lavoro in questo stato',
-      'Cambia filtro qui sopra per vedere gli altri lavori.',
-      'Mostra tutti',
-      'clear-job-filter'
-    );
+    list.innerHTML = query
+      ? emptyState(
+        'Nessun lavoro trovato',
+        'Prova a cercare con un altro titolo, cliente o stato.',
+        'Mostra tutti i lavori',
+        'clear-job-search'
+      )
+      : emptyState(
+        'Nessun lavoro in questo stato',
+        'Cambia filtro qui sopra per vedere gli altri lavori.',
+        'Mostra tutti',
+        'clear-job-filter'
+      );
     return;
   }
 
@@ -1955,6 +2096,26 @@ async function handleJobSubmit(event) {
 async function handleAction(action, id) {
   if (action === 'new-client') { openClientModal(null); return; }
 
+  if (action === 'open-client') {
+    state.selectedClientId = id;
+    showView('client-detail');
+    return;
+  }
+
+  if (action === 'new-quote-for-client') {
+    openQuoteModal(null);
+    const sel = $('#quote-client');
+    if (sel) sel.value = id;
+    return;
+  }
+
+  if (action === 'new-job-for-client') {
+    openJobModal(null);
+    const sel = $('#job-client');
+    if (sel) sel.value = id;
+    return;
+  }
+
   if (action === 'edit-client') {
     openClientModal(state.clients.find((c) => c.id === id) || null);
     return;
@@ -1985,6 +2146,46 @@ async function handleAction(action, id) {
 
   if (action === 'edit-quote') {
     openQuoteModal(state.quotes.find((q) => q.id === id) || null);
+    return;
+  }
+
+  if (action === 'duplicate-quote') {
+    const source = state.quotes.find((q) => q.id === id);
+    if (!source) return;
+
+    const lines = (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
+      description: l.description || '',
+      qty: Number(l.qty) || 0,
+      price: Number(l.price) || 0,
+      vat: Number(l.vat) || 0
+    }));
+    const totals = calculateTotals(lines);
+    const number = nextQuoteNumber();
+
+    const copy = {
+      id: null,
+      client_id: source.client_id || null,
+      number,
+      date: todayISO(),
+      status: 'Bozza',
+      lines,
+      subtotal: totals.subtotal,
+      vat_total: totals.vatTotal,
+      total: totals.total,
+      notes: source.notes || ''
+    };
+
+    try {
+      await Store.saveQuote(copy);
+      renderAll();
+      toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
+
+      const saved = state.quotes.find((q) => q.number === number && q.status === 'Bozza');
+      if (saved) openQuoteModal(saved);
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
     return;
   }
 
@@ -2049,12 +2250,36 @@ async function handleAction(action, id) {
 
   if (action === 'clear-quote-filter') {
     state.quoteFilter = 'all';
+    state.quoteSearch = '';
+    const input = $('#quote-search');
+    if (input) input.value = '';
+    renderQuotes();
+    return;
+  }
+
+  if (action === 'clear-quote-search') {
+    state.quoteSearch = '';
+    state.quoteFilter = 'all';
+    const input = $('#quote-search');
+    if (input) input.value = '';
     renderQuotes();
     return;
   }
 
   if (action === 'clear-job-filter') {
     state.jobFilter = 'all';
+    state.jobSearch = '';
+    const input = $('#job-search');
+    if (input) input.value = '';
+    renderJobs();
+    return;
+  }
+
+  if (action === 'clear-job-search') {
+    state.jobSearch = '';
+    state.jobFilter = 'all';
+    const input = $('#job-search');
+    if (input) input.value = '';
     renderJobs();
     return;
   }
@@ -2356,6 +2581,22 @@ function bindEvents() {
     search.addEventListener('input', (event) => {
       state.clientSearch = event.target.value;
       renderClients();
+    });
+  }
+
+  const quoteSearch = $('#quote-search');
+  if (quoteSearch) {
+    quoteSearch.addEventListener('input', (event) => {
+      state.quoteSearch = event.target.value;
+      renderQuotes();
+    });
+  }
+
+  const jobSearch = $('#job-search');
+  if (jobSearch) {
+    jobSearch.addEventListener('input', (event) => {
+      state.jobSearch = event.target.value;
+      renderJobs();
     });
   }
 }

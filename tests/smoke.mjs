@@ -306,6 +306,24 @@ async function run() {
   check('Preventivi in attesa dopo accettazione = 0', dashboard2.pending === '0', dashboard2.pending);
   check('Incassi dopo accettazione = 244', /244,00/.test(dashboard2.revenue), dashboard2.revenue);
 
+  // Duplica preventivo: nasce una bozza copia e si apre il suo editor
+  await evaluate(`showView('quotes')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="duplicate-quote"]').click()`);
+  await sleep(900);
+
+  const duplicated = await evaluate(`({
+    count: state.quotes.length,
+    drafts: state.quotes.filter((q) => q.status === 'Bozza').length,
+    modalOpen: !document.querySelector('#quote-modal').hidden
+  })`);
+
+  check('Preventivo duplicato come bozza', duplicated.count === 2 && duplicated.drafts === 1);
+  check('Editor della copia aperto', duplicated.modalOpen);
+
+  await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
+  await sleep(300);
+
   // Persistenza dopo ricarica
   await send('Page.reload', { ignoreCache: true });
   await sleep(3500);
@@ -320,7 +338,7 @@ async function run() {
 
   check(
     'Dati persistono dopo ricarica',
-    persisted.app && persisted.clients === 1 && persisted.quotes === 1 && persisted.jobs === 1 && persisted.total === 244
+    persisted.app && persisted.clients === 1 && persisted.quotes === 2 && persisted.jobs === 1 && persisted.total === 244
   );
 
   // Dati attività (profilo professionale)
@@ -387,6 +405,55 @@ async function run() {
   );
 
   check('Checklist primi passi aggiornata (3 passi su 4)', onboardingProgress === 3, String(onboardingProgress));
+
+  // Scheda cliente: anagrafica e storico collegati
+  await evaluate(`showView('clients')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="open-client"]').click()`);
+  await sleep(400);
+
+  const clientDetail = await evaluate(`({
+    visible: !document.querySelector('#view-client-detail').hidden,
+    hasClient: document.querySelector('#client-detail-content').textContent.includes('Mario Rossi'),
+    hasQuotes: document.querySelector('#client-detail-content').textContent.includes('Preventivi')
+  })`);
+
+  check(
+    'Scheda cliente con dati e storico',
+    clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes
+  );
+
+  // Ricerca preventivi per stato: resta solo l'accettato
+  await evaluate(`showView('quotes')`);
+  await sleep(300);
+  await evaluate(`(() => {
+    const input = document.querySelector('#quote-search');
+    input.value = 'accettato';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(400);
+
+  const quoteSearchResult = await evaluate(
+    `document.querySelectorAll('#quotes-list .quote-card').length`
+  );
+  check('Ricerca preventivi filtra per stato', quoteSearchResult === 1, String(quoteSearchResult));
+
+  // Ricerca lavori per titolo
+  await evaluate(`showView('jobs')`);
+  await sleep(300);
+  await evaluate(`(() => {
+    const input = document.querySelector('#job-search');
+    input.value = 'tapparella';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(400);
+
+  const jobSearchResult = await evaluate(
+    `document.querySelectorAll('#jobs-list .job-card').length`
+  );
+  check('Ricerca lavori filtra per titolo', jobSearchResult === 1, String(jobSearchResult));
 
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {

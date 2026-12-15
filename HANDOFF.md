@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — checklist primi passi, pagina Aiuto, modalità gratuita |
-| **Ultimi test** | Smoke test 38/38 superati il 15 dicembre 2026 |
+| **Ultima modifica all'app** | 15 dicembre 2026 — duplicazione preventivi, scheda cliente, ricerche |
+| **Ultimi test** | Smoke test 43/43 superati il 15 dicembre 2026 |
 
 ## 1. In sintesi
 
@@ -34,7 +34,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v6` in [`service-worker.js`](service-worker.js) |
+| Cache PWA | `idesk-v7` in [`service-worker.js`](service-worker.js) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -46,8 +46,14 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   modifica ed eliminazione.
 - **Preventivi:** righe con descrizione/quantità/prezzo/IVA, IVA predefinita,
   totali automatici, numeri con prefisso personalizzabile,
-  stati Bozza/Inviato/Accettato/Rifiutato, stampa o salvataggio in PDF.
-- **Lavori:** collegati al cliente, stato di avanzamento e note.
+  stati Bozza/Inviato/Accettato/Rifiutato, stampa o salvataggio in PDF,
+  **duplicazione in un tocco** (nasce una nuova bozza già aperta per modificarla)
+  e **ricerca** per numero, cliente, stato e parole delle righe.
+- **Scheda cliente:** pagina per cliente con anagrafica, totali collegati
+  (preventivi accettati e lavori aperti), azioni rapide e i suoi preventivi
+  e lavori; da lì si creano preventivi/lavori già collegati.
+- **Lavori:** collegati al cliente, stato di avanzamento, note e ricerca per
+  titolo, cliente o stato.
 - **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
   lavori in corso.
 - **Checklist “primi passi”:** nel Riepilogo guida i nuovi utenti in 4 passi
@@ -103,7 +109,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Provare l'app gratis con i primi artigiani | Funzioni prima dei soldi (decisione 15 dic): feedback reale, niente pagamenti per ora |
+| Alta | Sviluppare le prossime funzioni utili e provarle sul campo | Fatte: duplicazione preventivi, scheda cliente, ricerche. Candidate: promemoria preventivi in attesa, duplicazione lavori |
 | Media | Eseguire le attivazioni gratuite della guida amministratore | Migrazione cancellazione, redirect email, registrazioni aperte/invito |
 | Media | Attivare e provare il backup del database | L'esportazione manuale esiste già; il piano a pagamento viene dopo |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |

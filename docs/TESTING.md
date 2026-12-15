@@ -56,6 +56,9 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Il backup JSON si scarica e contiene clienti, preventivi e lavori.
 - [ ] I file CSV si aprono correttamente con Excel.
 - [ ] La pagina pubblica, la Privacy e i Termini si aprono e sono leggibili da telefono.
+- [ ] “Vedi scheda” apre la scheda cliente con i suoi preventivi e lavori.
+- [ ] La ricerca in Preventivi trova numero, cliente, stato e righe.
+- [ ] La ricerca in Lavori trova titolo, cliente e stato.
 - [ ] “Cancella i dati di prova” (locale) svuota i dati e torna al login.
 - [ ] “Elimina il mio account” (cloud, migrazione attiva) elimina account e dati.
 - [ ] La checklist “primi passi” si aggiorna e sparisce a passi completati.
@@ -82,6 +85,8 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Cambio stato (Bozza/Inviato/Accettato/Rifiutato).
 - [ ] I filtri funzionano.
 - [ ] “Stampa / PDF” genera un foglio leggibile.
+- [ ] “Duplica” crea una bozza copia con nuovo numero e la apre in modifica.
+- [ ] Dalla scheda cliente creo un preventivo già collegato a quel cliente.
 
 ### Prova locale — lavori
 
@@ -170,9 +175,11 @@ Il test:
 10. verifica le pagine pubbliche (presentazione, Privacy, Termini);
 11. cancella i dati di prova e verifica il ritorno al login;
 12. apre la finestra di recupero password dal login;
-13. verifica checklist primi passi e modalità invito.
+13. verifica checklist primi passi e modalità invito;
+14. duplica un preventivo e verifica la bozza copia;
+15. apre la scheda cliente e prova le ricerche in Preventivi e Lavori.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 38 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 43 controlli.
 
 ## 6. Test su GitHub Pages
 
