@@ -60,6 +60,9 @@ Usa **solo HTML, CSS e JavaScript semplici**:
 
 - Fine di una sessione o cambio di argomento.
 - Chat molto lunga o contesto quasi pieno.
+- **Quando il contesto arriva a circa 300.000:** fare handoff completo —
+  aggiornare `HANDOFF.md` e `DIARIO.md`, salvare con commit (e push se serve),
+  avvisare l'utente in una riga e ripartire con una chat nuova.
 - Prima di un intervento rischioso.
 
 Un handoff significa: aggiornare `HANDOFF.md` e `DIARIO.md`, poi ripartire in una chat nuova.
@@ -81,3 +84,4 @@ Un handoff significa: aggiornare `HANDOFF.md` e `DIARIO.md`, poi ripartire in un
 5. Leggo `HANDOFF.md` e le ultime voci del diario prima di iniziare.
 6. Aggiorno diario e handoff a fine sessione.
 7. Cerco solo le informazioni che servono: non rileggo tutto il progetto.
+8. A circa 300k di contesto faccio handoff (diario + handoff + commit) e ripartiamo puliti con una chat nuova.
