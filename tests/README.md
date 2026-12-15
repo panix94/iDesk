@@ -75,9 +75,12 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 8. Riepilogo: preventivi in attesa, lavori in corso, incassi.
 9. Accettazione preventivo e aggiornamento incassi.
 10. Persistenza dopo ricarica.
-11. Generazione del documento di stampa.
-12. Pulizia finale e ritorno al login.
-13. Nessun errore JavaScript.
+11. Generazione del documento di stampa con dati attività e logo.
+12. Salvataggio dei dati attività (IVA predefinita e prefisso numeri).
+13. Pagine pubbliche raggiungibili (presentazione, Privacy, Termini).
+14. Cancellazione dei dati di prova e ritorno al login.
+15. Pulizia finale e ritorno al login.
+16. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

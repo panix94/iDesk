@@ -29,3 +29,9 @@ Esempio:
 - Permette di ricostruire la storia del database.
 - Un programmatore esterno capisce quali modifiche sono già state applicate.
 - Evita di rieseguire a mano istruzioni diverse su PC, telefono o nuovi progetti.
+
+## Migrazioni presenti
+
+| File | Cosa attiva |
+|---|---|
+| [`20261215_cancellazione_account.sql`](20261215_cancellazione_account.sql) | Funzione `delete_my_account()` per il pulsante “Elimina il mio account” |

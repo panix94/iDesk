@@ -15,6 +15,7 @@
 | 15 dicembre 2026 | Documentazione tecnica e qualità | — | Pubblicato |
 | 15 dicembre 2026 | Piano prodotto per la vendita | — | Pubblicato |
 | 15 dicembre 2026 | Tappa 1, primo blocco: profilo, password, export | — | Pubblicato |
+| 15 dicembre 2026 | Tappa 1, secondo blocco: logo, pagine pubbliche, eliminazione | — | Pubblicato |
 
 ---
 
@@ -195,6 +196,47 @@ verificati online dopo il push.
 
 **Prossimo:** completare la Tappa 1 (logo sui preventivi, pagine privacy e
 termini, pagina pubblica, cancellazione account), poi primi account di prova.
+
+---
+
+## 15 dicembre 2026 — Tappa 1, secondo blocco: logo, pagine pubbliche, eliminazione
+
+**Obiettivo:** completare le parti visibili al cliente: logo sui preventivi,
+pagina pubblica, Privacy/Termini ed eliminazione account/dati.
+
+**Modifiche:**
+- Logo attività: caricamento da Impostazioni con ridimensionamento automatico
+  (anteprima, rimozione, salvataggio nel profilo e stampa sui preventivi).
+  In cloud viaggia nel profilo dell'account; il file viene ridotto per restare leggero.
+- Pagina pubblica `landing.html`: funzioni, come funziona in 3 passi, prezzo
+  ipotesi (24 €/mese + IVA, prova 30 giorni), domande frequenti e collegamenti
+  a Privacy e Termini. Richiamata dal login e dalle Impostazioni.
+- Pagine `privacy.html` e `termini.html`: bozze complete nella struttura, con
+  campi tra parentesi quadre (titolare, contatti, foro, regione database) da
+  completare e far rileggere prima della vendita.
+- Eliminazione: in Prova locale cancella subito i dati di prova. Con account
+  chiama la funzione `delete_my_account()` creata dalla migrazione
+  `supabase/migrations/20261215_cancellazione_account.sql` (da eseguire una
+  volta nell'SQL Editor); senza migrazione l'app avvisa e non tocca nulla.
+- Cache dell'app aggiornata a `idesk-v5`; pagine pubbliche incluse nella cache.
+- Aggiornati piano (§6), handoff, changelog e guide ai test.
+
+**Test:**
+- Controlli di sintassi JavaScript: superati.
+- Smoke test esteso: **34 controlli su 34 superati** (pagine pubbliche
+  raggiungibili, logo salvato e presente nella stampa, cancellazione dati di
+  prova con ritorno al login).
+- Collegamenti interni della documentazione verificati.
+
+**Problemi:** nessuno nel codice. Restano due compiti manuali dell'amministratore:
+eseguire la migrazione di cancellazione account su Supabase e completare i campi
+delle pagine legali prima di vendere.
+
+**Pubblicazione:** commit con messaggio
+`feat: logo, pagina pubblica e cancellazione account`; sito verificato online dopo il push.
+
+**Prossimo:** chiusura amministrativa della Tappa 1 (migrazione, Privacy/Termini
+completi, email di assistenza, dominio), poi primi account di prova.
 
 ---
 

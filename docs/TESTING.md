@@ -52,8 +52,12 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] L'IVA predefinita viene proposta nelle nuove righe di preventivo.
 - [ ] Il prefisso personalizza il numero dei nuovi preventivi.
 - [ ] Il preventivo stampato/PDF mostra nome, indirizzo, P.IVA, telefono ed email.
+- [ ] Carico il logo: l'anteprima si aggiorna e il logo compare sul preventivo.
 - [ ] Il backup JSON si scarica e contiene clienti, preventivi e lavori.
 - [ ] I file CSV si aprono correttamente con Excel.
+- [ ] La pagina pubblica, la Privacy e i Termini si aprono e sono leggibili da telefono.
+- [ ] “Cancella i dati di prova” (locale) svuota i dati e torna al login.
+- [ ] “Elimina il mio account” (cloud, migrazione attiva) elimina account e dati.
 
 ### Prova locale — clienti
 
@@ -159,10 +163,12 @@ Il test:
 6. controlla il Riepilogo (incassi 244, in attesa 0);
 7. ricarica e verifica la persistenza;
 8. salva i dati attività e verifica IVA predefinita e prefisso numeri;
-9. verifica che la stampa contenga i dati attività (nome e P.IVA);
-10. pulisce tutto, ricontrolla il login e apre la finestra di recupero password.
+9. verifica che la stampa contenga i dati attività (nome, P.IVA e logo);
+10. verifica le pagine pubbliche (presentazione, Privacy, Termini);
+11. cancella i dati di prova e verifica il ritorno al login;
+12. apre la finestra di recupero password dal login.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 29 controlli.
+Esce con codice 1 se un controllo fallisce. Totale attuale: 34 controlli.
 
 ## 6. Test su GitHub Pages
 

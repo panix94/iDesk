@@ -118,6 +118,26 @@ async function run() {
   check('Nessun pulsante per cambiare database', !start.setupButton);
   check('Configurazione Supabase presente', !!(start.config && start.config.url));
 
+  // Pagine pubbliche (presentazione, privacy, termini)
+  const publicPages = await evaluate(`(async () => {
+    const get = async (url) => {
+      const r = await fetch(url);
+      return { status: r.status, text: await r.text() };
+    };
+    const landing = await get('landing.html');
+    const privacy = await get('privacy.html');
+    const termini = await get('termini.html');
+    return {
+      landing: landing.status === 200 && landing.text.includes('Preventivi professionali'),
+      privacy: privacy.status === 200 && privacy.text.includes('Informativa privacy'),
+      termini: termini.status === 200 && termini.text.includes('Termini di servizio')
+    };
+  })()`);
+
+  check('Pagina pubblica raggiungibile', publicPages.landing);
+  check('Pagina Privacy raggiungibile', publicPages.privacy);
+  check('Pagina Termini raggiungibile', publicPages.termini);
+
   // Parto da uno stato pulito
   await evaluate('localStorage.clear()');
   await send('Page.reload', { ignoreCache: true });
@@ -315,6 +335,21 @@ async function run() {
   await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
   await sleep(300);
 
+  // Logo attività nel profilo (preparato dal test come immagine minuscola)
+  await evaluate(`(async () => {
+    state.profile.logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+    await saveBusinessProfile(state.profile);
+    return true;
+  })()`);
+  await sleep(600);
+
+  const logoCheck = await evaluate(`({
+    logo: (state.profile.logo || '').startsWith('data:image/png'),
+    preview: document.querySelector('#business-logo-preview').src.startsWith('data:image/')
+  })`);
+
+  check('Logo attività salvato nel profilo', logoCheck.logo && logoCheck.preview);
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};
@@ -325,14 +360,30 @@ async function run() {
       hasClient: html.includes('Mario Rossi'),
       hasTotal: html.includes('244,00'),
       hasBusiness: html.includes('Falegnameria Rossi'),
-      hasVatNumber: html.includes('12345678901')
+      hasVatNumber: html.includes('12345678901'),
+      hasLogo: html.includes('print-logo') && html.includes('data:image/png')
     };
   })()`);
 
   check(
     'Documento di stampa con dati attività',
-    printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber
+    printed.length > 500 && printed.hasClient && printed.hasTotal && printed.hasBusiness && printed.hasVatNumber && printed.hasLogo
   );
+
+  // Cancellazione dei dati di prova (locale): torna al login e svuota i dati
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#btn-delete-account').click()`);
+  await sleep(400);
+  await evaluate(`document.querySelector('#confirm-ok').click()`);
+  await sleep(600);
+
+  const afterDelete = await evaluate(`({
+    auth: !document.querySelector('#auth-screen').hidden,
+    cleared: !localStorage.getItem('idesk_local_data')
+  })`);
+
+  check('Cancellazione dati di prova funziona', afterDelete.auth && afterDelete.cleared);
 
   // Pulizia e ritorno al login
   await evaluate('localStorage.clear()');

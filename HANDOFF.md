@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — profilo attività completo, recupero password, export dati |
-| **Ultimi test** | Smoke test 29/29 superati il 15 dicembre 2026 |
+| **Ultima modifica all'app** | 15 dicembre 2026 — logo preventivi, pagine pubbliche/legali, cancellazione account |
+| **Ultimi test** | Smoke test 34/34 superati il 15 dicembre 2026 |
 
 ## 1. In sintesi
 
@@ -34,7 +34,8 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi JavaScript su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v4` in [`service-worker.js`](service-worker.js) |
+| Cache PWA | `idesk-v5` in [`service-worker.js`](service-worker.js) |
+| Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
 
@@ -50,10 +51,15 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - **Riepilogo:** incassi dai preventivi accettati, preventivi in attesa,
   lavori in corso.
 - **Dati attività completi:** nome, telefono, indirizzo, P.IVA, email, IVA
-  predefinita e prefisso numeri; compaiono sui preventivi stampati e si
-  sincronizzano tra PC e telefono.
+  predefinita, prefisso numeri e **logo** (ridimensionato in automatico);
+  compaiono sui preventivi stampati e si sincronizzano tra PC e telefono.
 - **Esportazione dati:** backup completo (file JSON) e file CSV per clienti,
   preventivi e lavori, apribili con Excel.
+- **Eliminazione account/dati:** in Prova locale cancella subito i dati di
+  prova; con account chiama la funzione del database (serve la migrazione,
+  vedi §4).
+- **Pagina pubblica** di presentazione con funzioni, prezzo e domande
+  frequenti; pagine **Privacy** e **Termini di servizio** collegate.
 - **Impostazioni:** dati attività, stato collegamento, installazione dell'app, uscita.
 - **PWA installabile** su PC e telefono.
 - **Sicurezza:** regole RLS; ogni account vede e modifica solo i propri dati.
@@ -73,14 +79,19 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   controllo di sintassi.
 - L'**esportazione dei dati** esiste (backup JSON e CSV); il backup automatico
   del database resta da attivare e provare.
-- Il **logo** dell'attività e le **pagine legali** (privacy e termini) non ci
-  sono ancora.
+- L'**eliminazione con account** richiede una volta la migrazione
+  [`20261215_cancellazione_account.sql`](supabase/migrations/20261215_cancellazione_account.sql)
+  nell'SQL Editor di Supabase. Senza, l'app avvisa e non tocca nulla.
+- Le pagine **Privacy** e **Termini** sono bozze con campi tra parentesi quadre
+  (titolare, contatti, foro) da completare e far rileggere prima della vendita.
+- La pagina pubblica usa il prezzo ipotesi del piano (24 €/mese + IVA, prova
+  30 giorni) e un'email di assistenza da sostituire.
 
 ## 5. Prossimi passi
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Completare la Tappa 1 | Restano: logo sui preventivi, privacy/termini, pagina pubblica, cancellazione account |
+| Alta | Chiusura Tappa 1 amministrativa | Eseguire la migrazione cancellazione account; completare Privacy/Termini (campi tra quadre); email assistenza e dominio |
 | Media | Aprire i primi account di prova | Avvio guidato e raccolta feedback; le interviste sono rinviate per scelta |
 | Media | Attivare e provare il backup del database | L'esportazione manuale esiste già |
 | Bassa | Automatizzare gli abbonamenti | Solo dopo i primi clienti paganti |

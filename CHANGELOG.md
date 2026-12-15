@@ -13,9 +13,14 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - I dati attività compaiono sui preventivi stampati.
 - Esportazione dei dati: backup completo in formato JSON e file CSV per
   clienti, preventivi e lavori.
+- Logo dell'attività: caricamento con ridimensionamento automatico e stampa
+  sui preventivi.
+- Pagina pubblica di presentazione, con pagine Privacy e Termini di servizio.
+- Eliminazione account/dati dalle Impostazioni (in cloud richiede la
+  migrazione `20261215_cancellazione_account.sql`).
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v4`).
+- Cache dell'app aggiornata (`idesk-v5`).
 
 ### Fixed
 - Niente per ora.

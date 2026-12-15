@@ -263,6 +263,15 @@
                     <input id="business-quote-prefix" type="text" placeholder="Es. 2026/" maxlength="20">
                   </div>
                 </div>
+                <div class="field">
+                  <label for="business-logo-file">Logo dell'attività</label>
+                  <p class="muted small">Scegli un'immagine: verrà ridimensionata automaticamente e comparirà sui preventivi.</p>
+                  <img id="business-logo-preview" class="logo-preview" alt="Logo dell'attività" hidden>
+                  <input id="business-logo-file" class="logo-input" type="file" accept="image/*">
+                  <div class="btn-row">
+                    <button type="button" class="btn ghost small" id="btn-remove-logo" hidden>Rimuovi logo</button>
+                  </div>
+                </div>
                 <p class="hint-box">Il prefisso è facoltativo. Se lo scrivi, i nuovi preventivi useranno quel formato (es. 2026/001).</p>
                 <div class="btn-row">
                   <button type="submit" class="btn primary">Salva dati attività</button>
@@ -290,6 +299,24 @@
                 <button type="button" class="btn ghost" data-export="clients">Clienti (CSV)</button>
                 <button type="button" class="btn ghost" data-export="quotes">Preventivi (CSV)</button>
                 <button type="button" class="btn ghost" data-export="jobs">Lavori (CSV)</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h3>Privacy e documenti</h3>
+              <p class="muted small">Le regole su dati personali e uso del servizio.</p>
+              <div class="btn-row">
+                <a class="btn ghost" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+                <a class="btn ghost" href="termini.html" target="_blank" rel="noopener">Termini di servizio</a>
+                <a class="btn ghost" href="landing.html" target="_blank" rel="noopener">Pagina pubblica</a>
+              </div>
+            </section>
+
+            <section class="panel panel-danger">
+              <h3>Elimina account e dati</h3>
+              <p class="muted small" id="delete-account-desc">Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l'operazione è irreversibile.</p>
+              <div class="btn-row">
+                <button type="button" class="btn danger" id="btn-delete-account">Elimina il mio account</button>
               </div>
             </section>
 
@@ -373,6 +400,7 @@
 
         <button type="button" class="btn ghost btn-block" id="btn-local">Prova locale (senza account)</button>
         <p class="auth-hint">La prova locale salva i dati solo su questo dispositivo. Per ritrovarli su PC e telefono, accedi con la tua email e password.</p>
+        <p class="auth-hint"><a href="landing.html">Cos'è iDesk? Scopri di più</a></p>
       </div>
     </div>
   </div>

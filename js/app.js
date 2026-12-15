@@ -103,7 +103,8 @@ function emptyBusinessProfile() {
     vatNumber: '',
     email: '',
     defaultVat: 22,
-    quotePrefix: ''
+    quotePrefix: '',
+    logo: ''
   };
 }
 
@@ -152,6 +153,79 @@ function profileFromMeta(meta) {
     state.profile = { ...(state.profile || emptyBusinessProfile()), name: String(meta.business_name) };
     persistBusinessLocal();
   }
+}
+
+/* ---------- Logo dell'attività ---------- */
+let logoDraft = undefined; // undefined = nessun cambiamento in attesa
+
+function safeLogoSrc(value) {
+  return (typeof value === 'string' && value.startsWith('data:image/')) ? value : '';
+}
+
+function effectiveLogoSrc() {
+  if (logoDraft !== undefined) return safeLogoSrc(logoDraft);
+  return safeLogoSrc(state.profile && state.profile.logo);
+}
+
+function renderLogoPreview() {
+  const img = $('#business-logo-preview');
+  const btn = $('#btn-remove-logo');
+  if (!img || !btn) return;
+
+  const src = effectiveLogoSrc();
+  if (src) {
+    img.src = src;
+    img.hidden = false;
+    btn.hidden = false;
+  } else {
+    img.removeAttribute('src');
+    img.hidden = true;
+    btn.hidden = true;
+  }
+}
+
+function processLogoFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !String(file.type || '').startsWith('image/')) {
+      reject(new Error('Scegli un file immagine (foto o logo).'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error('L’immagine è troppo grande (massimo 5 MB). Prova un file più leggero.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Non sono riuscito a leggere l’immagine.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Immagine non leggibile. Prova un altro file.'));
+      img.onload = () => {
+        const maxW = 480;
+        const maxH = 240;
+        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const url = canvas.toDataURL('image/jpeg', 0.85);
+        if (url.length > 220000) {
+          reject(new Error('Logo troppo pesante dopo la preparazione. Prova un’immagine più semplice.'));
+          return;
+        }
+        resolve(url);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 /* ---------- Messaggi a comparsa ---------- */
@@ -616,7 +690,8 @@ async function saveBusinessProfile(profile) {
     vatNumber: String(incoming.vatNumber || '').trim(),
     email: String(incoming.email || '').trim(),
     defaultVat: Number.isFinite(vat) ? vat : 22,
-    quotePrefix: String(incoming.quotePrefix || '').trim()
+    quotePrefix: String(incoming.quotePrefix || '').trim(),
+    logo: safeLogoSrc(incoming.logo || '')
   };
   persistBusinessLocal();
 
@@ -861,6 +936,72 @@ async function handleResetPasswordSubmit(event) {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Salva password';
+  }
+}
+
+/* ---------- Eliminare account e dati ---------- */
+async function deleteAccount() {
+  const isLocal = state.mode === 'local';
+
+  const ok = await askConfirm({
+    title: isLocal ? 'Cancella i dati di prova?' : 'Eliminare account e dati?',
+    message: isLocal
+      ? 'Tutti i clienti, i preventivi e i lavori di prova salvati su questo dispositivo verranno cancellati. Operazione irreversibile.'
+      : 'Il tuo account e tutti i dati collegati (clienti, preventivi, lavori) verranno eliminati in modo irreversibile. Ti consigliamo prima di scaricare il backup da “I tuoi dati”. Continuare?',
+    confirmLabel: isLocal ? 'Cancella tutto' : 'Elimina tutto',
+    danger: true
+  });
+  if (!ok) return;
+
+  if (isLocal) {
+    try {
+      localStorage.removeItem(LS.local);
+      localStorage.removeItem(LS.business);
+      localStorage.removeItem('idesk_business_name');
+      localStorage.removeItem(LS.mode);
+    } catch (e) { /* niente: ho comunque lo stato in memoria */ }
+
+    state.clients = [];
+    state.quotes = [];
+    state.jobs = [];
+    state.profile = emptyBusinessProfile();
+    logoDraft = undefined;
+    state.mode = null;
+    state.user = null;
+    showAuth();
+    toast('Dati di prova cancellati.', 'success');
+    return;
+  }
+
+  const supa = ensureSupaClient();
+  if (!supa) {
+    toast('Non riesco a collegarmi al database. Riprova tra un momento.', 'error');
+    return;
+  }
+
+  try {
+    const { error } = await supa.rpc('delete_my_account');
+    if (error) throw error;
+
+    try { await supa.auth.signOut(); } catch (e) { /* la sessione era già dell’utente eliminato */ }
+
+    state.clients = [];
+    state.quotes = [];
+    state.jobs = [];
+    state.profile = emptyBusinessProfile();
+    logoDraft = undefined;
+    state.mode = null;
+    state.user = null;
+    showAuth();
+    toast('Account eliminato.', 'success');
+  } catch (err) {
+    console.error(err);
+    const msg = String((err && err.message) || '').toLowerCase();
+    if (msg.includes('function') || msg.includes('schema') || msg.includes('does not exist') || msg.includes('404') || msg.includes('could not find')) {
+      toast('La cancellazione automatica non è ancora attiva sul server: nessun dato è stato toccato. Contatta l’amministratore.', 'error');
+    } else {
+      toast(friendlyError(err), 'error');
+    }
   }
 }
 
@@ -1345,6 +1486,20 @@ function fillSettingsForms() {
     const vatNum = Number(p.defaultVat);
     vatEl.value = String(Number.isFinite(vatNum) ? vatNum : 22);
   }
+
+  renderLogoPreview();
+
+  const delBtn = $('#btn-delete-account');
+  const delDesc = $('#delete-account-desc');
+  if (delBtn && delDesc) {
+    if (state.mode === 'local') {
+      delBtn.textContent = 'Cancella i dati di prova';
+      delDesc.textContent = 'Cancella clienti, preventivi e lavori di prova salvati su questo dispositivo. L’operazione è irreversibile.';
+    } else {
+      delBtn.textContent = 'Elimina il mio account';
+      delDesc.textContent = 'Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l’operazione è irreversibile.';
+    }
+  }
 }
 
 /* ============================================================
@@ -1787,6 +1942,10 @@ function printQuote(id) {
   const contactsHtml = contactLines.length
     ? '<div class="print-contacts">' + contactLines.map((line) => esc(line)).join('<br>') + '</div>'
     : '';
+  const logoSrc = safeLogoSrc(profile.logo);
+  const logoHtml = logoSrc
+    ? '<img class="print-logo" src="' + esc(logoSrc) + '" alt="">'
+    : '';
 
   const rows = lines.map((line) => {
     const qty = numVal(line.qty);
@@ -1814,6 +1973,7 @@ function printQuote(id) {
     '<div class="print-doc">' +
       '<div class="print-head">' +
         '<div>' +
+          logoHtml +
           '<div class="print-business">' + esc(business) + '</div>' +
           contactsHtml +
           '<div class="print-meta">Documento generato con iDesk</div>' +
@@ -1954,7 +2114,8 @@ function bindEvents() {
       vatNumber: $('#business-vat').value,
       email: $('#business-email').value,
       defaultVat: numVal($('#business-default-vat').value),
-      quotePrefix: $('#business-quote-prefix').value
+      quotePrefix: $('#business-quote-prefix').value,
+      logo: effectiveLogoSrc()
     };
 
     if (!profile.name.trim()) {
@@ -1970,6 +2131,8 @@ function bindEvents() {
 
     try {
       await saveBusinessProfile(profile);
+      logoDraft = undefined;
+      renderLogoPreview();
       toast('Dati attività salvati.', 'success');
     } catch (err) {
       console.error(err);
@@ -2002,6 +2165,34 @@ function bindEvents() {
 
   const resetForm = $('#reset-password-form');
   if (resetForm) resetForm.addEventListener('submit', handleResetPasswordSubmit);
+
+  const logoInput = $('#business-logo-file');
+  if (logoInput) {
+    logoInput.addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        logoDraft = await processLogoFile(file);
+        renderLogoPreview();
+        toast('Logo pronto: salva i dati attività per confermarlo.', 'success');
+      } catch (err) {
+        toast((err && err.message) || 'Non sono riuscito a preparare il logo.', 'error');
+      }
+    });
+  }
+
+  const removeLogoBtn = $('#btn-remove-logo');
+  if (removeLogoBtn) {
+    removeLogoBtn.addEventListener('click', () => {
+      logoDraft = '';
+      renderLogoPreview();
+      toast('Logo rimosso: salva i dati attività per confermare.', 'info');
+    });
+  }
+
+  const deleteBtn = $('#btn-delete-account');
+  if (deleteBtn) deleteBtn.addEventListener('click', deleteAccount);
 
   $('#btn-logout').addEventListener('click', logout);
   $('#btn-logout-settings').addEventListener('click', logout);

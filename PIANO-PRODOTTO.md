@@ -99,13 +99,13 @@ database e strumenti; da lì in poi il prodotto si mantiene.
 
 | Area | Oggi | Serve per vendere | Priorità |
 |---|---|---|---|
-| Account | login e creazione account | recupero password, conferma email, cancellazione account | Alta |
-| Profilo attività | solo il nome, sincronizzato | logo, indirizzo, P.IVA, telefono, email, IVA predefinita | Alta |
-| Preventivi | funzionano e si stampano | logo e dati fiscali nel PDF, numerazione per account, validità e condizioni | Alta |
-| Dati | nessun export | export dei dati in file apribili con Excel, backup documentato | Alta |
+| Account | login, creazione account, recupero password | cancellazione da attivare con la migrazione SQL; conferma email da verificare | Alta |
+| Profilo attività | dati completi e logo, sincronizzati | — | Alta |
+| Preventivi | funzionano, logo e dati fiscali nel PDF, prefisso numeri | validità e condizioni nel documento | Alta |
+| Dati | export JSON/CSV disponibile | backup automatico del database | Alta |
 | Registrazioni | aperte a tutti | inviti o prova controllata per i primi clienti | Media |
 | Pagamenti | nessuno | stato piano/abbonamento, incassi manuali, poi automatici | Media |
-| Legale | nessuna pagina | privacy, termini, cookie (solo se servono), cancellazione dati | Alta |
+| Legale | pagine Privacy e Termini presenti (bozze con campi da completare) | completamento campi e revisione professionale | Alta |
 | Supporto | nessuno | email/WhatsApp, FAQ, video brevi | Media |
 | Qualità | smoke test locale | test con due account, ambiente di prova, monitoraggio errori | Media |
 | Branding | nome iDesk | dominio (indirizzo del sito) ed email professionali, verifica del marchio | Media |
@@ -246,8 +246,8 @@ Da fare con 5 artigiani prima di costruire la Tappa 1.
 
 ## 14. Prossime azioni
 
-1. Completare la Tappa 1: logo sui preventivi, pagine privacy e termini,
-   pagina pubblica, cancellazione account.
+1. Completare la chiusura amministrativa della Tappa 1: migrazione
+   cancellazione account, campi Privacy/Termini, email di assistenza e dominio.
 2. Aprire i primi account di prova e raccogliere feedback reali.
 3. Rivedere prezzo e funzioni in base ai primi utilizzatori.
 4. Valutare server pagato e app Android secondo il §15.
