@@ -12,6 +12,8 @@ create table if not exists public.clients (
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
   phone text default '',
+  phones jsonb not null default '[]'::jsonb,
+  email text default '',
   address text default '',
   notes text default '',
   created_at timestamptz not null default now()

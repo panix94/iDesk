@@ -156,11 +156,66 @@ function phoneHref(phone) {
   return 'tel:' + clean;
 }
 
+/* Telefoni del cliente: prefisso scelto a parte dall'utente (+39 di
+   partenza), numero salvato in forma internazionale ("+39 333 ...").
+   Il vecchio campo singolo resta il primo numero (compatibilità). */
+const PHONE_PREFIXES = [
+  { code: '+39', label: '+39' },
+  { code: '+378', label: '+378' },
+  { code: '+41', label: '+41' },
+  { code: '+43', label: '+43' },
+  { code: '+33', label: '+33' },
+  { code: '+49', label: '+49' },
+  { code: '+34', label: '+34' },
+  { code: '+352', label: '+352' }
+];
+
+function splitPhone(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return { prefix: '+39', number: '' };
+  if (raw.startsWith('+')) {
+    const digits = raw.slice(1);
+    const match = [...PHONE_PREFIXES].sort((a, b) => b.code.length - a.code.length)
+      .find((p) => digits.startsWith(p.code.slice(1)));
+    if (match) {
+      return { prefix: match.code, number: digits.slice(match.code.length - 1).trim() };
+    }
+    return { prefix: '', number: raw };
+  }
+  return { prefix: '+39', number: raw };
+}
+
+function combinePhone(prefix, number) {
+  const num = String(number || '').trim();
+  if (!num) return '';
+  if (num.startsWith('+') || num.startsWith('00')) return num;
+  const pre = String(prefix || '').trim();
+  return pre ? pre + ' ' + num : num;
+}
+
+function clientPhones(client) {
+  if (!client) return [];
+  const list = Array.isArray(client.phones) ? client.phones.map((p) => String(p || '').trim()).filter(Boolean) : [];
+  if (list.length) return list;
+  const single = String(client.phone || '').trim();
+  return single ? [single] : [];
+}
+
+function clientPrimaryPhone(client) {
+  return clientPhones(client)[0] || '';
+}
+
 function whatsappHref(phone, text) {
-  let digits = String(phone || '').replace(/\D/g, '');
+  const raw = String(phone || '').trim();
+  let digits = raw.replace(/\D/g, '');
   if (!digits) return '#';
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.startsWith('0') || digits.startsWith('3')) digits = '39' + digits;
+  if (raw.startsWith('+')) {
+    /* Già internazionale (es. "+39 333..."): il prefisso c'è già, non aggiungerlo */
+  } else if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith('0') || digits.startsWith('3')) {
+    digits = '39' + digits;
+  }
   const base = 'https://wa.me/' + digits;
   return text ? base + '?text=' + encodeURIComponent(text) : base;
 }
@@ -178,8 +233,9 @@ function quoteReminderMessage(quote) {
 
 function quoteWhatsAppHref(quote) {
   const client = clientById(quote.client_id);
-  if (!client || !client.phone) return '';
-  return whatsappHref(client.phone, quoteReminderMessage(quote));
+  const phone = clientPrimaryPhone(client);
+  if (!client || !phone) return '';
+  return whatsappHref(phone, quoteReminderMessage(quote));
 }
 
 function nextQuoteNumber() {
@@ -692,7 +748,8 @@ function renderClients() {
   const filtered = state.clients.filter((c) => {
     if (!query) return true;
     return normalizeText(c.name).includes(query) ||
-      normalizeText(c.phone).includes(query) ||
+      normalizeText(clientPhones(c).join(' ')).includes(query) ||
+      normalizeText(c.email).includes(query) ||
       normalizeText(c.address).includes(query) ||
       normalizeText(c.notes).includes(query);
   });
@@ -724,7 +781,9 @@ function renderClients() {
 
   list.innerHTML = filtered.map((c) => {
     const initial = (c.name || '?').trim().charAt(0).toUpperCase();
-    const phone = (c.phone || '').trim();
+    const phones = clientPhones(c);
+    const phone = phones[0] || '';
+    const email = String(c.email || '').trim();
     const apartmentCount = state.apartments.filter((a) => a.client_id === c.id).length;
     const linkedJobs = state.jobs.filter((j) => j.client_id === c.id).length;
     const linkedQuotes = state.quotes.filter((q) => q.client_id === c.id).length;
@@ -745,6 +804,8 @@ function renderClients() {
         '</div>' +
       '</div>' +
       (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
+      (email ? '<p class="client-contact-line">' + ICONS.mail + '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a></p>' : '') +
+      (phones.length > 1 ? '<p class="muted">+' + (phones.length - 1) + ' altr' + (phones.length - 1 === 1 ? 'o telefono' : 'i telefoni') + ' nella scheda</p>' : '') +
       (apartmentCount ? '<p class="muted">' + apartmentCount + (apartmentCount === 1 ? ' appartamento collegato' : ' appartamenti collegati') + '</p>' : '') +
       (deleteBlocked ? '<p class="muted client-linked">' + esc(linkedParts.join(' · ')) + ' — non eliminabile</p>' : '') +
       (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
@@ -778,7 +839,8 @@ function renderClientDetail() {
     .filter((q) => q.status === 'Accettato')
     .reduce((sum, q) => sum + Number(q.total || 0), 0);
   const openingJobs = jobs.filter((j) => j.status !== 'Completato').length;
-  const phone = (client.phone || '').trim();
+  const phones = clientPhones(client);
+  const email = String(client.email || '').trim();
   const initial = (client.name || '?').trim().charAt(0).toUpperCase();
 
   const quoteRows = quotes.length
@@ -855,15 +917,20 @@ function renderClientDetail() {
         '</div>' +
       '</div>' +
       '<div class="detail-meta">' +
-        (client.address ? '<p>' + ICONS.pin + ' ' + esc(client.address) + '</p>' : '') +
-        (phone ? '<p>' + ICONS.phone + ' ' + esc(phone) + '</p>' : '') +
+        (client.address ? '<p class="detail-meta-line">' + ICONS.pin + '<span>' + esc(client.address) + '</span></p>' : '') +
+        phones.map((p) =>
+          '<div class="detail-phone-row">' +
+            '<span class="detail-phone-num">' + ICONS.phone + '<span>' + esc(p) + '</span></span>' +
+            '<span class="detail-phone-actions">' +
+              '<a class="btn small ghost" href="' + esc(phoneHref(p)) + '">' + ICONS.phone + ' Chiama</a>' +
+              '<a class="btn small wa" href="' + esc(whatsappHref(p)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>' +
+            '</span>' +
+          '</div>'
+        ).join('') +
+        (email ? '<p class="detail-meta-line">' + ICONS.mail + '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a></p>' : '') +
         (client.notes ? '<p>' + esc(client.notes) + '</p>' : '') +
       '</div>' +
       '<div class="detail-actions">' +
-        (phone
-          ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
-            '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
-          : '') +
         '<button type="button" class="btn ghost" data-action="edit-client" data-id="' + esc(client.id) + '">' + ICONS.pencil + ' Modifica</button>' +
         '<button type="button" class="btn primary" data-action="new-quote-for-client" data-id="' + esc(client.id) + '">Nuovo preventivo</button>' +
         '<button type="button" class="btn ghost" data-action="new-job-for-client" data-id="' + esc(client.id) + '">Nuovo lavoro</button>' +

@@ -870,6 +870,27 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .detail-head-name { display: flex; align-items: center; gap: 14px; }
 .detail-meta { margin-top: 12px; font-size: .92rem; }
 .detail-meta p { margin: 4px 0; }
+/* Icone della scheda cliente: misura fissa (mai giganti) */
+.detail-meta svg { width: 18px; height: 18px; flex: none; }
+.detail-meta-line { display: flex; align-items: center; gap: 7px; }
+.detail-phone-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin: 6px 0;
+}
+.detail-phone-num { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.detail-phone-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.client-contact-line { display: flex; align-items: center; gap: 6px; font-size: .86rem; }
+.client-contact-line svg { width: 16px; height: 16px; flex: none; color: var(--primary); }
+
+/* Righe telefono nel modulo cliente: prefisso staccato + numero */
+.phones-list { display: flex; flex-direction: column; gap: 8px; }
+.phone-row { display: flex; align-items: center; gap: 8px; }
+.phone-row .phone-prefix { flex: 0 0 132px; width: 132px; }
+.phone-row .phone-number { flex: 1; min-width: 0; }
+.phone-row .icon-btn { flex: none; }
+@media (max-width: 480px) {
+  .phone-row .phone-prefix { flex-basis: 108px; width: 108px; }
+}
 .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 

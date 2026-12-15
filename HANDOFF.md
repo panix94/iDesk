@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 16 dicembre 2026 — clienti con lavori **o preventivi** non eliminabili (cestino segnato sulla scheda); prima, stessa data: cassetto del telefono trascinabile senza linguetta, indietro leggero (doppia pressione per uscire dal Riepilogo), menu laterale PC scorrevole su finestra bassa con voci più basse, pulsante “+” marrone centrato; 15 dicembre: grafica Rovere e logo Armadio |
-| **Ultimi test** | Smoke test 99/99 superati il 16 dicembre 2026 (anche in CI) |
+| **Ultima modifica all'app** | 16 dicembre 2026 — scheda cliente corretta (icone a misura, non più giganti) con email, più telefoni, prefisso staccato (+39 predefinito, WhatsApp senza duplicati); clienti con lavori **o preventivi** non eliminabili (cestino segnato); prima, stessa data: cassetto del telefono trascinabile senza linguetta, indietro leggero, menu laterale PC scorrevole con voci più basse, pulsante “+” marrone centrato; 15 dicembre: grafica Rovere e logo Armadio |
+| **Ultimi test** | Smoke test 100/100 superati il 16 dicembre 2026 (anche in CI) |
 | **Chiusura sessione 16 dic (handoff)** | Chat lunga chiusa su richiesta con handoff completo: tutto pubblicato, CI verde e sito verificato. Ripartire da una chat nuova dicendo «riprendi». In attesa di: riverifica utente dal telefono installato (indietro vero, trascinamento barra, finestra PC bassa) e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
 ## 1. In sintesi
@@ -37,7 +37,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v34` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v35` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -47,7 +47,10 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   (provato dall'utente il 15 dicembre; se è uguale all'attuale, Supabase la
   rifiuta e l'app lo spiega con un messaggio chiaro).
 - **Prova locale** senza account, con dati salvati nel browser.
-- **Clienti:** ricerca, telefono cliccabile (Chiama/WhatsApp), indirizzo, note,
+- **Clienti:** ricerca (anche per email e tutti i telefoni), **più telefoni
+  con prefisso staccato** (+39 predefinito, salvati in forma internazionale;
+  WhatsApp non duplica più il prefisso già presente), **email** cliccabile,
+  indirizzo, note, Chiama/WhatsApp per ogni numero nella scheda cliente,
   modifica ed eliminazione **bloccata se ha lavori o preventivi collegati**
   (decisione utente del 16 dicembre 2026: prima vanno eliminati lavori e
   preventivi; sulla scheda il cestino è segnato attenuato con la scritta

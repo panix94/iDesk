@@ -46,6 +46,7 @@
 | 16 dicembre 2026 | Pulsante “+” sempre visibile (attributi propri) e barrina del menu laterale più visibile | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Voci del menu laterale PC più basse (40px) | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Clienti con lavori o preventivi non eliminabili (segnati in scheda) + handoff di sessione | — | Pubblicato (vedi voce) |
+| 16 dicembre 2026 | Scheda cliente: icone a misura, email, più telefoni, prefisso staccato anti-duplicato WhatsApp | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1548,6 +1549,57 @@ qui sotto è quindi anche una modifica di comportamento.
 `HANDOFF.md` e le ultime voci del diario), poi: riverifica dell'utente
 sul telefono installato, importazione del file di prova, testi legali
 e dati definitivi per la vendita.
+
+---
+
+## 16 dicembre 2026 — Scheda cliente: icone a misura, email, più telefoni, prefisso staccato
+
+**Obiettivo:** segnalazioni dell'utente sulla scheda cliente: icone
+telefono/indirizzo giganti; mancano email e più telefoni; il prefisso deve
+essere staccato dal numero (predefinito italiano) perché WhatsApp lo
+duplicava quando era già presente nel numero salvato.
+
+**Cause trovate:** (1) i disegni SVG di `ICONS` non avevano dimensioni
+proprie e `.detail-meta` non le dava — dimensione di default 300×150px;
+(2) `whatsappHref` anteponeva `39` a ogni numero che iniziava per 0 o 3,
+quindi anche a `+39 3...` già completo.
+
+**Modifiche:**
+- `js/utils.js`: `svgWrap` ora scrive `width/height=24` sui disegni (mai
+  più giganti, ovunque); nuova icona `mail`; flag
+  `state.clientExtraUnavailable`.
+- `js/render.js`: `PHONE_PREFIXES` (+39 predefinito e vicini),
+  `splitPhone`/`combinePhone`/`clientPhones` (il vecchio campo `phone`
+  resta il primo numero), `whatsappHref` non duplica prefissi già
+  presenti (`+...`/`00...` rispettati). Scheda cliente: una riga per
+  numero con Chiama/WhatsApp propri, email cliccabile; ricerca clienti
+  anche su email e tutti i telefoni.
+- Modulo cliente (`index.html`, `js/modals.js`, `js/events.js`): righe
+  telefono dinamiche (prefisso separato + numero, aggiungi/togli),
+  campo email con controllo semplice; salvataggio in forma
+  internazionale (`+39 333 ...`).
+- Dati: migrazione `20261216120000_clienti_email_telefoni.sql`
+  (`clients.email`, `clients.phones` jsonb con riempimento dal vecchio
+  `phone`), schema completo aggiornato; `Store.saveClient` con degrado
+  automatico (riprova senza le colonne se il server non le ha ancora:
+  resta il primo numero). Backup JSON (v2 invariata, campi aggiuntivi
+  inclusi) e CSV clienti (email + tutti i telefoni) aggiornati;
+  importazione backup aggiornata.
+- Cache `idesk-v35`.
+
+**Test:**
+- Smoke test con profilo pulito: **100/100** (nuovo controllo: email e
+  due telefoni con prefissi diversi salvati, WhatsApp senza duplicati
+  sia col numero nuovo sia con un vecchio `+39`, scheda con email e
+  numeri, icona misura ≤24px).
+- Foto della scheda cliente e del modulo con le righe telefono.
+- **Pubblicazione:** commit + migrazione applicata via flusso GitHub
+  Actions; CI e sito verificati dopo il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente (scheda cliente da telefono,
+modifica di un cliente esistente con più numeri); poi testi legali/dati
+per la vendita. L'handoff resta quello della voce precedente, con la
+riga clienti aggiornata in HANDOFF.md.
 
 ---
 

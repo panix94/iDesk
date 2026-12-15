@@ -698,8 +698,16 @@
           <input id="client-name" type="text" placeholder="Es. Mario Rossi" autocomplete="name" required>
         </div>
         <div class="field">
-          <label for="client-phone">Telefono</label>
-          <input id="client-phone" type="tel" placeholder="Es. 333 1234567" autocomplete="tel" inputmode="tel">
+          <label>Telefoni</label>
+          <div id="client-phones" class="phones-list"></div>
+          <div class="btn-row">
+            <button type="button" class="btn small ghost" id="add-client-phone"><span data-icon="plus"></span> Aggiungi telefono</button>
+          </div>
+          <p class="hint-box" id="client-phones-hint" hidden>Nota: su questo server non sono ancora attivi email e telefoni multipli — verrà salvato solo il primo numero, senza prefisso separato. (Attivazione gratuita da una sola volta, guida amministratore.)</p>
+        </div>
+        <div class="field">
+          <label for="client-email">Email</label>
+          <input id="client-email" type="email" placeholder="Es. nome@email.it" autocomplete="email" inputmode="email">
         </div>
         <div class="field">
           <label for="client-address">Indirizzo</label>

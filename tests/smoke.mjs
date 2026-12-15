@@ -190,7 +190,7 @@ async function run() {
   await sleep(250);
   await evaluate(`(() => {
     document.querySelector('#client-name').value = 'Mario Rossi';
-    document.querySelector('#client-phone').value = '333 1234567';
+    document.querySelector('#client-phones .phone-number').value = '333 1234567';
     document.querySelector('#client-address').value = 'Via Roma 1';
     document.querySelector('#client-notes').value = 'Cliente di prova';
     document.querySelector('#client-form').requestSubmit();
@@ -1106,6 +1106,47 @@ async function run() {
     return true;
   })()`);
   await sleep(700);
+  // Email + più telefoni con prefisso separato (+41 e +39), poi scheda cliente
+  await evaluate(`document.querySelector('[data-action="edit-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click()`);
+  await sleep(350);
+  await evaluate(`(() => {
+    document.querySelector('#client-email').value = 'anna@example.it';
+    const rows = document.querySelectorAll('#client-phones .phone-row');
+    rows[0].querySelector('.phone-prefix').value = '+41';
+    rows[0].querySelector('.phone-number').value = '791234567';
+    document.querySelector('#add-client-phone').click();
+    const rows2 = document.querySelectorAll('#client-phones .phone-row');
+    rows2[1].querySelector('.phone-prefix').value = '+39';
+    rows2[1].querySelector('.phone-number').value = '333 7654321';
+    document.querySelector('#client-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(800);
+  await evaluate(`document.querySelector('[data-action="open-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click()`);
+  await sleep(450);
+  const contactCheck = await evaluate(`(() => {
+    const c = state.clients.find((x) => x.name === 'Anna Verdi');
+    const detail = document.querySelector('#client-detail-content');
+    const icon = detail.querySelector('.detail-meta svg, .detail-phone-num svg');
+    return {
+      email: c.email,
+      phones: c.phones,
+      waFirst: whatsappHref(c.phone),
+      waWithPrefix: whatsappHref('+39 333 7654321'),
+      detailHasEmail: detail.textContent.includes('anna@example.it'),
+      detailHasPhones: detail.textContent.includes('791234567') && detail.textContent.includes('7654321'),
+      iconW: icon ? Math.round(icon.getBoundingClientRect().width) : -1
+    };
+  })()`);
+  check(
+    'Cliente: email, più telefoni con prefisso staccato, WhatsApp senza duplicati, icone a misura',
+    contactCheck.email === 'anna@example.it' &&
+      JSON.stringify(contactCheck.phones) === JSON.stringify(['+41 791234567', '+39 333 7654321']) &&
+      contactCheck.waFirst === 'https://wa.me/41791234567' &&
+      contactCheck.waWithPrefix === 'https://wa.me/393337654321' &&
+      contactCheck.detailHasEmail && contactCheck.detailHasPhones && contactCheck.iconW > 0 && contactCheck.iconW <= 24,
+    JSON.stringify(contactCheck)
+  );
   await evaluate(`(() => {
     const c = state.clients.find((x) => x.name === 'Anna Verdi');
     state.quotes.push({ id: 'smoke-quote-solo', client_id: c.id, number: 'SMOKE/1', status: 'Bozza', lines: [], total: 0 });

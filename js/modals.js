@@ -62,12 +62,42 @@ function askConfirm(options) {
 }
 
 /* ---------- Cliente ---------- */
+/* Telefoni multipli: ogni riga ha prefisso separato (+39 predefinito)
+   e numero; il salvataggio li unisce in forma internazionale. */
+function clientPhoneRowHtml(entry) {
+  const parts = splitPhone(entry || '');
+  const options = PHONE_PREFIXES.map((p) =>
+    '<option value="' + p.code + '"' + (p.code === parts.prefix ? ' selected' : '') + '>' + esc(p.label) + '</option>'
+  ).join('') + '<option value=""' + (parts.prefix ? '' : ' selected') + '>Altro prefisso</option>';
+  return '<div class="phone-row">' +
+    '<select class="phone-prefix" aria-label="Prefisso">' + options + '</select>' +
+    '<input class="phone-number" type="tel" inputmode="tel" placeholder="Numero" aria-label="Numero di telefono" value="' + esc(parts.number) + '">' +
+    '<button type="button" class="icon-btn danger phone-remove" aria-label="Togli questo telefono">' + ICONS.trash + '</button>' +
+  '</div>';
+}
+
+function renderClientPhoneRows(phones) {
+  const box = $('#client-phones');
+  if (!box) return;
+  const list = phones && phones.length ? phones : [''];
+  box.innerHTML = list.map(clientPhoneRowHtml).join('');
+  const hint = $('#client-phones-hint');
+  if (hint) hint.hidden = !state.clientExtraUnavailable;
+}
+
+function readClientPhones() {
+  return $$('#client-phones .phone-row').map((row) =>
+    combinePhone(row.querySelector('.phone-prefix').value, row.querySelector('.phone-number').value)
+  ).filter(Boolean);
+}
+
 function openClientModal(client) {
   const form = $('#client-form');
   form.reset();
   $('#client-id').value = client ? client.id : '';
   $('#client-name').value = client ? client.name : '';
-  $('#client-phone').value = client ? (client.phone || '') : '';
+  renderClientPhoneRows(client ? clientPhones(client) : []);
+  $('#client-email').value = client ? (client.email || '') : '';
   $('#client-address').value = client ? (client.address || '') : '';
   $('#client-notes').value = client ? (client.notes || '') : '';
   $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
@@ -77,16 +107,25 @@ function openClientModal(client) {
 async function handleClientSubmit(event) {
   event.preventDefault();
 
+  const phones = readClientPhones();
+  const email = $('#client-email').value.trim();
   const client = {
     id: $('#client-id').value || null,
     name: $('#client-name').value.trim(),
-    phone: $('#client-phone').value.trim(),
+    phone: phones[0] || '',
+    phones,
+    email,
     address: $('#client-address').value.trim(),
     notes: $('#client-notes').value.trim()
   };
 
   if (!client.name) {
     toast('Scrivi almeno il nome del cliente.', 'error');
+    return;
+  }
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    toast('L’email non sembra giusta: controlla che ci sia la “@”.', 'error');
+    $('#client-email').focus();
     return;
   }
 

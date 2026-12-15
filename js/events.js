@@ -507,6 +507,29 @@ function bindEvents() {
 
   $('#client-form').addEventListener('submit', handleClientSubmit);
 
+  /* Telefoni del cliente: aggiungi/togli righe (prefisso +39 di partenza) */
+  const addPhoneBtn = $('#add-client-phone');
+  if (addPhoneBtn) {
+    addPhoneBtn.addEventListener('click', () => {
+      const box = $('#client-phones');
+      if (!box) return;
+      box.insertAdjacentHTML('beforeend', clientPhoneRowHtml(''));
+      const lastInput = box.querySelector('.phone-row:last-child .phone-number');
+      if (lastInput) lastInput.focus();
+    });
+  }
+  const phonesBox = $('#client-phones');
+  if (phonesBox) {
+    phonesBox.addEventListener('click', (event) => {
+      const removeBtn = event.target.closest('.phone-remove');
+      if (!removeBtn) return;
+      const rows = phonesBox.querySelectorAll('.phone-row');
+      const row = removeBtn.closest('.phone-row');
+      if (rows.length > 1) row.remove();
+      else row.querySelector('.phone-number').value = '';
+    });
+  }
+
   $('#quote-form').addEventListener('submit', handleQuoteSubmit);
   $('#add-line').addEventListener('click', () => {
     addLineRow({});

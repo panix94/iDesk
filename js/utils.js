@@ -49,7 +49,7 @@ const daysSinceISO = (iso) => {
 };
 
 /* ---------- Icone (disegni semplici) ---------- */
-const svgWrap = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+const svgWrap = (inner) => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
 
 const ICONS = {
   grid: svgWrap('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
@@ -77,7 +77,8 @@ const ICONS = {
   calendar: svgWrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'),
   chevronLeft: svgWrap('<path d="M14 6l-6 6 6 6"/>'),
   chevronRight: svgWrap('<path d="M10 6l6 6-6 6"/>'),
-  package: svgWrap('<path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5V21.5"/>')
+  package: svgWrap('<path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5V21.5"/>'),
+  mail: svgWrap('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>')
 };
 
 function hydrateIcons(root = document) {
@@ -146,6 +147,7 @@ const state = {
   quoteJobLinkUnavailable: false,
   paymentsUnavailable: false,
   jobPhotosUnavailable: false,
+  clientExtraUnavailable: false,
   entries: [],
   materials: [],
   materialMovements: [],

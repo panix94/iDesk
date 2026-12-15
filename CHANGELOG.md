@@ -83,6 +83,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Pulsante tondo “+” (azioni rapide):** in basso a destra, su telefono
   e PC, apre un piccolo menu con nuovo preventivo, nuovo lavoro, nuovo
   intervento, nuovo cliente, nuova entrata, nuova spesa e nuovo materiale.
+- **Clienti più completi:** campo email e più telefoni per cliente, con
+  prefisso staccato dal numero (+39 predefinito; salvati in forma
+  internazionale). Nella scheda cliente ogni numero ha i suoi pulsanti
+  Chiama/WhatsApp e l’email è cliccabile.
 - **Menu del telefono personalizzabile:** in Impostazioni → “Menu del
   telefono” si scelgono le 3 voci della barra in basso (la quarta è
   Impostazioni, sempre presente e ultima a destra; le altre categorie
@@ -123,9 +127,13 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v34`).
+- Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Scheda cliente: le icone telefono/indirizzo erano giganti (nessuna misura
+  propria nei disegni SVG); ora hanno dimensioni fisse ovunque.
+- WhatsApp: con il prefisso già presente nel numero (+39…) veniva aggiunto
+  una seconda volta; ora non si duplica più.
 - Clienti con soli preventivi collegati: ora non si possono eliminare
   (come quelli con lavori); sulla scheda il cestino è segnato attenuato
   con i conteggi e la scritta “non eliminabile”.

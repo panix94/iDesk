@@ -323,9 +323,12 @@ function exportData(kind) {
   }
 
   if (kind === 'clients') {
-    const csv = toCsv(state.clients, [
+    const rows = state.clients.map((c) => ({ ...c, telefoni: clientPhones(c).join(' | ') }));
+    const csv = toCsv(rows, [
       { key: 'name', label: 'Nome' },
       { key: 'phone', label: 'Telefono' },
+      { key: 'telefoni', label: 'Telefoni (tutti)' },
+      { key: 'email', label: 'Email' },
       { key: 'address', label: 'Indirizzo' },
       { key: 'notes', label: 'Note' },
       { key: 'created_at', label: 'Creato il' }
@@ -397,10 +400,14 @@ async function importBackupData(data) {
 
   for (const c of clients) {
     const beforeIds = new Set(state.clients.map((x) => x.id));
+    const importedPhones = (Array.isArray(c.phones) ? c.phones.map((p) => String(p || '').trim()).filter(Boolean) : []);
+    if (!importedPhones.length && String(c.phone || '').trim()) importedPhones.push(String(c.phone).trim());
     await Store.saveClient({
       id: null,
       name: String(c.name || '').trim() || 'Cliente importato',
-      phone: String(c.phone || '').trim(),
+      phone: importedPhones[0] || '',
+      phones: importedPhones,
+      email: String(c.email || '').trim(),
       address: String(c.address || '').trim(),
       notes: String(c.notes || '').trim()
     });

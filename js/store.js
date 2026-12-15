@@ -34,6 +34,7 @@ const Store = {
       state.quoteJobLinkUnavailable = false;
       state.paymentsUnavailable = false;
       state.jobPhotosUnavailable = false;
+      state.clientExtraUnavailable = false;
       return;
     }
 
@@ -113,31 +114,46 @@ const Store = {
     }
 
     try {
-      const [quotePay, jobQuote, jobPhotos, jobDate] = await Promise.all([
+      const [quotePay, jobQuote, jobPhotos, jobDate, clientMail, clientPhonesRes] = await Promise.all([
         state.supa.from('quotes').select('payments').limit(1),
         state.supa.from('jobs').select('quote_id').limit(1),
         state.supa.from('jobs').select('photos').limit(1),
-        state.supa.from('jobs').select('work_date').limit(1)
+        state.supa.from('jobs').select('work_date').limit(1),
+        state.supa.from('clients').select('email').limit(1),
+        state.supa.from('clients').select('phones').limit(1)
       ]);
       state.paymentsUnavailable = isMissingColumnError(quotePay.error, 'payments');
       state.quoteJobLinkUnavailable = isMissingColumnError(jobQuote.error, 'quote_id');
       state.jobPhotosUnavailable = isMissingColumnError(jobPhotos.error, 'photos');
       state.jobWorkDateUnavailable = isMissingColumnError(jobDate.error, 'work_date');
+      state.clientExtraUnavailable =
+        isMissingColumnError(clientMail.error, 'email') ||
+        isMissingColumnError(clientPhonesRes.error, 'phones');
     } catch (e) {
       state.paymentsUnavailable = false;
       state.quoteJobLinkUnavailable = false;
       state.jobPhotosUnavailable = false;
       state.jobWorkDateUnavailable = false;
+      state.clientExtraUnavailable = false;
     }
   },
 
   async saveClient(client) {
+    const phones = (Array.isArray(client.phones) && client.phones.length
+      ? client.phones
+      : (client.phone ? [client.phone] : [])).map((p) => String(p || '').trim()).filter(Boolean);
     const payload = {
       name: client.name.trim(),
-      phone: (client.phone || '').trim(),
+      phone: phones[0] || '',
+      email: String(client.email || '').trim(),
+      phones,
       address: (client.address || '').trim(),
       notes: (client.notes || '').trim()
     };
+    if (state.clientExtraUnavailable) {
+      delete payload.email;
+      delete payload.phones;
+    }
 
     if (state.mode === 'local') {
       const d = localData();
@@ -150,13 +166,18 @@ const Store = {
       }
       saveLocalData(d);
     } else {
-      if (client.id) {
-        const { error } = await state.supa.from('clients').update(payload).eq('id', client.id);
-        if (error) throw error;
-      } else {
-        const { error } = await state.supa.from('clients').insert({ ...payload, user_id: state.user.id });
-        if (error) throw error;
+      const write = () => (client.id
+        ? state.supa.from('clients').update(payload).eq('id', client.id)
+        : state.supa.from('clients').insert({ ...payload, user_id: state.user.id }));
+      let { error } = await write();
+      if (error && (isMissingColumnError(error, 'email') || isMissingColumnError(error, 'phones'))) {
+        /* Colonne non ancora attive sul server: salva senza, come gli altri extra */
+        state.clientExtraUnavailable = true;
+        delete payload.email;
+        delete payload.phones;
+        ({ error } = await write());
       }
+      if (error) throw error;
     }
 
     await this.loadAll();
