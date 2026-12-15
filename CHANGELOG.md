@@ -71,6 +71,15 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   scaduti) e avvisi sulla scheda lavoro.
 - **Listino prezzi:** voci salvate (descrizione, prezzo, IVA) gestite in
   Impostazioni e inseribili nei preventivi con un tocco.
+- **Interventi schedulati e calendario:** un lavoro contiene più
+  interventi programmati (data, ora, titolo, note), ognuno con stato
+  proprio completabile e riapribile; nuova vista Calendario con raggruppamenti
+  mese, settimana e giorno, dettaglio del giorno e navigazione per
+  periodo. Il pannello “Prossimi interventi” della dashboard ora legge
+  gli interventi (la vecchia data singola del lavoro resta solo storica).
+- **Menu separati:** “Soldi” (registro entrate/spese) e “Magazzino”
+  (materiali e movimenti) sono due voci e due schermate distinte, anche
+  nella barra in basso del telefono.
 - Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
   aggiornamento della cache PWA blocca la pubblicazione (prima andava
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
@@ -88,7 +97,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v21`).
+- Cache dell'app aggiornata (`idesk-v23`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
@@ -98,7 +107,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   rifiuta e ora l'app lo spiega con un messaggio chiaro (“scegli una
   password diversa”) invece dell'errore generico.
 - Icona euro nella dashboard (“Incassi totali”): l'arco era disegnato al
-  contrario e tagliato, sembrava storto; ridisegnata correttamente.
+  contrario e tagliato, sembrava storto; ridisegnata correttamente e con
+  le due barrette della stessa lunghezza (sembravano storte).
 
 ---
 

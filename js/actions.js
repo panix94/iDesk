@@ -380,6 +380,74 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'new-intervention') {
+    openInterventionModal(null, { jobId: id || '' });
+    return;
+  }
+
+  if (action === 'new-intervention-day') {
+    openInterventionModal(null, { date: id || undefined });
+    return;
+  }
+
+  if (action === 'edit-intervention') {
+    openInterventionModal(state.interventions.find((i) => i.id === id) || null);
+    return;
+  }
+
+  if (action === 'toggle-intervention') {
+    const intervention = state.interventions.find((i) => i.id === id);
+    if (!intervention) return;
+    const target = interventionNextStatus(intervention.status);
+    try {
+      await Store.saveIntervention({ ...intervention, status: target });
+      renderAll();
+      const jobIdEl = $('#job-id');
+      if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
+      toast(target === 'Completato' ? 'Intervento completato.' : (target === 'In corso' ? 'Intervento iniziato.' : 'Intervento riaperto.'), 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'delete-intervention') {
+    const intervention = state.interventions.find((i) => i.id === id);
+    if (!intervention) return;
+    const ok = await askConfirm({
+      title: 'Eliminare l’intervento?',
+      message: 'Vuoi eliminare “' + (intervention.title || 'questo intervento') + '” del ' + fmtDate(intervention.date) + '? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteIntervention(id);
+      renderAll();
+      const jobIdEl = $('#job-id');
+      if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
+      toast('Intervento eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'cal-prev' || action === 'cal-next') {
+    const dir = action === 'cal-next' ? 1 : -1;
+    state.calendarDate = shiftCalendarDate(state.calendarDate || todayISO(), state.calendarMode, dir);
+    renderCalendar();
+    return;
+  }
+
+  if (action === 'cal-today') {
+    state.calendarDate = todayISO();
+    renderCalendar();
+    return;
+  }
+
   if (action === 'delete-job') {
     const job = state.jobs.find((j) => j.id === id);
     if (!job) return;

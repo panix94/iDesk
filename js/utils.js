@@ -72,8 +72,12 @@ const ICONS = {
   download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
   check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
   clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
-  euro: svgWrap('<path d="M4 10h12"/><path d="M4 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>'),
-  chart: svgWrap('<path d="M6 20v-7"/><path d="M12 20V5"/><path d="M18 20v-11"/>')
+  euro: svgWrap('<path d="M4.5 10h9"/><path d="M4.5 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>'),
+  chart: svgWrap('<path d="M6 20v-7"/><path d="M12 20V5"/><path d="M18 20v-11"/>'),
+  calendar: svgWrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'),
+  chevronLeft: svgWrap('<path d="M14 6l-6 6 6 6"/>'),
+  chevronRight: svgWrap('<path d="M10 6l6 6-6 6"/>'),
+  package: svgWrap('<path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5V21.5"/>')
 };
 
 function hydrateIcons(root = document) {
@@ -114,6 +118,10 @@ const state = {
   priceItems: [],
   priceItemsUnavailable: false,
   jobWorkDateUnavailable: false,
+  interventions: [],
+  interventionsUnavailable: false,
+  calendarDate: todayISO(),
+  calendarMode: 'month',
   moneySearch: '',
   moneyKind: 'all',
   moneyPeriod: 'all',
@@ -395,10 +403,11 @@ function localData() {
       if (!Array.isArray(d.materials)) d.materials = [];
       if (!Array.isArray(d.materialMovements)) d.materialMovements = [];
       if (!Array.isArray(d.priceItems)) d.priceItems = [];
+      if (!Array.isArray(d.interventions)) d.interventions = [];
       return d;
     }
   } catch (e) { /* dati rovinati: riparto da zero */ }
-  return { clients: [], quotes: [], jobs: [], apartments: [], entries: [], materials: [], materialMovements: [], priceItems: [] };
+  return { clients: [], quotes: [], jobs: [], apartments: [], entries: [], materials: [], materialMovements: [], priceItems: [], interventions: [] };
 }
 
 function saveLocalData(d) {
@@ -601,5 +610,61 @@ function normalizePriceItem(item) {
 function priceItemById(id) {
   if (!id) return null;
   return state.priceItems.find((p) => p.id === id) || null;
+}
+
+/* ---------- Interventi programmati: aiuti ---------- */
+const INTERVENTION_STATUSES = ['Programmato', 'In corso', 'Completato', 'Annullato'];
+
+function normalizeIntervention(item) {
+  const it = item || {};
+  const rawTime = String(it.time || '').trim();
+  return {
+    job_id: it.job_id || null,
+    title: String(it.title || '').trim().slice(0, 160),
+    date: String(it.date || '').slice(0, 10) || todayISO(),
+    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime) ? rawTime : '',
+    status: INTERVENTION_STATUSES.includes(it.status) ? it.status : 'Programmato',
+    notes: String(it.notes || '').trim().slice(0, 200)
+  };
+}
+
+function interventionsForJob(jobId) {
+  if (!jobId) return [];
+  return state.interventions
+    .filter((i) => i.job_id === jobId)
+    .slice()
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) ||
+      String(a.time || '').localeCompare(String(b.time || '')));
+}
+
+function nextInterventionForJob(jobId) {
+  const today = todayISO();
+  const open = interventionsForJob(jobId)
+    .filter((i) => i.status !== 'Completato' && i.status !== 'Annullato');
+  return open.find((i) => i.date >= today) || open[0] || null;
+}
+
+function interventionDiffDays(dateStr) {
+  const d = new Date(String(dateStr || '').slice(0, 10) + 'T00:00:00');
+  if (Number.isNaN(d.getTime())) return null;
+  const t = new Date();
+  t.setHours(0, 0, 0, 0);
+  return Math.round((d - t) / 86400000);
+}
+
+function interventionNextStatus(status) {
+  if (status === 'In corso') return 'Completato';
+  if (status === 'Completato' || status === 'Annullato') return 'Programmato';
+  return 'In corso';
+}
+
+function interventionNextLabel(status) {
+  if (status === 'In corso') return 'Completa';
+  if (status === 'Completato' || status === 'Annullato') return 'Riapri';
+  return 'Inizia';
+}
+
+function isoFromDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 

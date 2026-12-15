@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — soldi completi e magazzino (pagamenti, conversioni, foto, entrate/spese, inventario), prima grafica Bottega centralizzata e split in 8 file (ADR-010) |
-| **Ultimi test** | Smoke test 78/78 superati il 15 dicembre 2026 (anche in CI) |
+| **Ultima modifica all'app** | 15 dicembre 2026 — interventi schedulati con calendario mese/settimana/giorno, menu separati Soldi e Magazzino, prima soldi completi/magazzino e grafica Bottega |
+| **Ultimi test** | Smoke test 87/87 superati il 15 dicembre 2026 (anche in CI) |
 | **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
 
 ## 1. In sintesi
@@ -35,7 +35,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v21` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v23` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -70,9 +70,11 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   titolo, cliente o stato, **duplicazione in un tocco** (copia “Da iniziare”
   già aperta per modificarla), **foto** dal telefono/computer (massimo 6,
   ridimensionate in automatico) in anteprima sulla scheda, provenienza
-  “da preventivo n.”, riga costi (materiali usati + spese collegate) e
-  **data intervento** impostabile, con pannello “Prossimi interventi” in
-  dashboard e avvisi Oggi/Scaduto sulla scheda.
+  “da preventivo n.”, riga costi (materiali usati + spese collegate).
+  Il lavoro è un contenitore di **interventi programmati** (data, ora,
+  titolo, stato proprio Programmato/In corso/Completato/Annullato,
+  completabili e riapribili), gestiti nella scheda lavoro; il pannello
+  “Prossimi interventi” in dashboard li riassume (con avvisi Oggi/Scaduto).
 - **Listino prezzi:** voci con descrizione/prezzo/IVA gestite in
   Impostazioni e inseribili nei preventivi con un tocco (riempiono la
   prima riga vuota invece di aggiungerne una seconda).
@@ -81,11 +83,17 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   (manuali + acquisti materiali), netto, preventivi in attesa, lavori in
   corso e **promemoria** dei preventivi inviati da più di 7 giorni
   (contati dalla data del preventivo) ancora senza risposta.
-- **Soldi e magazzino (nuova sezione):** registro unificato di entrate e
+- **Calendario:** vista mese/settimana/giorno degli interventi di tutti
+  i lavori, con navigazione per periodo, giorno evidenziato (oggi/
+  selezionato), dettaglio del giorno (stati, completa/riapri, nuovo
+  intervento precompilato con la data) e salti rapidi tra le viste.
+- **Soldi (sezione separata nel menu):** registro unificato di entrate e
   spese (manuali, pagamenti preventivi, acquisti materiali) con filtri per
-  tipo, categoria, periodo e testo; magazzino con materiali, giacenze,
-  valore, soglia sottoscorta e movimenti di acquisto/utilizzo/rettifica
-  collegati ai lavori (gli utilizzi alimentano il costo materiali del lavoro).
+  tipo, categoria, periodo e testo.
+- **Magazzino (sezione separata nel menu):** materiali con giacenze,
+  valore in magazzino, conteggio e soglia sottoscorta; movimenti di
+  acquisto/utilizzo/rettifica collegati ai lavori (gli utilizzi
+  alimentano il costo materiali del lavoro).
 - **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
   e impilati nelle finestre (verificato a 375px).
 - **Grafica “Bottega”:** carta calda, terracotta, titoli serif, ombre leggere.

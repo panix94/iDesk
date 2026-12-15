@@ -33,6 +33,21 @@ function onDocumentClick(event) {
     return;
   }
 
+  const calModeBtn = event.target.closest('[data-cal-mode-btn]');
+  if (calModeBtn) {
+    state.calendarMode = calModeBtn.getAttribute('data-cal-mode-btn');
+    renderCalendar();
+    return;
+  }
+
+  const calDay = event.target.closest('[data-cal-day]');
+  if (calDay) {
+    state.calendarDate = calDay.getAttribute('data-cal-day');
+    if (calDay.getAttribute('data-cal-mode') === 'day') state.calendarMode = 'day';
+    renderCalendar();
+    return;
+  }
+
   const moneyChip = event.target.closest('#money-kind-filters .chip');
   if (moneyChip) {
     state.moneyKind = moneyChip.getAttribute('data-money-kind');
@@ -262,6 +277,7 @@ function bindEvents() {
   $('#material-form').addEventListener('submit', handleMaterialSubmit);
   $('#movement-form').addEventListener('submit', handleMovementSubmit);
   $('#price-item-form').addEventListener('submit', handlePriceItemSubmit);
+  $('#intervention-form').addEventListener('submit', handleInterventionSubmit);
 
   const moneySearch = $('#money-search');
   if (moneySearch) {

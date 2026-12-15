@@ -45,8 +45,14 @@
         <button type="button" class="nav-item" data-nav="jobs">
           <span data-icon="briefcase"></span><span>Lavori</span>
         </button>
+        <button type="button" class="nav-item" data-nav="calendar">
+          <span data-icon="calendar"></span><span>Calendario</span>
+        </button>
         <button type="button" class="nav-item" data-nav="money">
-          <span data-icon="euro"></span><span>Soldi e magazzino</span>
+          <span data-icon="euro"></span><span>Soldi</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="warehouse">
+          <span data-icon="package"></span><span>Magazzino</span>
         </button>
         <button type="button" class="nav-item" data-nav="settings">
           <span data-icon="settings"></span><span>Impostazioni</span>
@@ -288,13 +294,12 @@
         <section class="view" id="view-money" hidden>
           <div class="view-head">
             <div>
-              <h2>Soldi e magazzino</h2>
-              <p class="muted">Entrate, spese, materiali e giacenze dei tuoi lavori.</p>
+              <h2>Soldi</h2>
+              <p class="muted">Entrate, spese e pagamenti dei tuoi lavori.</p>
             </div>
             <div class="detail-actions" style="margin-top:0">
               <button type="button" class="btn primary" data-action="new-entry" data-id="entrata"><span data-icon="plus"></span> Nuova entrata</button>
               <button type="button" class="btn ghost" data-action="new-entry" data-id="spesa"><span data-icon="plus"></span> Nuova spesa</button>
-              <button type="button" class="btn ghost" data-action="new-material"><span data-icon="plus"></span> Nuovo materiale</button>
             </div>
           </div>
 
@@ -350,14 +355,81 @@
             <div id="money-list" class="mini-list"></div>
           </section>
 
+        </section>
+
+        <!-- ---------- MAGAZZINO ---------- -->
+        <section class="view" id="view-warehouse" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Magazzino</h2>
+              <p class="muted">Materiali, giacenze e movimenti per i tuoi lavori.</p>
+            </div>
+            <div class="detail-actions" style="margin-top:0">
+              <button type="button" class="btn primary" data-action="new-material"><span data-icon="plus"></span> Nuovo materiale</button>
+              <button type="button" class="btn ghost" data-action="new-movement" data-id="acquisto|">Compra/usa materiale</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-icon green"><span data-icon="euro"></span></div>
+              <div>
+                <p class="stat-label">Valore giacenza</p>
+                <p class="stat-value" id="wh-value">0,00 €</p>
+                <p class="stat-hint">Quantità per costo unitario</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon blue"><span data-icon="package"></span></div>
+              <div>
+                <p class="stat-label">Materiali</p>
+                <p class="stat-value" id="wh-count">0</p>
+                <p class="stat-hint">Voci in magazzino</p>
+              </div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon amber"><span data-icon="clock"></span></div>
+              <div>
+                <p class="stat-label">Sottoscorta</p>
+                <p class="stat-value" id="wh-low">0</p>
+                <p class="stat-hint">Sotto la soglia impostata</p>
+              </div>
+            </article>
+          </div>
+
           <section class="panel">
             <div class="panel-head">
-              <h3>Magazzino</h3>
-              <button type="button" class="btn small ghost" data-action="new-movement" data-id="acquisto|">Compra/usa materiale</button>
+              <h3>Materiali</h3>
             </div>
             <div id="materials-list" class="mini-list"></div>
             <h3 style="margin:22px 0 4px">Ultimi movimenti</h3>
             <div id="movements-list" class="mini-list"></div>
+          </section>
+        </section>
+
+        <!-- ---------- CALENDARIO ---------- -->
+        <section class="view" id="view-calendar" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Calendario interventi</h2>
+              <p class="muted">Gli interventi programmati dentro i tuoi lavori, mese per mese.</p>
+            </div>
+          </div>
+
+          <section class="panel">
+            <div class="panel-head cal-nav">
+              <button type="button" class="icon-btn" data-action="cal-prev" aria-label="Periodo precedente"><span data-icon="chevronLeft"></span></button>
+              <h3 id="cal-title"></h3>
+              <button type="button" class="icon-btn" data-action="cal-next" aria-label="Periodo successivo"><span data-icon="chevronRight"></span></button>
+              <span class="chips" id="cal-mode-filters" style="margin-bottom:0">
+                <button type="button" class="chip active" data-cal-mode-btn="month">Mese</button>
+                <button type="button" class="chip" data-cal-mode-btn="week">Settimana</button>
+                <button type="button" class="chip" data-cal-mode-btn="day">Giorno</button>
+              </span>
+              <button type="button" class="btn small ghost" data-action="cal-today">Oggi</button>
+            </div>
+            <div id="calendar-grid"></div>
+            <div id="cal-day-detail" style="margin-top:18px"></div>
           </section>
         </section>
 
@@ -503,7 +575,9 @@
       <button type="button" data-nav="clients"><span data-icon="users"></span><span>Clienti</span></button>
       <button type="button" data-nav="quotes"><span data-icon="file"></span><span>Preventivi</span></button>
       <button type="button" data-nav="jobs"><span data-icon="briefcase"></span><span>Lavori</span></button>
+      <button type="button" data-nav="calendar"><span data-icon="calendar"></span><span>Calendario</span></button>
       <button type="button" data-nav="money"><span data-icon="euro"></span><span>Soldi</span></button>
+      <button type="button" data-nav="warehouse"><span data-icon="package"></span><span>Magazzino</span></button>
       <button type="button" data-nav="settings"><span data-icon="settings"></span><span>Altro</span></button>
     </nav>
   </div>
@@ -699,9 +773,10 @@
           </select>
         </div>
         <div class="field">
-          <label for="job-work-date">Data intervento (se serve)</label>
-          <input id="job-work-date" type="date">
-          <p id="job-work-date-note" class="muted small" hidden>Data non ancora attiva sul server: ricarica più tardi.</p>
+          <label>Interventi programmati</label>
+          <div id="job-interventions-list" class="mini-list"></div>
+          <button type="button" class="btn ghost" id="add-intervention-btn" data-action="new-intervention" data-id="">+ Nuovo intervento</button>
+          <p class="muted small">Sopralluoghi, consegne e ritorni: programma, completa e riapri ogni passaggio.</p>
         </div>
         <div class="field">
           <label for="job-notes">Note</label>
@@ -933,6 +1008,53 @@
         <div class="modal-actions">
           <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="movement-submit">Registra movimento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= INTERVENTO PROGRAMMATO ================= -->
+  <div class="modal-backdrop" id="intervention-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="intervention-modal-title">
+      <div class="modal-head">
+        <h2 id="intervention-modal-title">Nuovo intervento</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="intervention-form">
+        <input type="hidden" id="intervention-id">
+        <div class="field">
+          <label for="intervention-job">Lavoro *</label>
+          <select id="intervention-job"></select>
+        </div>
+        <div class="field">
+          <label for="intervention-title">Titolo dell’intervento</label>
+          <input id="intervention-title" type="text" placeholder="Es. Primo sopralluogo, consegna, secondo passaggio…">
+        </div>
+        <div class="field">
+          <label for="intervention-date">Data *</label>
+          <input id="intervention-date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="intervention-time">Ora (se serve)</label>
+          <input id="intervention-time" type="time">
+        </div>
+        <div class="field">
+          <label for="intervention-status">Stato</label>
+          <select id="intervention-status">
+            <option value="Programmato">Programmato</option>
+            <option value="In corso">In corso</option>
+            <option value="Completato">Completato</option>
+            <option value="Annullato">Annullato</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="intervention-notes">Nota (facoltativa)</label>
+          <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
+        </div>
+        <p id="intervention-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close>Annulla</button>
+          <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
         </div>
       </form>
     </div>

@@ -443,13 +443,7 @@ function openJobModal(job) {
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
-  const workDateInput = $('#job-work-date');
-  if (workDateInput) {
-    workDateInput.value = job ? (job.work_date || '') : '';
-    workDateInput.disabled = !!state.jobWorkDateUnavailable;
-  }
-  const workDateNote = $('#job-work-date-note');
-  if (workDateNote) workDateNote.hidden = !state.jobWorkDateUnavailable;
+  renderJobInterventions(job ? job.id : '');
   jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
   renderJobPhotoStaging();
   const photoInput = $('#job-photo-file');
@@ -474,7 +468,7 @@ async function handleJobSubmit(event) {
     notes: $('#job-notes').value.trim(),
     quote_id: existingJob ? (existingJob.quote_id || null) : null,
     photos: jobPhotoStaging,
-    work_date: $('#job-work-date').value || null
+    work_date: existingJob ? (existingJob.work_date || null) : null
   };
 
   if (!job.title) {
@@ -803,6 +797,113 @@ async function handleMovementSubmit(event) {
     closeModal($('#movement-modal'));
     renderAll();
     toast(kind === 'acquisto' ? 'Acquisto registrato: giacenza aggiornata.' : (kind === 'uso' ? 'Utilizzo registrato.' : 'Rettifica registrata.'), 'success');
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = storeErrorText(err);
+    errorEl.hidden = false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ---------- Interventi programmati di un lavoro ---------- */
+let interventionEditingId = null;
+
+function renderJobInterventions(jobId) {
+  const box = $('#job-interventions-list');
+  if (!box) return;
+
+  const addBtn = $('#add-intervention-btn');
+  if (addBtn) addBtn.dataset.id = jobId || '';
+
+  if (!jobId) {
+    box.innerHTML = '<p class="muted small">Salva prima il lavoro per aggiungere gli interventi collegati.</p>';
+    return;
+  }
+
+  const list = interventionsForJob(jobId);
+  if (!list.length) {
+    box.innerHTML = '<p class="muted small">Nessun intervento programmato: aggiungi il primo (sopralluogo, consegna, secondo passaggio…).</p>';
+    return;
+  }
+
+  box.innerHTML = list.map((i) => {
+    const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
+    return '<div class="payment-row">' +
+      '<span class="m-main"><span class="m-name">' + esc(i.title || 'Intervento') + '</span>' +
+      '<span class="m-meta">' + esc(fmtDate(i.date)) + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
+      '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
+      '<span class="card-tools">' +
+        '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
+        '<button type="button" class="icon-btn" data-action="edit-intervention" data-id="' + esc(i.id) + '" aria-label="Modifica intervento">' + ICONS.pencil + '</button>' +
+        '<button type="button" class="icon-btn danger" data-action="delete-intervention" data-id="' + esc(i.id) + '" aria-label="Elimina intervento">' + ICONS.trash + '</button>' +
+      '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function openInterventionModal(intervention, preset) {
+  interventionEditingId = intervention ? intervention.id : null;
+  const normalized = intervention ? normalizeIntervention(intervention) : null;
+  const presetJobId = intervention ? intervention.job_id : ((preset && preset.jobId) || '');
+  const presetDate = intervention ? intervention.date : ((preset && preset.date) || todayISO());
+
+  const title = $('#intervention-modal-title');
+  if (title) title.textContent = intervention ? 'Modifica intervento' : 'Nuovo intervento';
+  $('#intervention-id').value = intervention ? intervention.id : '';
+  fillJobSelect($('#intervention-job'), presetJobId || '', 'Scegli il lavoro…');
+  $('#intervention-title').value = normalized ? normalized.title : '';
+  $('#intervention-date').value = normalized ? normalized.date : presetDate;
+  $('#intervention-time').value = normalized ? normalized.time : '';
+  $('#intervention-status').value = normalized ? normalized.status : 'Programmato';
+  $('#intervention-notes').value = normalized ? normalized.notes : '';
+
+  const err = $('#intervention-error');
+  if (err) err.hidden = true;
+  const submit = $('#intervention-submit');
+  if (submit) submit.disabled = !!state.interventionsUnavailable;
+
+  openModal('intervention-modal');
+}
+
+async function handleInterventionSubmit(event) {
+  event.preventDefault();
+
+  const errorEl = $('#intervention-error');
+  errorEl.hidden = true;
+
+  const jobId = $('#intervention-job').value;
+  if (!jobId) {
+    errorEl.textContent = 'Scegli il lavoro a cui collegare l’intervento.';
+    errorEl.hidden = false;
+    return;
+  }
+  if (!$('#intervention-date').value) {
+    errorEl.textContent = 'Scrivi la data dell’intervento.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  const job = jobById(jobId);
+  const intervention = {
+    id: interventionEditingId,
+    job_id: jobId,
+    title: $('#intervention-title').value.trim() || (job ? job.title : 'Intervento'),
+    date: $('#intervention-date').value,
+    time: $('#intervention-time').value || '',
+    status: $('#intervention-status').value,
+    notes: $('#intervention-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await Store.saveIntervention(intervention);
+    closeModal($('#intervention-modal'));
+    renderAll();
+    const jobIdEl = $('#job-id');
+    if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
+    toast(intervention.id ? 'Intervento aggiornato.' : 'Intervento programmato.', 'success');
   } catch (err) {
     console.error(err);
     errorEl.textContent = storeErrorText(err);

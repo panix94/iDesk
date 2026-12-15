@@ -203,9 +203,13 @@ Il test:
 28. verifica il sollecito WhatsApp precompilato sul preventivo inviato;
 29. verifica il pannello “Prossimi interventi” con la data di domani;
 30. verifica il listino: voce creata in Impostazioni e inserita in un
-    preventivo (riempie la prima riga vuota).
+    preventivo (riempie la prima riga vuota);
+31. verifica gli interventi: creato dentro il lavoro convertito;
+32. verifica il calendario in mese, settimana e giorno, con
+    completamento e riapertura di un intervento;
+33. verifica menu separati Soldi/Magazzino e la schermata Magazzino.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 78 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 87 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

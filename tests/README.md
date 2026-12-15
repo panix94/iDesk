@@ -104,7 +104,10 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     utilizzo su un lavoro (giacenza e costo materiali in scheda).
 33. Sollecito WhatsApp precompilato e pannello “Prossimi interventi”.
 34. Listino prezzi: voce creata e inserita in un preventivo.
-35. Nessun errore JavaScript.
+35. Interventi schedulati nel lavoro e calendario mese/settimana/giorno
+    (completa/riapri dal dettaglio).
+36. Menu con Soldi e Magazzino separati nelle proprie schermate.
+37. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

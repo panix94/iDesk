@@ -27,6 +27,8 @@ const Store = {
       state.priceItems = (d.priceItems || []).slice().sort((a, b) => String(a.description || '').localeCompare(String(b.description || ''), 'it'));
       state.priceItemsUnavailable = false;
       state.jobWorkDateUnavailable = false;
+      state.interventions = (d.interventions || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      state.interventionsUnavailable = false;
       state.apartmentsUnavailable = false;
       state.apartmentLinksUnavailable = false;
       state.quoteJobLinkUnavailable = false;
@@ -37,7 +39,7 @@ const Store = {
 
     if (!state.supa) throw new Error('Supabase non collegato');
 
-    const [clients, apartmentsRes, quotes, jobs, entriesRes, materialsRes, movementsRes, priceItemsRes] = await Promise.all([
+    const [clients, apartmentsRes, quotes, jobs, entriesRes, materialsRes, movementsRes, priceItemsRes, interventionsRes] = await Promise.all([
       state.supa.from('clients').select('*').order('name', { ascending: true }),
       state.supa.from('apartments').select('*').order('created_at', { ascending: false }),
       state.supa.from('quotes').select('*').order('date', { ascending: false }),
@@ -45,7 +47,8 @@ const Store = {
       state.supa.from('entries').select('*').order('date', { ascending: false }),
       state.supa.from('materials').select('*').order('name', { ascending: true }),
       state.supa.from('material_movements').select('*').order('date', { ascending: false }),
-      state.supa.from('price_items').select('*').order('description', { ascending: true })
+      state.supa.from('price_items').select('*').order('description', { ascending: true }),
+      state.supa.from('interventions').select('*').order('date', { ascending: true })
     ]);
 
     if (clients.error) throw clients.error;
@@ -76,6 +79,10 @@ const Store = {
     if (priceItemsRes.error && !isTableMissing(priceItemsRes.error)) throw priceItemsRes.error;
     state.priceItemsUnavailable = !!priceItemsRes.error;
     state.priceItems = priceItemsRes.data || [];
+
+    if (interventionsRes.error && !isTableMissing(interventionsRes.error)) throw interventionsRes.error;
+    state.interventionsUnavailable = !!interventionsRes.error;
+    state.interventions = interventionsRes.data || [];
 
     if (apartmentsRes.error) {
       const msg = String(apartmentsRes.error.message || '').toLowerCase();
@@ -372,6 +379,7 @@ const Store = {
     if (state.mode === 'local') {
       const d = localData();
       d.jobs = d.jobs.filter((j) => j.id !== id);
+      d.interventions = (d.interventions || []).filter((i) => i.job_id !== id);
       saveLocalData(d);
     } else {
       const { error } = await state.supa.from('jobs').delete().eq('id', id);
@@ -560,6 +568,65 @@ const Store = {
       saveLocalData(d);
     } else {
       const { error } = await state.supa.from('price_items').delete().eq('id', id);
+      if (error) throw error;
+    }
+    await this.loadAll();
+  },
+
+  async saveIntervention(intervention) {
+    const normalized = normalizeIntervention(intervention);
+    if (!normalized.job_id) throw new Error('Scegli il lavoro a cui collegare l’intervento.');
+    const jobTitle = (state.jobs.find((j) => j.id === normalized.job_id) || {}).title || '';
+    if (!normalized.title && jobTitle) normalized.title = jobTitle;
+
+    const now = new Date().toISOString();
+    const payload = { ...normalized, updated_at: now };
+    const reopensJob = normalized.status !== 'Completato' && normalized.status !== 'Annullato';
+
+    if (state.mode === 'local') {
+      const d = localData();
+      if (!Array.isArray(d.interventions)) d.interventions = [];
+      if (intervention.id) {
+        const i = d.interventions.findIndex((x) => x.id === intervention.id);
+        if (i === -1) throw new Error('Intervento non trovato');
+        d.interventions[i] = { ...d.interventions[i], ...payload };
+      } else {
+        d.interventions.push({ id: uid(), created_at: now, ...payload });
+      }
+      if (reopensJob) {
+        const job = (d.jobs || []).find((j) => j.id === normalized.job_id);
+        if (job && job.status === 'Completato') {
+          job.status = 'In corso';
+          job.updated_at = now;
+        }
+      }
+      saveLocalData(d);
+    } else {
+      if (state.interventionsUnavailable) throw new Error('Interventi non ancora attivi sul server: ricarica più tardi.');
+      const { error } = intervention.id
+        ? await state.supa.from('interventions').update(payload).eq('id', intervention.id)
+        : await state.supa.from('interventions').insert({ ...payload, user_id: state.user.id });
+      if (error) throw error;
+
+      if (reopensJob) {
+        const job = state.jobs.find((j) => j.id === normalized.job_id);
+        if (job && job.status === 'Completato') {
+          const { error: jobError } = await state.supa.from('jobs')
+            .update({ status: 'In corso', updated_at: now }).eq('id', job.id);
+          if (jobError) throw jobError;
+        }
+      }
+    }
+    await this.loadAll();
+  },
+
+  async deleteIntervention(id) {
+    if (state.mode === 'local') {
+      const d = localData();
+      d.interventions = (d.interventions || []).filter((i) => i.id !== id);
+      saveLocalData(d);
+    } else {
+      const { error } = await state.supa.from('interventions').delete().eq('id', id);
       if (error) throw error;
     }
     await this.loadAll();

@@ -33,6 +33,7 @@
 | 15 dicembre 2026 | Icona euro corretta e decisione MVP prima degli artigiani | — | Pubblicato |
 | 15 dicembre 2026 | Versione vendibile: pagamenti, foto, soldi e magazzino | — | Pubblicato |
 | 15 dicembre 2026 | Sollecito WhatsApp, data intervento e listino prezzi | — | Pubblicato |
+| 15 dicembre 2026 | Interventi schedulati, calendario e menu Soldi/Magazzino separati | — | Pubblicato |
 
 ---
 
@@ -996,6 +997,54 @@ il push.
 **Prossimo:** riverifica dell'utente sulle funzioni nuove; poi testi
 legali completi, email/prezzo definitivi e prova con i primi artigiani
 a prodotto completo.
+
+---
+
+## 15 dicembre 2026 — Interventi schedulati, calendario e menu separati
+
+**Obiettivo:** su indicazioni dell'utente in sequenza: lavoro come
+contenitore di più interventi programmati (si torna più volte, si chiude
+e si riapre a seconda del cliente), calendario con viste mese/
+settimana/giorno, separazione di Soldi e Magazzino nel menu, e barrette
+dell'euro uguali (sembravano storte).
+
+**Modifiche:**
+- **Modello interventi:** nuova tabella `interventions` (migrazione
+  `...120700`, applicata via flusso automatico) con data, ora facoltativa,
+  titolo, note e stato proprio Programmato/In corso/Completato/Annullato.
+  Gestione dentro il modulo lavoro (aggiungi/modifica/elimina,
+  completa-riapri con un tocco); riaprire un intervento di un lavoro
+  completato lo riporta da solo “In corso”. La vecchia data singola
+  (`work_date`) resta nei dati ma non è più usata in interfaccia.
+- **Calendario:** nuova vista con tre raggruppamenti — mese (griglia con
+  anteprime e giorno selezionato), settimana (7 colonne, la pastiglia
+  apre la giornata) e giorno (agenda completa) — navigazione
+  precedente/successivo e Oggi, dettaglio del giorno con azioni rapide
+  (inizia/completa/riapri, modifica, apri lavoro, nuovo intervento con
+  data precompilata). Dashboard “Prossimi interventi” ora legge gli
+  interventi; scheda lavoro con prossimo intervento e avanzamento.
+- **Menu separati:** “Soldi” (registro entrate/spese con filtri) e
+  “Magazzino” (materiali, valore giacenza, sottoscorte, ultimi movimenti)
+  sono voci distinte nella barra laterale e in quella in basso
+  (8 voci, etichette con troncamento su schermi piccoli).
+- **Icona euro:** barrette pareggiate (stessa lunghezza e allineamento),
+  verificate a occhio ingrandite. Cache `idesk-v23`.
+
+**Test:**
+- Smoke test: 78 → **87/87** (intervento creato nel lavoro convertito,
+  calendario in mese/settimana/giorno, completa/riapri, voci di menu
+  separate, schermata Magazzino). CI completa dopo il push.
+
+**Problemi:** nessuno funzionale. Due falsi allarmi del test risolti
+(selettore del pulsante acquisto/documento corretto) senza toccare
+l'app, più la correzione reale delle barrette dell'euro.
+
+**Pubblicazione:** migrazione applicata (run `49630668852`), commit
+delle funzioni e di questa documentazione; CI e sito verificati.
+
+**Prossimo:** riverifica dell'utente su calendario e menu separati;
+poi testi legali/dati per la vendita e prova con i primi artigiani a
+prodotto completo.
 
 ---
 

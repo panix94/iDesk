@@ -160,8 +160,9 @@ Valori **esatti** ammessi:
 - `In corso`
 - `Completato`
 
-La data intervento (`work_date`, facoltativa) non cambia lo stato: serve
-solo a promemoria e pannello “Prossimi interventi” in dashboard.
+La data singola (`work_date`, facoltativa e storica) resta per
+compatibilità; la programmazione vera è nella tabella `interventions`
+(più interventi per lavoro, ognuno con stato proprio — vedi §5).
 
 ## 5. Soldi e magazzino (`entries`, `materials`, `material_movements`)
 
@@ -184,6 +185,11 @@ solo a promemoria e pannello “Prossimi interventi” in dashboard.
 - `price_items` (listino): `description`, `price`, `vat` (0/4/5/10/22),
   `notes`; l'app le inserisce come righe di preventivo già compilate. Con
   RLS come le altre tabelle (`price_items_owner_all`).
+- `interventions` (interventi schedulati): `job_id` (FK `jobs`, cascade),
+  `title`, `date`, `time` (testo `HH:MM`, può essere vuota), `status`
+  (`Programmato`/`In corso`/`Completato`/`Annullato`, check), `notes`.
+  Un lavoro completato che riapre un intervento torna da solo
+  `In corso` (gestito dall'app in `Store.saveIntervention`).
 
 ## 6. Indici
 

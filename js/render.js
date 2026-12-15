@@ -18,7 +18,9 @@ const VIEW_TITLES = {
   'client-detail': 'Scheda cliente',
   quotes: 'Preventivi',
   jobs: 'Lavori svolti',
-  money: 'Soldi e magazzino',
+  money: 'Soldi',
+  warehouse: 'Magazzino',
+  calendar: 'Calendario',
   settings: 'Impostazioni'
 };
 
@@ -42,6 +44,8 @@ function showView(name) {
   if (name === 'quotes') renderQuotes();
   if (name === 'jobs') renderJobs();
   if (name === 'money') renderMoney();
+  if (name === 'warehouse') renderMaterials();
+  if (name === 'calendar') renderCalendar();
   if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
 
   window.scrollTo({ top: 0 });
@@ -54,6 +58,8 @@ function renderAll() {
   renderQuotes();
   renderJobs();
   renderMoney();
+  renderMaterials();
+  renderCalendar();
   renderPriceItems();
   renderSettingsInfo();
   updateModeUI();
@@ -284,32 +290,166 @@ function renderDashboard() {
     }).join('');
   }
 
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const upcoming = state.jobs
-    .filter((j) => j.work_date && j.status !== 'Completato')
-    .map((j) => {
-      const d = new Date(String(j.work_date).slice(0, 10) + 'T00:00:00');
-      return { job: j, diff: Math.round((d - todayStart) / 86400000) };
-    })
-    .filter((x) => Number.isFinite(x.diff))
-    .sort((a, b) => a.diff - b.diff)
+  const upcoming = state.interventions
+    .filter((i) => i.status !== 'Completato' && i.status !== 'Annullato')
+    .map((i) => ({ intervention: i, job: jobById(i.job_id), diff: interventionDiffDays(i.date) }))
+    .filter((x) => x.job && x.diff !== null)
+    .sort((a, b) => a.diff - b.diff || String(a.intervention.time || '').localeCompare(String(b.intervention.time || '')))
     .slice(0, 5);
   const datePanel = $('#dash-date-panel');
   const dateBox = $('#dash-date-list');
   if (datePanel && dateBox) {
     datePanel.hidden = !upcoming.length;
     if (upcoming.length) {
-      dateBox.innerHTML = upcoming.map(({ job, diff }) => {
-        const when = diff < 0 ? 'Scaduto il ' + fmtDate(job.work_date) : (diff === 0 ? 'Oggi' : (diff === 1 ? 'Domani' : fmtDate(job.work_date)));
-        return '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(job.id) + '">' +
+      dateBox.innerHTML = upcoming.map(({ intervention, job, diff }) => {
+        const when = diff < 0 ? 'Scaduto il ' + fmtDate(intervention.date) : (diff === 0 ? 'Oggi' : (diff === 1 ? 'Domani' : fmtDate(intervention.date)));
+        return '<button type="button" class="mini-row" data-action="edit-intervention" data-id="' + esc(intervention.id) + '">' +
           '<span class="mini-main">' +
-            '<span class="mini-title">' + esc(job.title) + '</span>' +
-            '<span class="mini-sub">' + esc(clientName(job.client_id)) + ' · ' + esc(when) + '</span>' +
+            '<span class="mini-title">' + esc(intervention.title || job.title) + '</span>' +
+            '<span class="mini-sub">' + esc(job.title) + ' · ' + esc(clientName(job.client_id)) + ' · ' + esc(when) + (intervention.time ? ' ' + esc(intervention.time) : '') + '</span>' +
           '</span>' +
-          statusBadge(job.status) +
+          '<span class="chip ' + (intervention.status === 'In corso' ? 'wait' : '') + '">' + esc(intervention.status) + '</span>' +
         '</button>';
       }).join('');
+    }
+  }
+}
+
+/* ---------- Calendario interventi ---------- */
+function interventionsByDate() {
+  const map = new Map();
+  state.interventions
+    .filter((i) => i.status !== 'Annullato')
+    .slice()
+    .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')) ||
+      String(a.title || '').localeCompare(String(b.title || ''), 'it'))
+    .forEach((i) => {
+      const key = String(i.date || '').slice(0, 10);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(i);
+    });
+  return map;
+}
+
+function shiftCalendarDate(dateStr, mode, dir) {
+  const base = new Date(String(dateStr || '').slice(0, 10) + 'T00:00:00');
+  const start = Number.isNaN(base.getTime()) ? new Date() : base;
+  if (mode === 'week') {
+    start.setDate(start.getDate() + dir * 7);
+    return isoFromDate(start);
+  }
+  if (mode === 'day') {
+    start.setDate(start.getDate() + dir);
+    return isoFromDate(start);
+  }
+  const day = start.getDate();
+  const target = new Date(start.getFullYear(), start.getMonth() + dir, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, last));
+  return isoFromDate(target);
+}
+
+function calendarDayListHtml(dateStr) {
+  const list = interventionsByDate().get(dateStr) || [];
+  if (!list.length) return '<p class="mini-empty">Nessun intervento in questo giorno.</p>';
+  return list.map((i) => {
+    const job = jobById(i.job_id);
+    const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
+    return '<div class="payment-row">' +
+      '<span class="m-main"><span class="m-name">' + esc(i.title || 'Intervento') + '</span>' +
+      '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
+      '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
+      '<span class="card-tools">' +
+        '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
+        '<button type="button" class="icon-btn" data-action="edit-intervention" data-id="' + esc(i.id) + '" aria-label="Modifica intervento">' + ICONS.pencil + '</button>' +
+        (job ? '<button type="button" class="link-btn" data-action="edit-job" data-id="' + esc(job.id) + '">Lavoro</button>' : '') +
+      '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function renderCalendar() {
+  const grid = $('#calendar-grid');
+  if (!grid) return;
+
+  const mode = ['month', 'week', 'day'].includes(state.calendarMode) ? state.calendarMode : 'month';
+  state.calendarMode = mode;
+  const selected = String(state.calendarDate || todayISO()).slice(0, 10);
+  const sel = new Date(selected + 'T00:00:00');
+  const safeSel = Number.isNaN(sel.getTime()) ? new Date() : sel;
+  const today = todayISO();
+  const byDate = interventionsByDate();
+  const monthNames = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  const titleEl = $('#cal-title');
+
+  $$('#cal-mode-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.getAttribute('data-cal-mode-btn') === mode);
+  });
+
+  const evClass = (i) => {
+    if (i.status === 'Completato') return 'done';
+    const diff = interventionDiffDays(i.date);
+    return diff !== null && diff < 0 ? 'late' : '';
+  };
+  const evText = (i) => esc((i.time ? i.time + ' ' : '') + (i.title || 'Intervento'));
+
+  if (mode === 'month') {
+    const y = safeSel.getFullYear();
+    const m = safeSel.getMonth();
+    if (titleEl) titleEl.textContent = monthNames[m].charAt(0).toUpperCase() + monthNames[m].slice(1) + ' ' + y;
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const days = new Date(y, m + 1, 0).getDate();
+    let html = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']
+      .map((d) => '<div class="cal-head">' + d + '</div>').join('');
+    for (let b = 0; b < offset; b++) html += '<div class="cal-day blank"></div>';
+    for (let day = 1; day <= days; day++) {
+      const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const evts = byDate.get(iso) || [];
+      html += '<button type="button" class="cal-day' + (iso === today ? ' today' : '') + (iso === selected ? ' selected' : '') + '" data-cal-day="' + iso + '">' +
+        '<span class="cal-num">' + day + '</span>' +
+        evts.slice(0, 2).map((i) => '<span class="cal-ev ' + evClass(i) + '">' + evText(i) + '</span>').join('') +
+        (evts.length > 2 ? '<span class="cal-more">+' + (evts.length - 2) + ' altri</span>' : '') +
+      '</button>';
+    }
+    grid.className = 'calendar-grid';
+    grid.innerHTML = html;
+  } else if (mode === 'week') {
+    const monday = new Date(safeSel);
+    monday.setDate(safeSel.getDate() - ((safeSel.getDay() + 6) % 7));
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    if (titleEl) titleEl.textContent = fmtDate(isoFromDate(monday)) + ' – ' + fmtDate(isoFromDate(sunday));
+    const labels = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    grid.className = 'cal-week';
+    grid.innerHTML = Array.from({ length: 7 }, (_, idx) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + idx);
+      const iso = isoFromDate(d);
+      const evts = byDate.get(iso) || [];
+      return '<div class="cal-week-day' + (iso === today ? ' today' : '') + (iso === selected ? ' selected' : '') + '">' +
+        '<div class="cal-week-head">' + labels[idx] + ' ' + d.getDate() + '</div>' +
+        (evts.length
+          ? evts.map((i) => '<button type="button" class="cal-ev-btn ' + evClass(i) + '" data-cal-day="' + iso + '" data-cal-mode="day">' + evText(i) + '</button>').join('')
+          : '<span class="muted small">—</span>') +
+      '</div>';
+    }).join('');
+  } else {
+    if (titleEl) titleEl.textContent = fmtDate(selected);
+    grid.className = '';
+    grid.innerHTML = '<h4 class="m-title" style="margin-top:0">' + esc(fmtDate(selected)) + '</h4>' + calendarDayListHtml(selected);
+  }
+
+  const detail = $('#cal-day-detail');
+  if (detail) {
+    if (mode === 'day') {
+      detail.hidden = true;
+      detail.innerHTML = '';
+    } else {
+      detail.hidden = false;
+      detail.innerHTML =
+        '<div class="panel-head"><h3>' + esc(fmtDate(selected)) + '</h3>' +
+        '<button type="button" class="btn small ghost" data-action="new-intervention-day" data-id="' + esc(selected) + '">Nuovo intervento</button></div>' +
+        calendarDayListHtml(selected);
     }
   }
 }
@@ -400,6 +540,11 @@ function renderMaterials() {
     }).join('');
   }
 
+  const setWh = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
+  setWh('#wh-value', fmtMoney(round2(state.materials.reduce((sum, m) => sum + Number(m.quantity || 0) * Number(m.unit_cost || 0), 0))));
+  setWh('#wh-count', String(state.materials.length));
+  setWh('#wh-low', String(state.materials.filter((m) => Number(m.reorder_level || 0) > 0 && Number(m.quantity || 0) <= Number(m.reorder_level || 0)).length));
+
   if (movementsBox) {
     const recent = state.materialMovements.slice(0, 8);
     movementsBox.innerHTML = recent.length ? recent.map((m) => {
@@ -457,7 +602,6 @@ function renderMoney() {
       'Nuova entrata',
       'new-entry'
     );
-    renderMaterials();
     return;
   }
 
@@ -476,8 +620,6 @@ function renderMoney() {
           : '')) +
     '</div>';
   }).join('');
-
-  renderMaterials();
 }
 
 /* ---------- Clienti ---------- */
@@ -840,14 +982,10 @@ function renderJobs() {
       matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
       linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
     ].filter(Boolean).join(' · ');
-    let workDiff = null;
-    if (j.work_date) {
-      const d = new Date(String(j.work_date).slice(0, 10) + 'T00:00:00');
-      const t = new Date();
-      t.setHours(0, 0, 0, 0);
-      const diff = Math.round((d - t) / 86400000);
-      if (Number.isFinite(diff)) workDiff = diff;
-    }
+    const allIntervs = interventionsForJob(j.id);
+    const doneIntervs = allIntervs.filter((i) => i.status === 'Completato').length;
+    const nextInterv = nextInterventionForJob(j.id);
+    const workDiff = nextInterv ? interventionDiffDays(nextInterv.date) : null;
 
     return '<article class="job-card">' +
       '<div class="job-head">' +
@@ -856,13 +994,15 @@ function renderJobs() {
           '<p class="muted">' + esc(clientName(j.client_id)) +
             (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') +
             (linkedQuote ? ' · da preventivo n. ' + esc(linkedQuote.number || '—') : '') +
-            (j.work_date ? ' · intervento ' + esc(fmtDate(j.work_date)) : '') +
+            (nextInterv
+              ? ' · prossimo intervento ' + esc(fmtDate(nextInterv.date)) + (nextInterv.time ? ' ' + esc(nextInterv.time) : '')
+              : (allIntervs.length ? ' · ' + doneIntervs + '/' + allIntervs.length + ' interventi completati' : '')) +
             ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
         '</div>' +
         statusBadge(j.status) +
         (workDiff !== null && j.status !== 'Completato'
           ? (workDiff < 0 ? '<span class="chip wait">Scaduto</span>' : (workDiff === 0 ? '<span class="chip ok">Oggi</span>' : ''))
-          : '') +
+          : (allIntervs.length && doneIntervs === allIntervs.length ? '<span class="chip ok">Interventi completati</span>' : '')) +
       '</div>' +
       '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
       (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +

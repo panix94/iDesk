@@ -759,13 +759,27 @@ async function run() {
     JSON.stringify(converted)
   );
 
+  await evaluate(`document.querySelector('#add-intervention-btn').click()`);
+  await sleep(400);
   await evaluate(`(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    document.querySelector('#job-work-date').value = iso;
-    return iso;
+    document.querySelector('#intervention-title').value = 'Primo sopralluogo';
+    document.querySelector('#intervention-date').value = todayISO();
+    document.querySelector('#intervention-time').value = '09:30';
+    document.querySelector('#intervention-form').requestSubmit();
+    return true;
   })()`);
+  await sleep(900);
+
+  const intervCreated = await evaluate(`({
+    count: state.interventions.length,
+    linked: !!(state.interventions[0] && state.interventions[0].job_id === state.jobs.find((j) => j.quote_id).id),
+    jobModalOpen: !document.querySelector('#job-modal').hidden
+  })`);
+  check(
+    'Intervento creato dentro il lavoro',
+    intervCreated.count === 1 && intervCreated.linked && intervCreated.jobModalOpen,
+    JSON.stringify(intervCreated)
+  );
 
   await evaluate(`(() => {
     const bin = atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -808,8 +822,51 @@ async function run() {
   })`);
   check(
     'Pannello prossimi interventi in dashboard',
-    datePanel.visible && datePanel.text.includes('Domani') && datePanel.text.includes('2026-001'),
+    datePanel.visible && datePanel.text.includes('Oggi') && datePanel.text.includes('Primo sopralluogo'),
     datePanel.text.replace(/\\s+/g, ' ').slice(0, 120)
+  );
+
+  // Calendario: mese, settimana, giorno e chiudi/riapri intervento
+  await evaluate(`showView('calendar')`);
+  await sleep(400);
+  check(
+    'Calendario mensile mostra l’intervento di oggi',
+    await evaluate(`document.querySelector('#calendar-grid').textContent.includes('Primo sopralluogo')`)
+  );
+
+  await evaluate(`document.querySelector('#cal-day-detail [data-action="toggle-intervention"]').click()`);
+  await sleep(900);
+  check(
+    'Intervento iniziato dal calendario',
+    await evaluate(`state.interventions[0].status === 'In corso'`)
+  );
+
+  await evaluate(`document.querySelector('#cal-day-detail [data-action="toggle-intervention"]').click()`);
+  await sleep(900);
+  check(
+    'Intervento completato dal calendario',
+    await evaluate(`state.interventions[0].status === 'Completato'`)
+  );
+
+  await evaluate(`document.querySelector('[data-cal-mode-btn="week"]').click()`);
+  await sleep(400);
+  check(
+    'Vista settimanale mostra l’intervento',
+    await evaluate(`document.querySelector('#calendar-grid').textContent.includes('Primo sopralluogo')`)
+  );
+
+  await evaluate(`document.querySelector('[data-cal-mode-btn="day"]').click()`);
+  await sleep(400);
+  check(
+    'Vista giornaliera mostra l’agenda',
+    await evaluate(`document.querySelector('#calendar-grid').textContent.includes('Primo sopralluogo')`)
+  );
+
+  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
+  await sleep(900);
+  check(
+    'Intervento riaperto dalla vista giornaliera',
+    await evaluate(`state.interventions[0].status === 'Programmato'`)
   );
 
   // Listino prezzi: nuova voce in Impostazioni, poi inserita in un preventivo
@@ -858,6 +915,13 @@ async function run() {
 
   await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
   await sleep(300);
+
+  const navItems = await evaluate(`[...document.querySelectorAll('.side-nav [data-nav]')].map((b) => b.getAttribute('data-nav') + ':' + b.textContent.trim()).join(',')`);
+  check(
+    'Menu: Soldi e Magazzino sono voci separate',
+    navItems.includes('money:Soldi') && navItems.includes('warehouse:Magazzino'),
+    navItems
+  );
 
   // Soldi: spesa collegata al lavoro convertito ed entrata varia
   await evaluate(`showView('money')`);
@@ -914,6 +978,8 @@ async function run() {
   await sleep(300);
 
   // Magazzino: materiale, acquisto e utilizzo su un lavoro
+  await evaluate(`showView('warehouse')`);
+  await sleep(300);
   await evaluate(`document.querySelector('[data-action="new-material"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
@@ -936,6 +1002,11 @@ async function run() {
     'Materiale creato in magazzino',
     materialCreated.count === 1 && materialCreated.qty === 100,
     JSON.stringify(materialCreated)
+  );
+
+  check(
+    'Schermata Magazzino separata mostra il materiale',
+    await evaluate(`document.querySelector('#materials-list').textContent.includes('Vite 4x40') && document.querySelector('#wh-count').textContent === '1'`)
   );
 
   const materialId = await evaluate(`state.materials[0].id`);
