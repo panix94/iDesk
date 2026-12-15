@@ -1972,6 +1972,7 @@ function renderJobs() {
         '</label>' +
         '<div class="card-tools">' +
           '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(j.id) + '" aria-label="Modifica lavoro">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn" data-action="duplicate-job" data-id="' + esc(j.id) + '" aria-label="Duplica lavoro" title="Duplica lavoro">' + ICONS.copy + '</button>' +
           '<button type="button" class="icon-btn danger" data-action="delete-job" data-id="' + esc(j.id) + '" aria-label="Elimina lavoro">' + ICONS.trash + '</button>' +
         '</div>' +
       '</div>' +
@@ -2803,6 +2804,35 @@ async function handleAction(action, id) {
 
   if (action === 'edit-job') {
     openJobModal(state.jobs.find((j) => j.id === id) || null);
+    return;
+  }
+
+  if (action === 'duplicate-job') {
+    const source = state.jobs.find((j) => j.id === id);
+    if (!source) return;
+
+    // Copia nuova: stesso titolo/cliente/appartamento/note, da ricominciare
+    const copy = {
+      id: null,
+      client_id: source.client_id || null,
+      apartment_id: source.apartment_id || null,
+      title: source.title || '',
+      status: 'Da iniziare',
+      notes: source.notes || ''
+    };
+    const before = new Set(state.jobs.map((j) => j.id));
+
+    try {
+      await Store.saveJob(copy);
+      renderAll();
+      toast('Lavoro duplicato: pronto da modificare.', 'success');
+
+      const saved = state.jobs.find((j) => !before.has(j.id));
+      if (saved) openJobModal(saved);
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
     return;
   }
 

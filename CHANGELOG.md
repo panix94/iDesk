@@ -50,9 +50,11 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   nomi un po' diversi (es. “Vico San Donato” → “Vico di San Donato”,
   Genova). Google Maps resta un'opzione futura (prime 10.000 ricerche/
   mese gratis, ma serve un account con pagamento collegato per la chiave).
+- Duplicazione lavoro in un tocco: nasce una copia “Da iniziare” (stesso
+  titolo, cliente, appartamento e note) e si apre subito per modificarla.
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v12`).
+- Cache dell'app aggiornata (`idesk-v13`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

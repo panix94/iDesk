@@ -85,12 +85,13 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 18. Duplicazione preventivo (bozza copia creata ed editor aperto).
 19. Scheda cliente con dati e storico collegato.
 20. Ricerche in Preventivi e Lavori (filtri per stato e titolo).
-21. Appartamenti del cliente: salvataggio e verifica online con coordinate.
-22. Ricerca indirizzi con due motori (Nominatim + Photon uniti, senza doppioni).
-23. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
-24. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
-25. Pulizia finale e ritorno al login.
-26. Nessun errore JavaScript.
+21. Duplicazione lavoro (copia “Da iniziare”, editor aperto).
+22. Appartamenti del cliente: salvataggio e verifica online con coordinate.
+23. Ricerca indirizzi con due motori (Nominatim + Photon uniti, senza doppioni).
+24. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
+25. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
+26. Pulizia finale e ritorno al login.
+27. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

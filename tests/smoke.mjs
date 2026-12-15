@@ -661,6 +661,27 @@ async function run() {
   );
   check('Ricerca lavori filtra per titolo', jobSearchResult === 1, String(jobSearchResult));
 
+  // Duplica lavoro: copia “Da iniziare” creata ed editor aperto
+  await evaluate(`document.querySelector('[data-action="duplicate-job"]').click()`);
+  await sleep(900);
+
+  const duplicatedJob = await evaluate(`({
+    count: state.jobs.length,
+    fresh: state.jobs.filter((j) => j.status === 'Da iniziare').length,
+    modalOpen: !document.querySelector('#job-modal').hidden,
+    title: document.querySelector('#job-title').value
+  })`);
+
+  check(
+    'Lavoro duplicato come “Da iniziare”',
+    duplicatedJob.count === 2 && duplicatedJob.fresh === 1,
+    JSON.stringify(duplicatedJob)
+  );
+  check('Editor della copia lavoro aperto', duplicatedJob.modalOpen && duplicatedJob.title === 'Tapparella camera', duplicatedJob.title);
+
+  await evaluate(`closeModal(document.querySelector('#job-modal'))`);
+  await sleep(300);
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};
