@@ -838,6 +838,7 @@ function registerServiceWorker() {
 /* ---------- Avvio ---------- */
 async function boot() {
   hydrateIcons();
+  renderBottomMenu();
   registerServiceWorker();
   setupInstallPrompt();
   bindEvents();

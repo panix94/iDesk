@@ -16,6 +16,7 @@ function onDocumentClick(event) {
   const nav = event.target.closest('[data-nav]');
   if (nav) {
     event.preventDefault();
+    setMoreSheet(false);
     showView(nav.getAttribute('data-nav'));
     return;
   }
@@ -29,6 +30,7 @@ function onDocumentClick(event) {
   const actionEl = event.target.closest('[data-action]');
   if (actionEl) {
     event.preventDefault();
+    setQuickMenu(false);
     handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));
     return;
   }
@@ -105,6 +107,37 @@ async function onDocumentChange(event) {
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
 
+  /* Scelte del menu del telefono dalle Impostazioni */
+  if (event.target.matches && event.target.matches('[data-menu-bar]')) {
+    const checked = $$('[data-menu-bar]').filter((c) => c.checked).map((c) => c.getAttribute('data-menu-bar'));
+    if (checked.length > MENU_BAR_MAX) {
+      event.target.checked = false;
+      toast('Al massimo ' + MENU_BAR_MAX + ' voci nella barra: togli prima una voce.', 'error');
+      return;
+    }
+    if (checked.length < 1) {
+      event.target.checked = true;
+      toast('Almeno una voce deve restare nella barra.', 'error');
+      return;
+    }
+    state.menuSettings.bar = MENU_ITEMS.map((i) => i.name).filter((n) => checked.includes(n));
+    saveMenuSettings(state.menuSettings);
+    renderBottomMenu();
+    markActiveNav(state.view);
+    const countEl = $('#menu-bar-count');
+    if (countEl) countEl.textContent = state.menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci in barra';
+    toast('Menu aggiornato.', 'success');
+    return;
+  }
+  if (event.target.id === 'menu-quick-toggle') {
+    state.menuSettings.quick = event.target.checked;
+    saveMenuSettings(state.menuSettings);
+    renderBottomMenu();
+    if (!state.menuSettings.quick) setQuickMenu(false);
+    toast(state.menuSettings.quick ? 'Pulsante “+” mostrato.' : 'Pulsante “+” nascosto.', 'success');
+    return;
+  }
+
   const select = event.target.closest('[data-job-status]');
   if (!select) return;
 
@@ -123,13 +156,105 @@ async function onDocumentChange(event) {
   }
 }
 
+/* Ondina al tocco sui pulsanti "a pressione" (scelta del 15 dicembre 2026):
+   un cerchio chiaro parte dal punto toccato e si allarga, poi sparisce.
+   Solo effetto visivo: non cambia mai l'azione del pulsante. */
+function pressRipple(event) {
+  const btn = event.target.closest && event.target.closest('.btn');
+  if (!btn || btn.disabled) return;
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  let x = event.clientX - rect.left;
+  let y = event.clientY - rect.top;
+  if (!x && !y) { x = rect.width / 2; y = rect.height / 2; }
+  const ink = document.createElement('span');
+  ink.className = 'ripple-ink';
+  ink.style.width = size + 'px';
+  ink.style.height = size + 'px';
+  ink.style.left = (x - size / 2) + 'px';
+  ink.style.top = (y - size / 2) + 'px';
+  btn.appendChild(ink);
+  setTimeout(() => ink.remove(), 500);
+}
+
+/* ---------- Menu del telefono: tendina "Altro" e azioni rapide "＋" ---------- */
+function setMoreSheet(open) {
+  const sheet = $('#more-sheet');
+  const handle = $('#more-handle');
+  if (!sheet || !handle) return;
+  sheet.hidden = !open;
+  handle.classList.toggle('open', open);
+  handle.setAttribute('aria-expanded', String(open));
+  handle.setAttribute('aria-label', open ? 'Chiudi le altre voci del menu' : 'Apri le altre voci del menu');
+}
+
+function setQuickMenu(open) {
+  const menu = $('#quick-menu');
+  const fab = $('#quick-fab');
+  if (!menu || !fab) return;
+  menu.hidden = !open;
+  fab.classList.toggle('open', open);
+  fab.setAttribute('aria-expanded', String(open));
+}
+
+function bindMoreAndQuick() {
+  const handle = $('#more-handle');
+  const fab = $('#quick-fab');
+  const sheet = $('#more-sheet');
+  const nav = $('.bottomnav');
+  if (handle && sheet) {
+    handle.addEventListener('click', () => {
+      const open = sheet.hidden;
+      if (open) setQuickMenu(false);
+      setMoreSheet(open);
+    });
+  }
+  if (fab) {
+    fab.addEventListener('click', () => {
+      const menu = $('#quick-menu');
+      const open = menu && menu.hidden;
+      if (open) setMoreSheet(false);
+      setQuickMenu(open);
+    });
+  }
+  /* Tocco fuori dal pannello: chiudi le azioni rapide */
+  document.addEventListener('click', (event) => {
+    const menu = $('#quick-menu');
+    if (menu && !menu.hidden && !(event.target.closest && event.target.closest('.quick-wrap'))) {
+      setQuickMenu(false);
+    }
+  });
+  const grab = $('.sheet-grab');
+  if (grab) grab.addEventListener('click', () => setMoreSheet(false));
+
+  /* Scorrere il dito in su sulla barra apre la tendina; in giù la chiude */
+  let touchStartY = null;
+  [nav, sheet].forEach((el) => {
+    if (!el) return;
+    el.addEventListener('touchstart', (event) => {
+      touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (event) => {
+      if (touchStartY === null) return;
+      const dy = event.changedTouches[0].clientY - touchStartY;
+      touchStartY = null;
+      if (dy < -40) setMoreSheet(true);
+      else if (dy > 40) setMoreSheet(false);
+    }, { passive: true });
+  });
+}
+
 function bindEvents() {
+  document.addEventListener('click', pressRipple, true);
+  bindMoreAndQuick();
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('input', onDocumentInput);
   document.addEventListener('change', onDocumentChange);
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    setMoreSheet(false);
+    setQuickMenu(false);
     const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
     const top = openModals[openModals.length - 1];
     if (top && top.id !== 'confirm-modal') closeModal(top);

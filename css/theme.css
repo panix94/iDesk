@@ -1,72 +1,85 @@
 /* ============================================================
-   iDesk — Tema unico "Bottega" (scelto il 15 dicembre 2026)
+   iDesk — Tema unico "Rovere moderno e salvia"
+   (scelto il 15 dicembre 2026 sulla pagina di prova
+   prove-grafiche.html: tema C, logo n.3 "Armadio",
+   pulsanti a pressione vera. Primo artigiano: un falegname
+   che monta arredamenti.)
    ------------------------------------------------------------
    TUTTI i colori e le scelte grafiche stanno qui, in un posto solo.
    Per cambiare grafica si modifica SOLO questo file:
    - l'app carica theme.css + style.css (index.html)
    - le pagine pubbliche caricano theme.css + public.css
-   Carta calda, accento terracotta, titoli in serif, ombre leggere.
+   Rovere chiaro, salvia per gli accenti, titoli serif,
+   angoli morbidi, pulsanti con spessore sotto (a pressione).
    ============================================================ */
 
 :root {
   /* Carta e inchiostro */
-  --bg: #FAF7F1;
-  --surface: #FFFDF8;
-  --ink: #2B2620;
-  --ink-soft: #5A4F42;
-  --muted: #7C7365;
-  --line: #E9DFCF;
-  --line-strong: #D9C9A8;
-  --gray-soft: #EFE9DC;
+  --bg: #F6F5EF;
+  --surface: #FFFFFF;
+  --ink: #2C2A20;
+  --ink-soft: #5F5B4A;
+  --muted: #77735F;
+  --line: #E3E0D2;
+  --line-strong: #C9C2A8;
+  --gray-soft: #EFEDE2;
 
-  /* Accento terracotta (i nomi --blue restano per compatibilità
-     con le classi esistenti: ora puntano alla terracotta) */
-  --primary: #B4552D;
-  --primary-600: #9A4524;
-  --primary-soft: #F8E9DE;
-  --blue: #B4552D;
-  --blue-soft: #F8E9DE;
+  /* Accento rovere (i nomi --blue restano per compatibilità
+     con le classi esistenti: ora puntano al rovere) */
+  --primary: #6F5B34;
+  --primary-600: #57512B;
+  --primary-soft: #ECE9D8;
+  --on-primary: #FFFDF2;
+  --blue: #6F5B34;
+  --blue-soft: #ECE9D8;
 
-  /* Caloreoro per avanzamenti e avvisi */
-  --accent: #C98A2B;
-  --amber: #8F5E14;
-  --amber-soft: #F8EDD3;
-  --warn-line: #EAD9AE;
-  --topbar-bg: rgba(250, 247, 241, .88);
-  --line-soft: rgba(233, 223, 207, .7);
-  --shadow-tab: 0 1px 4px rgba(90, 65, 35, .10);
-  --shadow-modal: 0 24px 60px rgba(43, 33, 24, .35);
-  --green-dark: #2F5233;
+  /* Salvia per avanzamenti, legno per i dettagli di bottega,
+     e il bordo sotto dei pulsanti "a pressione" */
+  --accent: #7D8C66;
+  --amber: #7A6414;
+  --amber-soft: #F1EAD2;
+  --warn-line: #DDCF9E;
+  --wood-1: #D9C29A;
+  --wood-2: #A68A5B;
+  --wood-3: #6E5636;
+  --btn-edge: #453A1E;
+  --btn-edge-danger: #7E1B14;
+  --topbar-bg: rgba(246, 245, 239, .88);
+  --line-soft: rgba(227, 224, 210, .7);
+  --shadow-tab: 0 1px 4px rgba(60, 55, 35, .12);
+  --shadow-modal: 0 24px 60px rgba(44, 42, 32, .35);
+  --green-dark: #46583B;
   --red-dark: #7F1D1D;
 
   /* Stati */
-  --green: #4E7A51;
-  --green-soft: #E9F1E4;
+  --green: #5F7350;
+  --green-soft: #E8EDE0;
   --red: #B3261E;
   --red-soft: #F9E9E2;
   --red-line: #E3B3A6;
 
-  /* Forme e ombre leggere */
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(90, 65, 35, .05), 0 8px 24px rgba(90, 65, 35, .07);
-  --shadow-primary: 0 6px 14px rgba(180, 85, 45, .22);
-  --shadow-logo: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(180, 85, 45, .25);
-  --shadow-preview: 0 18px 40px rgba(90, 65, 35, .10);
-  --overlay: rgba(43, 33, 24, .45);
+  /* Forme morbide e ombre leggere */
+  --radius: 18px;
+  --shadow: 0 1px 3px rgba(60, 55, 35, .05), 0 12px 30px rgba(60, 55, 35, .07);
+  --shadow-primary: 0 10px 20px rgba(111, 91, 52, .25);
+  --shadow-logo: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(111, 91, 52, .28);
+  --shadow-preview: 0 18px 40px rgba(60, 55, 35, .12);
+  --overlay: rgba(44, 42, 32, .45);
 
   /* Focus (tastiera/tocco) */
-  --focus-outline: 3px solid rgba(180, 85, 45, .35);
-  --focus-ring: 0 0 0 3px rgba(180, 85, 45, .14);
+  --focus-outline: 3px solid rgba(111, 91, 52, .45);
+  --focus-ring: 0 0 0 3px rgba(111, 91, 52, .16);
 
-  /* Logo e schermata di accesso */
-  --logo-gradient: linear-gradient(135deg, #8F3E20, #C06538);
+  /* Logo e schermata di accesso: gradiente tenuto per compatibilità
+     (il marchio vero ora è icons/logo-armadio.svg) */
+  --logo-gradient: linear-gradient(135deg, #8A6F47, #6F5B34);
   --auth-gradient:
-    radial-gradient(circle at 15% 20%, rgba(232, 161, 92, .28), transparent 42%),
-    radial-gradient(circle at 90% 80%, rgba(201, 122, 74, .25), transparent 42%),
-    linear-gradient(135deg, #2E211A, #5C3420 55%, #B4552D);
-  --auth-art-text: #F1E4D3;
-  --auth-art-text-soft: #EADBC6;
-  --auth-dot: #E8A15C;
+    radial-gradient(circle at 15% 20%, rgba(217, 194, 154, .26), transparent 42%),
+    radial-gradient(circle at 90% 80%, rgba(125, 140, 102, .28), transparent 42%),
+    linear-gradient(135deg, #35321F, #5C4A2E 55%, #6F5B34);
+  --auth-art-text: #F3EFE2;
+  --auth-art-text-soft: #E2DCC8;
+  --auth-dot: #A9BC8B;
 
   /* Tipografia: titoli con carattere da stampa */
   --font-display: Georgia, "Times New Roman", serif;

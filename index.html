@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#B4552D">
+  <meta name="theme-color" content="#6F5B34">
   <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">
   <title>iDesk — Il tuo banco di lavoro</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/logo-armadio.svg">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/theme.css">
@@ -17,7 +18,7 @@
   <!-- ================= SCHERMATA DI AVVIO ================= -->
   <div id="splash" class="splash">
     <div class="brand brand-big">
-      <span class="logo-mark">iD</span>
+      <span class="logo-mark"><img src="icons/logo-armadio.svg" alt=""></span>
       <span class="brand-name">iDesk</span>
     </div>
     <div class="spinner" aria-hidden="true"></div>
@@ -28,7 +29,7 @@
   <div id="app" class="app" hidden>
     <aside class="sidebar">
       <div class="brand">
-        <span class="logo-mark">iD</span>
+        <span class="logo-mark"><img src="icons/logo-armadio.svg" alt=""></span>
         <span class="brand-name">iDesk</span>
       </div>
 
@@ -77,7 +78,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <div class="brand brand-mobile">
-            <span class="logo-mark">iD</span>
+            <span class="logo-mark"><img src="icons/logo-armadio.svg" alt=""></span>
             <span class="brand-name">iDesk</span>
           </div>
           <h1 id="page-title">Riepilogo</h1>
@@ -512,6 +513,27 @@
             </section>
 
             <section class="panel">
+              <h3>Menu del telefono</h3>
+              <p class="muted small">Scegli quali voci tenere nella barra in basso: al massimo 5. Le altre si aprono tirando su la linguetta “Altro” in cima alla barra. Sul PC il menu laterale resta completo.</p>
+              <p class="small" style="margin:10px 0 4px"><strong id="menu-bar-count"></strong></p>
+              <div class="menu-choice-list">
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="dashboard"><span data-icon="grid"></span>Riepilogo</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="clients"><span data-icon="users"></span>Clienti</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="quotes"><span data-icon="file"></span>Preventivi</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="jobs"><span data-icon="briefcase"></span>Lavori</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="calendar"><span data-icon="calendar"></span>Calendario</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="money"><span data-icon="euro"></span>Soldi</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="warehouse"><span data-icon="package"></span>Magazzino</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="settings"><span data-icon="settings"></span>Impostazioni</label>
+              </div>
+              <label class="menu-choice" style="margin-top:10px">
+                <input type="checkbox" id="menu-quick-toggle">
+                Mostra il pulsante tondo “+” in basso a destra (azioni rapide)
+              </label>
+              <p class="hint-box">Le scelte valgono su questo dispositivo: telefono e PC possono avere barre diverse.</p>
+            </section>
+
+            <section class="panel">
               <h3>I tuoi dati</h3>
               <p class="muted small">Scarica una copia dei tuoi dati. Il backup JSON contiene tutto; i file CSV si aprono con Excel.</p>
               <div class="btn-row">
@@ -575,23 +597,41 @@
       </main>
     </div>
 
+    <!-- Altre voci del telefono: massimo 5 in barra, le altre si aprono
+         tirando su la linguetta in cima alla barra (o toccandola). -->
+    <div class="bottom-sheet" id="more-sheet" hidden>
+      <div class="sheet-grab" aria-hidden="true"><span></span></div>
+      <p class="sheet-title">Altre voci</p>
+      <div class="sheet-items" id="more-sheet-items"></div>
+    </div>
+
     <nav class="bottomnav" aria-label="Menu inferiore">
-      <button type="button" data-nav="dashboard"><span data-icon="grid"></span><span>Riepilogo</span></button>
-      <button type="button" data-nav="clients"><span data-icon="users"></span><span>Clienti</span></button>
-      <button type="button" data-nav="quotes"><span data-icon="file"></span><span>Preventivi</span></button>
-      <button type="button" data-nav="jobs"><span data-icon="briefcase"></span><span>Lavori</span></button>
-      <button type="button" data-nav="calendar"><span data-icon="calendar"></span><span>Calendario</span></button>
-      <button type="button" data-nav="money"><span data-icon="euro"></span><span>Soldi</span></button>
-      <button type="button" data-nav="warehouse"><span data-icon="package"></span><span>Magazzino</span></button>
-      <button type="button" data-nav="settings"><span data-icon="settings"></span><span>Altro</span></button>
+      <button type="button" class="more-handle" id="more-handle" aria-expanded="false" aria-controls="more-sheet" aria-label="Apri le altre voci del menu">
+        <span class="grab-pill"></span><span class="handle-label">Altro<i class="chev"></i></span>
+      </button>
+      <span class="bottomnav-items" id="bottomnav-items"></span>
     </nav>
+
+    <!-- Pulsante tondo in basso a destra: azioni rapide -->
+    <div class="quick-wrap" id="quick-wrap">
+      <div class="quick-menu" id="quick-menu" role="menu" aria-label="Azioni rapide" hidden>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-quote"><span data-icon="file"></span>Nuovo preventivo</button>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-job"><span data-icon="briefcase"></span>Nuovo lavoro</button>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-intervention" data-id=""><span data-icon="calendar"></span>Nuovo intervento</button>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-client"><span data-icon="users"></span>Nuovo cliente</button>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="entrata"><span data-icon="euro"></span>Nuova entrata</button>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="spesa"><span data-icon="euro"></span>Nuova spesa</button>
+        <button type="button" class="qa-item" role="menuitem" data-action="new-material"><span data-icon="package"></span>Nuovo materiale</button>
+      </div>
+      <button type="button" class="fab-quick" id="quick-fab" aria-haspopup="menu" aria-expanded="false" aria-controls="quick-menu" aria-label="Azioni rapide">+</button>
+    </div>
   </div>
 
   <!-- ================= LOGIN ================= -->
   <div id="auth-screen" class="auth-screen" hidden>
     <div class="auth-art">
       <div class="brand light">
-        <span class="logo-mark">iD</span>
+        <span class="logo-mark"><img src="icons/logo-armadio.svg" alt=""></span>
         <span class="brand-name">iDesk</span>
       </div>
       <h2>Il banco di lavoro del tuo mestiere.</h2>
@@ -607,7 +647,7 @@
     <div class="auth-panel">
       <div class="auth-box">
         <div class="brand brand-auth">
-          <span class="logo-mark">iD</span>
+          <span class="logo-mark"><img src="icons/logo-armadio.svg" alt=""></span>
           <span class="brand-name">iDesk</span>
         </div>
 

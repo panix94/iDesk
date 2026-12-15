@@ -10,8 +10,8 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — importazione backup, correzioni clienti (± quantità, eliminazione bloccata con lavori) e messaggi recupero password; prima interventi/calendario e menu separati Soldi/Magazzino |
-| **Ultimi test** | Smoke test 92/92 superati il 15 dicembre 2026 (anche in CI) |
+| **Ultima modifica all'app** | 15 dicembre 2026 — nuova grafica Rovere (tema C), logo Armadio ovunque (marchio, scheda Chrome, icone app), pulsanti a pressione, barra telefono a 5 voci con tendina e pulsante + azioni rapide; prima importazione backup e correzioni clienti |
+| **Ultimi test** | Smoke test 97/97 superati il 15 dicembre 2026 (anche in CI) |
 | **Chiusura sessione 15 dic** | Tutto pubblicato, CI verde e sito verificato; in attesa di: riverifica utente sulle funzioni vendibili e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
 ## 1. In sintesi
@@ -37,7 +37,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v27` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v28` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona
@@ -101,10 +101,22 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   alimentano il costo materiali del lavoro).
 - **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
   e impilati nelle finestre (verificato a 375px).
-- **Grafica “Bottega”:** carta calda, terracotta, titoli serif, ombre leggere.
+- **Grafica “Rovere moderno e salvia”** (scelta il 15 dicembre 2026 sulla
+  pagina di prova, poi rimossa): rovere chiaro, salvia, titoli serif,
+  angoli morbidi, **logo Armadio** (`icons/logo-armadio.svg`) in app,
+  pagine pubbliche, scheda di Chrome e icone installate (192/512/maskable
+  rigenerate). **Pulsanti a pressione vera** con spessore sotto che si
+  accorcia premendo e ondina al tocco (niente vibrazione).
   Palette unica in [`css/theme.css`](css/theme.css); pagine pubbliche
   (landing/Privacy/Termini/Aiuto) in [`css/public.css`](css/public.css):
   cambiare tema tocca quasi solo `theme.css`.
+- **Menu telefono a 5 voci + azioni rapide:** la barra in basso mostra al
+  massimo 5 voci (scelte in Impostazioni → “Menu del telefono”, salvate per
+  dispositivo in `idesk_menu_settings`); le altre stanno nella tendina che
+  si apre tirando su la linguetta “Altro”. Pulsante tondo “+” in basso a
+  destra con preventivo/lavoro/intervento/cliente/entrata/spesa/materiale
+  (disattivabile nelle stesse Impostazioni). Su PC il menu laterale resta
+  completo con tutte le voci.
 - **Checklist “primi passi”:** nel Riepilogo guida i nuovi utenti in 4 passi
   (dati attività, primo cliente, primo preventivo, prima stampa); sparisce a
   passi completati.
@@ -181,7 +193,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Riverifica utente delle funzioni vendibili e importazione del file di prova, poi testi legali/dati definitivi per la vendita | Fatte il 15 dicembre: pagamenti, conversione preventivo→lavoro, foto, soldi/magazzino separati, WhatsApp, interventi+calendario, listino, import backup. Restano: file `idesk-dati-prova.json` da importare nell'account personale dell'utente (sessione già autenticata), Privacy/Termini senza segnaposto (servono dati dell'utente), email assistenza e prezzo definitivi in landing. **In corso:** scelta della nuova grafica “legno” per il primo artigiano falegname (monta arredamenti) sulla pagina di prova locale [`prove-grafiche.html`](prove-grafiche.html) — non pubblicata; attese le scelte di tema (A/B/C), logo (1–6) e pulsanti dell'utente prima di applicarla all'app |
+| Alta | Riverifica utente delle funzioni vendibili e importazione del file di prova, poi testi legali/dati definitivi per la vendita | Fatte il 15 dicembre: pagamenti, conversione preventivo→lavoro, foto, soldi/magazzino separati, WhatsApp, interventi+calendario, listino, import backup. Restano: file `idesk-dati-prova.json` da importare nell'account personale dell'utente (sessione già autenticata), Privacy/Termini senza segnaposto (servono dati dell'utente), email assistenza e prezzo definitivi in landing. Fatta il 15 dicembre anche la nuova grafica Rovere (pagina di prova rimossa dopo l'applicazione) |
 | Media | Attivare e provare il backup del database | Export **e import** manuali disponibili e provati; controllo API eseguito (0 backup automatici, atteso col gratuito): piano Pro quando si vende |
 | Media | Prova con i primi artigiani | Solo dopo i punti sopra (decisione utente: prima un prodotto vendibile, poi gli artigiani) |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
@@ -194,7 +206,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 |---|---|
 | [`index.html`](index.html) | Schermate, modali e area di stampa |
 | [`css/style.css`](css/style.css) | Grafica responsive (PC/telefono) e stampa |
-| [`css/theme.css`](css/theme.css) | Tema unico Bottega: tutti i colori e le scelte grafiche (unico punto da modificare per cambiare tema) |
+| [`css/theme.css`](css/theme.css) | Tema unico Rovere moderno e salvia: tutti i colori e le scelte grafiche (unico punto da modificare per cambiare tema) |
 | [`css/public.css`](css/public.css) | Stili delle pagine pubbliche (landing, Privacy, Termini, Guida/Aiuto) |
 | [`js/utils.js`](js/utils.js) | Aiuti, icone, stato, profilo, costanti |
 | [`js/store.js`](js/store.js) | Magazziniere dei dati (locale o Supabase) |

@@ -39,6 +39,7 @@
 | 15 dicembre 2026 | Importazione backup e file dati di prova per l'account vero | — | Pubblicato |
 | 15 dicembre 2026 | Handoff di chiusura sessione (ripartire da chat nuova) | — | Pubblicato |
 | 15 dicembre 2026 | Prove grafiche legno: tre temi, sei loghi, pulsanti tattili | — | Solo locale, da scegliere |
+| 15 dicembre 2026 | Grafica applicata: Rovere, logo Armadio, pulsanti a pressione, menu a 5 voci e azioni rapide | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1241,6 +1242,78 @@ cache PWA aggiornata) e la pagina di prova rimossa.
 `http://127.0.0.1:8766/prove-grafiche.html` col server di sessione)
 e comunica tema, logo e tipo di pulsanti; poi si applica la
 direzione scelta all'app e si pubblica.
+
+---
+
+## 15 dicembre 2026 — Grafica applicata: Rovere, logo Armadio, pulsanti a pressione, menu a 5 voci e azioni rapide
+
+**Obiettivo:** applicare all'app vera le scelte fatte sulla pagina di prova
+(tema C “Rovere moderno e salvia”, logo n.3 “Armadio”, pulsanti a pressione
+vera, vibrazione no), più due richieste aggiunte in corso d'opera: anche il
+logo nell'icona dell'app e nella scheda in cima a Chrome; menu del telefono
+con massimo 5 categorie e resto tirando su; pulsante tondo “+” in basso a
+destra con azioni rapide; possibilità di cambiare le voci del menu dalle
+Impostazioni.
+
+**Modifiche:**
+- **Tema:** `css/theme.css` riscritto su Rovere/salvia (sfondo `#F6F5EF`,
+  accento `#6F5B34`, salvia `#7D8C66`, raggi 18px), con variabili legno e
+  bordo pulsante (`--btn-edge`); `css/public.css` allineato (marchio e
+  pulsanti a pressione nelle pagine pubbliche).
+- **Logo:** nuovo `icons/logo-armadio.svg` usato come marchio in app e
+  pagine pubbliche (al posto del testo “iD”), come icona della scheda di
+  Chrome (`rel=icon` SVG in tutte le pagine) e per rigenerare
+  `icon-192.png`/`icon-512.png` (angoli resi trasparenti); nuova
+  `icons/icon-maskable-512.svg` + PNG per Android; `manifest.json`
+  aggiornato (colori e icone). Colore barra Chrome `#6F5B34` in tutte
+  le pagine.
+- **Pulsanti a pressione:** in `css/style.css` principali/secondari/
+  elimina/WhatsApp/con icona/filtri hanno spessore sotto che si accorcia
+  premendo (traslazione 3–4px), ondina al tocco aggiunta in
+  `js/events.js` (`pressRipple`, solo effetto visivo), scheda statistiche
+  con filetto legno in cima, sollevamento leggero delle card su PC,
+  barre di avanzamento con venatura, `prefers-reduced-motion` rispettato.
+  Nessuna vibrazione (scelta dell'utente: no/non provata).
+- **Menu telefono:** barra in basso costruita da `renderBottomMenu()`
+  (`js/render.js`) con al massimo 5 voci (predefinite Riepilogo, Clienti,
+  Preventivi, Lavori, Calendario); le altre stanno nella tendina
+  `#more-sheet` che si apre tirando su la linguetta “Altro”
+  (`#more-handle`: tocco o scorrimento del dito, anche giù per chiudere).
+  Il menu laterale su PC resta completo con le 8 voci.
+- **Azioni rapide:** pulsante tondo “+” (`#quick-fab`, in basso a destra)
+  che apre `#quick-menu` con nuovo preventivo, lavoro, intervento,
+  cliente, entrata, spesa e materiale, riusando le azioni esistenti.
+- **Impostazioni del menu:** nuova sezione “Menu del telefono”
+  (caselle per le 8 voci, massimo 5 con avviso, interruttore per il
+  pulsante “+”); scelte salvate per dispositivo in
+  `localStorage idesk_menu_settings` (`loadMenuSettings` in
+  `js/utils.js`), applicate subito da `renderBottomMenu`.
+- Pagina di prova `prove-grafiche.html` rimossa dall'albero finale
+  (resta nella storia Git); sezione aggiunta in Guida/Aiuto (§11).
+  Cache `idesk-v28`.
+
+**Test:**
+- Sintassi JS di tutti i file in `js/` + service worker + smoke:
+  superata (intercettato e corretto un nome duplicato nel test).
+- Smoke test completo in locale: **97/97** (92 precedenti + tema Rovere,
+  logo armadio/scheda/manifest, menu a 5 voci e tendina, azioni rapide
+  con spesa “spesa” aperta, scelta menu dalle Impostazioni salvata).
+- Verifiche visive in Chrome (PC 1280 e telefono 390): accesso con
+  nuovo logo e pulsanti, dashboard con filetto legno, pulsante “+” e suo
+  menu, tendina “Altro”, sezione Impostazioni con caselle; corretta in
+  sessione la sovrapposizione avvisi/pulsante “+” (avvisi alzati su
+  telefono). Icone 192/512/maskable generate e rilette a occhio.
+
+**Problemi:** nessuno funzionale. Nota: l'icona installata già presente
+sulla schermata Home degli utenti già installati si aggiorna solo
+reinstallando l'app o quando il sistema rinnova l'icona PWA; la scheda
+di Chrome si aggiorna al ricaricamento (icona SVG nuova).
+
+**Pubblicazione:** cache `idesk-v28`, commit di questo blocco; CI e sito
+verificati dopo il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente sulla nuova grafica (telefono e PC,
+icona installata e scheda Chrome); poi testi legali/dati per la vendita.
 
 ---
 

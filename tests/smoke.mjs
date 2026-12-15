@@ -1222,7 +1222,7 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
-  // Tema unico Bottega (css/theme.css): terracotta, carta e titoli serif
+  // Tema unico Rovere moderno e salvia (css/theme.css): rovere, carta e titoli serif
   const themeCheck = await evaluate(`({
     primary: getComputedStyle(document.querySelector('.btn.primary')).backgroundColor,
     bg: getComputedStyle(document.body).backgroundColor,
@@ -1230,11 +1230,108 @@ async function run() {
   })`);
 
   check(
-    'Tema Bottega unico applicato',
-    themeCheck.primary === 'rgb(180, 85, 45)' &&
-      themeCheck.bg === 'rgb(250, 247, 241)' &&
+    'Tema Rovere moderno unico applicato',
+    themeCheck.primary === 'rgb(111, 91, 52)' &&
+      themeCheck.bg === 'rgb(246, 245, 239)' &&
       themeCheck.headingFont.includes('Georgia'),
     JSON.stringify(themeCheck)
+  );
+
+  // Logo armadio ovunque: marchio nelle schermate, icona della scheda e dell'app
+  const brandCheck = await evaluate(`({
+    marks: [...document.querySelectorAll('.logo-mark img')].map((img) => img.getAttribute('src')),
+    faviconSvg: !!document.querySelector('link[rel="icon"][type="image/svg+xml"]')
+  })`);
+  const manifestTheme = await evaluate(`fetch('manifest.json').then((r) => r.json()).then((m) => m.theme_color)`);
+
+  check(
+    'Logo armadio: marchio, scheda Chrome e icona app aggiornati',
+    brandCheck.marks.length >= 5 && brandCheck.marks.every((s) => s === 'icons/logo-armadio.svg') &&
+      brandCheck.faviconSvg && manifestTheme === '#6F5B34',
+    JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
+  );
+
+  // Menu telefono: massimo 5 voci in barra, le altre nella tendina "Altro"
+  const mobileNav = await evaluate(`({
+    bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+    sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+    fab: !!document.querySelector('#quick-fab')
+  })`);
+  check(
+    'Menu telefono: max 5 in barra, resto tirando su',
+    mobileNav.bar.length === 5 &&
+      mobileNav.sheet.includes('money') && mobileNav.sheet.includes('warehouse') && mobileNav.sheet.includes('settings') &&
+      mobileNav.fab,
+    JSON.stringify(mobileNav)
+  );
+
+  await evaluate(`document.querySelector('#more-handle').click()`);
+  await sleep(250);
+  const sheetOpen = await evaluate(`!document.querySelector('#more-sheet').hidden`);
+  await evaluate(`document.querySelector('.bottom-sheet button[data-nav="money"]').click()`);
+  await sleep(350);
+  const sheetNav = await evaluate(`({
+    view: state.view,
+    closed: document.querySelector('#more-sheet').hidden
+  })`);
+  check(
+    'Tendina Altro: apre, naviga e si chiude',
+    sheetOpen && sheetNav.view === 'money' && sheetNav.closed,
+    JSON.stringify(sheetNav)
+  );
+
+  // Azioni rapide: il "+" in basso a destra apre il menu e crea una spesa
+  await evaluate(`document.querySelector('#quick-fab').click()`);
+  await sleep(250);
+  const quickOpen = await evaluate(`({
+    open: !document.querySelector('#quick-menu').hidden,
+    items: [...document.querySelectorAll('#quick-menu [data-action]')].map((b) => b.getAttribute('data-action'))
+  })`);
+  await evaluate(`document.querySelector('#quick-menu [data-action="new-entry"][data-id="spesa"]').click()`);
+  await sleep(350);
+  const quickModal = await evaluate(`({
+    modalOpen: !document.querySelector('#entry-modal').hidden,
+    kind: document.querySelector('#entry-kind') ? document.querySelector('#entry-kind').value : ''
+  })`);
+  await evaluate(`closeModal(document.querySelector('#entry-modal'))`);
+  await sleep(200);
+  await evaluate(`showView('dashboard')`);
+  await sleep(250);
+  check(
+    'Azioni rapide: il + apre il menu e la spesa il modulo',
+    quickOpen.open && quickOpen.items.includes('new-quote') && quickOpen.items.includes('new-job') &&
+      quickOpen.items.includes('new-entry') && quickModal.modalOpen && quickModal.kind === 'spesa',
+    JSON.stringify({ quickOpen, quickModal })
+  );
+
+  // Scelte del menu dalle Impostazioni: leva una voce dalla barra, poi rimettila
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  await evaluate(`(() => {
+    const cb = document.querySelector('[data-menu-bar="calendar"]');
+    cb.checked = false;
+    cb.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await sleep(300);
+  const menuReload = await evaluate(`({
+    bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+    sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+    saved: JSON.parse(localStorage.getItem('idesk_menu_settings') || '{}')
+  })`);
+  await evaluate(`(() => {
+    const cb = document.querySelector('[data-menu-bar="calendar"]');
+    cb.checked = true;
+    cb.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await sleep(300);
+  await evaluate(`showView('dashboard')`);
+  await sleep(250);
+  check(
+    'Impostazioni menu: voce spostata in tendina e salvata',
+    menuReload.bar.length === 4 && !menuReload.bar.includes('calendar') &&
+      menuReload.sheet.includes('calendar') &&
+      Array.isArray(menuReload.saved.bar) && !menuReload.saved.bar.includes('calendar'),
+    JSON.stringify(menuReload)
   );
 
   const euroIcon = await evaluate(`(() => {

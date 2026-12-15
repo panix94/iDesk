@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v27';
+const CACHE_NAME = 'idesk-v28';
 
 const FILES = [
   'index.html',
@@ -25,8 +25,11 @@ const FILES = [
   'js/print.js',
   'js/events.js',
   'manifest.json',
+  'icons/logo-armadio.svg',
+  'icons/icon-maskable-512.svg',
   'icons/icon-192.png',
-  'icons/icon-512.png'
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png'
 ];
 
 /* Quando installo l'app, salvo una copia dei file. */

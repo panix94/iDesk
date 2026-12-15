@@ -93,8 +93,43 @@ const LS = {
   local: 'idesk_local_data',
   business: 'idesk_business_profile',
   trial: 'idesk_trial_started',
-  printed: 'idesk_printed'
+  printed: 'idesk_printed',
+  menu: 'idesk_menu_settings'
 };
+
+/* ---------- Menu del telefono (scelto nelle Impostazioni) ----------
+   Al massimo 5 voci stanno nella barra in basso; le altre si aprono
+   tirando su la linguetta "Altro". Vale su questo dispositivo: sul PC
+   il menu laterale resta completo. */
+const MENU_ITEMS = [
+  { name: 'dashboard', label: 'Riepilogo', icon: 'grid' },
+  { name: 'clients', label: 'Clienti', icon: 'users' },
+  { name: 'quotes', label: 'Preventivi', icon: 'file' },
+  { name: 'jobs', label: 'Lavori', icon: 'briefcase' },
+  { name: 'calendar', label: 'Calendario', icon: 'calendar' },
+  { name: 'money', label: 'Soldi', icon: 'euro' },
+  { name: 'warehouse', label: 'Magazzino', icon: 'package' },
+  { name: 'settings', label: 'Impostazioni', icon: 'settings' }
+];
+const MENU_BAR_DEFAULT = ['dashboard', 'clients', 'quotes', 'jobs', 'calendar'];
+const MENU_BAR_MAX = 5;
+
+function loadMenuSettings() {
+  try {
+    const raw = localStorage.getItem(LS.menu);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      const valid = MENU_ITEMS.map((i) => i.name);
+      const bar = (Array.isArray(saved.bar) ? saved.bar : []).filter((n) => valid.includes(n)).slice(0, MENU_BAR_MAX);
+      return { bar: bar.length ? bar : [...MENU_BAR_DEFAULT], quick: saved.quick !== false };
+    }
+  } catch (err) { /* si torna ai valori di partenza */ }
+  return { bar: [...MENU_BAR_DEFAULT], quick: true };
+}
+
+function saveMenuSettings(settings) {
+  try { localStorage.setItem(LS.menu, JSON.stringify(settings)); } catch (err) { /* telefono pieno: resta solo in memoria */ }
+}
 
 const state = {
   mode: null,          // 'local' oppure 'cloud'
@@ -134,6 +169,7 @@ const state = {
   quoteSearch: '',
   jobSearch: '',
   selectedClientId: null,
+  menuSettings: loadMenuSettings(),
   installPrompt: null,
   editingQuote: null,
   trialStartedAt: null

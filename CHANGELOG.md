@@ -80,6 +80,13 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Menu separati:** “Soldi” (registro entrate/spese) e “Magazzino”
   (materiali e movimenti) sono due voci e due schermate distinte, anche
   nella barra in basso del telefono.
+- **Pulsante tondo “+” (azioni rapide):** in basso a destra, su telefono
+  e PC, apre un piccolo menu con nuovo preventivo, nuovo lavoro, nuovo
+  intervento, nuovo cliente, nuova entrata, nuova spesa e nuovo materiale.
+- **Menu del telefono personalizzabile:** in Impostazioni → “Menu del
+  telefono” si scelgono le voci della barra in basso (massimo 5; le altre
+  stanno nella tendina che si apre tirando su la linguetta “Altro”) e se
+  mostrare il pulsante “+”. Le scelte sono per dispositivo.
 - Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
   aggiornamento della cache PWA blocca la pubblicazione (prima andava
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
@@ -92,7 +99,17 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
-- **Grafica rifatta — tema “Bottega”**: fondo carta calda, accento
+- **Grafica rifatta — tema “Rovere moderno e salvia”** (scelto sulla pagina
+  di prova `prove-grafiche.html`, poi rimossa): rovere chiaro e salvia,
+  angoli morbidi, nuovo logo “Armadio” in tutta l'app, nelle pagine
+  pubbliche, come icona della scheda di Chrome e come icona installata
+  (192/512 e variante maskable Android rigenerate da
+  `icons/logo-armadio.svg`). Pulsanti “a pressione vera” ovunque: spessore
+  sotto che si accorcia premendo, ondina al tocco, niente vibrazione.
+  Barra in basso del telefono a massimo 5 voci con tendina “Altro”
+  (prima erano 8 voci strette con etichette troncate).
+- **Grafica rifatta — tema “Bottega” (superata dal tema Rovere)**:
+  fondo carta calda, accento
   terracotta, titoli con carattere serif e ombre leggere in tutta l'app
   (schermate, accesso, stampa) e nelle pagine pubbliche. Palette in un
   solo file (`css/theme.css`): per cambiare tema si modifica solo lì.
@@ -103,7 +120,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v27`).
+- Cache dell'app aggiornata (`idesk-v28`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in

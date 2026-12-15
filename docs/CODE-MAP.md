@@ -104,7 +104,7 @@ Gli script sono caricati in quest'ordine:
 
 | Sezione | Contenuto |
 |---|---|
-| Tema unico | `css/theme.css`: palette Bottega, ombre, focus (unico posto dei colori) |
+| Tema unico | `css/theme.css`: palette Rovere moderno e salvia, ombre, focus, bordi dei pulsanti (unico posto dei colori) |
 | Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
 | Variabili e base | Colori, tipografia, reset |
 | Logo / Bottoni / Campi | Componenti riutilizzabili |
@@ -159,7 +159,7 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ### Aggiungere una sezione nuova
 
-1. Aggiungi i pulsanti in `.side-nav` e `.bottomnav` (`data-nav="nome"`).
+1. Aggiungi il pulsante in `.side-nav` (`data-nav="nome"`) e la voce in `MENU_ITEMS` (`js/utils.js`): la barra in basso del telefono (massimo 5 voci scelte) e la tendina “Altro” si costruiscono da lì con `renderBottomMenu()`; aggiungi anche la casella in Impostazioni → “Menu del telefono” (`index.html`).
 2. Aggiungi `<section class="view" id="view-nome" hidden>`.
 3. Aggiungi il titolo in `VIEW_TITLES`.
 4. Aggiungi il ramo `if (name === 'nome') renderNome();` in `showView`.

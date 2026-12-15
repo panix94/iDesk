@@ -190,7 +190,7 @@ Il test:
 19. verifica la ricerca indirizzi con i due motori (fetch simulato);
 20. verifica la duplicazione di un lavoro;
 21. simula uno schermo telefono (375px) e verifica i campi in una colonna;
-22. verifica il tema Bottega unico (colori e titoli serif da `css/theme.css`);
+22. verifica il tema Rovere moderno unico (colori e titoli serif da `css/theme.css`), il logo Armadio (marchio, scheda Chrome, manifest), il menu telefono a 5 voci con tendina e scelte dalle Impostazioni, e le azioni rapide del pulsante “+”;
 23. verifica il recupero password: stessa password rifiutata con messaggio
     chiaro, password diversa accettata (Supabase simulato);
 24. verifica il disegno dell'icona euro nella dashboard;
