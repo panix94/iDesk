@@ -747,6 +747,11 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
 .onb-icon { font-weight: 800; color: var(--primary); min-width: 20px; text-align: center; }
 .onboarding-list li.done .onb-icon { color: #16a34a; }
 
+.reminder-box { margin-bottom: 16px; border-color: #fde68a; background: #fffbeb; }
+.reminder-box[hidden] { display: none; }
+.reminder-box h3 { color: #92400e; }
+.reminder-sub { margin: 0 0 6px; font-size: .88rem; color: #92400e; }
+
 .detail-head-name { display: flex; align-items: center; gap: 14px; }
 .detail-meta { margin-top: 12px; font-size: .92rem; }
 .detail-meta p { margin: 4px 0; }

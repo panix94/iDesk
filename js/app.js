@@ -37,6 +37,17 @@ const fmtDate = (iso) => {
   return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+/* Giorni passati da una data (YYYY-MM-DD o ISO); 0 se la data non è valida */
+const daysSinceISO = (iso) => {
+  if (!iso) return 0;
+  const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
+  if (Number.isNaN(d.getTime())) return 0;
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.floor((today - start) / 86400000));
+};
+
 /* ---------- Icone (disegni semplici) ---------- */
 const svgWrap = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
 
@@ -1512,6 +1523,39 @@ function renderOnboarding() {
     '</ul>';
 }
 
+/* ---------- Promemoria preventivi senza risposta ---------- */
+function renderQuoteReminders() {
+  const box = $('#quote-reminders');
+  if (!box) return;
+
+  // Per ora i giorni si contano dalla data del preventivo (non esiste
+  // una data di invio salvata): serve solo a ricordare chi sollecitare.
+  const stale = state.quotes
+    .filter((q) => q.status === 'Inviato' && daysSinceISO(q.date) >= 7)
+    .map((q) => ({ q, days: daysSinceISO(q.date) }))
+    .sort((a, b) => b.days - a.days);
+
+  if (!stale.length) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+
+  box.hidden = false;
+  box.innerHTML =
+    '<h3>Preventivi in attesa di risposta</h3>' +
+    '<p class="reminder-sub">Inviati da più di 7 giorni: vale la pena richiamare il cliente.</p>' +
+    stale.map(({ q, days }) =>
+      '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(clientName(q.client_id)) + '</span>' +
+          '<span class="mini-sub">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + ' · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span>' +
+        '</span>' +
+        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
+      '</button>'
+    ).join('');
+}
+
 /* ---------- Riepilogo ---------- */
 function renderDashboard() {
   const hour = new Date().getHours();
@@ -1534,6 +1578,7 @@ function renderDashboard() {
   $('#stat-pending').textContent = String(pending);
   $('#stat-jobs').textContent = String(activeJobs);
   renderOnboarding();
+  renderQuoteReminders();
 
   const latestQuotes = state.quotes.slice(0, 4);
   const quotesBox = $('#dash-quotes');

@@ -73,22 +73,23 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 6. Totali: subtotale 200, IVA 44, totale 244.
 7. Creazione lavoro e cambio stato.
 8. Riepilogo: preventivi in attesa, lavori in corso, incassi.
-9. Accettazione preventivo e aggiornamento incassi.
-10. Persistenza dopo ricarica.
-11. Generazione del documento di stampa con dati attività e logo.
-12. Salvataggio dei dati attività (IVA predefinita e prefisso numeri).
-13. Pagine pubbliche raggiungibili (presentazione, Privacy, Termini).
-14. Cancellazione dei dati di prova e ritorno al login.
-15. Checklist primi passi aggiornata (3 passi su 4).
-16. Modalità invito (scheda registrazione nascosta e riaperta).
-17. Duplicazione preventivo (bozza copia creata ed editor aperto).
-18. Scheda cliente con dati e storico collegato.
-19. Ricerche in Preventivi e Lavori (filtri per stato e titolo).
-20. Appartamenti del cliente: salvataggio e verifica online con coordinate.
-21. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
-22. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
-23. Pulizia finale e ritorno al login.
-24. Nessun errore JavaScript.
+9. Promemoria preventivi inviati da più di 7 giorni (compare e sparisce).
+10. Accettazione preventivo e aggiornamento incassi.
+11. Persistenza dopo ricarica.
+12. Generazione del documento di stampa con dati attività e logo.
+13. Salvataggio dei dati attività (IVA predefinita e prefisso numeri).
+14. Pagine pubbliche raggiungibili (presentazione, Privacy, Termini).
+15. Cancellazione dei dati di prova e ritorno al login.
+16. Checklist primi passi aggiornata (3 passi su 4).
+17. Modalità invito (scheda registrazione nascosta e riaperta).
+18. Duplicazione preventivo (bozza copia creata ed editor aperto).
+19. Scheda cliente con dati e storico collegato.
+20. Ricerche in Preventivi e Lavori (filtri per stato e titolo).
+21. Appartamenti del cliente: salvataggio e verifica online con coordinate.
+22. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
+23. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
+24. Pulizia finale e ritorno al login.
+25. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

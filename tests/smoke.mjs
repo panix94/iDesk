@@ -288,6 +288,33 @@ async function run() {
   check('Preventivi in attesa = 1', dashboard1.pending === '1', dashboard1.pending);
   check('Lavori in corso = 1', dashboard1.jobs === '1', dashboard1.jobs);
   check('Incassi iniziali = 0', /0,00/.test(dashboard1.revenue), dashboard1.revenue);
+  check(
+    'Promemoria nascosto senza preventivi vecchi',
+    await evaluate(`document.querySelector('#quote-reminders').hidden`)
+  );
+
+  // Promemoria: preventivo inviato da 14 giorni (data vecchia, solo in memoria)
+  await evaluate(`(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 14);
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    state.quotes[0].date = iso;
+    state.quotes[0].status = 'Inviato';
+    renderDashboard();
+    return iso;
+  })()`);
+  await sleep(300);
+
+  const reminder = await evaluate(`({
+    visible: !document.querySelector('#quote-reminders').hidden,
+    text: document.querySelector('#quote-reminders').textContent
+  })`);
+
+  check(
+    'Promemoria preventivo in attesa da 14 giorni',
+    reminder.visible && reminder.text.includes('14 giorni') && reminder.text.includes('Mario Rossi'),
+    reminder.text.replace(/\\s+/g, ' ').slice(0, 120)
+  );
 
   // Accetto il preventivo
   await evaluate(`showView('quotes')`);
@@ -306,10 +333,12 @@ async function run() {
 
   const dashboard2 = await evaluate(`({
     pending: document.querySelector('#stat-pending').textContent.trim(),
-    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, '')
+    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, ''),
+    reminderHidden: document.querySelector('#quote-reminders').hidden
   })`);
 
   check('Preventivi in attesa dopo accettazione = 0', dashboard2.pending === '0', dashboard2.pending);
+  check('Promemoria sparisce dopo accettazione', dashboard2.reminderHidden);
   check('Incassi dopo accettazione = 244', /244,00/.test(dashboard2.revenue), dashboard2.revenue);
 
   // Duplica preventivo: nasce una bozza copia e si apre il suo editor

@@ -42,9 +42,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   timestamp unico. Attivazione con due segreti del repository (vedi guida
   amministratore): finché non sono inseriti, le migrazioni restano da
   applicare a mano.
+- Promemoria nel Riepilogo: i preventivi con stato “Inviato” da più di
+  7 giorni (contati dalla data del preventivo) sono elencati in un avviso,
+  così è facile richiamare il cliente.
 
 ### Changed
-- Cache dell'app aggiornata (`idesk-v10`).
+- Cache dell'app aggiornata (`idesk-v11`).
 
 ### Fixed
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
