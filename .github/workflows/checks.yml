@@ -11,12 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Scarica il codice
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
       - name: Prepara Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -45,3 +45,50 @@ jobs:
             exit 1
           fi
           echo "Controllo cache OK"
+
+  # Test completo dei flussi principali in Chrome headless, come in locale
+  # (tests/smoke.mjs): parte a ogni push/PR insieme al controllo sintassi.
+  smoke:
+    name: Test automatico (Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v7
+
+      - name: Prepara Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Avvia server locale e Chrome
+        run: |
+          nohup python3 -m http.server 8765 >server.log 2>&1 &
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium || true)
+          if [ -z "$CHROME" ]; then
+            echo "::error::Chrome non trovato su questo runner."
+            exit 1
+          fi
+          echo "Uso il browser: $CHROME"
+          nohup "$CHROME" --headless=new --disable-gpu --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9222 about:blank >chrome.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s http://127.0.0.1:9222/json/list >/dev/null; then
+              echo "Chrome pronto alla porta 9222"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Chrome non risponde sulla porta 9222"
+          cat chrome.log || true
+          exit 1
+
+      - name: Esegui lo smoke test
+        run: node tests/smoke.mjs
+
+      - name: Mostra i registri in caso di errore
+        if: failure()
+        run: |
+          echo '--- chrome.log ---'
+          cat chrome.log || true
+          echo '--- server.log ---'
+          cat server.log || true
