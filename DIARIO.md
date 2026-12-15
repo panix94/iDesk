@@ -42,6 +42,7 @@
 | 15 dicembre 2026 | Grafica applicata: Rovere, logo Armadio, pulsanti a pressione, menu a 5 voci e azioni rapide | — | Pubblicato (vedi voce) |
 | 15 dicembre 2026 | Correzioni: pulsanti piatti, menu a 4 voci con Impostazioni ultima, tasto indietro funzionante | — | Pubblicato (vedi voce) |
 | 15 dicembre 2026 | Cassetto trascinabile senza linguetta e indietro leggero senza schermata iniziale | — | Pubblicato (vedi voce) |
+| 15 dicembre 2026 | Menu laterale PC: voci scorrevole in verticale su finestra bassa, utente/logout ancorati | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1409,6 +1410,38 @@ su la barra stessa e il cassetto sale mostrando le categorie nascoste.
 
 **Prossimo:** riverifica dell'utente dal telefono installato (trascinata
 in su della barra e tasto indietro vero); poi testi legali/dati vendita.
+
+---
+
+## 15 dicembre 2026 — Menu laterale PC scorrevole su finestra bassa
+
+**Obiettivo:** su PC il menu a sinistra non si adattava all'altezza dello
+schermo; serviva una misura minima sotto la quale comparisse la barra di
+scorrimento verticale, con il riquadro nome utente + logout sempre ancorato
+in fondo.
+
+**Modifiche:**
+- `css/style.css`: la barra laterale è `overflow:hidden`; logo
+  (`flex:none` in cima) e riquadro utente/logout (`flex:none` in fondo)
+  stanno fermi, mentre `.side-nav` (`flex:1; min-height:0;
+  overflow-y:auto`) scorre solo quando le voci non ci stanno più — la
+  barrina compare automaticamente solo in quel caso (stile sottile,
+  `scrollbar-width:thin` + webkit). Voci con `flex:none` così non si
+  schiacciano. Cache `idesk-v31`.
+- **Pulsante “+” marrone e centrato:** colore pieno come gli altri
+  pulsanti principali (tolto il gradiente verdastro/salvia) e segno “+”
+  vettoriale centrato al pixel, non più un carattere tipografico.
+
+**Test:**
+- Smoke test con profilo pulito: **98/98**.
+- Prova visiva e misurata in Chrome a finestra bassa (1280×420):
+  riquadro utente/logout visibile in fondo, elenco voci scorrevole con
+  barrina, logo fermo in cima.
+- **Pubblicazione:** commit di questo blocco; CI e sito verificati dopo
+  il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente provando a ridurre l'altezza della
+finestra del browser su PC; poi testi legali/dati per la vendita.
 
 ---
 

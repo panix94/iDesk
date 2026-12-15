@@ -126,7 +126,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   invisibile solo per tastiera). Pulsante tondo “+” in basso a
   destra con preventivo/lavoro/intervento/cliente/entrata/spesa/materiale
   (disattivabile nelle stesse Impostazioni). Su PC il menu laterale resta
-  completo con tutte le voci.
+  completo con tutte le voci; con finestra bassa solo le voci scorrono in
+  verticale (barrina quando serve), con logo in cima e riquadro
+  utente/logout sempre ancorati in fondo.
 - **Checklist “primi passi”:** nel Riepilogo guida i nuovi utenti in 4 passi
   (dati attività, primo cliente, primo preventivo, prima stampa); sparisce a
   passi completati.
