@@ -25,6 +25,7 @@
 | 15 dicembre 2026 | Handoff serale (revisione utente in corso) | — | Pubblicato |
 | 15 dicembre 2026 | Revisione utente: telefono, promemoria, indirizzi Genova, duplicazione lavori | — | Pubblicato |
 | 15 dicembre 2026 | Attivazioni residue: canali automatici redirect/backup, registrazioni aperte | — | Pubblicato |
+| 15 dicembre 2026 | Token aggiornato: redirect applicati e verificati, backup controllato | — | Pubblicato |
 
 ---
 
@@ -648,6 +649,50 @@ aggiornamento documenti; sito verificato dopo il push.
 segreto su GitHub; l'agente avvia l'applicazione degli URL, la riverifica
 e il controllo backup. Resta manuale la prova del recupero password con
 un'email vera. Intanto: riverifica telefono e prova con i primi artigiani.
+
+---
+
+## 15 dicembre 2026 — Token aggiornato: redirect applicati, backup controllato
+
+**Obiettivo:** chiudere le attivazioni residue dopo l'aggiornamento del
+token Supabase con i permessi aggiunti.
+
+**Contesto:** l'utente ha creato il token `iDesk caricamenti 2` (stessi
+permessi di prima più Auth config in lettura/scrittura e Backups in sola
+lettura) e ha aggiornato il segreto `SUPABASE_ACCESS_TOKEN` su GitHub.
+Prima lettura reale: Site URL ancora il default Supabase
+(`http://localhost:3000`), nessun indirizzo consentito,
+`disable_signup` non impostato (registrazioni attive).
+
+**Modifiche:**
+- Flusso «URL recupero password Supabase»: corretto il campo degli
+  indirizzi (il vero nome nella risposta è `uri_allow_list`; i due
+  tentativi con `additional_redirect_urls`, prima come stringa poi come
+  elenco, rispondevano 200 senza salvare). Commit `b035f79`, `f3d1b54`,
+  `99163e7`.
+- Applicazione eseguita e riverificata: Site URL =
+  `https://panix94.github.io/iDesk/`, `uri_allow_list` contiene il sito
+  pubblico e i due indirizzi di prova locale (run `49598430602`).
+- Guida amministratore, handoff e diario aggiornati con lo stato reale.
+
+**Test:**
+- Letture con il nuovo token: configurazione Auth HTTP 200; elenco backup
+  HTTP 200 con **0 backup** (atteso col piano gratuito, run `49597695571`).
+- Flusso «Migrazioni Supabase» avviato col nuovo token: successo
+  (run `49598562823`), quindi il token vecchio può essere revocato.
+- Nessuna modifica al codice dell'app.
+
+**Problemi:** i due formati errati del campo indirizzi (risposta 200 ma
+salvataggio ignorato), risolti leggendo i nomi dei campi dalla risposta
+vera. Nessun segreto è mai passato nella chat.
+
+**Pubblicazione:** commit dei flussi e di questo aggiornamento
+documenti; guida online riverificata dopo il push.
+
+**Prossimo:** prova del recupero password con un'email vera (account
+reale dell'utente); revoca del token vecchio; scelta della nuova grafica
+(pagina `proposals.html` in locale, non pubblicata) e rifacimento
+dell'app nella direzione scelta.
 
 ---
 

@@ -96,21 +96,23 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 - Il **primo accesso reale** dell'artigiano su PC e telefono non è stato
   verificato: dipende dal suo account.
 - **Registrazioni: deciso il 15 dicembre — aperte a tutti**
-  (`allowPublicSignup: true` nell'app); lato Supabase da confermare attivo
-  alla prima lettura con il token aggiornato. Nell'app esiste comunque
-  l'interruttore per la modalità su invito.
+  (`allowPublicSignup: true` nell'app; lato Supabase confermato attivo alla
+  lettura del 15 dicembre: `disable_signup` non impostato). Nell'app esiste
+  comunque l'interruttore per la modalità su invito.
 - Le **attivazioni amministratore** sono in [`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md):
   canale automatico delle migrazioni attivo e provato il 15 dicembre 2026 —
   le tre migrazioni (cancellazione, appartamenti, collegamento) sono
   applicate sul database vero tramite segreti GitHub, senza valori in codice
-  o in chat. Anche redirect email e controllo backup hanno canali
-  automatici predisposti (flussi manuali in GitHub Actions, provati il
-  15 dicembre): si fermano con 403 finché il token non ha i permessi
-  `auth_config_read`/`auth_config_write` e `backups_read` — va rigenerato
-  con quei permessi e il segreto aggiornato su GitHub, poi l'agente
-  applica gli URL, riverifica e fa il controllo backup. Resta manuale la
-  prova del recupero password con un'email vera. Le parti a pagamento
-  (piano Pro, dominio, email) sono rinviate.
+  o in chat. Redirect email e controllo backup hanno canali automatici
+  (flussi manuali in GitHub Actions): token aggiornato il 15 dicembre con
+  i permessi (`auth_config_read`/`auth_config_write`, `backups_read`, più
+  i precedenti per le migrazioni — verificato che il flusso migrazioni
+  funziona anche col nuovo token). Indirizzi di recupero **applicati e
+  riverificati via flusso** (Site URL di produzione + i tre indirizzi in
+  `uri_allow_list`); controllo backup eseguito: 0 backup automatici,
+  atteso col piano gratuito. Resta manuale la prova del recupero password
+  con un'email vera. Le parti a pagamento (piano Pro, dominio, email)
+  sono rinviate.
 - I dati della **Prova locale** non vengono migrati automaticamente al cloud.
 - La **numerazione dei preventivi** è proposta dal browser (con prefisso
   personalizzabile): due dispositivi potrebbero proporre lo stesso numero.
@@ -135,8 +137,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Priorità | Attività | Note |
 |---|---|---|
 | Alta | Riverifica dell'utente sul telefono, poi prova con i primi artigiani | Revisione del 15 dic lavorata e pubblicata (telefono, promemoria, indirizzi Photon, duplicazione lavori). Google Maps resta un'opzione futura se Photon non basta (serve account Google con pagamento collegato per la chiave) |
-| Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte). Redirect email: flusso automatico pronto, serve il token con `auth_config_read`/`auth_config_write`, poi applicazione + prova con email vera |
-| Media | Attivare e provare il backup del database | Controllo API predisposto (serve `backups_read` nel token); piano gratuito senza backup automatici: export manuale intanto, piano Pro quando si vende |
+| Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; resta la prova con email vera |
+| Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
+| Alta | Grafica nuova: scelta della proposta e rifacimento | Pagina `proposals.html` in locale (non pubblicata) con tre direzioni: A Studio, B Bottega, C Notturna. Rifare l'app solo dopo la scelta dell'utente |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
 ## 6. File e documentazione

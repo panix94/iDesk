@@ -105,9 +105,12 @@ mostra Site URL, Redirect URLs e stato registrazioni; in applicazione
 aggiunge i tre indirizzi qui sotto a quelli già presenti (senza
 toglierli), imposta il Site URL solo se è ancora il default Supabase e
 poi riverifica. Richiede i permessi `auth_config_read`/`auth_config_write`
-nel token (sezione 1). Predisposto e provato il 15 dicembre 2026: la
-lettura risponde 403 finché il token non ha il permesso; dopo
-l'aggiornamento del token basta avviare il flusso in modalità apply.
+nel token (sezione 1). **Stato 15 dicembre 2026:** token aggiornato con i
+permessi (Auth config in lettura/scrittura, Backups in sola lettura, più i
+precedenti per le migrazioni), flusso applicato e riverificato: Site URL =
+`https://panix94.github.io/iDesk/` e i tre indirizzi qui sotto presenti
+nell'elenco (`uri_allow_list`). Resta solo la prova con un'email vera
+(passo 4 qui sotto).
 
 **Via manuale (riserva):** in Supabase:
 
@@ -150,11 +153,11 @@ I dati dei clienti sono in Supabase. Per proteggerli, lo stato reale è:
   Supabase a dirlo nella sua guida backup: i backup giornalieri sono dei
   piani Pro/Team/Enterprise e sui progetti gratuiti consiglia di esportare
   regolarmente i dati e conservarli fuori.
-- **Controllo via API (predisposto):** il flusso «Controllo backup
-  Supabase» elenca i backup del progetto in sola lettura. Richiede il
-  permesso `backups_read` nel token (sezione 1): provato il 15 dicembre
-  2026 risponde 403 finché il token non lo ha. Con il piano gratuito
-  l'elenco deve risultare vuoto: è la conferma, non un guasto.
+- **Controllo via API (predisposto ed eseguito):** il flusso «Controllo
+  backup Supabase» elenca i backup del progetto in sola lettura (serve il
+  permesso `backups_read` nel token, sezione 1). Eseguito il 15 dicembre
+  2026 dopo l'aggiornamento del token: elenco vuoto, come atteso con il
+  piano gratuito (non è un guasto).
 - **Rete di sicurezza attuale:** l'export dalle Impostazioni.
   **Prova pratica una volta:** scarica un “Backup completo (JSON)” con un
   account di prova e verifica che si apra e contenga i dati. Promemoria:
@@ -211,14 +214,15 @@ molto di più di un indirizzo generico.
 - [x] Migrazione cancellazione account eseguita e provata con account finto. (15 dicembre 2026, via flusso automatico)
 - [x] Migrazione tabella appartamenti eseguita; ricerca indirizzo online provata. (15 dicembre 2026)
 - [x] Migrazione collegamento appartamenti (preventivi/lavori) eseguita. (15 dicembre 2026)
-- [ ] Recupero password: indirizzi consentiti impostati (flusso automatico
-      pronto; serve il token con `auth_config_read`/`auth_config_write`) e
-      prova con email vera.
+- [x] Recupero password: indirizzi consentiti impostati e riverificati via
+      flusso automatico (Site URL di produzione + i tre Redirect URLs).
+      (15 dicembre 2026)
+- [ ] Prova del recupero password con un'email vera (account reale).
 - [x] Deciso: registrazioni aperte a tutti (app `allowPublicSignup: true`;
-      lato Supabase da confermare attivo alla prima lettura col token
-      aggiornato). (15 dicembre 2026)
-- [ ] Backup: controllo via API predisposto (serve `backups_read` nel
-      token); piano gratuito senza backup automatici, export dalle
+      lato Supabase confermato attivo: alla lettura del 15 dicembre 2026
+      `disable_signup` non risulta impostato).
+- [ ] Backup: controllo via API eseguito il 15 dicembre 2026 — nessun
+      backup automatico (piano gratuito, atteso); export dalle
       Impostazioni come rete di sicurezza. Piano Pro quando si vende.
 - [ ] Privacy e Termini senza parentesi quadre, riletti da un professionista.
 - [ ] Email di assistenza vera nella pagina pubblica e nella guida.
