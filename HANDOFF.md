@@ -10,14 +10,16 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — interventi schedulati con calendario mese/settimana/giorno, menu separati Soldi e Magazzino, prima soldi completi/magazzino e grafica Bottega |
+| **Ultima modifica all'app** | 15 dicembre 2026 — importazione backup, correzioni clienti (± quantità, eliminazione bloccata con lavori) e messaggi recupero password; prima interventi/calendario e menu separati Soldi/Magazzino |
 | **Ultimi test** | Smoke test 92/92 superati il 15 dicembre 2026 (anche in CI) |
-| **Sessione 15 dic sera** | Revisione utente lavorata e pubblicata; in attesa della riverifica dell'utente (telefono e nuova grafica) |
+| **Chiusura sessione 15 dic** | Tutto pubblicato, CI verde e sito verificato; in attesa di: riverifica utente sulle funzioni vendibili e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
 ## 1. In sintesi
 
 iDesk è una **PWA per artigiani** scritta in HTML, CSS e JavaScript puri.
-Gestisce clienti, preventivi con IVA e stampa, lavori e riepilogo. Funziona su
+Gestisce clienti, preventivi con IVA e stampa, pagamenti, lavori con
+interventi schedulati e foto, calendario, soldi (entrate/spese),
+magazzino materiali e riepilogo. Funziona su
 PC (menu laterale) e telefono (barra in basso, pulsanti grandi), si installa
 come app e usa Supabase per login e dati condivisi. La modalità **Prova locale**
 permette di usarla senza account, con dati solo su quel dispositivo.
@@ -179,9 +181,9 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
-| Alta | Rendere il gestionale vendibile: funzioni “fighe” prima della prova con artigiani (correzione utente, 15 dicembre) | L'attuale è solo una base di partenza: nessuno comprerebbe un gestionale abbozzato. Servono le funzioni quotidiane complete (soldi, lavori, promemoria, foto, listino) prima di coinvolgere artigiani |
-| Media | Completare le attivazioni gratuite residue | Decisione registrazioni fatta (aperte, confermate attive lato Supabase). Redirect email: indirizzi impostati e verificati via flusso; prova con email vera superata dall'utente il 15 dicembre |
-| Media | Attivare e provare il backup del database | Controllo API eseguito (0 backup automatici, atteso col gratuito): export manuale intanto, piano Pro quando si vende |
+| Alta | Riverifica utente delle funzioni vendibili e importazione del file di prova, poi testi legali/dati definitivi per la vendita | Fatte il 15 dicembre: pagamenti, conversione preventivo→lavoro, foto, soldi/magazzino separati, WhatsApp, interventi+calendario, listino, import backup. Restano: file `idesk-dati-prova.json` da importare nell'account personale dell'utente (sessione già autenticata), Privacy/Termini senza segnaposto (servono dati dell'utente), email assistenza e prezzo definitivi in landing |
+| Media | Attivare e provare il backup del database | Export **e import** manuali disponibili e provati; controllo API eseguito (0 backup automatici, atteso col gratuito): piano Pro quando si vende |
+| Media | Prova con i primi artigiani | Solo dopo i punti sopra (decisione utente: prima un prodotto vendibile, poi gli artigiani) |
 | Bassa | Pagamenti/abbonamenti, server pagato, app Android | Solo dopo funzioni validate e primi utenti |
 
 ## 6. File e documentazione

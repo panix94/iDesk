@@ -37,6 +37,7 @@
 | 15 dicembre 2026 | Pulsante + delle quantità a scatti di 1 (non più 0,01) | — | Pubblicato |
 | 15 dicembre 2026 | Cliente senza collegamento etichettato bene e non eliminabile con lavori | — | Pubblicato |
 | 15 dicembre 2026 | Importazione backup e file dati di prova per l'account vero | — | Pubblicato |
+| 15 dicembre 2026 | Handoff di chiusura sessione (ripartire da chat nuova) | — | Pubblicato |
 
 ---
 
@@ -1154,6 +1155,40 @@ sito verificati dopo il push. File dati consegnato in
 
 **Prossimo:** l'utente importa il file nel proprio account e prova le
 funzioni; poi testi legali/dati definitivi per la vendita.
+
+---
+
+## 15 dicembre 2026 — Handoff di chiusura sessione
+
+**Obiettivo:** chiudere la sessione lunga (grafica Bottega, centralizzazione
+ADR-010, split dei file, CI con smoke completo, funzioni vendibili:
+pagamenti, foto, soldi/magazzino, WhatsApp, interventi e calendario,
+menu separati) con un handoff completo, come da regola del contesto a
+circa 300.000.
+
+**Modifiche:**
+- `HANDOFF.md`: intestazione aggiornata (ultima modifica con importazione
+  backup e correzioni clienti, test 92/92, riga di chiusura con le attese
+  verso l'utente), sintesi §1 allineata alle funzioni attuali, tabella dei
+  prossimi passi riscritta (riverifica + importazione file di prova +
+  testi legali/prezzo/email; backup export+import già disponibili; prova
+  artigiani solo dopo).
+- Questa voce di diario. Nessuna modifica al codice dell'app.
+
+**Stato verificato in chiusura:**
+- Repository pulita e allineata (`main` = remoto, ultimo commit codice
+  `995bfcd`, CI verde inclusa smoke 92/92 su GitHub).
+- Sito online e documenti verificati dopo l'ultimo push di codice.
+- Account di prova separato `panix_94+idesk@hotmail.it` popolato con dati
+  inventati (demo); account personale dell'utente intatto. File pronto
+  per l'importazione nel suo account: `Downloads\idesk-dati-prova.json`
+  sul suo PC (fuori repository).
+
+**Prossimo:** nella nuova chat dire “riprendi” (l'agente rilegge
+`HANDOFF.md` e le ultime voci del diario), poi: importazione del file di
+prova nell'account personale, riverifica delle funzioni vendibili,
+raccolta dei dati per Privacy/Termini, email assistenza e prezzo
+definitivi; solo dopo, prova con i primi artigiani.
 
 ---
 
