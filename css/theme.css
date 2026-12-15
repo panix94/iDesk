@@ -2,7 +2,7 @@
    iDesk — Tema unico "Rovere moderno e salvia"
    (scelto il 15 dicembre 2026 sulla pagina di prova
    prove-grafiche.html: tema C, logo n.3 "Armadio",
-   pulsanti a pressione vera. Primo artigiano: un falegname
+   pulsanti piatti. Primo artigiano: un falegname
    che monta arredamenti.)
    ------------------------------------------------------------
    TUTTI i colori e le scelte grafiche stanno qui, in un posto solo.
@@ -10,7 +10,7 @@
    - l'app carica theme.css + style.css (index.html)
    - le pagine pubbliche caricano theme.css + public.css
    Rovere chiaro, salvia per gli accenti, titoli serif,
-   angoli morbidi, pulsanti con spessore sotto (a pressione).
+   angoli morbidi, pulsanti piatti (cambiano appena colore premendo).
    ============================================================ */
 
 :root {
@@ -33,8 +33,7 @@
   --blue: #6F5B34;
   --blue-soft: #ECE9D8;
 
-  /* Salvia per avanzamenti, legno per i dettagli di bottega,
-     e il bordo sotto dei pulsanti "a pressione" */
+  /* Salvia per avanzamenti e legno per i dettagli di bottega */
   --accent: #7D8C66;
   --amber: #7A6414;
   --amber-soft: #F1EAD2;
@@ -42,8 +41,6 @@
   --wood-1: #D9C29A;
   --wood-2: #A68A5B;
   --wood-3: #6E5636;
-  --btn-edge: #453A1E;
-  --btn-edge-danger: #7E1B14;
   --topbar-bg: rgba(246, 245, 239, .88);
   --line-soft: rgba(227, 224, 210, .7);
   --shadow-tab: 0 1px 4px rgba(60, 55, 35, .12);

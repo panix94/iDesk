@@ -84,9 +84,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   e PC, apre un piccolo menu con nuovo preventivo, nuovo lavoro, nuovo
   intervento, nuovo cliente, nuova entrata, nuova spesa e nuovo materiale.
 - **Menu del telefono personalizzabile:** in Impostazioni → “Menu del
-  telefono” si scelgono le voci della barra in basso (massimo 5; le altre
-  stanno nella tendina che si apre tirando su la linguetta “Altro”) e se
-  mostrare il pulsante “+”. Le scelte sono per dispositivo.
+  telefono” si scelgono le 3 voci della barra in basso (la quarta è
+  Impostazioni, sempre presente e ultima a destra; le altre categorie
+  stanno nella tendina che si apre tirando su la barra) e se mostrare il
+  pulsante “+”. Le scelte sono per dispositivo.
 - Controllo automatico in CI: una modifica a CSS/JS/HTML dell'app senza
   aggiornamento della cache PWA blocca la pubblicazione (prima andava
   ricordata a mano). Indirizzi dei motori di ricerca indirizzi raccolti
@@ -104,10 +105,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   angoli morbidi, nuovo logo “Armadio” in tutta l'app, nelle pagine
   pubbliche, come icona della scheda di Chrome e come icona installata
   (192/512 e variante maskable Android rigenerate da
-  `icons/logo-armadio.svg`). Pulsanti “a pressione vera” ovunque: spessore
-  sotto che si accorcia premendo, ondina al tocco, niente vibrazione.
-  Barra in basso del telefono a massimo 5 voci con tendina “Altro”
-  (prima erano 8 voci strette con etichette troncate).
+  `icons/logo-armadio.svg`). Pulsanti piatti ovunque: premendo cambiano
+  leggermente colore, ondina al tocco, niente vibrazione (la prima
+  versione a pressione con spessore è stata tolta su richiesta).
+  Barra in basso del telefono a 4 voci (Impostazioni sempre ultima a
+  destra) con tendina “Altro” tirando su (prima erano 8 voci strette con
+  etichette troncate).
 - **Grafica rifatta — tema “Bottega” (superata dal tema Rovere)**:
   fondo carta calda, accento
   terracotta, titoli con carattere serif e ombre leggere in tutta l'app
@@ -120,9 +123,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`,
   `events.js`) al posto del singolo `js/app.js`: nessun cambio per chi
   usa l'app, più facile crescere senza confusione (ADR-010).
-- Cache dell'app aggiornata (`idesk-v28`).
+- Cache dell'app aggiornata (`idesk-v29`).
 
 ### Fixed
+- Tasto indietro del telefono/browser: prima usciva dall'app. Ora chiude il
+  modulo aperto, poi torna alla schermata precedente; dopo aver salvato un
+  modulo non lo riapre mai. Esce solo dal Riepilogo.
 - Schermi piccoli (telefono): i campi che stavano su due colonne ora vanno in
   fila, uno sotto l'altro (Impostazioni/dati attività, finestra appartamento e
   righe del preventivo), con pulsanti grandi e impilati nelle finestre.

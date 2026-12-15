@@ -40,6 +40,7 @@
 | 15 dicembre 2026 | Handoff di chiusura sessione (ripartire da chat nuova) | — | Pubblicato |
 | 15 dicembre 2026 | Prove grafiche legno: tre temi, sei loghi, pulsanti tattili | — | Solo locale, da scegliere |
 | 15 dicembre 2026 | Grafica applicata: Rovere, logo Armadio, pulsanti a pressione, menu a 5 voci e azioni rapide | — | Pubblicato (vedi voce) |
+| 15 dicembre 2026 | Correzioni: pulsanti piatti, menu a 4 voci con Impostazioni ultima, tasto indietro funzionante | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1314,6 +1315,58 @@ verificati dopo il push (vedi risposta di sessione).
 
 **Prossimo:** riverifica dell'utente sulla nuova grafica (telefono e PC,
 icona installata e scheda Chrome); poi testi legali/dati per la vendita.
+
+---
+
+## 15 dicembre 2026 — Correzioni: pulsanti piatti, menu a 4 voci, tasto indietro
+
+**Obiettivo:** tre correzioni dell'utente sulla grafica appena pubblicata:
+i pulsanti spessi non piacciono (niente spessore, premendo cambiano
+leggermente colore); il menu del telefono deve avere 4 opzioni con
+Impostazioni sempre ultima a destra e le altre categorie tirando su la
+barra; il tasto indietro non deve uscire dall'app ma tornare indietro,
+senza mai riaprire un modulo appena creato/modificato.
+
+**Modifiche:**
+- **Pulsanti piatti** (`css/style.css`, `css/public.css`): tolti spessore
+  sotto e gradiente dai pulsanti principali/secondari/elimina/WhatsApp,
+  dai pulsanti icona, dai filtri, dalle voci della tendina, dalle caselle
+  delle Impostazioni e dal pulsante tondo “+”. Ora premendo il colore si
+  scurisce/tinta appena (`:active`) con restringimento di pochi pixel;
+  resta l'ondina al tocco. Variabili `--btn-edge*` rimosse da `theme.css`.
+- **Menu a 4 voci:** `MENU_BAR_MAX` da 5 a 3 voci scelte;
+  `renderBottomMenu()` mette sempre **Impostazioni per ultima** in barra
+  (4ª voce, non disattivabile: casella fissa disabilitata in
+  Impostazioni), per un totale di 4. Predefinite: Riepilogo, Preventivi,
+  Lavori. Le altre categorie (Clienti, Calendario, Soldi, Magazzino)
+  stanno nella tendina. Al caricamento le vecchie scelte salvate vengono
+  migrate (Impostazioni esclusa dalle scelte, prime 3 valide).
+- **Tiro-su più affidabile:** in `js/events.js` lo scorrimento sulla
+  barra/tendina blocca lo scorrimento della pagina oltre i 10px e il
+  tocco finale di un tiro su/giù non attiva più la voce sotto il dito
+  (`lastBarSwipeAt`, consumato in testa a `onDocumentClick`).
+- **Tasto indietro:** pila delle schermate visitate
+  (`state.navHistory`, riempita in `showView` salvo navigazione da
+  indietro) + una sentinella `pushState` riarmata a ogni indietro
+  (`handleBackButton` in `js/events.js`): modulo aperto → lo chiude
+  (come Annulla, mai la conferma ELIMINA); altrimenti torna alla
+  schermata precedente (riserva: scheda cliente → Clienti, resto →
+  Riepilogo); nel Riepilogo esce davvero. Poiché i moduli non sono
+  schermate nella pila, dopo un salvataggio indietro non riapre mai
+  l'inserimento/modifica. Cache `idesk-v29`.
+
+**Test:**
+- Sintassi JS aggiornata: superata.
+- Smoke test in locale con profilo pulito: **98/98** (controllo nuovo:
+  indietro chiude il modulo cliente e poi torna al Riepilogo; controlli
+  menu aggiornati a 4 voci con Impostazioni fissa).
+- Verifiche visive telefono/PC della dashboard, tendina e Impostazioni.
+- **Pubblicazione:** commit di questo blocco; CI e sito verificati dopo
+  il push (vedi risposta di sessione).
+
+**Prossimo:** riverifica dell'utente (pulsanti piatti, barra a 4 voci,
+tasto indietro vero da telefono installato); poi testi legali/dati per
+la vendita.
 
 ---
 

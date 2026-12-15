@@ -93,7 +93,7 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 23. Ricerca indirizzi con due motori (Nominatim + Photon uniti, senza doppioni).
 24. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
 25. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
-26. Tema unico Rovere moderno e salvia (colori da `css/theme.css`, titoli serif), logo Armadio (marchio, scheda Chrome, manifest), menu telefono a 5 voci con tendina e scelte salvate, azioni rapide col pulsante “+”.
+26. Tema unico Rovere moderno e salvia (colori da `css/theme.css`, titoli serif), logo Armadio (marchio, scheda Chrome, manifest), menu telefono a 4 voci (Impostazioni sempre ultima) con tendina e scelte salvate, azioni rapide col pulsante “+”, tasto indietro (chiude il modulo, poi torna alla schermata prima).
 27. Pulizia finale e ritorno al login.
 28. Recupero password: stessa password rifiutata con messaggio chiaro,
     password diversa accettata (Supabase simulato).

@@ -13,6 +13,12 @@
    ============================================================ */
 
 function onDocumentClick(event) {
+  /* Fine di un tiro-su/tiro-giù sulla barra: quel tocco era per la tendina,
+     non per la voce sotto il dito. */
+  if (lastBarSwipeAt && Date.now() - lastBarSwipeAt < 500) {
+    lastBarSwipeAt = 0;
+    return;
+  }
   const nav = event.target.closest('[data-nav]');
   if (nav) {
     event.preventDefault();
@@ -112,7 +118,7 @@ async function onDocumentChange(event) {
     const checked = $$('[data-menu-bar]').filter((c) => c.checked).map((c) => c.getAttribute('data-menu-bar'));
     if (checked.length > MENU_BAR_MAX) {
       event.target.checked = false;
-      toast('Al massimo ' + MENU_BAR_MAX + ' voci nella barra: togli prima una voce.', 'error');
+      toast('Al massimo ' + MENU_BAR_MAX + ' voci tue in barra: Impostazioni c’è sempre.', 'error');
       return;
     }
     if (checked.length < 1) {
@@ -125,7 +131,7 @@ async function onDocumentChange(event) {
     renderBottomMenu();
     markActiveNav(state.view);
     const countEl = $('#menu-bar-count');
-    if (countEl) countEl.textContent = state.menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci in barra';
+    if (countEl) countEl.textContent = state.menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci tue in barra + Impostazioni sempre presente';
     toast('Menu aggiornato.', 'success');
     return;
   }
@@ -178,6 +184,10 @@ function pressRipple(event) {
 }
 
 /* ---------- Menu del telefono: tendina "Altro" e azioni rapide "＋" ---------- */
+/* Momento dell'ultimo tiro-su/tiro-giù della barra: il tocco che finisce lo
+   scorrimento non deve anche attivare la voce toccata per sbaglio. */
+let lastBarSwipeAt = 0;
+
 function setMoreSheet(open) {
   const sheet = $('#more-sheet');
   const handle = $('#more-handle');
@@ -227,26 +237,85 @@ function bindMoreAndQuick() {
   const grab = $('.sheet-grab');
   if (grab) grab.addEventListener('click', () => setMoreSheet(false));
 
-  /* Scorrere il dito in su sulla barra apre la tendina; in giù la chiude */
+  /* Tirare su la barra (anche partendo da una voce) apre la tendina;
+     tirare giù sulla tendina o sulla barra la chiude. */
   let touchStartY = null;
   [nav, sheet].forEach((el) => {
     if (!el) return;
     el.addEventListener('touchstart', (event) => {
       touchStartY = event.touches[0].clientY;
     }, { passive: true });
+    el.addEventListener('touchmove', (event) => {
+      if (touchStartY !== null && Math.abs(event.touches[0].clientY - touchStartY) > 10) {
+        event.preventDefault();
+      }
+    }, { passive: false });
     el.addEventListener('touchend', (event) => {
       if (touchStartY === null) return;
       const dy = event.changedTouches[0].clientY - touchStartY;
       touchStartY = null;
-      if (dy < -40) setMoreSheet(true);
-      else if (dy > 40) setMoreSheet(false);
+      if (dy < -40) { lastBarSwipeAt = Date.now(); setMoreSheet(true); }
+      else if (dy > 40) { lastBarSwipeAt = Date.now(); setMoreSheet(false); }
     }, { passive: true });
+    el.addEventListener('touchcancel', () => { touchStartY = null; });
   });
+}
+
+/* ---------- Tasto indietro del telefono/browser ----------
+   Una sola "sentinella" nella cronologia del browser (pushState):
+   a ogni indietro il sistema ferma qui dentro, noi chiudiamo il modulo
+   aperto oppure torniamo alla schermata precedente, poi rimettiamo la
+   sentinella. Solo nel Riepilogo (schermata principale, niente moduli
+   aperti) l'indietro esce davvero dall'app.
+   Dopo aver salvato un modulo, indietro NON lo riapre: i moduli non
+   stanno nella pila delle schermate (navHistory), quindi si torna
+   soltanto alla schermata precedente. */
+let exitingByBack = false;
+
+function armBackSentinel() {
+  try { history.pushState({ ideskBack: true }, '', location.href); } catch (err) { /* file://: niente storia da intercettare */ }
+}
+
+function handleBackButton() {
+  if (exitingByBack) return;
+  const appEl = $('#app');
+  const inApp = appEl && !appEl.hidden;
+
+  /* 1) Modulo aperto: chiudilo (come "Annulla"), resta dov'eri */
+  const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
+  if (openModals.length) {
+    const top = openModals[openModals.length - 1];
+    if (top.id !== 'confirm-modal') closeModal(top);
+    armBackSentinel();
+    return;
+  }
+  if (!inApp) { exitingByBack = true; history.back(); return; }
+
+  /* 2) Schermata precedente della pila (o una riserva sensata) */
+  let prev = state.navHistory.length ? state.navHistory.pop() : '';
+  if (!prev && state.view === 'client-detail') prev = 'clients';
+  if (!prev && state.view !== 'dashboard') prev = 'dashboard';
+  if (prev && prev !== state.view) {
+    handlingBackNavigation = true;
+    try { showView(prev); } finally { handlingBackNavigation = false; }
+    armBackSentinel();
+    return;
+  }
+
+  /* 3) Riepilogo senza nulla sotto: esci davvero */
+  exitingByBack = true;
+  history.back();
+}
+
+function bindBackButton() {
+  armBackSentinel();
+  window.addEventListener('popstate', handleBackButton);
 }
 
 function bindEvents() {
   document.addEventListener('click', pressRipple, true);
   bindMoreAndQuick();
+  bindBackButton();
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('input', onDocumentInput);
   document.addEventListener('change', onDocumentChange);

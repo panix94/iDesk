@@ -10,7 +10,7 @@
 | **Versione documentata** | 1.2.0 (vedi [`CHANGELOG.md`](CHANGELOG.md)) |
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
-| **Ultima modifica all'app** | 15 dicembre 2026 — nuova grafica Rovere (tema C), logo Armadio ovunque (marchio, scheda Chrome, icone app), pulsanti a pressione, barra telefono a 5 voci con tendina e pulsante + azioni rapide; prima importazione backup e correzioni clienti |
+| **Ultima modifica all'app** | 15 dicembre 2026 — nuova grafica Rovere (tema C), logo Armadio ovunque (marchio, scheda Chrome, icone app), pulsanti piatti che cambiano colore premendo, barra telefono a 4 voci con Impostazioni sempre ultima e tendina tirando su, pulsante + azioni rapide; prima importazione backup e correzioni clienti |
 | **Ultimi test** | Smoke test 97/97 superati il 15 dicembre 2026 (anche in CI) |
 | **Chiusura sessione 15 dic** | Tutto pubblicato, CI verde e sito verificato; in attesa di: riverifica utente sulle funzioni vendibili e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
@@ -100,20 +100,25 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
   acquisto/utilizzo/rettifica collegati ai lavori (gli utilizzi
   alimentano il costo materiali del lavoro).
 - **Telefono:** i campi dei moduli vanno in una colonna sola, pulsanti grandi
-  e impilati nelle finestre (verificato a 375px).
+  e impilati nelle finestre (verificato a 375px). **Tasto indietro:**
+  chiude il modulo aperto, poi torna alla schermata precedente (pila in
+  `state.navHistory` + sentinella in cronologia, `js/events.js`); dopo aver
+  salvato un modulo non lo riapre mai; esce solo dal Riepilogo.
 - **Grafica “Rovere moderno e salvia”** (scelta il 15 dicembre 2026 sulla
   pagina di prova, poi rimossa): rovere chiaro, salvia, titoli serif,
   angoli morbidi, **logo Armadio** (`icons/logo-armadio.svg`) in app,
   pagine pubbliche, scheda di Chrome e icone installate (192/512/maskable
-  rigenerate). **Pulsanti a pressione vera** con spessore sotto che si
-  accorcia premendo e ondina al tocco (niente vibrazione).
+  rigenerate). **Pulsanti piatti**: premendo cambiano leggermente colore
+  (e ondina al tocco; niente vibrazione, niente spessore — correzione
+  utente del 15 dicembre dopo la prima versione a pressione).
   Palette unica in [`css/theme.css`](css/theme.css); pagine pubbliche
   (landing/Privacy/Termini/Aiuto) in [`css/public.css`](css/public.css):
   cambiare tema tocca quasi solo `theme.css`.
-- **Menu telefono a 5 voci + azioni rapide:** la barra in basso mostra al
-  massimo 5 voci (scelte in Impostazioni → “Menu del telefono”, salvate per
-  dispositivo in `idesk_menu_settings`); le altre stanno nella tendina che
-  si apre tirando su la linguetta “Altro”. Pulsante tondo “+” in basso a
+- **Menu telefono a 4 voci + azioni rapide:** la barra in basso mostra
+  4 voci — le 3 scelte in Impostazioni → “Menu del telefono” (salvate per
+  dispositivo in `idesk_menu_settings`) più **Impostazioni sempre, ultima
+  a destra**; le altre categorie stanno nella tendina che si apre tirando
+  su la barra/linguetta “Altro”. Pulsante tondo “+” in basso a
   destra con preventivo/lavoro/intervento/cliente/entrata/spesa/materiale
   (disattivabile nelle stesse Impostazioni). Su PC il menu laterale resta
   completo con tutte le voci.

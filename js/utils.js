@@ -98,9 +98,10 @@ const LS = {
 };
 
 /* ---------- Menu del telefono (scelto nelle Impostazioni) ----------
-   Al massimo 5 voci stanno nella barra in basso; le altre si aprono
-   tirando su la linguetta "Altro". Vale su questo dispositivo: sul PC
-   il menu laterale resta completo. */
+   La barra in basso ha 4 voci: al massimo 3 scelte dall'utente più
+   Impostazioni, sempre presente e per ultima a destra. Le altre categorie
+   si aprono tirando su la linguetta "Altro". Vale su questo dispositivo:
+   sul PC il menu laterale resta completo. */
 const MENU_ITEMS = [
   { name: 'dashboard', label: 'Riepilogo', icon: 'grid' },
   { name: 'clients', label: 'Clienti', icon: 'users' },
@@ -111,8 +112,8 @@ const MENU_ITEMS = [
   { name: 'warehouse', label: 'Magazzino', icon: 'package' },
   { name: 'settings', label: 'Impostazioni', icon: 'settings' }
 ];
-const MENU_BAR_DEFAULT = ['dashboard', 'clients', 'quotes', 'jobs', 'calendar'];
-const MENU_BAR_MAX = 5;
+const MENU_BAR_DEFAULT = ['dashboard', 'quotes', 'jobs'];
+const MENU_BAR_MAX = 3;
 
 function loadMenuSettings() {
   try {
@@ -120,7 +121,7 @@ function loadMenuSettings() {
     if (raw) {
       const saved = JSON.parse(raw);
       const valid = MENU_ITEMS.map((i) => i.name);
-      const bar = (Array.isArray(saved.bar) ? saved.bar : []).filter((n) => valid.includes(n)).slice(0, MENU_BAR_MAX);
+      const bar = (Array.isArray(saved.bar) ? saved.bar : []).filter((n) => valid.includes(n) && n !== 'settings').slice(0, MENU_BAR_MAX);
       return { bar: bar.length ? bar : [...MENU_BAR_DEFAULT], quick: saved.quick !== false };
     }
   } catch (err) { /* si torna ai valori di partenza */ }
@@ -162,6 +163,7 @@ const state = {
   moneyPeriod: 'all',
   moneyCategory: 'all',
   view: 'dashboard',
+  navHistory: [],
   authTab: 'login',
   quoteFilter: 'all',
   jobFilter: 'all',

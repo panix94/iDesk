@@ -1251,17 +1251,18 @@ async function run() {
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
-  // Menu telefono: massimo 5 voci in barra, le altre nella tendina "Altro"
+  // Menu telefono: 4 voci in barra (3 scelte + Impostazioni per ultima), le altre nella tendina "Altro"
   const mobileNav = await evaluate(`({
     bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
     sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
     fab: !!document.querySelector('#quick-fab')
   })`);
   check(
-    'Menu telefono: max 5 in barra, resto tirando su',
-    mobileNav.bar.length === 5 &&
-      mobileNav.sheet.includes('money') && mobileNav.sheet.includes('warehouse') && mobileNav.sheet.includes('settings') &&
-      mobileNav.fab,
+    'Menu telefono: 4 in barra con Impostazioni ultima, resto tirando su',
+    mobileNav.bar.length === 4 && mobileNav.bar[3] === 'settings' &&
+      mobileNav.sheet.includes('money') && mobileNav.sheet.includes('warehouse') &&
+      mobileNav.sheet.includes('clients') && mobileNav.sheet.includes('calendar') &&
+      !mobileNav.sheet.includes('settings') && mobileNav.fab,
     JSON.stringify(mobileNav)
   );
 
@@ -1308,7 +1309,7 @@ async function run() {
   await evaluate(`showView('settings')`);
   await sleep(300);
   await evaluate(`(() => {
-    const cb = document.querySelector('[data-menu-bar="calendar"]');
+    const cb = document.querySelector('[data-menu-bar="jobs"]');
     cb.checked = false;
     cb.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
@@ -1316,10 +1317,11 @@ async function run() {
   const menuReload = await evaluate(`({
     bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
     sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+    settingsFixed: !!document.querySelector('#menu-bar-settings-fixed[disabled]'),
     saved: JSON.parse(localStorage.getItem('idesk_menu_settings') || '{}')
   })`);
   await evaluate(`(() => {
-    const cb = document.querySelector('[data-menu-bar="calendar"]');
+    const cb = document.querySelector('[data-menu-bar="jobs"]');
     cb.checked = true;
     cb.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
@@ -1327,11 +1329,35 @@ async function run() {
   await evaluate(`showView('dashboard')`);
   await sleep(250);
   check(
-    'Impostazioni menu: voce spostata in tendina e salvata',
-    menuReload.bar.length === 4 && !menuReload.bar.includes('calendar') &&
-      menuReload.sheet.includes('calendar') &&
-      Array.isArray(menuReload.saved.bar) && !menuReload.saved.bar.includes('calendar'),
+    'Impostazioni menu: voce spostata in tendina e salvata, Impostazioni fissa',
+    menuReload.bar.length === 3 && menuReload.bar[2] === 'settings' && !menuReload.bar.includes('jobs') &&
+      menuReload.sheet.includes('jobs') && menuReload.settingsFixed &&
+      Array.isArray(menuReload.saved.bar) && !menuReload.saved.bar.includes('jobs'),
     JSON.stringify(menuReload)
+  );
+
+  // Tasto indietro: chiude il modulo aperto, poi torna alla schermata prima
+  // (mai dentro un modulo appena chiuso/salvato: i moduli non sono schermate)
+  await evaluate(`showView('clients')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-action="new-client"]').click()`);
+  await sleep(350);
+  const backFormOpen = await evaluate(`!document.querySelector('#client-modal').hidden`);
+  await evaluate(`history.back()`);
+  await sleep(400);
+  const afterBack1 = await evaluate(`({
+    view: state.view,
+    modalOpen: !document.querySelector('#client-modal').hidden
+  })`);
+  await evaluate(`history.back()`);
+  await sleep(400);
+  const afterBack2 = await evaluate(`state.view`);
+  await evaluate(`showView('dashboard')`);
+  await sleep(250);
+  check(
+    'Tasto indietro: chiude il modulo e torna alla schermata prima',
+    backFormOpen && !afterBack1.modalOpen && afterBack1.view === 'clients' && afterBack2 === 'dashboard',
+    JSON.stringify({ backFormOpen, afterBack1, afterBack2 })
   );
 
   const euroIcon = await evaluate(`(() => {

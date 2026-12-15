@@ -24,6 +24,10 @@ const VIEW_TITLES = {
   settings: 'Impostazioni'
 };
 
+/* true mentre il tasto indietro (popstate) sta guidando la navigazione:
+   in quel caso showView non deve aggiungere la schermata alla pila. */
+let handlingBackNavigation = false;
+
 function markActiveNav(name) {
   $$('.side-nav .nav-item, .bottomnav button[data-nav], .bottom-sheet button[data-nav]').forEach((btn) => {
     const navName = btn.getAttribute('data-nav');
@@ -33,18 +37,21 @@ function markActiveNav(name) {
   const handle = $('#more-handle');
   if (handle) {
     const effective = name === 'client-detail' ? 'clients' : name;
-    handle.classList.toggle('active', !state.menuSettings.bar.includes(effective));
+    const inBar = [...state.menuSettings.bar.filter((n) => n !== 'settings'), 'settings'];
+    handle.classList.toggle('active', !inBar.includes(effective));
   }
 }
 
-/* Barra in basso del telefono: le voci scelte (massimo 5) stanno in barra,
-   le altre nella tendina che si apre tirando su la linguetta "Altro".
+/* Barra in basso del telefono: 3 voci scelte più Impostazioni, sempre per
+   ultima a destra; le altre categorie stanno nella tendina che si apre
+   tirando su la barra (linguetta "Altro").
    Il pulsante tondo delle azioni rapide si può nascondere dalle Impostazioni. */
 function renderBottomMenu() {
   const barBox = $('#bottomnav-items');
   const sheetBox = $('#more-sheet-items');
   if (!barBox || !sheetBox) return;
-  const inBar = state.menuSettings.bar;
+  const chosen = state.menuSettings.bar.filter((n) => n !== 'settings' && MENU_ITEMS.some((i) => i.name === n)).slice(0, MENU_BAR_MAX);
+  const inBar = [...chosen, 'settings'];
   const makeBtn = (item) =>
     '<button type="button" data-nav="' + item.name + '"><span data-icon="' + item.icon + '"></span><span>' + esc(item.label) + '</span></button>';
   barBox.innerHTML = MENU_ITEMS.filter((i) => inBar.includes(i.name)).map(makeBtn).join('');
@@ -59,6 +66,13 @@ function renderBottomMenu() {
 
 function showView(name) {
   if (!VIEW_TITLES[name]) name = 'dashboard';
+  /* Ricorda da dove arrivi, così il tasto indietro può tornarci.
+     I moduli salvati non entrano in questa pila (non sono schermate):
+     ecco perché indietro non riapre mai un inserimento/modifica. */
+  if (!handlingBackNavigation && state.view && name !== state.view) {
+    state.navHistory.push(state.view);
+    if (state.navHistory.length > 50) state.navHistory.shift();
+  }
   state.view = name;
 
   $$('.view').forEach((view) => { view.hidden = view.id !== 'view-' + name; });
@@ -1144,7 +1158,7 @@ function fillSettingsForms() {
   const quickToggle = $('#menu-quick-toggle');
   if (quickToggle) quickToggle.checked = menuSettings.quick !== false;
   const countEl = $('#menu-bar-count');
-  if (countEl) countEl.textContent = menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci in barra';
+  if (countEl) countEl.textContent = menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci tue in barra + Impostazioni sempre presente';
 
   const delBtn = $('#btn-delete-account');
   const delDesc = $('#delete-account-desc');

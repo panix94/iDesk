@@ -514,7 +514,7 @@
 
             <section class="panel">
               <h3>Menu del telefono</h3>
-              <p class="muted small">Scegli quali voci tenere nella barra in basso: al massimo 5. Le altre si aprono tirando su la linguetta “Altro” in cima alla barra. Sul PC il menu laterale resta completo.</p>
+              <p class="muted small">La barra in basso mostra 4 voci: le 3 che scegli qui sotto, più <strong>Impostazioni sempre per ultima a destra</strong>. Le altre categorie si aprono tirando su la barra (linguetta “Altro”). Sul PC il menu laterale resta completo.</p>
               <p class="small" style="margin:10px 0 4px"><strong id="menu-bar-count"></strong></p>
               <div class="menu-choice-list">
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="dashboard"><span data-icon="grid"></span>Riepilogo</label>
@@ -524,7 +524,7 @@
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="calendar"><span data-icon="calendar"></span>Calendario</label>
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="money"><span data-icon="euro"></span>Soldi</label>
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="warehouse"><span data-icon="package"></span>Magazzino</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="settings"><span data-icon="settings"></span>Impostazioni</label>
+                <label class="menu-choice fixed"><input type="checkbox" id="menu-bar-settings-fixed" checked disabled><span data-icon="settings"></span>Impostazioni <span class="muted small">(sempre in barra, ultima a destra)</span></label>
               </div>
               <label class="menu-choice" style="margin-top:10px">
                 <input type="checkbox" id="menu-quick-toggle">
@@ -597,8 +597,8 @@
       </main>
     </div>
 
-    <!-- Altre voci del telefono: massimo 5 in barra, le altre si aprono
-         tirando su la linguetta in cima alla barra (o toccandola). -->
+    <!-- Altre voci del telefono: 3 scelte + Impostazioni in barra,
+         le altre categorie tirando su la barra (linguetta "Altro"). -->
     <div class="bottom-sheet" id="more-sheet" hidden>
       <div class="sheet-grab" aria-hidden="true"><span></span></div>
       <p class="sheet-title">Altre voci</p>
