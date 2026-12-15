@@ -22,8 +22,10 @@ jobs:
 
       - name: Controlla la sintassi
         run: |
-          node --check js/app.js
-          node --check js/config.js
+          for f in js/*.js; do
+            echo "Controllo $f"
+            node --check "$f"
+          done
           node --check service-worker.js
           node --check tests/smoke.mjs
 

@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v15';
+const CACHE_NAME = 'idesk-v16';
 
 const FILES = [
   'index.html',
@@ -16,7 +16,14 @@ const FILES = [
   'css/public.css',
   'css/style.css',
   'js/config.js',
-  'js/app.js',
+  'js/utils.js',
+  'js/store.js',
+  'js/auth.js',
+  'js/render.js',
+  'js/modals.js',
+  'js/actions.js',
+  'js/print.js',
+  'js/events.js',
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png'

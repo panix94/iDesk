@@ -1,0 +1,440 @@
+/* ============================================================
+   iDesk — Logica dell'app
+   HTML + CSS + JavaScript semplici, senza installazioni.
+   ============================================================ */
+
+'use strict';
+
+/* ---------- Piccoli aiuti ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const eurFmt = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+const fmtMoney = (n) => eurFmt.format(Number(n) || 0);
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const numVal = (v) => {
+  const n = parseFloat(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const uid = () => (crypto.randomUUID
+  ? crypto.randomUUID()
+  : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+
+const todayISO = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+
+const fmtDate = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/* Giorni passati da una data (YYYY-MM-DD o ISO); 0 se la data non è valida */
+const daysSinceISO = (iso) => {
+  if (!iso) return 0;
+  const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
+  if (Number.isNaN(d.getTime())) return 0;
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.floor((today - start) / 86400000));
+};
+
+/* ---------- Icone (disegni semplici) ---------- */
+const svgWrap = (inner) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+
+const ICONS = {
+  grid: svgWrap('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  users: svgWrap('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  file: svgWrap('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/>'),
+  briefcase: svgWrap('<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>'),
+  settings: svgWrap('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+  logout: svgWrap('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'),
+  plus: svgWrap('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  search: svgWrap('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  phone: svgWrap('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+  chat: svgWrap('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'),
+  pin: svgWrap('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+  pencil: svgWrap('<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'),
+  trash: svgWrap('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+  print: svgWrap('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
+  copy: svgWrap('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  x: svgWrap('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  arrowLeft: svgWrap('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
+  download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
+  check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
+  clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
+  euro: svgWrap('<path d="M14.5 6.5A5.5 5.5 0 1 0 14.5 17.5"/><path d="M4 10h9"/><path d="M4 14h8"/>')
+};
+
+function hydrateIcons(root = document) {
+  $$('[data-icon]', root).forEach((el) => {
+    const name = el.getAttribute('data-icon');
+    if (ICONS[name]) el.innerHTML = ICONS[name];
+  });
+}
+
+/* ---------- Memoria locale ---------- */
+const LS = {
+  mode: 'idesk_mode',
+  local: 'idesk_local_data',
+  business: 'idesk_business_profile',
+  trial: 'idesk_trial_started',
+  printed: 'idesk_printed'
+};
+
+const state = {
+  mode: null,          // 'local' oppure 'cloud'
+  supa: null,          // collegamento a Supabase
+  user: null,          // utente collegato
+  profile: loadBusinessProfile(),
+  clients: [],
+  quotes: [],
+  jobs: [],
+  apartments: [],
+  apartmentsUnavailable: false,
+  apartmentLinksUnavailable: false,
+  view: 'dashboard',
+  authTab: 'login',
+  quoteFilter: 'all',
+  jobFilter: 'all',
+  clientSearch: '',
+  quoteSearch: '',
+  jobSearch: '',
+  selectedClientId: null,
+  installPrompt: null,
+  editingQuote: null,
+  trialStartedAt: null
+};
+
+/* ---------- Dati dell'attività ---------- */
+function emptyBusinessProfile() {
+  return {
+    name: '',
+    phone: '',
+    address: '',
+    vatNumber: '',
+    email: '',
+    defaultVat: 22,
+    quotePrefix: '',
+    logo: ''
+  };
+}
+
+function loadBusinessProfile() {
+  const base = emptyBusinessProfile();
+
+  try {
+    const raw = localStorage.getItem(LS.business);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const vat = Number(parsed.defaultVat);
+        return {
+          ...base,
+          ...parsed,
+          defaultVat: Number.isFinite(vat) ? vat : 22
+        };
+      }
+    }
+  } catch (e) { /* formato vecchio o vuoto: uso i valori di base */ }
+
+  try {
+    const legacy = localStorage.getItem('idesk_business_name');
+    if (legacy) base.name = legacy;
+  } catch (e) { /* niente: resta vuoto */ }
+
+  return base;
+}
+
+function persistBusinessLocal() {
+  try {
+    localStorage.setItem(LS.business, JSON.stringify(state.profile || emptyBusinessProfile()));
+  } catch (e) { /* niente: non blocco il salvataggio */ }
+}
+
+function profileFromMeta(meta) {
+  if (!meta) return;
+
+  if (meta.business_profile && typeof meta.business_profile === 'object') {
+    state.profile = { ...emptyBusinessProfile(), ...meta.business_profile };
+    persistBusinessLocal();
+    return;
+  }
+
+  if (meta.business_name) {
+    state.profile = { ...(state.profile || emptyBusinessProfile()), name: String(meta.business_name) };
+    persistBusinessLocal();
+  }
+}
+
+/* ---------- Logo dell'attività ---------- */
+let logoDraft = undefined; // undefined = nessun cambiamento in attesa
+
+function safeLogoSrc(value) {
+  return (typeof value === 'string' && value.startsWith('data:image/')) ? value : '';
+}
+
+function effectiveLogoSrc() {
+  if (logoDraft !== undefined) return safeLogoSrc(logoDraft);
+  return safeLogoSrc(state.profile && state.profile.logo);
+}
+
+function renderLogoPreview() {
+  const img = $('#business-logo-preview');
+  const btn = $('#btn-remove-logo');
+  if (!img || !btn) return;
+
+  const src = effectiveLogoSrc();
+  if (src) {
+    img.src = src;
+    img.hidden = false;
+    btn.hidden = false;
+  } else {
+    img.removeAttribute('src');
+    img.hidden = true;
+    btn.hidden = true;
+  }
+}
+
+function processLogoFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !String(file.type || '').startsWith('image/')) {
+      reject(new Error('Scegli un file immagine (foto o logo).'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error('L’immagine è troppo grande (massimo 5 MB). Prova un file più leggero.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Non sono riuscito a leggere l’immagine.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Immagine non leggibile. Prova un altro file.'));
+      img.onload = () => {
+        const maxW = 480;
+        const maxH = 240;
+        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const url = canvas.toDataURL('image/jpeg', 0.85);
+        if (url.length > 220000) {
+          reject(new Error('Logo troppo pesante dopo la preparazione. Prova un’immagine più semplice.'));
+          return;
+        }
+        resolve(url);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------- Messaggi a comparsa ---------- */
+function toast(message, type = 'info') {
+  const box = $('#toasts');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = message;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 3800);
+}
+
+/* ---------- Errori spiegati in parole semplici ---------- */
+function friendlyAuthError(err) {
+  const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  if (msg.includes('invalid login credentials')) return 'Email o password non corretti. Riprova.';
+  if (msg.includes('email not confirmed')) return 'Devi prima confermare la tua email: controlla la posta e clicca il link ricevuto.';
+  if (msg.includes('user already registered')) return 'Questa email è già registrata. Passa alla scheda “Accedi”.';
+  if (msg.includes('password should be at least')) return 'La password è troppo corta: servono almeno 6 caratteri.';
+  if (msg.includes('rate limit')) return 'Troppi tentativi in poco tempo. Aspetta qualche minuto e riprova.';
+  if (msg.includes('failed to fetch') || msg.includes('network')) return 'Non riesco a collegarmi a Supabase. Controlla internet e l’indirizzo del progetto.';
+  return 'Non sono riuscito a completare l’accesso. Controlla i dati e riprova.';
+}
+
+function friendlyError(err) {
+  const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  if (msg.includes('relation') && msg.includes('does not exist')) {
+    return 'Le tabelle non esistono ancora su Supabase. Incolla il codice SQL fornito nell’SQL Editor.';
+  }
+  if (msg.includes('row-level security')) {
+    return 'Permesso negato da Supabase. Controlla le regole di sicurezza (RLS) create con il codice SQL.';
+  }
+  if (msg.includes('jwt') || msg.includes('token')) {
+    return 'La sessione è scaduta. Esci e accedi di nuovo.';
+  }
+  if (msg.includes('failed to fetch') || msg.includes('network')) {
+    return 'Impossibile collegarsi a internet o a Supabase. Riprova.';
+  }
+  return 'Qualcosa non ha funzionato. Riprova tra un momento.';
+}
+
+/* ---------- Impostazioni del collegamento Supabase ----------
+   Il collegamento è FISSO nel file js/config.js.
+   Solo chi può modificare i file del progetto (l'amministratore
+   su GitHub) può cambiarlo. Gli utenti normali non possono. */
+function getConfig() {
+  const defaults = window.IDESK_DEFAULTS;
+  if (defaults && defaults.supabaseUrl && defaults.supabaseKey) {
+    const trialDays = Number(defaults.trialDays);
+    return {
+      url: String(defaults.supabaseUrl).replace(/\/+$/, ''),
+      key: defaults.supabaseKey,
+      allowPublicSignup: defaults.allowPublicSignup !== false,
+      trialDays: Number.isFinite(trialDays) && trialDays >= 0 ? Math.floor(trialDays) : 30,
+      enforceTrial: defaults.enforceTrial === true
+    };
+  }
+  return null;
+}
+
+/* ---------- Prova gratuita (30 giorni) ---------- */
+function getTrialInfo() {
+  const cfg = getConfig();
+  const daysTotal = cfg ? cfg.trialDays : 30;
+
+  if (daysTotal <= 0) {
+    return { startedAt: null, daysTotal: 0, daysLeft: 0, expired: false, unlimited: true };
+  }
+
+  let startedRaw = '';
+  if (state.mode === 'local') {
+    try { startedRaw = localStorage.getItem(LS.trial) || ''; } catch (e) { startedRaw = ''; }
+  } else {
+    startedRaw = state.trialStartedAt || '';
+  }
+
+  const started = startedRaw ? Date.parse(startedRaw) : NaN;
+  if (!Number.isFinite(started)) {
+    return { startedAt: null, daysTotal, daysLeft: daysTotal, expired: false };
+  }
+
+  const elapsed = Math.floor((Date.now() - started) / 86400000);
+  const daysLeft = Math.max(0, daysTotal - elapsed);
+  return {
+    startedAt: startedRaw,
+    daysTotal,
+    daysLeft,
+    expired: elapsed >= daysTotal
+  };
+}
+
+/* ---------- Registrazione aperta oppure solo su invito ---------- */
+function applySignupVisibility() {
+  const cfg = getConfig();
+  const allowed = !cfg || cfg.allowPublicSignup !== false;
+
+  $$('[data-auth-tab="signup"]').forEach((btn) => { btn.hidden = !allowed; });
+
+  const note = $('#signup-closed-note');
+  if (note) note.hidden = allowed;
+
+  if (!allowed && state.authTab === 'signup') setAuthTab('login');
+  return allowed;
+}
+
+/* ---------- Dati della prova locale ---------- */
+function localData() {
+  try {
+    const raw = localStorage.getItem(LS.local);
+    const d = raw ? JSON.parse(raw) : null;
+    if (d && Array.isArray(d.clients) && Array.isArray(d.quotes) && Array.isArray(d.jobs)) {
+      if (!Array.isArray(d.apartments)) d.apartments = [];
+      return d;
+    }
+  } catch (e) { /* dati rovinati: riparto da zero */ }
+  return { clients: [], quotes: [], jobs: [], apartments: [] };
+}
+
+function saveLocalData(d) {
+  localStorage.setItem(LS.local, JSON.stringify(d));
+}
+
+/* ---------- Appartamenti: aiuti condivisi ---------- */
+function apartmentById(id) {
+  if (!id) return null;
+  return state.apartments.find((a) => a.id === id) || null;
+}
+
+function apartmentText(apartment) {
+  if (!apartment) return '';
+  return [apartment.label, apartment.address, apartment.city, apartment.postal_code]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function apartmentName(id) {
+  const apartment = apartmentById(id);
+  if (!apartment) return '';
+  return (apartment.label || '').trim() || apartment.address || 'Appartamento';
+}
+
+function fillApartmentSelect(selectEl, clientId, selectedId) {
+  if (!selectEl) return;
+  selectEl.innerHTML = '';
+
+  if (state.apartmentLinksUnavailable) {
+    selectEl.innerHTML = '<option value="">Collegamento non attivo (attivazione server)</option>';
+    selectEl.disabled = true;
+    return;
+  }
+
+  selectEl.disabled = false;
+
+  if (!clientId) {
+    selectEl.innerHTML = '<option value="">Prima scegli il cliente</option>';
+    return;
+  }
+
+  const list = state.apartments.filter((a) => a.client_id === clientId);
+  let html = '<option value="">Nessun appartamento</option>';
+  list.forEach((a) => {
+    const label = (a.label || '').trim() || a.address || 'Appartamento';
+    const extra = a.label && a.address ? ' — ' + a.address : '';
+    html += '<option value="' + esc(a.id) + '">' + esc(label + extra) + '</option>';
+  });
+  selectEl.innerHTML = html;
+
+  if (selectedId) selectEl.value = selectedId;
+}
+
+function getSelectedApartmentId(clientId, apartmentSelectId) {
+  const sel = $(apartmentSelectId);
+  if (!sel || !sel.value) return null;
+
+  const apartment = apartmentById(sel.value);
+  if (!apartment || apartment.client_id !== clientId) return null;
+  return apartment.id;
+}
+
+function isMissingApartmentIdError(err) {
+  if (!err) return false;
+  const msg = String(err.message || '').toLowerCase();
+  const code = String(err.code || '');
+  return code === 'PGRST204' || code === '42703' || msg.includes('apartment_id');
+}
+

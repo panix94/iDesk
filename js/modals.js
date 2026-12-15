@@ -1,0 +1,613 @@
+/* ============================================================
+   iDesk — Finestre (modali) e moduli
+   ------------------------------------------------------------
+   Parte della vecchia js/app.js, divisa il 15 dicembre 2026
+   seguendo ADR-010. I file si caricano in quest ordine:
+   utils, store, auth, render, modals, actions, print, events.
+   ============================================================ */
+
+'use strict';
+
+/* ============================================================
+   FINESTRE (MODALI)
+   ============================================================ */
+
+let lastFocused = null;
+
+function openModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  lastFocused = document.activeElement;
+  modal.hidden = false;
+  document.body.classList.add('modal-open');
+  setTimeout(() => {
+    const first = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
+    if (first) first.focus();
+  }, 60);
+}
+
+function closeModal(modal) {
+  if (!modal) return;
+  modal.hidden = true;
+  const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
+  if (!anyOpen) document.body.classList.remove('modal-open');
+  if (lastFocused && document.contains(lastFocused)) {
+    try { lastFocused.focus(); } catch (e) { /* niente */ }
+  }
+}
+
+function askConfirm(options) {
+  const opts = options || {};
+  return new Promise((resolve) => {
+    $('#confirm-title').textContent = opts.title || 'Sei sicuro?';
+    $('#confirm-message').textContent = opts.message || '';
+    const ok = $('#confirm-ok');
+    const cancel = $('#confirm-cancel');
+    ok.textContent = opts.confirmLabel || 'Conferma';
+    ok.classList.remove('primary', 'danger');
+    ok.classList.add(opts.danger ? 'danger' : 'primary');
+
+    const modal = $('#confirm-modal');
+    const finish = (result) => {
+      ok.onclick = null;
+      cancel.onclick = null;
+      closeModal(modal);
+      resolve(result);
+    };
+
+    ok.onclick = () => finish(true);
+    cancel.onclick = () => finish(false);
+    openModal('confirm-modal');
+  });
+}
+
+/* ---------- Cliente ---------- */
+function openClientModal(client) {
+  const form = $('#client-form');
+  form.reset();
+  $('#client-id').value = client ? client.id : '';
+  $('#client-name').value = client ? client.name : '';
+  $('#client-phone').value = client ? (client.phone || '') : '';
+  $('#client-address').value = client ? (client.address || '') : '';
+  $('#client-notes').value = client ? (client.notes || '') : '';
+  $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
+  openModal('client-modal');
+}
+
+async function handleClientSubmit(event) {
+  event.preventDefault();
+
+  const client = {
+    id: $('#client-id').value || null,
+    name: $('#client-name').value.trim(),
+    phone: $('#client-phone').value.trim(),
+    address: $('#client-address').value.trim(),
+    notes: $('#client-notes').value.trim()
+  };
+
+  if (!client.name) {
+    toast('Scrivi almeno il nome del cliente.', 'error');
+    return;
+  }
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await Store.saveClient(client);
+    closeModal($('#client-modal'));
+    renderAll();
+    toast(client.id ? 'Cliente aggiornato.' : 'Cliente aggiunto.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Preventivo ---------- */
+function fillClientSelect(select, selectedId, placeholder) {
+  if (!select) return;
+  const text = placeholder || 'Scegli un cliente…';
+  const options = ['<option value="">' + esc(text) + '</option>'];
+
+  state.clients.forEach((c) => {
+    options.push('<option value="' + esc(c.id) + '"' + (c.id === selectedId ? ' selected' : '') + '>' + esc(c.name) + '</option>');
+  });
+
+  select.innerHTML = options.join('');
+}
+
+function lineTemplate(line) {
+  const l = line || {};
+  const vatOptions = [0, 4, 5, 10, 22];
+  const vat = Number(l.vat);
+  const profileVat = state.profile ? Number(state.profile.defaultVat) : 22;
+  const fallbackVat = vatOptions.includes(profileVat) ? profileVat : 22;
+  const vatValue = vatOptions.includes(vat) ? vat : fallbackVat;
+  const qty = l.qty === undefined || l.qty === null ? 1 : l.qty;
+  const price = l.price === undefined || l.price === null ? 0 : l.price;
+
+  return '<div class="line-row">' +
+    '<input type="text" class="line-desc" placeholder="Descrizione (es. Riparazione porta)" value="' + esc(l.description || '') + '">' +
+    '<div class="line-fields">' +
+      '<div class="field"><label>Quantità</label>' +
+        '<input type="number" class="line-qty" min="0" step="0.01" inputmode="decimal" value="' + esc(qty) + '"></div>' +
+      '<div class="field"><label>Prezzo €</label>' +
+        '<input type="number" class="line-price" min="0" step="0.01" inputmode="decimal" value="' + esc(price) + '"></div>' +
+      '<div class="field"><label>IVA %</label>' +
+        '<select class="line-vat">' + vatOptions.map((v) =>
+          '<option value="' + v + '"' + (v === vatValue ? ' selected' : '') + '>' + v + '%</option>'
+        ).join('') + '</select></div>' +
+      '<button type="button" class="icon-btn danger" data-remove-line aria-label="Rimuovi riga">' + ICONS.trash + '</button>' +
+    '</div>' +
+    '<p class="line-total">Totale riga: <strong class="line-total-value">0,00 €</strong></p>' +
+  '</div>';
+}
+
+function addLineRow(line) {
+  const box = $('#quote-lines');
+  if (!box) return;
+  box.insertAdjacentHTML('beforeend', lineTemplate(line));
+}
+
+function readQuoteLines() {
+  return $$('#quote-lines .line-row').map((row) => ({
+    description: row.querySelector('.line-desc').value.trim(),
+    qty: Math.max(0, numVal(row.querySelector('.line-qty').value)),
+    price: Math.max(0, numVal(row.querySelector('.line-price').value)),
+    vat: Math.min(100, Math.max(0, numVal(row.querySelector('.line-vat').value)))
+  }));
+}
+
+function calculateTotals(lines) {
+  let subtotal = 0;
+  let vatTotal = 0;
+
+  lines.forEach((line) => {
+    const net = round2(line.qty * line.price);
+    subtotal = round2(subtotal + net);
+    vatTotal = round2(vatTotal + round2(net * line.vat / 100));
+  });
+
+  return { subtotal, vatTotal, total: round2(subtotal + vatTotal) };
+}
+
+function recalcQuoteTotals() {
+  let subtotal = 0;
+  let vatTotal = 0;
+
+  $$('#quote-lines .line-row').forEach((row) => {
+    const qty = Math.max(0, numVal(row.querySelector('.line-qty').value));
+    const price = Math.max(0, numVal(row.querySelector('.line-price').value));
+    const vat = Math.min(100, Math.max(0, numVal(row.querySelector('.line-vat').value)));
+    const net = round2(qty * price);
+    const lineVat = round2(net * vat / 100);
+
+    subtotal = round2(subtotal + net);
+    vatTotal = round2(vatTotal + lineVat);
+
+    const label = row.querySelector('.line-total-value');
+    if (label) label.textContent = fmtMoney(round2(net + lineVat));
+  });
+
+  $('#quote-subtotal').textContent = fmtMoney(subtotal);
+  $('#quote-vat').textContent = fmtMoney(vatTotal);
+  $('#quote-total').textContent = fmtMoney(round2(subtotal + vatTotal));
+}
+
+function openQuoteModal(quote) {
+  const form = $('#quote-form');
+  form.reset();
+
+  $('#quote-id').value = quote ? quote.id : '';
+  $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
+  $('#quote-date').value = quote ? (quote.date || todayISO()) : todayISO();
+  $('#quote-status').value = quote ? quote.status : 'Bozza';
+  $('#quote-notes').value = quote ? (quote.notes || '') : '';
+  fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
+  fillApartmentSelect($('#quote-apartment'), quote ? quote.client_id : '', quote ? quote.apartment_id : '');
+
+  const box = $('#quote-lines');
+  box.innerHTML = '';
+  const lines = quote && Array.isArray(quote.lines) && quote.lines.length ? quote.lines : [{}];
+  lines.forEach((line) => addLineRow(line));
+
+  recalcQuoteTotals();
+  $('#quote-modal-title').textContent = quote ? 'Modifica preventivo' : 'Nuovo preventivo';
+  openModal('quote-modal');
+}
+
+async function handleQuoteSubmit(event) {
+  event.preventDefault();
+
+  const clientId = $('#quote-client').value;
+  if (!clientId) {
+    toast('Scegli il cliente del preventivo.', 'error');
+    return;
+  }
+
+  const lines = readQuoteLines().filter((line) =>
+    line.description || line.qty > 0 || line.price > 0
+  );
+
+  if (!lines.length) {
+    toast('Aggiungi almeno una riga con descrizione e prezzo.', 'error');
+    return;
+  }
+
+  const totals = calculateTotals(lines);
+  const quote = {
+    id: $('#quote-id').value || null,
+    client_id: clientId,
+    apartment_id: getSelectedApartmentId(clientId, '#quote-apartment'),
+    number: $('#quote-number').value.trim() || nextQuoteNumber(),
+    date: $('#quote-date').value || todayISO(),
+    status: $('#quote-status').value,
+    lines,
+    subtotal: totals.subtotal,
+    vat_total: totals.vatTotal,
+    total: totals.total,
+    notes: $('#quote-notes').value.trim()
+  };
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await Store.saveQuote(quote);
+    closeModal($('#quote-modal'));
+    renderAll();
+    toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Lavoro ---------- */
+function openJobModal(job) {
+  const form = $('#job-form');
+  form.reset();
+
+  $('#job-id').value = job ? job.id : '';
+  $('#job-title').value = job ? job.title : '';
+  $('#job-status').value = job ? job.status : 'Da iniziare';
+  $('#job-notes').value = job ? (job.notes || '') : '';
+  fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
+  fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
+
+  $('#job-modal-title').textContent = job ? 'Modifica lavoro' : 'Nuovo lavoro';
+  openModal('job-modal');
+}
+
+async function handleJobSubmit(event) {
+  event.preventDefault();
+
+  const job = {
+    id: $('#job-id').value || null,
+    client_id: $('#job-client').value || null,
+    apartment_id: getSelectedApartmentId($('#job-client').value || null, '#job-apartment'),
+    title: $('#job-title').value.trim(),
+    status: $('#job-status').value,
+    notes: $('#job-notes').value.trim()
+  };
+
+  if (!job.title) {
+    toast('Scrivi il titolo del lavoro.', 'error');
+    return;
+  }
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await Store.saveJob(job);
+    closeModal($('#job-modal'));
+    renderAll();
+    toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- Appartamenti del cliente ---------- */
+let aptSearchResults = [];
+let aptSearchTimer = null;
+
+function apartmentBadge(apartment) {
+  return apartment && apartment.verified
+    ? '<span class="badge badge-green">Verificato online</span>'
+    : '<span class="badge badge-gray">Non verificato</span>';
+}
+
+function setApartmentStatus(mode) {
+  const el = $('#apt-verified-status');
+  if (!el) return;
+
+  if (mode === 'verified') {
+    el.textContent = '✓ Indirizzo trovato online: verificato.';
+    el.className = 'apt-status success';
+    el.hidden = false;
+  } else if (mode === 'manual') {
+    el.textContent = 'Indirizzo inserito a mano: non verificato.';
+    el.className = 'apt-status manual';
+    el.hidden = false;
+  } else {
+    el.textContent = '';
+    el.className = 'apt-status';
+    el.hidden = true;
+  }
+}
+
+function markApartmentManual() {
+  const verified = $('#apt-verified');
+  if (verified) verified.value = '0';
+  const source = $('#apt-source');
+  if (source) source.value = 'manual';
+  const lat = $('#apt-lat');
+  if (lat) lat.value = '';
+  const lng = $('#apt-lng');
+  if (lng) lng.value = '';
+  setApartmentStatus('manual');
+}
+
+function openApartmentModal(apartment, presetClientId) {
+  const form = $('#apartment-form');
+  if (!form) return;
+  form.reset();
+  aptSearchResults = [];
+
+  const suggestions = $('#apt-suggestions');
+  if (suggestions) suggestions.innerHTML = '';
+  const searchInput = $('#apt-search');
+  if (searchInput) searchInput.value = '';
+
+  $('#apartment-id').value = apartment ? apartment.id : '';
+  $('#apartment-client-id').value = apartment
+    ? apartment.client_id
+    : (presetClientId || state.selectedClientId || '');
+  $('#apt-label').value = apartment ? (apartment.label || '') : '';
+  $('#apt-address').value = apartment ? (apartment.address || '') : '';
+  $('#apt-city').value = apartment ? (apartment.city || '') : '';
+  $('#apt-postal').value = apartment ? (apartment.postal_code || '') : '';
+  $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
+  $('#apt-lat').value = apartment && apartment.lat != null ? String(apartment.lat) : '';
+  $('#apt-lng').value = apartment && apartment.lng != null ? String(apartment.lng) : '';
+
+  const verified = !!(apartment && apartment.verified);
+  $('#apt-verified').value = verified ? '1' : '0';
+  $('#apt-source').value = apartment ? (apartment.source || '') : '';
+  setApartmentStatus(verified ? 'verified' : (apartment ? 'manual' : 'none'));
+
+  $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
+  openModal('apartment-modal');
+}
+
+function applyApartmentResult(result) {
+  if (!result) return;
+
+  const addr = result.address || {};
+  const street = [addr.road || '', addr.house_number || ''].join(' ').trim();
+  const city = addr.city || addr.town || addr.village || addr.municipality || '';
+  const postal = addr.postcode || '';
+
+  if (street) {
+    $('#apt-address').value = street;
+  } else if (result.display_name) {
+    $('#apt-address').value = String(result.display_name).split(',').slice(0, 2).join(',').trim();
+  }
+  if (city) $('#apt-city').value = city;
+  if (postal) $('#apt-postal').value = postal;
+
+  $('#apt-lat').value = result.lat != null ? String(result.lat) : '';
+  $('#apt-lng').value = result.lon != null ? String(result.lon) : '';
+  $('#apt-verified').value = '1';
+  $('#apt-source').value = 'online';
+
+  const label = $('#apt-label');
+  if (label && !label.value.trim()) {
+    label.value = [street, city].filter(Boolean).join(', ');
+  }
+
+  setApartmentStatus('verified');
+  const suggestions = $('#apt-suggestions');
+  if (suggestions) suggestions.innerHTML = '';
+  toast('Indirizzo verificato online.', 'success');
+}
+
+/* Photon (Komoot) usa gli stessi dati OpenStreetMap ma trova meglio
+   anche parole incompiute o senza città (es. “Vico San Donato” ->
+   “Vico di San Donato” a Genova). Traduciamo ogni suo risultato
+   nella stessa forma dei risultati Nominatim. */
+function photonFeatureToResult(feature) {
+  if (!feature || !feature.geometry || !Array.isArray(feature.geometry.coordinates)) return null;
+  const p = feature.properties || {};
+  if (p.countrycode && p.countrycode !== 'IT') return null;
+
+  const road = p.street || p.name || '';
+  const parts = [road, p.housenumber || '', p.street ? (p.name || '') : '', p.city || '', p.postcode || '', p.country || '']
+    .map((s) => String(s).trim())
+    .filter(Boolean);
+  const seenParts = new Set();
+  const displayName = parts.filter((s) => {
+    const key = s.toLowerCase();
+    if (seenParts.has(key)) return false;
+    seenParts.add(key);
+    return true;
+  }).join(', ');
+
+  const osmTypes = { N: 'node', W: 'way', R: 'relation' };
+  return {
+    lat: String(feature.geometry.coordinates[1]),
+    lon: String(feature.geometry.coordinates[0]),
+    display_name: displayName,
+    osm_type: osmTypes[p.osm_type] || '',
+    osm_id: p.osm_id || '',
+    address: {
+      road,
+      house_number: p.housenumber || '',
+      city: p.city || '',
+      postcode: p.postcode || ''
+    }
+  };
+}
+
+function apartmentResultKey(result) {
+  return result && result.osm_id ? (result.osm_type || '') + '/' + result.osm_id : '';
+}
+
+/* Indirizzi dei motori di ricerca indirizzi: unici punti da toccare
+   se un servizio cambia o si aggiunge un terzo motore. */
+const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+const PHOTON_SEARCH_URL = 'https://photon.komoot.io/api/';
+
+async function fetchApartmentsNominatim(query) {
+  const url = NOMINATIM_SEARCH_URL + '?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
+  const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+
+  const data = await response.json();
+  const results = (Array.isArray(data) ? data : []).filter((r) =>
+    r.class !== 'boundary' && r.category !== 'boundary'
+  );
+  results.sort((a, b) => {
+    const aScore = a.address && a.address.house_number ? 0 : 1;
+    const bScore = b.address && b.address.house_number ? 0 : 1;
+    return aScore - bScore;
+  });
+  return results;
+}
+
+async function fetchApartmentsPhoton(query) {
+  const url = PHOTON_SEARCH_URL + '?q=' + encodeURIComponent(query) + '&limit=6';
+  const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+
+  const data = await response.json();
+  return (data && Array.isArray(data.features) ? data.features : [])
+    .map(photonFeatureToResult)
+    .filter(Boolean);
+}
+
+async function searchApartmentsOnline(queryRaw) {
+  const query = String(queryRaw || '').trim();
+  const box = $('#apt-suggestions');
+  const btn = $('#btn-apt-search');
+
+  if (query.length < 4) {
+    if (box) {
+      box.innerHTML = '<p class="apt-suggest-msg">Scrivi almeno qualche parola dell’indirizzo (via e numero, meglio con la città).</p>';
+    }
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (box) box.innerHTML = '<p class="apt-suggest-msg">Cerco online…</p>';
+
+  try {
+    // Due motori gratuiti in parallelo: se uno non risponde, vale l'altro.
+    const [nominatim, photon] = await Promise.allSettled([
+      fetchApartmentsNominatim(query),
+      fetchApartmentsPhoton(query)
+    ]);
+    if (nominatim.status === 'rejected' && photon.status === 'rejected') {
+      throw nominatim.reason || new Error('Ricerca non riuscita');
+    }
+
+    const results = nominatim.status === 'fulfilled' ? nominatim.value.slice() : [];
+    const seen = new Set(results.map(apartmentResultKey).filter(Boolean));
+    if (photon.status === 'fulfilled') {
+      photon.value.forEach((r) => {
+        const key = apartmentResultKey(r);
+        if (key && seen.has(key)) return;
+        if (key) seen.add(key);
+        results.push(r);
+      });
+    }
+    aptSearchResults = results.slice(0, 8);
+
+    if (!box) return;
+
+    if (!aptSearchResults.length) {
+      box.innerHTML = '<p class="apt-suggest-msg">Nessun indirizzo trovato online. Prova a scrivere anche la città (es. “Vico San Donato, Genova”), oppure salva a mano qui sotto (risulterà non verificato).</p>';
+      return;
+    }
+
+    box.innerHTML = aptSearchResults.map((r, i) => {
+      const a = r.address || {};
+      const street = [a.road || '', a.house_number || ''].join(' ').trim();
+      const title = street || String(r.display_name || '').split(',').slice(0, 2).join(',').trim();
+      return '<button type="button" class="apt-result" data-apt-result="' + i + '">' +
+        '<strong>' + esc(title) + '</strong>' +
+        '<span>' + esc(r.display_name || '') + '</span>' +
+      '</button>';
+    }).join('');
+  } catch (err) {
+    console.error(err);
+    if (box) {
+      box.innerHTML = '<p class="apt-suggest-msg">Ricerca non riuscita (connessione?). Puoi comunque scrivere l’indirizzo a mano qui sotto.</p>';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleApartmentSubmit(event) {
+  event.preventDefault();
+
+  const apartment = {
+    id: $('#apartment-id').value || null,
+    client_id: $('#apartment-client-id').value || state.selectedClientId || null,
+    label: $('#apt-label').value,
+    address: $('#apt-address').value,
+    city: $('#apt-city').value,
+    postal_code: $('#apt-postal').value,
+    lat: $('#apt-lat').value,
+    lng: $('#apt-lng').value,
+    verified: $('#apt-verified').value === '1',
+    source: $('#apt-source').value || ($('#apt-verified').value === '1' ? 'online' : 'manual'),
+    notes: $('#apt-notes').value
+  };
+
+  if (!apartment.client_id) {
+    toast('Cliente non collegato: riapri la finestra dalla scheda del cliente.', 'error');
+    return;
+  }
+  if (!apartment.address.trim()) {
+    toast('Scrivi l’indirizzo dell’appartamento (o cercalo online).', 'error');
+    $('#apt-address').focus();
+    return;
+  }
+  if (state.mode === 'cloud' && state.apartmentsUnavailable) {
+    toast('Funzione appartamenti non ancora attiva sul server: nessun dato è stato salvato.', 'error');
+    return;
+  }
+
+  const btn = event.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
+  try {
+    await Store.saveApartment(apartment);
+    closeModal($('#apartment-modal'));
+    renderAll();
+    toast(
+      apartment.verified
+        ? 'Appartamento salvato e verificato online.'
+        : 'Appartamento salvato.',
+      'success'
+    );
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+

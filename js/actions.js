@@ -1,0 +1,269 @@
+/* ============================================================
+   iDesk — Azioni dei pulsanti
+   ------------------------------------------------------------
+   Parte della vecchia js/app.js, divisa il 15 dicembre 2026
+   seguendo ADR-010. I file si caricano in quest ordine:
+   utils, store, auth, render, modals, actions, print, events.
+   ============================================================ */
+
+'use strict';
+
+/* ============================================================
+   AZIONI DEI PULSANTI
+   ============================================================ */
+
+async function handleAction(action, id) {
+  if (action === 'new-client') { openClientModal(null); return; }
+
+  if (action === 'open-client') {
+    state.selectedClientId = id;
+    showView('client-detail');
+    return;
+  }
+
+  if (action === 'new-quote-for-client') {
+    openQuoteModal(null);
+    const sel = $('#quote-client');
+    if (sel) sel.value = id;
+    fillApartmentSelect($('#quote-apartment'), id, '');
+    return;
+  }
+
+  if (action === 'new-job-for-client') {
+    openJobModal(null);
+    const sel = $('#job-client');
+    if (sel) sel.value = id;
+    fillApartmentSelect($('#job-apartment'), id, '');
+    return;
+  }
+
+  if (action === 'new-apartment-for-client') {
+    openApartmentModal(null, id);
+    return;
+  }
+
+  if (action === 'edit-apartment') {
+    openApartmentModal(state.apartments.find((a) => a.id === id) || null, id);
+    return;
+  }
+
+  if (action === 'delete-apartment') {
+    const apartment = state.apartments.find((a) => a.id === id);
+    if (!apartment) return;
+    const ok = await askConfirm({
+      title: 'Eliminare l’appartamento?',
+      message: 'Vuoi eliminare “' + (apartment.label || apartment.address || 'Appartamento') + '”? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteApartment(id);
+      renderAll();
+      toast('Appartamento eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'edit-client') {
+    openClientModal(state.clients.find((c) => c.id === id) || null);
+    return;
+  }
+
+  if (action === 'delete-client') {
+    const client = state.clients.find((c) => c.id === id);
+    if (!client) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il cliente?',
+      message: 'Vuoi eliminare “' + client.name + '”? I preventivi e i lavori collegati resteranno, ma senza il nome del cliente.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteClient(id);
+      renderAll();
+      toast('Cliente eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-quote') { openQuoteModal(null); return; }
+
+  if (action === 'edit-quote') {
+    openQuoteModal(state.quotes.find((q) => q.id === id) || null);
+    return;
+  }
+
+  if (action === 'duplicate-quote') {
+    const source = state.quotes.find((q) => q.id === id);
+    if (!source) return;
+
+    const lines = (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
+      description: l.description || '',
+      qty: Number(l.qty) || 0,
+      price: Number(l.price) || 0,
+      vat: Number(l.vat) || 0
+    }));
+    const totals = calculateTotals(lines);
+    const number = nextQuoteNumber();
+
+    const copy = {
+      id: null,
+      client_id: source.client_id || null,
+      apartment_id: source.apartment_id || null,
+      number,
+      date: todayISO(),
+      status: 'Bozza',
+      lines,
+      subtotal: totals.subtotal,
+      vat_total: totals.vatTotal,
+      total: totals.total,
+      notes: source.notes || ''
+    };
+
+    try {
+      await Store.saveQuote(copy);
+      renderAll();
+      toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
+
+      const saved = state.quotes.find((q) => q.number === number && q.status === 'Bozza');
+      if (saved) openQuoteModal(saved);
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'print-quote') { printQuote(id); return; }
+
+  if (action === 'delete-quote') {
+    const quote = state.quotes.find((q) => q.id === id);
+    if (!quote) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il preventivo?',
+      message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteQuote(id);
+      renderAll();
+      toast('Preventivo eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'new-job') { openJobModal(null); return; }
+
+  if (action === 'edit-job') {
+    openJobModal(state.jobs.find((j) => j.id === id) || null);
+    return;
+  }
+
+  if (action === 'duplicate-job') {
+    const source = state.jobs.find((j) => j.id === id);
+    if (!source) return;
+
+    // Copia nuova: stesso titolo/cliente/appartamento/note, da ricominciare
+    const copy = {
+      id: null,
+      client_id: source.client_id || null,
+      apartment_id: source.apartment_id || null,
+      title: source.title || '',
+      status: 'Da iniziare',
+      notes: source.notes || ''
+    };
+    const before = new Set(state.jobs.map((j) => j.id));
+
+    try {
+      await Store.saveJob(copy);
+      renderAll();
+      toast('Lavoro duplicato: pronto da modificare.', 'success');
+
+      const saved = state.jobs.find((j) => !before.has(j.id));
+      if (saved) openJobModal(saved);
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'delete-job') {
+    const job = state.jobs.find((j) => j.id === id);
+    if (!job) return;
+    const ok = await askConfirm({
+      title: 'Eliminare il lavoro?',
+      message: 'Vuoi eliminare “' + job.title + '”? L’operazione non si può annullare.',
+      confirmLabel: 'Elimina',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await Store.deleteJob(id);
+      renderAll();
+      toast('Lavoro eliminato.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
+  if (action === 'clear-client-search') {
+    state.clientSearch = '';
+    const input = $('#client-search');
+    if (input) input.value = '';
+    renderClients();
+    return;
+  }
+
+  if (action === 'clear-quote-filter') {
+    state.quoteFilter = 'all';
+    state.quoteSearch = '';
+    const input = $('#quote-search');
+    if (input) input.value = '';
+    renderQuotes();
+    return;
+  }
+
+  if (action === 'clear-quote-search') {
+    state.quoteSearch = '';
+    state.quoteFilter = 'all';
+    const input = $('#quote-search');
+    if (input) input.value = '';
+    renderQuotes();
+    return;
+  }
+
+  if (action === 'clear-job-filter') {
+    state.jobFilter = 'all';
+    state.jobSearch = '';
+    const input = $('#job-search');
+    if (input) input.value = '';
+    renderJobs();
+    return;
+  }
+
+  if (action === 'clear-job-search') {
+    state.jobSearch = '';
+    state.jobFilter = 'all';
+    const input = $('#job-search');
+    if (input) input.value = '';
+    renderJobs();
+    return;
+  }
+}
+

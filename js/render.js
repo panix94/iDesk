@@ -1,0 +1,684 @@
+/* ============================================================
+   iDesk — Visualizzazione delle sezioni (rendering)
+   ------------------------------------------------------------
+   Parte della vecchia js/app.js, divisa il 15 dicembre 2026
+   seguendo ADR-010. I file si caricano in quest ordine:
+   utils, store, auth, render, modals, actions, print, events.
+   ============================================================ */
+
+'use strict';
+
+/* ============================================================
+   VISUALIZZAZIONE DELLE SEZIONI
+   ============================================================ */
+
+const VIEW_TITLES = {
+  dashboard: 'Riepilogo',
+  clients: 'Clienti',
+  'client-detail': 'Scheda cliente',
+  quotes: 'Preventivi',
+  jobs: 'Lavori svolti',
+  settings: 'Impostazioni'
+};
+
+function showView(name) {
+  if (!VIEW_TITLES[name]) name = 'dashboard';
+  state.view = name;
+
+  $$('.view').forEach((view) => { view.hidden = view.id !== 'view-' + name; });
+
+  $$('.side-nav .nav-item, .bottomnav button').forEach((btn) => {
+    const navName = btn.getAttribute('data-nav');
+    btn.classList.toggle('active', navName === name || (name === 'client-detail' && navName === 'clients'));
+  });
+
+  const title = $('#page-title');
+  if (title) title.textContent = VIEW_TITLES[name];
+
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'clients') renderClients();
+  if (name === 'client-detail') renderClientDetail();
+  if (name === 'quotes') renderQuotes();
+  if (name === 'jobs') renderJobs();
+  if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
+
+  window.scrollTo({ top: 0 });
+}
+
+function renderAll() {
+  renderDashboard();
+  renderClients();
+  renderClientDetail();
+  renderQuotes();
+  renderJobs();
+  renderSettingsInfo();
+  updateModeUI();
+}
+
+function normalizeText(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function clientById(id) {
+  return state.clients.find((c) => c.id === id) || null;
+}
+
+function clientName(id) {
+  const c = clientById(id);
+  return c ? c.name : 'Cliente eliminato';
+}
+
+function statusBadge(status) {
+  const classes = {
+    'Bozza': 'badge-gray',
+    'Inviato': 'badge-blue',
+    'Accettato': 'badge-green',
+    'Rifiutato': 'badge-red',
+    'Da iniziare': 'badge-gray',
+    'In corso': 'badge-amber',
+    'Completato': 'badge-green'
+  };
+  return '<span class="badge ' + (classes[status] || 'badge-gray') + '">' + esc(status) + '</span>';
+}
+
+function phoneHref(phone) {
+  const clean = String(phone || '').replace(/[^\d+]/g, '');
+  return 'tel:' + clean;
+}
+
+function whatsappHref(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '#';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0') || digits.startsWith('3')) digits = '39' + digits;
+  return 'https://wa.me/' + digits;
+}
+
+function nextQuoteNumber() {
+  const prefix = (state.profile && state.profile.quotePrefix)
+    ? String(state.profile.quotePrefix).trim()
+    : '';
+  const year = new Date().getFullYear();
+  let max = 0;
+
+  const candidates = prefix
+    ? state.quotes.filter((q) => String(q.number || '').startsWith(prefix))
+    : state.quotes;
+
+  candidates.forEach((q) => {
+    const m = String(q.number || '').match(/(\d+)\s*$/);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  });
+
+  if (prefix) return prefix + String(max + 1).padStart(3, '0');
+  return year + '-' + String(max + 1).padStart(3, '0');
+}
+
+function emptyState(title, text, actionLabel, actionName) {
+  return '<div class="empty">' +
+    '<h3>' + esc(title) + '</h3>' +
+    '<p>' + esc(text) + '</p>' +
+    (actionLabel && actionName
+      ? '<button type="button" class="btn primary" data-action="' + actionName + '">' + esc(actionLabel) + '</button>'
+      : '') +
+    '</div>';
+}
+
+/* ---------- Primi passi (checklist nel Riepilogo) ---------- */
+function renderOnboarding() {
+  const box = $('#onboarding-box');
+  if (!box) return;
+
+  const p = state.profile || emptyBusinessProfile();
+  let printed = false;
+  try { printed = localStorage.getItem(LS.printed) === '1'; } catch (e) { printed = false; }
+
+  const steps = [
+    { done: !!(p.name && p.vatNumber), text: 'Completa i dati della tua attività (nome, P.IVA e logo)' },
+    { done: state.clients.length > 0, text: 'Aggiungi il primo cliente' },
+    { done: state.quotes.length > 0, text: 'Crea il primo preventivo' },
+    { done: printed, text: 'Prova a stampare o salvare un preventivo in PDF' }
+  ];
+
+  if (steps.every((s) => s.done)) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+
+  box.hidden = false;
+  box.innerHTML =
+    '<h3>Per iniziare in 4 passi</h3>' +
+    '<p class="muted small">Manca poco: segna in ordine questi quattro punti e iDesk è pronto.</p>' +
+    '<ul class="onboarding-list">' +
+    steps.map((s) =>
+      '<li class="' + (s.done ? 'done' : '') + '">' +
+        '<span class="onb-icon">' + (s.done ? '✓' : '○') + '</span>' +
+        '<span>' + esc(s.text) + '</span>' +
+      '</li>'
+    ).join('') +
+    '</ul>';
+}
+
+/* ---------- Promemoria preventivi senza risposta ---------- */
+function renderQuoteReminders() {
+  const box = $('#quote-reminders');
+  if (!box) return;
+
+  // Per ora i giorni si contano dalla data del preventivo (non esiste
+  // una data di invio salvata): serve solo a ricordare chi sollecitare.
+  const stale = state.quotes
+    .filter((q) => q.status === 'Inviato' && daysSinceISO(q.date) >= 7)
+    .map((q) => ({ q, days: daysSinceISO(q.date) }))
+    .sort((a, b) => b.days - a.days);
+
+  if (!stale.length) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+
+  box.hidden = false;
+  box.innerHTML =
+    '<h3>Preventivi in attesa di risposta</h3>' +
+    '<p class="reminder-sub">Inviati da più di 7 giorni: vale la pena richiamare il cliente.</p>' +
+    stale.map(({ q, days }) =>
+      '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(clientName(q.client_id)) + '</span>' +
+          '<span class="mini-sub">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + ' · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span>' +
+        '</span>' +
+        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
+      '</button>'
+    ).join('');
+}
+
+/* ---------- Riepilogo ---------- */
+function renderDashboard() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Buongiorno' : (hour < 18 ? 'Buon pomeriggio' : 'Buonasera');
+  $('#hello-title').textContent = greeting + '!';
+
+  const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const businessName = state.profile && state.profile.name ? state.profile.name : '';
+  const sub = businessName
+    ? 'Ecco come sta andando ' + businessName + '. Oggi è ' + today + '.'
+    : 'Ecco come sta andando il tuo lavoro. Oggi è ' + today + '.';
+  $('#hello-sub').textContent = sub;
+
+  const accepted = state.quotes.filter((q) => q.status === 'Accettato');
+  const revenue = accepted.reduce((sum, q) => sum + Number(q.total || 0), 0);
+  const pending = state.quotes.filter((q) => q.status === 'Bozza' || q.status === 'Inviato').length;
+  const activeJobs = state.jobs.filter((j) => j.status !== 'Completato').length;
+
+  $('#stat-revenue').textContent = fmtMoney(revenue);
+  $('#stat-pending').textContent = String(pending);
+  $('#stat-jobs').textContent = String(activeJobs);
+  renderOnboarding();
+  renderQuoteReminders();
+
+  const latestQuotes = state.quotes.slice(0, 4);
+  const quotesBox = $('#dash-quotes');
+  if (!latestQuotes.length) {
+    quotesBox.innerHTML = '<p class="mini-empty">Nessun preventivo ancora.<br>Creane uno con “Nuovo preventivo”.</p>';
+  } else {
+    quotesBox.innerHTML = latestQuotes.map((q) => {
+      return '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(clientName(q.client_id)) + '</span>' +
+          '<span class="mini-sub">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + '</span>' +
+        '</span>' +
+        statusBadge(q.status) +
+        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  const active = state.jobs.filter((j) => j.status !== 'Completato').slice(0, 4);
+  const jobsBox = $('#dash-jobs');
+  if (!active.length) {
+    jobsBox.innerHTML = '<p class="mini-empty">Nessun lavoro in corso.<br>Quando inizi un lavoro, lo trovi qui.</p>';
+  } else {
+    jobsBox.innerHTML = active.map((j) => {
+      return '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(j.title) + '</span>' +
+          '<span class="mini-sub">' + esc(clientName(j.client_id)) + '</span>' +
+        '</span>' +
+        statusBadge(j.status) +
+      '</button>';
+    }).join('');
+  }
+}
+
+/* ---------- Clienti ---------- */
+function renderClients() {
+  const list = $('#clients-list');
+  const count = $('#client-count');
+  if (!list || !count) return;
+
+  const query = normalizeText(state.clientSearch);
+  const filtered = state.clients.filter((c) => {
+    if (!query) return true;
+    return normalizeText(c.name).includes(query) ||
+      normalizeText(c.phone).includes(query) ||
+      normalizeText(c.address).includes(query) ||
+      normalizeText(c.notes).includes(query);
+  });
+
+  const total = state.clients.length;
+  count.textContent = query
+    ? filtered.length + ' di ' + total + ' clienti'
+    : total + (total === 1 ? ' cliente' : ' clienti');
+
+  if (!total) {
+    list.innerHTML = emptyState(
+      'Nessun cliente ancora',
+      'Aggiungi il primo cliente: potrai chiamarlo, scrivergli su WhatsApp e collegarci preventivi e lavori.',
+      'Aggiungi il primo cliente',
+      'new-client'
+    );
+    return;
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = emptyState(
+      'Nessun cliente trovato',
+      'Prova a cercare con un altro nome, numero o indirizzo.',
+      'Cancella la ricerca',
+      'clear-client-search'
+    );
+    return;
+  }
+
+  list.innerHTML = filtered.map((c) => {
+    const initial = (c.name || '?').trim().charAt(0).toUpperCase();
+    const phone = (c.phone || '').trim();
+    const apartmentCount = state.apartments.filter((a) => a.client_id === c.id).length;
+    return '<article class="client-card">' +
+      '<div class="client-top">' +
+        '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
+        '<div class="client-title">' +
+          '<h3>' + esc(c.name) + '</h3>' +
+          (phone ? '<p class="muted">' + esc(phone) + '</p>' : '<p class="muted">Nessun telefono</p>') +
+        '</div>' +
+        '<div class="card-tools">' +
+          '<button type="button" class="icon-btn" data-action="edit-client" data-id="' + esc(c.id) + '" aria-label="Modifica cliente">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-client" data-id="' + esc(c.id) + '" aria-label="Elimina cliente">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>' +
+      (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
+      (apartmentCount ? '<p class="muted">' + apartmentCount + (apartmentCount === 1 ? ' appartamento collegato' : ' appartamenti collegati') + '</p>' : '') +
+      (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
+      '<div class="client-actions">' +
+        '<button type="button" class="btn small primary" data-action="open-client" data-id="' + esc(c.id) + '">Vedi scheda</button>' +
+        (phone
+          ? '<a class="btn small ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
+            '<a class="btn small wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
+          : '') +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+/* ---------- Scheda cliente ---------- */
+function renderClientDetail() {
+  const box = $('#client-detail-content');
+  if (!box) return;
+
+  const client = clientById(state.selectedClientId);
+  if (!client) {
+    box.innerHTML = state.selectedClientId
+      ? '<section class="panel"><h3>Cliente non trovato</h3><p class="muted">Potrebbe essere stato eliminato.</p><div class="btn-row"><button type="button" class="btn ghost" data-nav="clients">Torna ai clienti</button></div></section>'
+      : '';
+    return;
+  }
+
+  const quotes = state.quotes.filter((q) => q.client_id === client.id);
+  const jobs = state.jobs.filter((j) => j.client_id === client.id);
+  const acceptedTotal = quotes
+    .filter((q) => q.status === 'Accettato')
+    .reduce((sum, q) => sum + Number(q.total || 0), 0);
+  const openingJobs = jobs.filter((j) => j.status !== 'Completato').length;
+  const phone = (client.phone || '').trim();
+  const initial = (client.name || '?').trim().charAt(0).toUpperCase();
+
+  const quoteRows = quotes.length
+    ? quotes.map((q) =>
+      '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">Preventivo n. ' + esc(q.number || '—') + '</span>' +
+          '<span class="mini-sub">' + esc(fmtDate(q.date)) + (apartmentName(q.apartment_id) ? ' · ' + esc(apartmentName(q.apartment_id)) : '') + '</span>' +
+        '</span>' +
+        statusBadge(q.status) +
+        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
+      '</button>'
+    ).join('')
+    : '<p class="mini-empty">Nessun preventivo per questo cliente.</p>';
+
+  const jobRows = jobs.length
+    ? jobs.map((j) =>
+      '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
+        '<span class="mini-main">' +
+          '<span class="mini-title">' + esc(j.title) + '</span>' +
+          '<span class="mini-sub">Aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') + '</span>' +
+        '</span>' +
+        statusBadge(j.status) +
+      '</button>'
+    ).join('')
+    : '<p class="mini-empty">Nessun lavoro per questo cliente.</p>';
+
+  const apartments = state.apartments.filter((a) => a.client_id === client.id);
+  const apartmentRows = apartments.length
+    ? apartments.map((a) => {
+      const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
+      const subParts = [a.address, a.city, a.postal_code].filter(Boolean).join(', ');
+      return '<div class="apt-row">' +
+        '<div>' +
+          '<strong>' + esc(titleLine) + '</strong>' +
+          (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
+          (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
+          '<div class="apt-badges">' + apartmentBadge(a) +
+            (a.lat != null && a.lng != null
+              ? '<span class="badge badge-gray">' + esc(a.lat) + ', ' + esc(a.lng) + '</span>'
+              : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="card-tools">' +
+          '<button type="button" class="icon-btn" data-action="edit-apartment" data-id="' + esc(a.id) + '" aria-label="Modifica appartamento">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-apartment" data-id="' + esc(a.id) + '" aria-label="Elimina appartamento">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('')
+    : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
+
+  const apartmentsPanel = state.apartmentsUnavailable
+    ? '<section class="panel" style="margin-top:16px">' +
+        '<div class="panel-head"><h3>Appartamenti</h3></div>' +
+        '<p class="muted">Funzione non ancora attiva sul server: è un’attivazione gratuita da una sola volta (guida amministratore). Gli altri dati continuano a funzionare.</p>' +
+      '</section>'
+    : '<section class="panel" style="margin-top:16px">' +
+        '<div class="panel-head"><h3>Appartamenti (' + apartments.length + ')</h3>' +
+        '<button type="button" class="btn small primary" data-action="new-apartment-for-client" data-id="' + esc(client.id) + '">Nuovo appartamento</button></div>' +
+        apartmentRows +
+      '</section>';
+
+  box.innerHTML =
+    '<section class="panel">' +
+      '<div class="detail-head-name">' +
+        '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
+        '<div>' +
+          '<h3 style="margin:0">' + esc(client.name) + '</h3>' +
+          '<p class="muted" style="margin:2px 0 0">' +
+            quotes.length + (quotes.length === 1 ? ' preventivo' : ' preventivi') +
+            ' · accettati ' + esc(fmtMoney(acceptedTotal)) +
+            ' · ' + openingJobs + (openingJobs === 1 ? ' lavoro aperto' : ' lavori aperti') +
+          '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="detail-meta">' +
+        (client.address ? '<p>' + ICONS.pin + ' ' + esc(client.address) + '</p>' : '') +
+        (phone ? '<p>' + ICONS.phone + ' ' + esc(phone) + '</p>' : '') +
+        (client.notes ? '<p>' + esc(client.notes) + '</p>' : '') +
+      '</div>' +
+      '<div class="detail-actions">' +
+        (phone
+          ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
+            '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
+          : '') +
+        '<button type="button" class="btn ghost" data-action="edit-client" data-id="' + esc(client.id) + '">' + ICONS.pencil + ' Modifica</button>' +
+        '<button type="button" class="btn primary" data-action="new-quote-for-client" data-id="' + esc(client.id) + '">Nuovo preventivo</button>' +
+        '<button type="button" class="btn ghost" data-action="new-job-for-client" data-id="' + esc(client.id) + '">Nuovo lavoro</button>' +
+      '</div>' +
+    '</section>' +
+    apartmentsPanel +
+    '<div class="detail-grid">' +
+      '<section class="panel">' +
+        '<div class="panel-head"><h3>Preventivi</h3></div>' +
+        '<div class="mini-list">' + quoteRows + '</div>' +
+      '</section>' +
+      '<section class="panel">' +
+        '<div class="panel-head"><h3>Lavori</h3></div>' +
+        '<div class="mini-list">' + jobRows + '</div>' +
+      '</section>' +
+    '</div>';
+}
+
+/* ---------- Preventivi ---------- */
+function renderQuotes() {
+  const list = $('#quotes-list');
+  if (!list) return;
+
+  $$('#quote-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.getAttribute('data-filter') === state.quoteFilter);
+  });
+
+  const query = normalizeText(state.quoteSearch);
+  const byStatus = state.quoteFilter === 'all'
+    ? state.quotes
+    : state.quotes.filter((q) => q.status === state.quoteFilter);
+
+  const filtered = query
+    ? byStatus.filter((q) => {
+      const linesText = (Array.isArray(q.lines) ? q.lines : [])
+        .map((l) => l.description || '')
+        .join(' ');
+      return normalizeText([q.number, q.status, q.notes, clientName(q.client_id), apartmentText(apartmentById(q.apartment_id)), linesText].join(' ')).includes(query);
+    })
+    : byStatus;
+
+  const countEl = $('#quote-count');
+  if (countEl) {
+    countEl.textContent = (query || state.quoteFilter !== 'all')
+      ? filtered.length + ' di ' + state.quotes.length
+      : state.quotes.length + (state.quotes.length === 1 ? ' preventivo' : ' preventivi');
+  }
+
+  if (!state.quotes.length) {
+    list.innerHTML = emptyState(
+      'Nessun preventivo ancora',
+      'Crea il tuo primo preventivo: scegli il cliente, aggiungi le righe e i totali si calcolano da soli.',
+      'Crea il primo preventivo',
+      'new-quote'
+    );
+    return;
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = query
+      ? emptyState(
+        'Nessun preventivo trovato',
+        'Prova a cercare con un altro numero, nome cliente o parola delle righe.',
+        'Mostra tutti i preventivi',
+        'clear-quote-search'
+      )
+      : emptyState(
+        'Nessun preventivo in questo stato',
+        'Cambia filtro qui sopra per vedere gli altri preventivi.',
+        'Mostra tutti',
+        'clear-quote-filter'
+      );
+    return;
+  }
+
+  list.innerHTML = filtered.map((q) => {
+    const righe = Array.isArray(q.lines) ? q.lines.length : 0;
+    return '<article class="quote-card">' +
+      '<div class="quote-main">' +
+        '<div class="quote-top">' +
+          '<span class="quote-number">Preventivo n. ' + esc(q.number || '—') + '</span>' +
+          statusBadge(q.status) +
+        '</div>' +
+        '<p class="quote-client"><strong>Cliente:</strong> ' + esc(clientName(q.client_id)) +
+          (apartmentName(q.apartment_id) ? '<br><strong>Appartamento:</strong> ' + esc(apartmentName(q.apartment_id)) : '') +
+        '</p>' +
+        '<p class="quote-sub">' + esc(fmtDate(q.date)) + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
+      '</div>' +
+      '<div class="quote-side">' +
+        '<p class="quote-total">' + esc(fmtMoney(q.total)) + '</p>' +
+        '<div class="quote-actions">' +
+          '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>' +
+          '<button type="button" class="icon-btn" data-action="duplicate-quote" data-id="' + esc(q.id) + '" aria-label="Duplica preventivo" title="Duplica preventivo">' + ICONS.copy + '</button>' +
+          '<button type="button" class="icon-btn" data-action="edit-quote" data-id="' + esc(q.id) + '" aria-label="Modifica preventivo">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-quote" data-id="' + esc(q.id) + '" aria-label="Elimina preventivo">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+/* ---------- Lavori ---------- */
+function renderJobs() {
+  const list = $('#jobs-list');
+  if (!list) return;
+
+  $$('#job-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.getAttribute('data-filter') === state.jobFilter);
+  });
+
+  const query = normalizeText(state.jobSearch);
+  const byStatus = state.jobFilter === 'all'
+    ? state.jobs
+    : state.jobs.filter((j) => j.status === state.jobFilter);
+
+  const filtered = query
+    ? byStatus.filter((j) =>
+      normalizeText([j.title, j.status, j.notes, clientName(j.client_id), apartmentText(apartmentById(j.apartment_id))].join(' ')).includes(query))
+    : byStatus;
+
+  const countEl = $('#job-count');
+  if (countEl) {
+    countEl.textContent = (query || state.jobFilter !== 'all')
+      ? filtered.length + ' di ' + state.jobs.length
+      : state.jobs.length + (state.jobs.length === 1 ? ' lavoro' : ' lavori');
+  }
+
+  if (!state.jobs.length) {
+    list.innerHTML = emptyState(
+      'Nessun lavoro ancora',
+      'Aggiungi un lavoro per tenere traccia dell’avanzamento, del cliente e delle note.',
+      'Aggiungi il primo lavoro',
+      'new-job'
+    );
+    return;
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = query
+      ? emptyState(
+        'Nessun lavoro trovato',
+        'Prova a cercare con un altro titolo, cliente o stato.',
+        'Mostra tutti i lavori',
+        'clear-job-search'
+      )
+      : emptyState(
+        'Nessun lavoro in questo stato',
+        'Cambia filtro qui sopra per vedere gli altri lavori.',
+        'Mostra tutti',
+        'clear-job-filter'
+      );
+    return;
+  }
+
+  list.innerHTML = filtered.map((j) => {
+    const progress = j.status === 'Completato'
+      ? { width: '100%', cls: 'p-green' }
+      : (j.status === 'In corso'
+        ? { width: '55%', cls: 'p-amber' }
+        : { width: '15%', cls: 'p-gray' });
+
+    return '<article class="job-card">' +
+      '<div class="job-head">' +
+        '<div>' +
+          '<h3>' + esc(j.title) + '</h3>' +
+          '<p class="muted">' + esc(clientName(j.client_id)) +
+            (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') +
+            ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
+        '</div>' +
+        statusBadge(j.status) +
+      '</div>' +
+      '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
+      (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
+      '<div class="job-foot">' +
+        '<label class="inline-select">Avanzamento' +
+          '<select data-job-status data-id="' + esc(j.id) + '">' +
+            ['Da iniziare', 'In corso', 'Completato'].map((s) =>
+              '<option value="' + s + '"' + (j.status === s ? ' selected' : '') + '>' + s + '</option>'
+            ).join('') +
+          '</select>' +
+        '</label>' +
+        '<div class="card-tools">' +
+          '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(j.id) + '" aria-label="Modifica lavoro">' + ICONS.pencil + '</button>' +
+          '<button type="button" class="icon-btn" data-action="duplicate-job" data-id="' + esc(j.id) + '" aria-label="Duplica lavoro" title="Duplica lavoro">' + ICONS.copy + '</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-job" data-id="' + esc(j.id) + '" aria-label="Elimina lavoro">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+/* ---------- Impostazioni ---------- */
+function renderSettingsInfo() {
+  const box = $('#connection-info');
+  if (!box) return;
+
+  const isLocal = state.mode === 'local';
+  const modeLabel = isLocal ? 'Prova locale' : 'Supabase (online)';
+  const account = state.user && state.user.email ? state.user.email : (isLocal ? 'Nessun account (prova)' : '—');
+
+  let planLabel;
+  if (isLocal) {
+    planLabel = 'Prova locale (senza account)';
+  } else {
+    const trial = getTrialInfo();
+    planLabel = trial.daysTotal <= 0
+      ? 'Gratuito (nessuna scadenza)'
+      : (trial.expired
+        ? 'Prova gratuita terminata'
+        : 'Prova gratuita · ' + trial.daysLeft + ' giorni rimasti su ' + trial.daysTotal);
+  }
+
+  box.innerHTML =
+    '<div class="connection-line"><span>Modalità</span><strong>' + esc(modeLabel) + '</strong></div>' +
+    '<div class="connection-line"><span>Piano</span><strong>' + esc(planLabel) + '</strong></div>' +
+    '<div class="connection-line"><span>Account</span><strong>' + esc(account) + '</strong></div>' +
+    '<div class="connection-line"><span>Dove sono i dati</span><strong>' + (isLocal ? 'Solo su questo dispositivo' : 'Sincronizzati online') + '</strong></div>' +
+    '<div class="connection-line"><span>Database</span><strong>' + (getConfig() ? 'Collegato' : 'Non configurato') + '</strong></div>';
+}
+
+function fillSettingsForms() {
+  const p = state.profile || emptyBusinessProfile();
+
+  const setValue = (selector, value) => {
+    const el = $(selector);
+    if (el && document.activeElement !== el) el.value = value || '';
+  };
+
+  setValue('#business-name', p.name);
+  setValue('#business-phone', p.phone);
+  setValue('#business-address', p.address);
+  setValue('#business-vat', p.vatNumber);
+  setValue('#business-email', p.email);
+  setValue('#business-quote-prefix', p.quotePrefix);
+
+  const vatEl = $('#business-default-vat');
+  if (vatEl && document.activeElement !== vatEl) {
+    const vatNum = Number(p.defaultVat);
+    vatEl.value = String(Number.isFinite(vatNum) ? vatNum : 22);
+  }
+
+  renderLogoPreview();
+
+  const delBtn = $('#btn-delete-account');
+  const delDesc = $('#delete-account-desc');
+  if (delBtn && delDesc) {
+    if (state.mode === 'local') {
+      delBtn.textContent = 'Cancella i dati di prova';
+      delDesc.textContent = 'Cancella clienti, preventivi e lavori di prova salvati su questo dispositivo. L’operazione è irreversibile.';
+    } else {
+      delBtn.textContent = 'Elimina il mio account';
+      delDesc.textContent = 'Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l’operazione è irreversibile.';
+    }
+  }
+}
+

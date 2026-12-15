@@ -1,0 +1,109 @@
+/* ============================================================
+   iDesk — Stampa del preventivo
+   ------------------------------------------------------------
+   Parte della vecchia js/app.js, divisa il 15 dicembre 2026
+   seguendo ADR-010. I file si caricano in quest ordine:
+   utils, store, auth, render, modals, actions, print, events.
+   ============================================================ */
+
+'use strict';
+
+/* ============================================================
+   STAMPA DEL PREVENTIVO (stampa o salva in PDF)
+   ============================================================ */
+
+function printQuote(id) {
+  const quote = state.quotes.find((q) => q.id === id);
+  if (!quote) {
+    toast('Preventivo non trovato.', 'error');
+    return;
+  }
+
+  const client = clientById(quote.client_id);
+  const apartment = apartmentById(quote.apartment_id);
+  const apartmentBlock = apartment
+    ? 'Immobile: ' + [
+        (apartment.label || '').trim() || apartment.address || 'Appartamento',
+        apartment.address && (apartment.label || '').trim() ? apartment.address : '',
+        [apartment.postal_code, apartment.city].filter(Boolean).join(' ')
+      ].filter(Boolean).join(' · ')
+    : '';
+  const lines = Array.isArray(quote.lines) ? quote.lines : [];
+  const profile = state.profile || emptyBusinessProfile();
+  const business = profile.name || 'La mia attività';
+  const contactLines = [];
+  if (profile.address) contactLines.push(profile.address);
+  if (profile.vatNumber) contactLines.push('P.IVA/C.F. ' + profile.vatNumber);
+  if (profile.phone) contactLines.push(profile.phone);
+  if (profile.email) contactLines.push(profile.email);
+  const contactsHtml = contactLines.length
+    ? '<div class="print-contacts">' + contactLines.map((line) => esc(line)).join('<br>') + '</div>'
+    : '';
+  const logoSrc = safeLogoSrc(profile.logo);
+  const logoHtml = logoSrc
+    ? '<img class="print-logo" src="' + esc(logoSrc) + '" alt="">'
+    : '';
+
+  const rows = lines.map((line) => {
+    const qty = numVal(line.qty);
+    const price = numVal(line.price);
+    const vat = numVal(line.vat);
+    const net = round2(qty * price);
+    const lineTotal = round2(net + round2(net * vat / 100));
+
+    return '<tr>' +
+      '<td>' + esc(line.description || '—') + '</td>' +
+      '<td class="num">' + esc(String(qty).replace('.', ',')) + '</td>' +
+      '<td class="num">' + esc(fmtMoney(price)) + '</td>' +
+      '<td class="num">' + esc(vat) + '%</td>' +
+      '<td class="num">' + esc(fmtMoney(lineTotal)) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const clientBlock = client
+    ? '<strong>' + esc(client.name) + '</strong>' +
+      (client.address ? '\n' + esc(client.address) : '') +
+      (apartmentBlock ? '\n' + esc(apartmentBlock) : '') +
+      (client.phone ? '\n' + esc(client.phone) : '')
+    : '<strong>Cliente eliminato</strong>' +
+      (apartmentBlock ? '\n' + esc(apartmentBlock) : '');
+
+  $('#print-area').innerHTML =
+    '<div class="print-doc">' +
+      '<div class="print-head">' +
+        '<div>' +
+          logoHtml +
+          '<div class="print-business">' + esc(business) + '</div>' +
+          contactsHtml +
+          '<div class="print-meta">Documento generato con iDesk</div>' +
+        '</div>' +
+        '<div class="print-title">' +
+          '<h1>Preventivo</h1>' +
+          '<div class="print-meta">N. ' + esc(quote.number || '—') + '<br>' + esc(fmtDate(quote.date)) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="print-parties">' +
+        '<div class="print-block"><h4>Cliente</h4><p>' + clientBlock + '</p></div>' +
+        '<div class="print-block"><h4>Stato</h4><p>' + esc(quote.status) + '</p></div>' +
+      '</div>' +
+      '<table class="print-table">' +
+        '<thead><tr>' +
+          '<th>Descrizione</th><th class="num">Qtà</th><th class="num">Prezzo</th><th class="num">IVA</th><th class="num">Totale riga</th>' +
+        '</tr></thead>' +
+        '<tbody>' + (rows || '<tr><td colspan="5">Nessuna riga</td></tr>') + '</tbody>' +
+      '</table>' +
+      '<div class="print-totals">' +
+        '<div class="row"><span>Subtotale</span><span>' + esc(fmtMoney(quote.subtotal)) + '</span></div>' +
+        '<div class="row"><span>IVA</span><span>' + esc(fmtMoney(quote.vat_total)) + '</span></div>' +
+        '<div class="row grand"><span>Totale</span><span>' + esc(fmtMoney(quote.total)) + '</span></div>' +
+      '</div>' +
+      (quote.notes ? '<div class="print-notes"><strong>Note:</strong>\n' + esc(quote.notes) + '</div>' : '') +
+      '<div class="print-foot">Preventivo generato con iDesk · ' + esc(new Date().toLocaleDateString('it-IT')) + '</div>' +
+    '</div>';
+
+  try { localStorage.setItem(LS.printed, '1'); } catch (e) { /* niente */ }
+  renderOnboarding();
+
+  setTimeout(() => window.print(), 80);
+}
+
