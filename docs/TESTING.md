@@ -233,15 +233,27 @@ Dopo il push:
 
 ## 7. Definition of Done
 
-Una modifica è finita quando:
+Una modifica è finita solo quando ha superato **tutto** il passo 5 di
+[`AGENTS.md`](../AGENTS.md) e la lista di autocontrollo di
+[`CONTRIBUTING.md`](../CONTRIBUTING.md) §6. In sintesi:
 
-- [ ] funziona in Prova locale;
-- [ ] funziona in cloud (se tocca i dati);
-- [ ] funziona su PC e telefono;
-- [ ] i test di sintassi passano;
-- [ ] lo smoke test passa (se pertinente);
-- [ ] `CHANGELOG.md` è aggiornato;
-- [ ] `DIARIO.md` e `HANDOFF.md` sono aggiornati;
-- [ ] i documenti tecnici toccati sono aggiornati;
-- [ ] il commit è chiaro;
-- [ ] il sito online è verificato (se pubblicato).
+- [ ] `node --check` passa su tutti i file JS;
+- [ ] smoke test al 100%, **con un controllo nuovo** per questa modifica (TST-2);
+- [ ] funziona in Prova locale e in cloud (se tocca i dati);
+- [ ] foto controllate a 1366×800, 390×844 e 360×740 (se si vede) (TST-4);
+- [ ] provata con tanti dati se tocca liste, ricerche o riepilogo (TST-3);
+- [ ] documenti aggiornati secondo `CONTRIBUTING.md` §7;
+- [ ] commit chiaro; se pubblicato, CI verde e sito verificato (PUB-2).
+
+## 8. Controlli di velocità
+
+Da fare quando si toccano caricamento, salvataggi, liste o ricerche
+(obiettivi in [`STANDARD.md`](STANDARD.md) §0):
+
+1. Chrome → DevTools → scheda **Network**: rete "Slow 4G"; scheda
+   **Performance**: CPU rallentata 4×.
+2. Ricarica l'app: misura il tempo fino alla schermata usabile (≤ 3 s).
+3. Salva un cliente: conta le richieste verso `supabase.co` (≤ 2) e il
+   tempo fino alla conferma (≤ 1 s).
+4. Scrivi nella ricerca clienti: nessun blocco percepibile.
+5. Scrivi i numeri ottenuti nel diario.

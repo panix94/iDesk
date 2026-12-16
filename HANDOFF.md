@@ -11,6 +11,7 @@
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 16 dicembre 2026 — scheda cliente corretta (icone a misura, non più giganti) con email, più telefoni, prefisso staccato (+39 predefinito, WhatsApp senza duplicati); clienti con lavori **o preventivi** non eliminabili (cestino segnato); prima, stessa data: cassetto del telefono trascinabile senza linguetta, indietro leggero, menu laterale PC scorrevole con voci più basse, pulsante “+” marrone centrato; 15 dicembre: grafica Rovere e logo Armadio |
+| **Procedure** | Dal 16 dicembre 2026: `AGENTS.md` (7 passi) + [`docs/STANDARD.md`](docs/STANDARD.md) obbligatori; difetti noti DT-1…DT-20 in STANDARD §10 |
 | **Ultimi test** | Smoke test 100/100 superati il 16 dicembre 2026 (anche in CI) |
 | **Chiusura sessione 16 dic (handoff)** | Chat lunga chiusa su richiesta con handoff completo: tutto pubblicato, CI verde e sito verificato. Ripartire da una chat nuova dicendo «riprendi». In attesa di: riverifica utente dal telefono installato (indietro vero, trascinamento barra, finestra PC bassa) e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
@@ -210,6 +211,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 
 | Priorità | Attività | Note |
 |---|---|---|
+| Alta | Correggere i difetti ad alta priorità di `docs/STANDARD.md` §10 (DT-1 importi, DT-2 promemoria, DT-3 pulsante +, DT-6 CDN, DT-11 numeri unici, DT-13 dati locali) | Uno per compito, con test nuovo |
 | Alta | Riverifica utente (grafica, menu trascinabile, tasto indietro, clienti non eliminabili) e importazione del file di prova, poi testi legali/dati definitivi per la vendita | Fatte 15–16 dicembre: pagamenti, conversione preventivo→lavoro, foto, soldi/magazzino separati, WhatsApp, interventi+calendario, listino, import backup, grafica Rovere con logo Armadio, menu telefono a 4 voci trascinabile, pulsante +, indietro leggero, pulsanti piatti, clienti con lavori/preventivi non eliminabili. Restano: riverifica dell'utente dal telefono installato, file `idesk-dati-prova.json` da importare nell'account personale (sessione già autenticata), Privacy/Termini senza segnaposto (servono dati dell'utente), email assistenza e prezzo definitivi in landing |
 | Media | Attivare e provare il backup del database | Export **e import** manuali disponibili e provati; controllo API eseguito (0 backup automatici, atteso col gratuito): piano Pro quando si vende |
 | Media | Prova con i primi artigiani | Solo dopo i punti sopra (decisione utente: prima un prodotto vendibile, poi gli artigiani) |
@@ -251,7 +253,8 @@ L'indice completo, con l'ordine di lettura per un programmatore esterno, è in
 | [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | Tabelle, campi e regole di sicurezza |
 | [`docs/TESTING.md`](docs/TESTING.md) | Checklist manuale e test automatico |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Perché sono state prese certe scelte (ADR) |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, convenzioni e cosa aggiornare |
+| [`docs/STANDARD.md`](docs/STANDARD.md) | Regole tecniche obbligatorie e difetti noti |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, autocontrollo e cosa aggiornare |
 | [`SECURITY.md`](SECURITY.md) | Sicurezza, chiavi e checklist prima di pubblicare |
 | [`CHANGELOG.md`](CHANGELOG.md) | Storia delle versioni |
 | [`DIARIO.md`](DIARIO.md) | Storia delle sessioni di lavoro |

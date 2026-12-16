@@ -13,6 +13,7 @@
 4. [`CODE-MAP.md`](CODE-MAP.md) — dove si trova il codice.
 5. [`DATA-MODEL.md`](DATA-MODEL.md) — database, campi e RLS.
 6. [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — come lavorare.
+   - [`STANDARD.md`](STANDARD.md) — regole tecniche obbligatorie e difetti noti.
 7. [`TESTING.md`](TESTING.md) — come verificare le modifiche.
 8. [`DECISIONS.md`](DECISIONS.md) — perché sono state prese certe scelte.
 9. [`../CHANGELOG.md`](../CHANGELOG.md) — storia delle versioni.
@@ -27,7 +28,9 @@
 | [`PIANO-PRODOTTO.md`](../PIANO-PRODOTTO.md) | Strategia, offerta, prezzo e tappe | Per decisioni di prodotto |
 | [`DIARIO.md`](../DIARIO.md) | Cronologia delle sessioni | Per capire una modifica recente |
 | [`CHANGELOG.md`](../CHANGELOG.md) | Modifiche per versione | Per capire una versione |
-| [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Workflow e convenzioni | Prima di modificare |
+| [`AGENTS.md`](../AGENTS.md) | Regole di comportamento e procedimento in 7 passi | Sempre, a inizio sessione |
+| [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Workflow, autocontrollo e convenzioni | Prima di modificare |
+| [`STANDARD.md`](STANDARD.md) | Regole tecniche (sicurezza, dati, prestazioni, grafica, test) e difetti noti | Prima di modificare codice |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Flussi e struttura | Prima di modifiche importanti |
 | [`CODE-MAP.md`](CODE-MAP.md) | Funzioni, file, ricette | Durante lo sviluppo |
 | [`DATA-MODEL.md`](DATA-MODEL.md) | Tabelle, campi, RLS | Se tocchi i dati |

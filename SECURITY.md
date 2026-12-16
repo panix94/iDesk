@@ -1,82 +1,103 @@
 # Sicurezza — iDesk
 
-> Come sono protetti i dati e cosa **non** fare mai.
+> Come sono protetti i dati, cosa controllare e cosa fare se qualcosa va
+> storto. Le regole tecniche con codice `SIC-` sono in
+> [`docs/STANDARD.md`](docs/STANDARD.md) §1; qui c'è il quadro d'insieme.
 
 ## 1. Modello di sicurezza
 
-- **Autenticazione:** Supabase Auth con email e password.
-- **Autorizzazione:** regole RLS su `clients`, `quotes`, `jobs`.
-  Ogni riga ha `user_id`; la policy confronta `auth.uid() = user_id`.
-- **Chiave nel client:** solo la chiave **pubblica**
-  (`publishable` / `anon`). È progettata per stare nell'app.
-- **Chiave segreta:** `service_role` / `secret key` non deve mai entrare nel
-  repository, nel browser o nei documenti.
-- **Configurazione database:** fissa in `js/config.js`; l'interfaccia non
-  permette di cambiarla.
+| Livello | Come è protetto |
+|---|---|
+| **Accesso** | Supabase Auth con email e password; recupero password via email |
+| **Dati nel database** | Regole RLS su **tutte** le tabelle (`clients`, `apartments`, `quotes`, `jobs`, `entries`, `materials`, `material_movements`, `price_items`, `interventions`): ogni riga ha `user_id` e la policy confronta `auth.uid() = user_id` sia in lettura sia in scrittura |
+| **Chiave nell'app** | Solo la chiave **pubblica** (`publishable`), in `js/config.js`. È fatta per stare nel browser: da sola non dà accesso ai dati |
+| **Chiave segreta** | `service_role` / token di gestione: **mai** nel repository, nel browser o in chat. Solo nei Secrets di GitHub Actions |
+| **Pagina** | Ogni testo dell'utente passa da `esc()` prima di entrare nella pagina |
+| **Funzioni del database** | `delete_my_account()` e future funzioni: `security definer` con controlli (SIC-4) |
+| **Prova locale** | Dati solo nel browser (`localStorage`), non cifrati, mai inviati al server |
 
-## 2. Cosa può fare un utente normale
+**Principio:** la vera barriera è il **database** (RLS e vincoli). I
+controlli nell'app servono a dare messaggi chiari, ma chiunque può
+scavalcarli: ogni regola che conta deve esistere anche nel database.
 
-- Accedere con il proprio account.
-- Creare/modificare/eliminare **solo** i propri clienti, preventivi e lavori.
-- Usare la Prova locale (dati solo sul proprio dispositivo).
+## 2. Minacce considerate
 
-Non può:
+| Minaccia | Difesa | Stato |
+|---|---|---|
+| Un utente legge i dati di un altro | RLS su tutte le tabelle | Attiva |
+| Un utente collega un suo preventivo al cliente di un altro | Policy con controllo del proprietario (SIC-3) | Da fare (DT-14), rischio basso: gli ID sono impossibili da indovinare |
+| Codice ostile inserito come nome cliente o nota | `esc()` ovunque (SIC-5) | Attiva |
+| Link pericolosi (`javascript:`) da dati importati | Solo indirizzi ammessi (SIC-6) | Da verificare a ogni nuovo link |
+| Libreria CDN modificata o aggiornata male | Versione esatta + `integrity` (SIC-7) | Da fare (DT-6) |
+| Script estranei nella pagina | Content-Security-Policy (SIC-12) | Da fare (DT-15) |
+| Password deboli | Minimo 8 caratteri (SIC-10) | Da fare (oggi 6) |
+| Chiave segreta finita nel repository | Mai nel codice; rotazione immediata (§6) | Procedura pronta |
+| Perdita di dati (errore, cancellazione, guasto) | Conferme, esportazione JSON/CSV, backup Supabase | Backup automatici solo col piano Pro |
+| Furto del telefono con Prova locale | Avviso che i dati locali non sono cifrati | Documentato |
 
-- cambiare il progetto Supabase dall'app;
-- leggere i dati di altri utenti;
-- inserire righe con un `user_id` diverso dal proprio (RLS `with check`).
+## 3. Regole per chi sviluppa
 
-## 3. Protezione da HTML injection
+Valgono per ogni modifica (dettagli in `docs/STANDARD.md`):
 
-Tutti i dati scritti dall'utente e inseriti nel DOM passano da `esc()`:
+1. Nessun segreto nel codice (SIC-1).
+2. Ogni tabella nuova con RLS e policy **nella stessa migrazione** (SIC-2).
+3. Collegamenti verificati sullo stesso utente (SIC-3).
+4. Funzioni del database con `search_path` fisso e controllo di `auth.uid()` (SIC-4).
+5. `esc()` su ogni testo dell'utente; `textContent` quando basta (SIC-5).
+6. Solo indirizzi `https:`, `tel:`, `mailto:`, `wa.me`, `data:image/...` (SIC-6).
+7. Librerie esterne con versione esatta e `integrity` (SIC-7).
+8. Niente `eval`, `new Function`, `onclick="..."` (SIC-8).
+9. Lunghezze massime nell'app e nel database (SIC-9).
+10. Nessun dato personale nei `console.log` (SIC-11).
 
-```js
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ...);
-```
+## 4. Dati locali (Prova locale)
 
-Regole:
-
-- non concatenare mai input utente senza `esc()`;
-- non usare `innerHTML` con dati non filtrati;
-- se aggiungi un campo, escaped anche nella stampa e nei nuovi render.
-
-## 4. Dati locali
-
-- La Prova locale salva i dati in `localStorage`, **non cifrati**.
-- Chi ha accesso fisico al dispositivo/browser può leggerli.
-- Non usare la Prova locale per dati sensibili destinati alla produzione.
-- I dati locali non vengono inviati a Supabase.
+- Salvati in `localStorage`, **non cifrati**: chi usa quel browser può leggerli.
+- Non vengono inviati a Supabase né migrati automaticamente al cloud.
+- Se diventano illeggibili, l'app deve avvisare e conservarne una copia,
+  mai ripartire da zero in silenzio (DAT-8; oggi non è così, DT-13).
 
 ## 5. Segnalare un problema
 
-Se trovi una vulnerabilità:
-
 1. **Non** aprire una issue pubblica con i dettagli.
-2. Usa la scheda **Security** del repository GitHub per un avviso privato
-   (*Report a vulnerability*), se disponibile.
-3. In alternativa, contatta direttamente il proprietario del repository.
+2. Usa la scheda **Security** del repository GitHub (*Report a vulnerability*).
+3. In alternativa contatta direttamente il proprietario del repository.
 
-## 6. Se una chiave viene esposta
+## 6. Se qualcosa va storto
 
-- **Chiave pubblica (`anon` / `publishable`):** è normale che sia visibile.
-  Se viene usata in modo abusivo, ruotala in Supabase e aggiorna `js/config.js`.
-- **Chiave segreta (`service_role`):** ruotala **subito** in Supabase, controlla
-  i log e verifica che nessun dato sia stato modificato. Non basta cancellarla
-  dal repository: va considerata compromessa.
+**Chiave pubblica usata in modo abusivo:** ruotala in Supabase, aggiorna
+`js/config.js`, nuovo `CACHE_NAME`, pubblica.
+
+**Chiave segreta o token esposti** (anche solo per un minuto, anche in un
+commit poi cancellato):
+1. Ruotali **subito** nel pannello Supabase / GitHub.
+2. Aggiorna i Secrets di GitHub Actions.
+3. Controlla i log di Supabase per accessi strani.
+4. Verifica che i dati non siano stati modificati.
+5. Scrivi l'accaduto nel diario (senza riportare la chiave).
+
+Cancellarla dal repository **non basta**: va considerata compromessa.
+
+**Dati di un utente persi o danneggiati:** ferma ogni modifica a quelle
+tabelle, chiedi all'utente l'ultimo file di esportazione, verifica i backup
+Supabase (piano Pro), ripristina su un progetto di prova prima che su
+quello vero.
 
 ## 7. Checklist prima di pubblicare
 
-- [ ] Nessuna chiave `service_role` nel codice o nei documenti.
-- [ ] RLS attiva su tutte le tabelle.
-- [ ] Le nuove query Supabase filtrano per `user_id` (o si affidano alle RLS).
-- [ ] I nuovi campi sono escaped nel DOM.
-- [ ] Non ci sono password, token o dati personali in `HANDOFF.md`/`DIARIO.md`.
-- [ ] Il repository pubblico non contiene file `.env` o simili.
+- [ ] Nessuna chiave segreta, token o password nel diff e nei documenti.
+- [ ] RLS attiva su tutte le tabelle, comprese le nuove.
+- [ ] Policy nuove provate con due account diversi (uno non vede i dati dell'altro).
+- [ ] I campi nuovi passano da `esc()` nella pagina e nella stampa.
+- [ ] Link e immagini nuove accettano solo indirizzi ammessi.
+- [ ] Nessuna libreria esterna nuova senza versione esatta e `integrity`.
+- [ ] Nessun dato personale in `HANDOFF.md`, `DIARIO.md`, test o log.
+- [ ] Nessun file `.env` o simili nel repository.
 
-## 8. Limiti
+## 8. Prima di vendere (attivazioni da completare)
 
-- Le regole RLS sono l'unica vera barriera: non disattivarle.
-- I controlli lato client (es. campi obbligatori) migliorano l'esperienza ma
-  non sostituiscono l'autorizzazione del database.
-- La sicurezza dipende anche dalla configurazione del progetto Supabase
-  (es. conferma email, registrazioni aperte/chiuse).
+- Piano Supabase con backup automatici giornalieri.
+- Conferma email obbligatoria alla registrazione.
+- Pagine Privacy e Termini senza segnaposto, rilette da un legale.
+- Content-Security-Policy, CDN bloccata, password ≥ 8 (DT-6, DT-15).
+- Prova di ripristino da backup eseguita almeno una volta.

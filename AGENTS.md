@@ -1,87 +1,158 @@
 # AGENTS.md — Regole per lavorare sul progetto iDesk
 
-Queste regole valgono per tutte le sessioni di lavoro su questo progetto.
-Vanno lette e rispettate prima di qualsiasi modifica.
+Queste regole valgono per **ogni** sessione di lavoro, con qualsiasi modello.
+Vanno lette **prima** di qualsiasi modifica. Sono volutamente brevi: le regole
+tecniche dettagliate stanno in [`docs/STANDARD.md`](docs/STANDARD.md), che è
+**obbligatorio** quanto questo file.
 
-## 1. Linguaggio semplice
-
-L'utente **non è un programmatore**.
-- Parla sempre in **italiano semplice, chiaro e senza gergo tecnico difficile**.
-- Se serve usare un termine tecnico, spiegalo subito con parole comuni.
-- Evita paroloni inutili: meglio "salvare i dati online" che "persistenza su backend".
-
-## 2. Spiegare prima di agire
-
-Prima di creare file o eseguire azioni:
-- Spiega **brevemente in parole semplici cosa stai per fare**.
-- Spiega **a cosa serve** e che effetto avrà per l'utente.
-- Solo dopo procedi con l'azione.
-
-## 3. iDesk è una Web App installabile (PWA)
-
-Progetta "iDesk" come una **Web App installabile (PWA)** con `manifest.json`, ottimizzata per due schermi:
-
-- **PC / schermo grande**: layout con **menu laterale** (sidebar) per navigare tra le sezioni.
-- **Smartphone**: layout con **barra di navigazione in basso** e **pulsanti grandi, facili da toccare**.
-- Deve funzionare bene in entrambi i casi, adattandosi automaticamente alla dimensione dello schermo.
-
-## 4. Tecnologie semplici e pubblicabili su GitHub Pages
-
-Usa **solo HTML, CSS e JavaScript semplici**:
-- Collega la libreria **Supabase tramite CDN** direttamente nel file HTML (nessuna installazione complicata sul PC).
-- Niente sistemi di build, niente comandi da terminale per far funzionare l'app.
-- L'app deve poter essere **pubblicata direttamente su GitHub Pages**: basta caricare i file nel repository.
-
-## 5. Metodo di lavoro: poco contesto, handoff e diario
-
-### All'inizio di ogni sessione
-
-1. Leggi `HANDOFF.md`: è la fotografia del progetto.
-2. Leggi le **ultime 2 voci** di `DIARIO.md`.
-3. Apri solo i file utili al compito. Usa la ricerca invece di leggere file interi.
-4. Se il compito è diverso da quello indicato nell'handoff, chiedi conferma prima di procedere.
-
-### Durante il lavoro
-
-- Un obiettivo per volta, con modifiche piccole e mirate.
-- Spiega prima cosa fai e a cosa serve (regola 2).
-- Verifica con prove pratiche prima di dire “fatto”.
-- Non inserire mai password, chiavi segrete o dati personali in `HANDOFF.md` e `DIARIO.md`.
-
-### Alla fine della sessione (o prima di un handoff)
-
-1. Aggiungi una voce in fondo a `DIARIO.md`: data, obiettivo, cosa hai fatto, test, problemi, prossimi passi.
-2. Aggiorna `HANDOFF.md` sostituendo lo stato vecchio con quello nuovo, senza allungarlo troppo.
-3. Se la modifica cambia il comportamento, aggiorna `CHANGELOG.md` e i documenti indicati in `CONTRIBUTING.md`.
-4. Se hai pubblicato, verifica il sito online e scrivilo nel diario.
-5. Salva con un commit dal messaggio chiaro.
-
-### Quando fare handoff
-
-- Fine di una sessione o cambio di argomento.
-- Chat molto lunga o contesto quasi pieno.
-- **Quando il contesto arriva a circa 300.000:** fare handoff completo —
-  aggiornare `HANDOFF.md` e `DIARIO.md`, salvare con commit (e push se serve),
-  avvisare l'utente in una riga e ripartire con una chat nuova.
-- Prima di un intervento rischioso.
-
-Un handoff significa: aggiornare `HANDOFF.md` e `DIARIO.md`, poi ripartire in una chat nuova.
-
-### Pubblicazione
-
-- Fai un commit a ogni modifica completata e verificata, con un messaggio chiaro.
-- Carica su GitHub (push) quando l'utente lo chiede o quando la pubblicazione fa parte del compito.
-- Dopo il push, aspetta che GitHub Pages finisca e controlla che il sito risponda.
+iDesk è un prodotto che verrà **venduto ad artigiani**: contiene i loro
+clienti, i loro preventivi e i loro soldi. Un errore non è "un bug da
+prototipo": è un artigiano che perde dati o manda un preventivo sbagliato.
+Lavora di conseguenza.
 
 ---
 
-## Promemoria rapido per l'agente
+## 1. Come parlare con l'utente
 
-1. Parlo italiano semplice.
-2. Spiego cosa sto per fare e a cosa serve, poi agisco.
-3. Costruisco iDesk come PWA: menu laterale su PC, barra in basso e pulsanti grandi su smartphone.
-4. Uso HTML + CSS + JS puri, Supabase via CDN, pronto per GitHub Pages.
-5. Leggo `HANDOFF.md` e le ultime voci del diario prima di iniziare.
-6. Aggiorno diario e handoff a fine sessione.
-7. Cerco solo le informazioni che servono: non rileggo tutto il progetto.
-8. A circa 300k di contesto faccio handoff (diario + handoff + commit) e ripartiamo puliti con una chat nuova.
+L'utente **non è un programmatore**.
+
+- Parla sempre in **italiano semplice, chiaro, senza gergo**.
+- Se serve un termine tecnico, spiegalo subito con parole comuni.
+- **Prima di agire** spiega in 2–4 righe: cosa stai per fare, a cosa serve,
+  che effetto avrà per lui. Poi agisci.
+- Alla fine riassumi: cosa è cambiato, come l'hai verificato, cosa resta.
+- **Dì la verità sui risultati.** Se un test fallisce o non l'hai eseguito,
+  dillo. Mai scrivere "fatto" o "funziona" senza averlo verificato.
+
+## 2. Cos'è iDesk (vincoli che non si discutono)
+
+- **Web App installabile (PWA)** con `manifest.json` e service worker.
+- **PC / schermo grande:** menu laterale. **Telefono:** barra in basso e
+  pulsanti grandi, facili da toccare. Si adatta da sola allo schermo.
+- **Solo HTML, CSS e JavaScript puri.** Niente framework, niente build,
+  niente `npm install` per far funzionare l'app.
+- **Supabase via CDN** nel file HTML, con **versione esatta bloccata**
+  (vedi [`docs/STANDARD.md`](docs/STANDARD.md) §1).
+- Pubblicata su **GitHub Pages**: percorsi sempre relativi.
+
+Se un compito sembra richiedere di violare questi vincoli, **fermati e chiedi**.
+
+## 3. Il procedimento (sempre questi 7 passi, in quest'ordine)
+
+### Passo 1 — Orientarsi
+1. Leggi [`HANDOFF.md`](HANDOFF.md) e le **ultime 2 voci** di [`DIARIO.md`](DIARIO.md).
+2. Leggi [`docs/STANDARD.md`](docs/STANDARD.md) (almeno le sezioni che
+   riguardano il compito) e la sezione **"Difetti noti"** in fondo.
+3. Se il compito è diverso da quello indicato nell'handoff, **chiedi
+   conferma** prima di procedere.
+
+### Passo 2 — Capire prima di toccare
+- Trova il codice coinvolto **cercando** (ricerca per nome), non leggendo
+  tutto il progetto. La mappa è in [`docs/CODE-MAP.md`](docs/CODE-MAP.md).
+- **Non inventare funzioni, file o colonne.** Prima di usare un nome,
+  verifica con una ricerca che esista davvero.
+- Se tocchi i dati, leggi [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md).
+
+### Passo 3 — Piano scritto
+Prima di modificare, scrivi (anche solo nella risposta) un piano breve:
+- quali file cambierai e perché;
+- quali rischi ci sono (dati, sicurezza, telefono, offline);
+- **come verificherai** che funziona (quale test, quale prova a mano).
+
+Se il piano tocca **più di 5 file** o **il database**, mostralo all'utente
+e aspetta il suo ok.
+
+### Passo 4 — Modifica piccola e mirata
+- **Un obiettivo per volta.** Non mescolare correzioni, nuove funzioni e
+  riordini del codice nello stesso lavoro.
+- **Modifica solo le righe necessarie.** Non riscrivere file interi, non
+  "migliorare" codice che il compito non riguarda.
+- Segui [`docs/STANDARD.md`](docs/STANDARD.md): ogni regola lì è vincolante
+  per il **codice nuovo o modificato**.
+
+### Passo 5 — Verifica con prove vere
+Tutte queste, non solo alcune:
+1. Controllo sintassi: `node --check` su ogni file JS toccato.
+2. **Smoke test completo** (`node tests/smoke.mjs`, vedi
+   [`tests/README.md`](tests/README.md)): deve passare al 100%.
+3. **Test nuovo:** ogni funzione nuova o bug corretto aggiunge un controllo
+   allo smoke test che avrebbe scoperto il problema.
+4. **Prova visiva** se cambia qualcosa che si vede: schermo PC (1366×800)
+   e telefono (360×740 e 390×844), guardando le immagini.
+5. Se tocca i dati: prova in **Prova locale** e in **cloud**.
+
+**Se un test fallisce, correggi il codice, non il test.** Cambiare un test
+è ammesso solo se il comportamento atteso è cambiato davvero, e va scritto
+nel diario.
+
+### Passo 6 — Autorevisione
+Rileggi **tutta** la tua modifica (`git diff`) e rispondi alla lista di
+controllo in [`CONTRIBUTING.md`](CONTRIBUTING.md) §6. Se una risposta è
+"no" o "non so", torna al passo 4.
+
+### Passo 7 — Documentare e salvare
+1. Aggiorna i documenti indicati nella tabella di [`CONTRIBUTING.md`](CONTRIBUTING.md) §7.
+2. Commit con messaggio chiaro (formato in `CONTRIBUTING.md`).
+3. **Push solo** se l'utente lo chiede o se pubblicare fa parte del compito.
+   Dopo il push: aspetta la CI verde e GitHub Pages, poi controlla il sito.
+
+## 4. Divieti assoluti
+
+Non farli **mai**, nemmeno se sembrano scorciatoie comode:
+
+1. Mai mettere chiavi segrete (`service_role`, token, password) nel codice,
+   nei documenti, nei commit o in chat.
+2. Mai disattivare o indebolire le regole di sicurezza del database (RLS).
+3. Mai creare una tabella senza RLS e senza policy nella **stessa** migrazione.
+4. Mai inserire testo scritto dall'utente nella pagina senza `esc()`.
+5. Mai chiamare Supabase fuori da `Store` (`js/store.js`).
+6. Mai modificare una migrazione già applicata: se ne crea una nuova.
+7. Mai cancellare dati dell'utente senza conferma esplicita nell'interfaccia.
+8. Mai lasciare l'app in uno stato in cui un errore cancella o sovrascrive
+   dati in silenzio.
+9. Mai `git push --force`, mai riscrivere la storia, mai saltare i controlli
+   automatici.
+10. Mai dire "fatto" senza aver eseguito le verifiche del passo 5.
+11. Mai aggiungere librerie esterne senza chiedere all'utente.
+12. Mai mettere dati personali in `HANDOFF.md`, `DIARIO.md` o nei test.
+
+## 5. Quando fermarsi e chiedere
+
+- Il compito non è chiaro o ha più interpretazioni.
+- Serve cambiare il database, la sicurezza o il modo in cui si salvano i dati.
+- Serve cancellare file, dati o funzioni esistenti.
+- Un test fallisce e non capisci perché dopo due tentativi.
+- La soluzione richiede di violare un vincolo del §2 o una regola di
+  `docs/STANDARD.md`.
+
+Chiedere costa un minuto; un errore sui dati di un cliente costa la fiducia.
+
+## 6. Fine sessione e handoff
+
+### Alla fine di ogni sessione
+1. Aggiungi una voce in fondo a `DIARIO.md`: data, obiettivo, cosa hai
+   fatto, test eseguiti **con il risultato**, problemi, prossimi passi.
+2. Aggiorna `HANDOFF.md` **sostituendo** lo stato vecchio, senza allungarlo.
+3. Se è cambiato il comportamento, aggiorna `CHANGELOG.md`.
+4. Se hai pubblicato, verifica il sito online e scrivilo nel diario.
+5. Commit.
+
+### Quando fare handoff
+- Fine sessione o cambio di argomento.
+- Chat molto lunga: **a circa 300.000 di contesto** fai handoff completo
+  (diario + handoff + commit, push se serve), avvisa l'utente in una riga e
+  ripartite con una chat nuova.
+- **Prima di un intervento rischioso** (database, sicurezza, riordino grosso).
+
+---
+
+## Promemoria rapido
+
+1. Italiano semplice; spiego prima, agisco dopo; dico la verità sui test.
+2. PWA, HTML+CSS+JS puri, Supabase via CDN con versione bloccata, GitHub Pages.
+3. Leggo HANDOFF, ultime 2 voci del DIARIO e `docs/STANDARD.md`.
+4. Cerco il codice, non invento nomi, scrivo un piano.
+5. Una modifica piccola per volta, solo le righe necessarie.
+6. Sintassi + smoke test 100% + test nuovo + foto PC/telefono.
+7. Rileggo il mio `git diff` con la lista di controllo.
+8. Diario, handoff, commit. A ~300k di contesto: handoff e chat nuova.

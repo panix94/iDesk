@@ -1601,6 +1601,35 @@ modifica di un cliente esistente con più numeri); poi testi legali/dati
 per la vendita. L'handoff resta quello della voce precedente, con la
 riga clienti aggiornata in HANDOFF.md.
 
+## 16 dicembre 2026 — Revisione del codice e nuove procedure professionali
+
+**Obiettivo:** su richiesta dell'utente, revisione completa (tecnica e
+grafica) e riscrittura delle procedure perché i modelli AI sviluppino con
+regole professionali su sicurezza, prestazioni e crescita dei dati.
+
+**Modifiche (solo documenti, nessun file dell'app):**
+- `AGENTS.md` riscritto: procedimento in 7 passi, divieti assoluti,
+  quando fermarsi e chiedere (regole originali dell'utente mantenute).
+- Nuovo `docs/STANDARD.md`: regole con codice, obiettivi numerici e
+  §10 "Difetti noti" DT-1…DT-20 dalla revisione.
+- `CONTRIBUTING.md` (tipi di compito, lista di autocontrollo),
+  `SECURITY.md` (tutte le 9 tabelle, minacce, emergenze),
+  `supabase/migrations/README.md` (regole, modello, tabella completa),
+  `docs/TESTING.md` (Definition of Done, controlli di velocità),
+  `docs/CODE-MAP.md`, `docs/README.md`, ADR-011 in `docs/DECISIONS.md`.
+
+**Test:** revisione fatta con lettura del codice e foto dell'app in Prova
+locale (PC 1366×820, telefono 390×844). Difetti visti: importi senza
+punto delle migliaia, nome attaccato al numero nel promemoria, pulsante
+"+" sopra le schede, titolo doppio. Nessun test dell'app da rieseguire
+(nessun file dell'app toccato).
+
+**Problemi:** nessuno.
+
+**Prossimo:** correggere i difetti ad alta priorità di `docs/STANDARD.md`
+§10 (DT-1, DT-2, DT-3, DT-6, DT-11, DT-13), uno per compito; prove
+grafiche per una nuova grafica richieste dall'utente.
+
 ---
 
 ## Modello per una nuova voce

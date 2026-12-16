@@ -1,91 +1,122 @@
 # Contribuire a iDesk
 
-> Guida per un programmatore esterno (o per una nuova sessione dell'agente).
-> Leggi prima [`HANDOFF.md`](HANDOFF.md), poi [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-> e [`docs/CODE-MAP.md`](docs/CODE-MAP.md).
+> Come si lavora sul progetto, per un programmatore esterno o per una
+> sessione di un modello AI. Le regole di comportamento sono in
+> [`AGENTS.md`](AGENTS.md); le regole tecniche (con i codici `SIC-`, `DAT-`,
+> `PRE-`, `UI-`…) in [`docs/STANDARD.md`](docs/STANDARD.md).
 
-## 1. Ordine di lettura consigliato
+## 1. Ordine di lettura
 
-1. [`README.md`](README.md) — cos'è l'app e come si usa.
-2. [`HANDOFF.md`](HANDOFF.md) — stato attuale e prossimi passi.
-3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — come funziona.
-4. [`docs/CODE-MAP.md`](docs/CODE-MAP.md) — dove si trova il codice.
-5. [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) — database e RLS.
-6. [`docs/DECISIONS.md`](docs/DECISIONS.md) — perché è fatto così.
-7. [`docs/TESTING.md`](docs/TESTING.md) — come verificare.
-8. [`DIARIO.md`](DIARIO.md) — storia delle sessioni.
-9. [`CHANGELOG.md`](CHANGELOG.md) — storia delle versioni.
+| Quando | Cosa leggere |
+|---|---|
+| Sempre, a inizio sessione | [`AGENTS.md`](AGENTS.md), [`HANDOFF.md`](HANDOFF.md), ultime 2 voci di [`DIARIO.md`](DIARIO.md) |
+| Prima di modificare codice | [`docs/STANDARD.md`](docs/STANDARD.md), [`docs/CODE-MAP.md`](docs/CODE-MAP.md) |
+| Se tocchi i dati | [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md), [`supabase/migrations/README.md`](supabase/migrations/README.md) |
+| Se cambi flussi o struttura | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DECISIONS.md`](docs/DECISIONS.md) |
+| Prima di pubblicare | [`docs/TESTING.md`](docs/TESTING.md), [`SECURITY.md`](SECURITY.md) |
+
+Non leggere tutto il progetto: cerca per nome quello che serve.
 
 ## 2. Setup locale
 
 Non serve installare nulla per far funzionare l'app:
 
 ```bash
-# opzione 1: apri index.html nel browser
-# opzione 2: server locale (consigliato per PWA e service worker)
 python -m http.server 8765
 ```
 
-Poi apri http://127.0.0.1:8765/
+Poi apri http://127.0.0.1:8765/ e usa **“Prova locale”** per provare senza
+account. Per lo smoke test serve Node.js e Chrome: istruzioni in
+[`tests/README.md`](tests/README.md).
 
-La configurazione Supabase è già in `js/config.js`. Per provare l'app senza
-account usa **“Prova locale”**.
+## 3. Tipi di compito e come affrontarli
 
-## 3. Vincoli del progetto
+| Tipo | Esempio | Regole in più |
+|---|---|---|
+| **Correzione** (`fix`) | importo formattato male | Prima riproduci il difetto, poi correggi, poi aggiungi il test che lo scopre (TST-2) |
+| **Funzione nuova** (`feat`) | campo "validità offerta" | Piano scritto; casi normale/vuoto/sbagliato nel test; aggiornare backup e import (DAT-11) |
+| **Database** | nuova colonna o tabella | Piano approvato dall'utente; migrazione secondo le regole; applicare **prima** del codice (PUB-3) |
+| **Riordino** (`refactor`) | dividere `render.js` | Comportamento **identico**: smoke test uguale prima e dopo; nessuna funzione nuova nello stesso commit |
+| **Grafica** (`style`) | spaziature, colori | Solo variabili di `theme.css`; foto PC + telefono prima e dopo (TST-4) |
+| **Documenti** (`docs`) | aggiornare una guida | Un'informazione in un posto solo; link invece di copie |
 
-- **Solo HTML, CSS e JavaScript**: niente framework, bundler o build.
-- **Supabase via CDN**: nessun backend da mantenere.
-- **GitHub Pages**: tutti i percorsi devono restare relativi.
-- **PC**: menu laterale. **Telefono**: barra in basso e pulsanti grandi.
-- **Lingua dell'interfaccia**: italiano semplice.
-- **Logica in file classici per sezione**: `js/utils.js`, `store.js`, `auth.js`, `render.js`, `modals.js`, `actions.js`, `print.js`, `events.js`, caricati in questo ordine da `index.html` (soglie di split in `docs/DECISIONS.md` ADR-010).
-- **Nessun segreto nel repository**: solo la chiave pubblica Supabase.
+Un compito = un tipo. Se ti accorgi di un altro problema mentre lavori,
+**annotalo** (diario o §10 di `docs/STANDARD.md`) e non correggerlo ora.
 
-## 4. Convenzioni di codice
+## 4. Il ciclo di lavoro
 
-- 2 spazi, punto e virgola, virgolette singole.
-- Funzioni dichiarate (`function nome()`) per la logica dell'app.
-- Usa `$` e `$$` per il DOM.
-- **Escapa sempre** i dati utente con `esc()`.
-- Tutte le letture/scritture dati passano da `Store`.
-- Non chiamare Supabase direttamente nei `render*` o nei gestori di form.
-- Mantieni i valori di stato esatti:
-  - preventivi: `Bozza`, `Inviato`, `Accettato`, `Rifiutato`;
-  - lavori: `Da iniziare`, `In corso`, `Completato`.
-- Commenti in italiano, brevi e utili.
+1. **Capire:** cerca il codice coinvolto; verifica che ogni nome che userai
+   esista davvero.
+2. **Piano:** file da cambiare, rischi, come lo verificherai. Se tocca il
+   database o più di 5 file, approvazione dell'utente.
+3. **Ramo (per lavori rischiosi):** `feat/...`, `fix/...`, `refactor/...`,
+   `db/...`. Per piccole modifiche si può lavorare su `main`.
+4. **Modifica minima:** solo le righe necessarie.
+5. **Verifica:** sintassi, smoke test 100%, test nuovo, foto se si vede,
+   Prova locale + cloud se tocca i dati.
+6. **Autorevisione:** lista del §6 sul tuo `git diff`.
+7. **Documenti:** tabella del §7.
+8. **Commit** (§8). **Push** solo se richiesto; poi CI verde e sito verificato.
 
-## 5. Workflow
+## 5. Convenzioni di codice (in breve)
 
-### Modifiche piccole
+Le regole complete sono in [`docs/STANDARD.md`](docs/STANDARD.md) §4.
 
-1. Fai la modifica.
-2. Esegui i controlli (vedi sotto).
-3. Aggiorna i documenti (vedi matrice).
-4. Commit con messaggio chiaro.
-5. Push solo se richiesto o se fa parte del compito.
+- 2 spazi, punto e virgola, virgolette singole, `'use strict'`.
+- `function nome()` per la logica; `$` e `$$` per trovare elementi.
+- Testo dell'utente sempre con `esc()` (SIC-5).
+- Dati solo tramite `Store` (DAT-1).
+- Stati e valori fissi da costanti, uguali ai vincoli SQL (COD-4).
+- Colori solo da `css/theme.css` (COD-5).
+- Importi solo con `fmtMoney()`, date con `fmtDate()` (UI-1).
+- Errori sempre gestiti con messaggio in italiano (COD-8).
+- Commenti brevi in italiano che spiegano il **perché**.
 
-### Modifiche rischiose
+## 6. Lista di autocontrollo (prima di ogni commit)
 
-1. Crea un branch: `feat/...`, `fix/...`, `docs/...`, `refactor/...`.
-2. Fai una modifica per volta.
-3. Testa locale e cloud.
-4. Apri una pull request (se collabori via GitHub).
-5. Dopo il merge, verifica GitHub Pages.
+Rileggi tutto il `git diff` e rispondi **sì** a ogni domanda che riguarda
+la modifica. Un "no" o un "non so" = torna a lavorarci.
 
-### Messaggi di commit
+**Correttezza**
+- [ ] Ho riprodotto il problema (se è una correzione) e ora non si presenta più?
+- [ ] Ho provato il caso vuoto, il caso con dati sbagliati e il caso con tanti dati?
+- [ ] Funziona in Prova locale **e** in cloud (se tocca i dati)?
+- [ ] Gli importi sono arrotondati con `round2()` e mostrati con `fmtMoney()`?
 
-Formato consigliato (Conventional Commits, descrizione in italiano):
+**Sicurezza**
+- [ ] Ogni testo dell'utente nella pagina passa da `esc()`?
+- [ ] Nessun segreto, token o dato personale nel diff?
+- [ ] Le tabelle/colonne nuove hanno RLS, policy e limiti (SIC-2, SIC-3, SIC-9)?
+- [ ] Ogni link o immagine nuova accetta solo indirizzi sicuri (SIC-6)?
 
-```text
-feat: aggiungi il campo email al cliente
-fix: correggi il totale IVA con più righe
-docs: aggiorna la mappa del codice
-refactor: separa i calcoli del preventivo
-test: aggiungi il caso quantità zero
-chore: aggiorna la versione della cache
-```
+**Dati**
+- [ ] Nessuna chiamata a Supabase fuori da `Store`?
+- [ ] Un errore di rete lascia il modulo aperto con i dati scritti?
+- [ ] Nessun caso in cui i dati vengono cancellati o sovrascritti senza dirlo?
+- [ ] Backup, importazione e CSV includono i campi nuovi?
 
-## 6. Cosa aggiornare (matrice)
+**Prestazioni**
+- [ ] Un salvataggio fa al massimo 2 richieste al server (PRE-1)?
+- [ ] Nessuna ricerca su una lista intera dentro un ciclo (PRE-4)?
+- [ ] Nessuna colonna pesante scaricata dove non serve (PRE-3)?
+
+**Interfaccia**
+- [ ] Ho guardato le foto a 1366×800, 390×844 e 360×740?
+- [ ] Niente testo tagliato, attaccato o coperto dal pulsante "+"?
+- [ ] Pulsanti toccabili ≥ 44 px, azioni pericolose separate e confermate?
+- [ ] Testi in italiano semplice, senza errori di battitura?
+
+**Pulizia**
+- [ ] Il diff contiene solo ciò che serve al compito?
+- [ ] Nessun `console.log` di prova, nessun codice commentato lasciato lì?
+- [ ] Nessun blocco di codice copiato due volte?
+- [ ] `CACHE_NAME` aumentato se ho toccato `css/`, `js/`, `index.html`, `manifest.json` o `icons/`?
+
+**Verifica**
+- [ ] `node --check` passa su tutti i file JS?
+- [ ] Smoke test al 100%, con il test nuovo per questa modifica?
+
+## 7. Cosa aggiornare (tabella)
 
 | Modifica | Documenti da aggiornare |
 |---|---|
@@ -93,60 +124,54 @@ chore: aggiorna la versione della cache
 | Comportamento visibile | `CHANGELOG.md` (sezione `[Unreleased]`) |
 | Nuova funzione / sezione / campo | `docs/CODE-MAP.md`, `CHANGELOG.md` |
 | Cambio di flusso o architettura | `docs/ARCHITECTURE.md` |
-| Database / RLS | `supabase/schema.sql`, `supabase/migrations/`, `docs/DATA-MODEL.md` |
+| Database / RLS | `supabase/schema.sql`, nuova migrazione, `docs/DATA-MODEL.md`, tabella in `supabase/migrations/README.md` |
 | Decisione tecnica importante | `docs/DECISIONS.md` (nuova ADR) |
-| Nuovo test / procedura | `docs/TESTING.md` |
+| Nuovo test / procedura | `docs/TESTING.md`, `tests/README.md` |
 | Sicurezza | `SECURITY.md` |
+| Difetto scoperto ma non corretto | `docs/STANDARD.md` §10 (nuova riga DT-) |
+| Difetto noto corretto | togliere la riga da `docs/STANDARD.md` §10, scriverlo nel diario |
 | Nuova versione | `CHANGELOG.md`, tag Git, GitHub Release |
 
-Regola: **ogni informazione ha un solo posto**. Non duplicare interi documenti;
-usa i link.
+Regola: **ogni informazione ha un solo posto**. Altrove si mette un link.
 
-## 7. Controlli prima del commit
+## 8. Messaggi di commit
 
-```bash
-for f in js/*.js; do node --check "$f"; done
-node --check service-worker.js
-node --check tests/smoke.mjs
+Formato Conventional Commits, descrizione in italiano, al presente,
+con il codice della regola o del difetto quando c'è:
+
+```text
+fix: punto delle migliaia negli importi (DT-1, UI-1)
+feat: validità dell'offerta sul preventivo stampato
+db: numero preventivo unico per utente (DT-11)
+refactor: salvataggi senza ricaricare tutto (DT-7, PRE-1)
+style: spazio in fondo per il pulsante + sul telefono (DT-3)
+test: caso importo 1.000 nello smoke test
+docs: aggiorna la mappa del codice
+chore: aggiorna la versione della cache
 ```
 
-Se possibile, esegui anche lo smoke test:
+Un commit = una modifica completa e verificata. Se il messaggio richiede
+"e" per descrivere due cose diverse, sono due commit.
 
-```bash
-node tests/smoke.mjs
-```
+## 9. Pubblicazione, versioni e ritorno indietro
 
-Vedi [`docs/TESTING.md`](docs/TESTING.md) per la checklist completa.
-
-## 8. Definizione di “fatto”
-
-- [ ] La modifica funziona in Prova locale.
-- [ ] Funziona in cloud, se tocca i dati.
-- [ ] Funziona su PC e telefono.
-- [ ] I controlli di sintassi passano.
-- [ ] Lo smoke test passa (se pertinente).
-- [ ] I documenti della matrice sono aggiornati.
-- [ ] Il commit è chiaro.
-- [ ] Se pubblicato, GitHub Pages è stato verificato.
-
-## 9. Pubblicazione e versioni
-
-- Il sito è pubblicato dal ramo `main` tramite GitHub Pages.
-- Dopo un push, attendi il build e verifica il sito.
-- Le versioni seguono il **Semantic Versioning**: `MAJOR.MINOR.PATCH`.
-- Per una release:
-  1. sposta le voci da `[Unreleased]` a una nuova sezione in `CHANGELOG.md`;
-  2. aggiorna la versione nei documenti;
-  3. commit;
-  4. tag `vX.Y.Z`;
-  5. push del tag;
-  6. GitHub Release con le note.
+- Il sito è pubblicato dal ramo `main` tramite GitHub Pages; si pubblica
+  solo con CI verde (PUB-1).
+- Migrazioni del database **prima** del codice che le usa (PUB-3).
+- Dopo il push: attendere Pages, aprire il sito e provare accesso, Prova
+  locale, un salvataggio, vista telefono (PUB-2).
+- **Se qualcosa si rompe online:** `git revert` del commit, nuovo
+  `CACHE_NAME`, push, verifica. Poi si cerca la causa con calma (PUB-4).
+- Versioni **Semantic Versioning** `MAJOR.MINOR.PATCH`. Per una release:
+  spostare le voci da `[Unreleased]` in `CHANGELOG.md`, aggiornare la
+  versione nei documenti, commit, tag `vX.Y.Z`, push del tag, GitHub Release.
 
 ## 10. Cose da non fare
 
-- Non inserire mai `service_role` / `secret key` nel repository.
-- Non disattivare le RLS.
-- Non cambiare i valori di stato senza aggiornare SQL, UI e test.
-- Non mettere dati personali in `HANDOFF.md` o `DIARIO.md`.
-- Non aggiornare la cache del service worker senza cambiare `CACHE_NAME`.
-- Non fare refactoring enormi insieme a una correzione funzionale.
+I divieti assoluti sono in [`AGENTS.md`](AGENTS.md) §4. In più:
+
+- Non cambiare i valori di stato senza aggiornare SQL, costanti, UI e test.
+- Non fare riordini grossi insieme a una correzione o a una funzione nuova.
+- Non aggiungere "codice di ripiego" per colonne mancanti (DAT-7).
+- Non aggiungere colori, `style="..."` o `!important` fuori dal tema (COD-5).
+- Non dire che un test è passato se non l'hai visto passare.

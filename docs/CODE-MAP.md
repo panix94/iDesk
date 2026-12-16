@@ -184,10 +184,14 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ## 8. Regole d'oro
 
-- **Tutti i dati passano da `Store`**: niente chiamate Supabase sparse nel codice.
-- **Escape sempre** i dati utente con `esc()`.
-- **Non cambiare** i valori di stato senza aggiornare SQL, UI e documentazione.
-- **Aggiorna `schema.sql`** quando cambia il database.
-- **Incrementa `CACHE_NAME`** quando cambiano i file dell'app.
-- **Testa locale e cloud**, non solo la modalità che stai usando.
-- **Aggiorna i documenti** indicati in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+Le regole complete, con codice e motivazione, sono in
+[`STANDARD.md`](STANDARD.md). Le più usate qui:
+
+- Tutti i dati passano da `Store` (DAT-1); dopo un salvataggio si aggiorna
+  solo l'elemento cambiato, non si ricarica tutto (PRE-1).
+- Testo dell'utente sempre con `esc()` (SIC-5).
+- Stati e valori fissi da costanti, uguali ai vincoli SQL (COD-4).
+- Importi con `fmtMoney()`, date con `fmtDate()` (UI-1).
+- Database: migrazione + `schema.sql` + `DATA-MODEL.md` (DAT-6).
+- `CACHE_NAME` aumentato quando cambiano i file dell'app (PWA-1).
+- Prova locale e cloud, PC e telefono (TST-4, DAT-10).

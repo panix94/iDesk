@@ -263,3 +263,38 @@ debito man mano che funzioni e pagine crescevano.
   a nuove funzioni nello stesso commit.
 - Restano consapevolmente semplici: niente bundler, niente framework;
   la crescita è guidata dalle soglie qui sopra.
+
+## ADR-011 — Standard tecnici scritti e procedimento fisso per i modelli AI
+
+- **Data:** 16 dicembre 2026
+- **Stato:** Accettata (richiesta dell'utente dopo la revisione del codice)
+
+**Contesto**
+Il progetto è sviluppato soprattutto da modelli AI di diverse capacità.
+La revisione del 16 dicembre 2026 ha trovato difetti tipici di chi lavora
+senza regole misurabili: ricarica completa dopo ogni salvataggio, codice di
+ripiego ripetuto, libreria CDN non bloccata, vincoli mancanti nel database,
+importi formattati in modo incoerente, testi sovrapposti sul telefono.
+Le procedure esistenti dicevano *cosa* aggiornare, non *come* fare un
+lavoro di qualità.
+
+**Decisione**
+- Nuovo [`STANDARD.md`](STANDARD.md): regole con codice (`SIC`, `DAT`,
+  `PRE`, `COD`, `PWA`, `UI`, `TST`, `PUB`), obiettivi numerici (dati di
+  riferimento per 5 anni di lavoro, tempi su 4G lento) e l'elenco dei
+  difetti noti (§10, codici `DT-`).
+- `AGENTS.md` riscritto: procedimento fisso in 7 passi, divieti assoluti,
+  quando fermarsi e chiedere.
+- `CONTRIBUTING.md` con tipi di compito e lista di autocontrollo sul diff;
+  `SECURITY.md` con tabella delle minacce e procedure d'emergenza; regole
+  delle migrazioni con modello di file.
+- La soglia di divisione dei file JS passa da ~3.500 righe (file unico,
+  ADR-010) a **~900 righe per file**, ora che il codice è già diviso.
+
+**Conseguenze**
+- Le regole valgono per il codice nuovo o modificato; il codice esistente
+  si corregge con compiti dedicati seguendo §10, senza riordini nascosti.
+- Ogni correzione o funzione aggiunge un controllo allo smoke test.
+- I documenti di procedura sono più lunghi, ma il punto d'ingresso
+  (`AGENTS.md`) resta breve e rimanda alle sezioni necessarie.
+
