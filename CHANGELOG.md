@@ -133,6 +133,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Promemoria dei preventivi in attesa: nome cliente e numero sono separati
+  (prima si attaccavano, es. “BianchiN.”); sul telefono la riga si legge
+  bene e il pulsante “Sollecita” è intero (DT-2, UI-8).
 - Importi: il punto delle migliaia ora c'è sempre (es. `1.000,00 €`,
   `27.577,20 €`), anche sotto i 10.000 € (DT-1, UI-1).
 - Scheda cliente: le icone telefono/indirizzo erano giganti (nessuna misura

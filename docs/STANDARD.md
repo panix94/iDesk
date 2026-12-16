@@ -404,7 +404,6 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 
 | Codice | Dove | Problema | Regola | Priorità |
 |---|---|---|---|---|
-| DT-2 | `js/render.js` promemoria preventivi | Nome cliente attaccato al numero ("Laura BianchiN."); riga schiacciata e "Sollecita" tagliato sul telefono | UI-8 | Alta |
 | DT-3 | `css/style.css` | Il pulsante "+" copre il fondo delle schede sul telefono | UI-3 | Alta |
 | DT-4 | Barra in alto + intestazione sezione | Titolo della sezione ripetuto due volte | UI-7 | Media |
 | DT-5 | Schede preventivo e cliente | Pulsanti solo-icona poco chiari (valigetta, €); cestino accanto a Modifica; "non eliminabile" su ogni scheda | UI-4, UI-5, UI-7 | Media |

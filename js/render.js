@@ -328,12 +328,14 @@ function renderQuoteReminders() {
     '<p class="reminder-sub">Inviati da più di 7 giorni: vale la pena richiamare il cliente.</p>' +
     stale.map(({ q, days }) => {
       const waHref = quoteWhatsAppHref(q);
-      return '<div class="payment-row">' +
-        '<span class="m-main"><span class="m-name">' + esc(clientName(q.client_id)) + '</span>' +
+      return '<div class="reminder-row">' +
+        '<span class="m-main"><span class="m-name">' + esc(clientName(q.client_id)) + '</span> ' +
         '<span class="m-meta">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + ' · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span></span>' +
         '<span class="m-amt">' + esc(fmtMoney(q.total)) + '</span>' +
-        (waHref ? '<a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a>' : '') +
-        '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(q.id) + '">Apri</button>' +
+        '<span class="reminder-actions">' +
+          (waHref ? '<a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a>' : '') +
+          '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(q.id) + '">Apri</button>' +
+        '</span>' +
       '</div>';
     }).join('');
 }

@@ -47,7 +47,8 @@
 | 16 dicembre 2026 | Voci del menu laterale PC più basse (40px) | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Clienti con lavori o preventivi non eliminabili (segnati in scheda) + handoff di sessione | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Scheda cliente: icone a misura, email, più telefoni, prefisso staccato anti-duplicato WhatsApp | — | Pubblicato (vedi voce) |
-| 16 dicembre 2026 | Passo R.1: punto delle migliaia negli importi | — | In locale (non pubblicato) |
+| 16 dicembre 2026 | Passo R.1: punto delle migliaia negli importi | — | Pubblicato (vedi voce) |
+| 16 dicembre 2026 | Passo R.2: promemoria preventivi leggibile sul telefono | — | In locale (non pubblicato) |
 
 ---
 
@@ -1749,9 +1750,31 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 **Problemi:** nessuno. Restano visibili i difetti già noti degli altri passi (DT-2 promemoria, DT-3 pulsante "+").
 
-**Pubblicazione:** commit locale, non pubblicato (in attesa del consenso dell'utente).
+**Pubblicazione:** commit `affb973` pubblicato su `main`; CI verde (106/106) e sito online verificato con cache `idesk-v37`.
 
 **Prossimo:** passo R.2: promemoria preventivi (testo attaccato e riga stretta sul telefono).
+
+## 16 dicembre 2026 — Passo R.2: promemoria preventivi leggibile sul telefono
+
+**Obiettivo:** correggere il difetto DT-2: nel promemoria dei preventivi in attesa il nome del cliente era attaccato al numero (`Laura BianchiN.`), la riga era schiacciata e su telefono il pulsante “Sollecita” veniva tagliato.
+
+**Modifiche:**
+- `js/render.js` — il promemoria usa una riga dedicata (`reminder-row`) con nome, numero/data/giorni, importo e azioni separati.
+- `css/style.css` — griglia leggibile su PC e telefono; nome e meta su due righe; a 360 px importo e azioni su una riga con “Sollecita” intero e pulsanti alti almeno 44 px (UI-2, UI-8).
+- `service-worker.js` — cache `idesk-v38`.
+- `tests/smoke.mjs` — nuovo controllo: nome e numero separati, niente “RossiN.”, riga senza sbordare e “Sollecita” intero a 360 px.
+- `docs/STANDARD.md` — tolta la riga DT-2; `docs/PIANO-FUNZIONI.md` — R.2 segnato fatto; `CHANGELOG.md`, `tests/README.md`, `docs/TESTING.md` aggiornati.
+
+**Test:**
+- `node --check` su tutti i file JS: superato.
+- Smoke test in locale con profilo pulito: **107/107** controlli superati.
+- Foto con dati inventati a 1366×800, 390×844 e 360×740 nei tre temi (Betulla, Metro, Noce scuro), guardate.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit locale, non pubblicato.
+
+**Prossimo:** passo R.3: il pulsante “+” che copre le schede sul telefono.
 
 ---
 

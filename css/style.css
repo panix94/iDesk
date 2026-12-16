@@ -882,6 +882,28 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .reminder-box[hidden] { display: none; }
 .reminder-box h3 { color: var(--amber); }
 .reminder-sub { margin: 0 0 6px; font-size: .88rem; color: var(--amber); }
+.reminder-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.reminder-row:last-child { border-bottom: 0; }
+.reminder-row .m-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reminder-row .m-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.reminder-row .m-meta { font-size: .84rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.reminder-row .m-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reminder-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reminder-actions .btn.small { white-space: nowrap; }
+@media (max-width: 600px) {
+  .reminder-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .reminder-row .m-main { grid-column: 1 / -1; }
+  .reminder-actions { justify-content: flex-end; }
+  .reminder-actions .btn.small { min-height: 44px; }
+  .reminder-actions .link-btn { min-height: 44px; padding: 7px 12px; }
+}
 
 .detail-head-name { display: flex; align-items: center; gap: 14px; }
 .detail-meta { margin-top: 12px; font-size: .92rem; }

@@ -335,6 +335,45 @@ async function run() {
     reminder.text.replace(/\\s+/g, ' ').slice(0, 120)
   );
 
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  const reminderLayout = await evaluate(`(() => {
+    const box = document.querySelector('#quote-reminders');
+    const row = box.querySelector('.reminder-row');
+    const name = row && row.querySelector('.m-name');
+    const meta = row && row.querySelector('.m-meta');
+    const main = row && row.querySelector('.m-main');
+    const btn = row && row.querySelector('a.btn.wa');
+    const apri = row && row.querySelector('.link-btn');
+    if (!row || !btn || !apri) return { ok: false };
+    const b = box.getBoundingClientRect();
+    const r = btn.getBoundingClientRect();
+    const a = apri.getBoundingClientRect();
+    const n = name.getBoundingClientRect();
+    const m = meta.getBoundingClientRect();
+    const w = main.getBoundingClientRect();
+    return {
+      text: row.textContent.replace(/\\s+/g, ' ').trim(),
+      separate: n.bottom <= m.top + 1,
+      inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1,
+      full: btn.scrollWidth <= btn.clientWidth + 1,
+      apriInside: a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1,
+      btnH: Math.round(r.height),
+      wideMain: w.width >= b.width - 48,
+      noOverflow: box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1
+    };
+  })()`);
+
+  check(
+    'Promemoria: nome e numero separati, riga leggibile a 360',
+    reminderLayout.separate && /^Mario Rossi\s/.test(reminderLayout.text) && !/RossiN\./.test(reminderLayout.text) &&
+      reminderLayout.inside && reminderLayout.full && reminderLayout.apriInside && reminderLayout.btnH >= 44 &&
+      reminderLayout.wideMain && reminderLayout.noOverflow,
+    JSON.stringify(reminderLayout)
+  );
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(300);
+
   // Accetto il preventivo
   await evaluate(`showView('quotes')`);
   await sleep(300);

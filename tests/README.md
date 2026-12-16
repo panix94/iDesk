@@ -115,7 +115,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     collegamenti rimappati.
 41. Importi con punto delle migliaia (`1.000,00 €`, `27.577,20 €`,
     `0,00 €`, `-5,00 €`).
-42. Nessun errore JavaScript.
+42. Promemoria preventivi: nome e numero separati, riga leggibile e
+    pulsante “Sollecita” intero a 360 px.
+43. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.
