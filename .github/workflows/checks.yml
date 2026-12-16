@@ -37,7 +37,7 @@ jobs:
           files=$(git diff --name-only HEAD~1 HEAD)
           echo "File cambiati in questo commit:"
           echo "$files"
-          assets=$(echo "$files" | grep -E '^(css/|js/|index\.html|manifest\.json|icons/)' || true)
+          assets=$(echo "$files" | grep -E '^(css/|js/|fonts/|index\.html|manifest\.json|icons/)' || true)
           if [ -n "$assets" ] && ! echo "$files" | grep -qx 'service-worker.js'; then
             echo "::error::Asset dell'app modificati senza aggiornare CACHE_NAME in service-worker.js."
             echo "Asset modificati:"

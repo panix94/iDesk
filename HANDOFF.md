@@ -11,8 +11,9 @@
 | **Stato** | Online e stabile; nessun bug noto |
 | **Direzione** | Prodotto per artigiani, abbonamento mensile ([piano](PIANO-PRODOTTO.md)) |
 | **Ultima modifica all'app** | 16 dicembre 2026 — scheda cliente corretta (icone a misura, non più giganti) con email, più telefoni, prefisso staccato (+39 predefinito, WhatsApp senza duplicati); clienti con lavori **o preventivi** non eliminabili (cestino segnato); prima, stessa data: cassetto del telefono trascinabile senza linguetta, indietro leggero, menu laterale PC scorrevole con voci più basse, pulsante “+” marrone centrato; 15 dicembre: grafica Rovere e logo Armadio |
+| **Aspetto** | Dal 16 dicembre 2026: tre temi a scelta in Impostazioni → Aspetto (Betulla, Metro, Noce scuro) + Automatico predefinito; `js/theme.js`, `css/theme.css`, caratteri in `fonts/` (ADR-012) |
 | **Procedure** | Dal 16 dicembre 2026: `AGENTS.md` (7 passi) + [`docs/STANDARD.md`](docs/STANDARD.md) obbligatori; difetti noti DT-1…DT-20 in STANDARD §10 |
-| **Ultimi test** | Smoke test 100/100 superati il 16 dicembre 2026 (anche in CI) |
+| **Ultimi test** | Smoke test 105/105 superati il 16 dicembre 2026 (in locale; CI al prossimo push) |
 | **Chiusura sessione 16 dic (handoff)** | Chat lunga chiusa su richiesta con handoff completo: tutto pubblicato, CI verde e sito verificato. Ripartire da una chat nuova dicendo «riprendi». In attesa di: riverifica utente dal telefono installato (indietro vero, trascinamento barra, finestra PC bassa) e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
 
 ## 1. In sintesi
@@ -38,7 +39,7 @@ mensile. Il piano completo è in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md).
 | Collegamento database | fisso in [`js/config.js`](js/config.js); nessun controllo nell'interfaccia |
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi di tutti i file JS + guardia cache PWA + smoke test completo in Chrome su push/PR ([`checks.yml`](.github/workflows/checks.yml)) |
-| Cache PWA | `idesk-v35` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
+| Cache PWA | `idesk-v36` in [`service-worker.js`](service-worker.js) (la CI blocca modifiche agli asset senza aggiornamento) |
 | Pagina pubblica | [`landing.html`](landing.html), con [`privacy.html`](privacy.html) e [`termini.html`](termini.html) |
 
 ## 3. Cosa funziona

@@ -78,7 +78,7 @@ Tutte queste, non solo alcune:
 3. **Test nuovo:** ogni funzione nuova o bug corretto aggiunge un controllo
    allo smoke test che avrebbe scoperto il problema.
 4. **Prova visiva** se cambia qualcosa che si vede: schermo PC (1366×800)
-   e telefono (360×740 e 390×844), guardando le immagini.
+   e telefono (360×740 e 390×844), **nei tre temi**, guardando le immagini.
 5. Se tocca i dati: prova in **Prova locale** e in **cloud**.
 
 **Se un test fallisce, correggi il codice, non il test.** Cambiare un test

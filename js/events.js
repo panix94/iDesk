@@ -114,6 +114,13 @@ async function onDocumentChange(event) {
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
 
   /* Scelte del menu del telefono dalle Impostazioni */
+  /* Aspetto (tema): salvato su questo dispositivo, applicato subito (js/theme.js) */
+  if (event.target.name === 'theme-choice') {
+    setThemeChoice(event.target.value);
+    toast('Aspetto aggiornato.', 'success');
+    return;
+  }
+
   if (event.target.matches && event.target.matches('[data-menu-bar]')) {
     const checked = $$('[data-menu-bar]').filter((c) => c.checked).map((c) => c.getAttribute('data-menu-bar'));
     if (checked.length > MENU_BAR_MAX) {

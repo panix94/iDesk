@@ -9,13 +9,13 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--font-body);
   color: var(--ink);
   background: var(--bg);
   line-height: 1.55;
 }
 
-h1, h2 { font-family: var(--font-display); }
+h1, h2 { font-family: var(--font-display); font-weight: var(--head-weight); letter-spacing: var(--head-track); }
 
 a { color: var(--primary); }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }

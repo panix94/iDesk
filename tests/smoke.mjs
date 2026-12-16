@@ -1318,14 +1318,15 @@ async function run() {
   const themeCheck = await evaluate(`({
     primary: getComputedStyle(document.querySelector('.btn.primary')).backgroundColor,
     bg: getComputedStyle(document.body).backgroundColor,
-    headingFont: getComputedStyle(document.querySelector('.hello-title')).fontFamily
+    headingFont: getComputedStyle(document.querySelector('.hello-title')).fontFamily,
+    theme: document.documentElement.dataset.theme
   })`);
 
   check(
-    'Tema Rovere moderno unico applicato',
-    themeCheck.primary === 'rgb(111, 91, 52)' &&
-      themeCheck.bg === 'rgb(246, 245, 239)' &&
-      themeCheck.headingFont.includes('Georgia'),
+    'Tema predefinito (Automatico) applicato',
+    themeCheck.theme === 'betulla'
+      ? themeCheck.primary === 'rgb(72, 115, 158)' && themeCheck.bg === 'rgb(241, 235, 229)' && themeCheck.headingFont.includes('Instrument Sans')
+      : themeCheck.theme === 'noce' && themeCheck.bg === 'rgb(34, 28, 25)' && themeCheck.headingFont.includes('Newsreader'),
     JSON.stringify(themeCheck)
   );
 
@@ -1339,7 +1340,7 @@ async function run() {
   check(
     'Logo armadio: marchio, scheda Chrome e icona app aggiornati',
     brandCheck.marks.length >= 5 && brandCheck.marks.every((s) => s === 'icons/logo-armadio.svg') &&
-      brandCheck.faviconSvg && manifestTheme === '#6F5B34',
+      brandCheck.faviconSvg && manifestTheme === '#F1EBE5',
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
@@ -1471,6 +1472,71 @@ async function run() {
     'Senza cliente non è “cliente eliminato”',
     clientLabels.none === 'Senza cliente' && clientLabels.missing === 'Cliente eliminato',
     JSON.stringify(clientLabels)
+  );
+
+  // Aspetto: tre temi + Automatico, scelta salvata sul dispositivo
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  const themeStart = await evaluate(`({
+    choices: document.querySelectorAll('input[name="theme-choice"]').length,
+    checked: (document.querySelector('input[name="theme-choice"]:checked') || {}).value,
+    theme: document.documentElement.dataset.theme
+  })`);
+  check(
+    'Aspetto: 4 scelte, Automatico predefinito',
+    themeStart.choices === 4 && themeStart.checked === 'auto' && ['betulla', 'noce'].includes(themeStart.theme),
+    JSON.stringify(themeStart)
+  );
+
+  await evaluate(`document.querySelector('input[name="theme-choice"][value="metro"]').click()`);
+  await sleep(400);
+  const themeMetro = await evaluate(`({
+    theme: document.documentElement.dataset.theme,
+    saved: localStorage.getItem('idesk_theme'),
+    bar: document.querySelector('meta[name="theme-color"]').content,
+    font: getComputedStyle(document.querySelector('#view-settings h3')).fontFamily,
+    bg: getComputedStyle(document.body).backgroundColor
+  })`);
+  check(
+    'Tema Metro applicato subito e salvato',
+    themeMetro.theme === 'metro' && themeMetro.saved === 'metro' && themeMetro.bar === '#ECE8E2' &&
+      themeMetro.font.includes('Bricolage') && themeMetro.bg === 'rgb(236, 232, 226)',
+    JSON.stringify(themeMetro)
+  );
+
+  await send('Page.reload', { ignoreCache: true });
+  await sleep(3000);
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  const themeAfterReload = await evaluate(`({
+    theme: document.documentElement.dataset.theme,
+    checked: (document.querySelector('input[name="theme-choice"]:checked') || {}).value
+  })`);
+  check(
+    'Tema Metro resta dopo la riapertura',
+    themeAfterReload.theme === 'metro' && themeAfterReload.checked === 'metro',
+    JSON.stringify(themeAfterReload)
+  );
+
+  await evaluate(`document.querySelector('input[name="theme-choice"][value="noce"]').click()`);
+  await sleep(400);
+  const themeNoce = await evaluate(`({
+    theme: document.documentElement.dataset.theme,
+    bg: getComputedStyle(document.body).backgroundColor,
+    ink: getComputedStyle(document.body).color,
+    scheme: getComputedStyle(document.documentElement).colorScheme
+  })`);
+  check(
+    'Tema Noce: fondo scuro e testo chiaro',
+    themeNoce.theme === 'noce' && themeNoce.bg === 'rgb(34, 28, 25)' && themeNoce.ink === 'rgb(240, 231, 220)' && themeNoce.scheme === 'dark',
+    JSON.stringify(themeNoce)
+  );
+
+  await evaluate(`document.querySelector('input[name="theme-choice"][value="auto"]').click()`);
+  await sleep(300);
+  check(
+    'Ritorno ad Automatico',
+    await evaluate(`localStorage.getItem('idesk_theme') === 'auto' && ['betulla', 'noce'].includes(document.documentElement.dataset.theme)`)
   );
 
   // Cancellazione dei dati di prova (locale): torna al login e svuota i dati

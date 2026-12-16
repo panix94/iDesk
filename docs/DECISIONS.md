@@ -298,3 +298,34 @@ lavoro di qualità.
 - I documenti di procedura sono più lunghi, ma il punto d'ingresso
   (`AGENTS.md`) resta breve e rimanda alle sezioni necessarie.
 
+## ADR-012 — Tre temi scelti dall'utente, caratteri dentro il progetto
+
+- **Data:** 16 dicembre 2026
+- **Stato:** Accettata (scelta dell'utente sulle prove grafiche; sostituisce
+  il "tema unico Rovere moderno e salvia" di ADR-010, di cui resta la regola
+  "tutti i colori in `css/theme.css`")
+
+**Contesto**
+La grafica Rovere (crema, serif Georgia, marrone) ricordava lo stile
+generico delle app fatte con strumenti AI. Sulla pagina di prove grafiche
+l'utente ha voluto tenere tutte e tre le proposte e farle scegliere a chi
+usa l'app.
+
+**Decisione**
+- Tre temi in `css/theme.css` con le stesse variabili: **Betulla**
+  (predefinito, anche per le pagine pubbliche), **Metro**, **Noce** (scuro).
+- Scelta in Impostazioni → **Aspetto**, salvata sul dispositivo
+  (`idesk_theme`), con **Automatico** predefinito: Betulla di giorno, Noce
+  quando il dispositivo è in modalità scura.
+- `js/theme.js` nel `<head>` applica il tema prima che la pagina compaia.
+- Nuova variabile `--primary-ink` (colore principale leggibile come testo),
+  necessaria per Metro dove il giallo pieno non si legge su fondo chiaro.
+- Caratteri dentro il progetto (`fonts/`, OFL), non da Google: niente
+  richieste esterne, funzionano offline, nessun dato a terzi.
+- Il preventivo stampato resta sempre su carta bianca (`--print-accent`).
+
+**Conseguenze**
+- Ogni modifica visibile va controllata nei tre temi (UI-13, TST-4).
+- Ogni variabile nuova va definita tre volte.
+- ~300 KB di caratteri in cache alla prima installazione.
+

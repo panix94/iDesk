@@ -7,6 +7,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Aspetto a scelta** in Impostazioni: tre temi (Betulla, Metro, Noce
+  scuro) più Automatico, che segue la modalità chiara/scura del
+  dispositivo. Caratteri inclusi nell'app, funzionano anche offline.
 - Recupero password via email e scelta della nuova password.
 - Dati attività completi: nome, telefono, indirizzo, P.IVA, email, IVA
   predefinita e prefisso personalizzabile per i numeri dei preventivi.

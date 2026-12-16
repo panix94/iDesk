@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v35';
+const CACHE_NAME = 'idesk-v36';
 
 const FILES = [
   'index.html',
@@ -15,6 +15,7 @@ const FILES = [
   'css/theme.css',
   'css/public.css',
   'css/style.css',
+  'js/theme.js',
   'js/config.js',
   'js/utils.js',
   'js/store.js',
@@ -25,6 +26,11 @@ const FILES = [
   'js/print.js',
   'js/events.js',
   'manifest.json',
+  'fonts/instrument-sans.woff2',
+  'fonts/bricolage-grotesque.woff2',
+  'fonts/hanken-grotesk.woff2',
+  'fonts/newsreader.woff2',
+  'fonts/figtree.woff2',
   'icons/logo-armadio.svg',
   'icons/icon-maskable-512.svg',
   'icons/icon-192.png',

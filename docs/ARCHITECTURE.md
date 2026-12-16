@@ -46,6 +46,8 @@ Supabase
 | `index.html` | Struttura delle schermate, modali, area di stampa, caricamento script |
 | `css/style.css` | Grafica, layout PC/telefono, modali, stampa |
 | `js/config.js` | Unico punto con URL e chiave pubblica Supabase |
+| `js/theme.js` | Scelta del tema, applicata nel `<head>` prima che la pagina compaia (ADR-012) |
+| `fonts/` | Caratteri dei temi (woff2, licenza OFL) |
 | `js/utils.js` … `js/events.js` | Logica divisa per sezione, in ordine: aiuti/stato, Store, auth/avvio, rendering, finestre, azioni, stampa, eventi+avvio |
 | `manifest.json` | Nome, icone, colori per l'installazione PWA |
 | `service-worker.js` | Cache dell'app shell e funzionamento offline |

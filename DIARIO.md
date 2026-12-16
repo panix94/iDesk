@@ -1630,6 +1630,55 @@ punto delle migliaia, nome attaccato al numero nel promemoria, pulsante
 §10 (DT-1, DT-2, DT-3, DT-6, DT-11, DT-13), uno per compito; prove
 grafiche per una nuova grafica richieste dall'utente.
 
+## 16 dicembre 2026 — Tre temi a scelta (Betulla, Metro, Noce)
+
+**Obiettivo:** tenere tutte e tre le prove grafiche e far scegliere il tema
+in Impostazioni (approvato dall'utente: tre temi + Automatico, salvati sul
+dispositivo, Automatico predefinito).
+
+**Modifiche:**
+- `css/theme.css` riscritto: Betulla (`:root`, anche pagine pubbliche),
+  Metro, Noce scuro; stesse variabili; nuove `--primary-ink`,
+  `--print-accent`, `--wa-*`, `--toast-*`, `--on-danger`, `--shadow-sm`,
+  `--shadow-fab`, `--inset-shade`, `--stat-top`, `--font-body`,
+  `--head-weight`, `--head-track`; dettagli firma; anteprime Aspetto.
+- Nuovo `js/theme.js` nel `<head>`: applica il tema prima che la pagina
+  compaia, colore della barra del browser, segue la modalità scura con
+  Automatico.
+- `css/style.css`: ~30 colori scritti a mano sostituiti con variabili;
+  testi/icone/bordi nel colore principale passati a `--primary-ink`;
+  stampa con `--print-accent`; stile delle scelte Aspetto.
+- `index.html`: riquadro Impostazioni → Aspetto; `+` con `currentColor`.
+  `js/events.js`, `js/render.js`, `js/utils.js` (`LS.theme`).
+- Caratteri in `fonts/` (5 woff2 OFL, ~300 KB) con `fonts/LICENZE.md`.
+- `manifest.json` e pagine pubbliche: colore barra `#F1EBE5`;
+  `css/public.css` usa `--font-body`.
+- `service-worker.js`: `idesk-v36`, `js/theme.js` e caratteri in cache;
+  CI: `fonts/` nella guardia cache.
+- Documenti: ADR-012, STANDARD (PRE-7, COD-5, UI-13, TST-4, DT-21),
+  AGENTS, CONTRIBUTING, CODE-MAP, ARCHITECTURE, CHANGELOG.
+
+**Test:**
+- `node --check` su tutti i JS: ok.
+- Smoke test con profilo pulito: **105/105**. Nuovi controlli: 4 scelte
+  con Automatico predefinito; Metro applicato e salvato (fondo, carattere,
+  colore barra); Metro resta dopo la riapertura; Noce scuro con testo
+  chiaro e `color-scheme: dark`; ritorno ad Automatico.
+- Due controlli vecchi aggiornati perché il comportamento è cambiato
+  apposta (TST-5): "Tema Rovere moderno unico" → "Tema predefinito
+  (Automatico)"; colore del manifest `#6F5B34` → `#F1EBE5`.
+- Foto dell'app nei tre temi (PC 1366×820, telefono 390×844): Riepilogo,
+  Clienti, Preventivi, Impostazioni → Aspetto, login. Nessuna macchia
+  chiara nel tema scuro.
+
+**Problemi:** nessuno. Restano visibili i difetti già noti (DT-1 importi,
+DT-2 promemoria): compiti separati.
+
+**Prossimo:** l'utente chiede di rivedere le funzioni (clienti → immobili
+→ lavori → interventi, preventivi legati al lavoro, acquisti con ricevute
+generali o per lavori, galleria foto, agenda): prima un piano da
+approvare, poi a fasi.
+
 ---
 
 ## Modello per una nuova voce

@@ -220,8 +220,10 @@ ordinare nel database (`user_id`, chiavi esterne, `date`) ha un indice.
 Gli indici nuovi vanno nella stessa migrazione della colonna.
 
 **PRE-7 — Peso dell'app sotto controllo.** Nessuna libreria nuova senza
-permesso. Immagini dell'interfaccia in SVG o ≤ 50 KB. Nessun carattere
-(font) esterno oltre a uno, in formato `woff2`, con `font-display: swap`.
+permesso. Immagini dell'interfaccia in SVG o ≤ 50 KB. Caratteri (font)
+solo dentro il progetto (`fonts/`, formato `woff2`, solo la parte
+"latin", `font-display: swap`), mai da servizi esterni: oggi 5 file per
+3 temi, ~300 KB in tutto. Un carattere nuovo va chiesto all'utente.
 
 ---
 
@@ -247,6 +249,9 @@ sparse nel codice.
 **COD-5 — Colori e misure solo dal tema.** Nessun colore scritto a mano in
 `style.css` o nel JS: si usano le variabili di `css/theme.css`. Niente
 `style="..."` nell'HTML generato e niente `!important` nuovi.
+Per testi, icone e bordi nel colore principale si usa `--primary-ink`;
+`--primary` solo per i riempimenti (pulsanti pieni). Una variabile nuova
+va definita in **tutti e tre** i temi.
 
 **COD-6 — Codice morto si toglie.** Funzioni non più chiamate, variabili
 "tenute per compatibilità", commenti che descrivono codice che non c'è più:
@@ -329,6 +334,12 @@ ogni campo ha la sua `<label>`; le finestre si chiudono con Esc e tengono
 il cursore della tastiera al loro interno; l'app è usabile solo con la
 tastiera su PC; rispetta "riduci animazioni".
 
+**UI-13 — Tre temi, tutti curati.** L'app ha tre temi (Betulla, Metro,
+Noce scuro) più "Automatico" (ADR-012). Ogni modifica che si vede va
+controllata in tutti e tre: niente macchie chiare nel tema scuro,
+contrasto ≥ 4,5:1 in ciascuno. Il preventivo stampato resta sempre su
+carta bianca con `--print-accent`.
+
 **UI-12 — Documenti stampati professionali.** Il preventivo stampato
 riporta: dati completi dell'attività (nome, indirizzo, P.IVA, contatti),
 dati del cliente, numero e data, righe con IVA, totali, validità
@@ -351,7 +362,10 @@ o calendario si provano anche con i dati di riferimento del §0 (generati in
 Prova locale da uno script di test), controllando i tempi del §0.
 
 **TST-4 — Prova visiva.** Ogni modifica che si vede si controlla con foto
-a 1366×800, 390×844 e 360×740, guardandole davvero, prima di dire "fatto".
+a 1366×800, 390×844 e 360×740, **in tutti e tre i temi** (almeno PC e
+telefono per ciascuno; il tema si cambia con
+`localStorage.setItem('idesk_theme', 'metro')` e ricarica), guardandole
+davvero, prima di dire "fatto".
 
 **TST-5 — Non si aggiusta il test per farlo passare.** Se un test fallisce
 si corregge il codice. Si cambia il test solo se il comportamento voluto è
@@ -409,4 +423,5 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 | DT-17 | `js/modals.js` `openModal` | Il cursore va nel primo campo: sul telefono si apre subito la tastiera; le finestre non trattengono il cursore | UI-10, UI-11 | Media |
 | DT-18 | Liste | Nessuna paginazione: tutte le righe vengono disegnate | PRE-2 | Bassa (finché i dati sono pochi) |
 | DT-19 | Riepilogo | "Preventivi in attesa" conta anche le bozze | — (correttezza) | Bassa |
-| DT-20 | `css/theme.css` | Variabili `--blue` che in realtà sono marroni, tenute per compatibilità | COD-6 | Bassa |
+| DT-20 | `css/theme.css` | Variabili storiche `--blue`, `--blue-soft`, `--wood-*` tenute per compatibilità | COD-6 | Bassa |
+| DT-21 | `css/style.css` | Raggi degli angoli scritti a mano (10–16 px) invece che da variabile: in Metro alcuni angoli restano morbidi | COD-5 | Bassa |

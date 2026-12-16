@@ -1,83 +1,351 @@
 /* ============================================================
-   iDesk — Tema unico "Rovere moderno e salvia"
-   (scelto il 15 dicembre 2026 sulla pagina di prova
-   prove-grafiche.html: tema C, logo n.3 "Armadio",
-   pulsanti piatti. Primo artigiano: un falegname
-   che monta arredamenti.)
+   iDesk — Temi grafici
    ------------------------------------------------------------
-   TUTTI i colori e le scelte grafiche stanno qui, in un posto solo.
-   Per cambiare grafica si modifica SOLO questo file:
-   - l'app carica theme.css + style.css (index.html)
-   - le pagine pubbliche caricano theme.css + public.css
-   Rovere chiaro, salvia per gli accenti, titoli serif,
-   angoli morbidi, pulsanti piatti (cambiano appena colore premendo).
+   Tre temi scelti dall'utente in Impostazioni → Aspetto
+   (decisione del 16 dicembre 2026, ADR-012):
+     betulla  Betulla e battifilo — legno chiaro, blu polvere (predefinito)
+     metro    Metro — pietra calda, giallo miele
+     noce     Noce, sera — noce scuro, luce albicocca
+   "Automatico" (scelta predefinita) = betulla di giorno, noce quando
+   il dispositivo è in modalità scura. La scelta la applica js/theme.js
+   mettendo data-theme="..." su <html> prima che la pagina compaia.
+
+   REGOLE (docs/STANDARD.md COD-5, UI-13):
+   - TUTTI i colori, i caratteri e le ombre stanno qui, in variabili.
+   - Ogni tema definisce le STESSE variabili del blocco :root.
+   - Variabile nuova = va aggiunta in tutti e tre i temi.
+   - --primary è il colore di riempimento (pulsanti pieni);
+     --primary-ink è il colore principale LEGGIBILE come testo, icona
+     o bordo su fondo --surface. Mai usare --primary per i testi.
+   - Le pagine pubbliche (landing, privacy, termini, aiuto) usano solo
+     il blocco :root (Betulla).
    ============================================================ */
 
+/* ---------- Caratteri (dentro il progetto, licenza OFL: fonts/LICENZE.md).
+   Il browser scarica solo quelli usati dal tema attivo. ---------- */
+@font-face { font-family: "Instrument Sans"; src: url("../fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("../fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("../fonts/newsreader.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("../fonts/figtree.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+/* ============================================================
+   A — BETULLA E BATTIFILO (predefinito)
+   Compensato di betulla appena rosato; unico accento il blu polvere
+   del filo da tracciare. Niente ombre pesanti: linee sottili.
+   ============================================================ */
 :root {
+  color-scheme: light;
+
   /* Carta e inchiostro */
-  --bg: #F6F5EF;
-  --surface: #FFFFFF;
-  --ink: #2C2A20;
-  --ink-soft: #5F5B4A;
-  --muted: #77735F;
-  --line: #E3E0D2;
-  --line-strong: #C9C2A8;
-  --gray-soft: #EFEDE2;
+  --bg: #F1EBE5;
+  --surface: #FBF8F4;
+  --ink: #2E2A27;
+  --ink-soft: #554C46;
+  --muted: #736961;
+  --line: #E3D9CE;
+  --line-strong: #CDBFB1;
+  --gray-soft: #F3EDE6;
 
-  /* Accento rovere (i nomi --blue restano per compatibilità
-     con le classi esistenti: ora puntano al rovere) */
-  --primary: #6F5B34;
-  --primary-600: #57512B;
-  --primary-soft: #ECE9D8;
-  --on-primary: #FFFDF2;
-  --blue: #6F5B34;
-  --blue-soft: #ECE9D8;
+  /* Colore principale */
+  --primary: #48739E;
+  --primary-600: #3B6189;
+  --primary-soft: #E1E9F1;
+  --primary-ink: #3F6890;
+  --on-primary: #FFFFFF;
+  /* nomi storici, puntano al principale */
+  --blue: var(--primary);
+  --blue-soft: var(--primary-soft);
 
-  /* Salvia per avanzamenti e legno per i dettagli di bottega */
-  --accent: #7D8C66;
-  --amber: #7A6414;
-  --amber-soft: #F1EAD2;
-  --warn-line: #DDCF9E;
-  --wood-1: #D9C29A;
-  --wood-2: #A68A5B;
+  /* Accenti caldi */
+  --accent: #C49A6C;
+  --amber: #7A5A12;
+  --amber-soft: #F7E9DC;
+  --warn-line: #E6CBB0;
+  --wood-1: #EBCFB5;
+  --wood-2: #CDBFB1;
   --wood-3: #6E5636;
-  --topbar-bg: rgba(246, 245, 239, .88);
-  --line-soft: rgba(227, 224, 210, .7);
-  --shadow-tab: 0 1px 4px rgba(60, 55, 35, .12);
-  --shadow-modal: 0 24px 60px rgba(44, 42, 32, .35);
-  --green-dark: #46583B;
-  --red-dark: #7F1D1D;
 
   /* Stati */
-  --green: #5F7350;
-  --green-soft: #E8EDE0;
+  --green: #5A7A50;
+  --green-soft: #E5ECDF;
+  --green-dark: #3F5A37;
   --red: #B3261E;
   --red-soft: #F9E9E2;
   --red-line: #E3B3A6;
+  --red-dark: #7F1D1D;
+  --on-danger: #FFF8F4;
 
-  /* Forme morbide e ombre leggere */
-  --radius: 18px;
-  --shadow: 0 1px 3px rgba(60, 55, 35, .05), 0 12px 30px rgba(60, 55, 35, .07);
-  --shadow-primary: 0 10px 20px rgba(111, 91, 52, .25);
-  --shadow-logo: inset 0 -2px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(111, 91, 52, .28);
-  --shadow-preview: 0 18px 40px rgba(60, 55, 35, .12);
-  --overlay: rgba(44, 42, 32, .45);
+  /* WhatsApp */
+  --wa-bg: #E6F2E8;
+  --wa-ink: #1F6B3D;
+  --wa-line: #C3DFCB;
+
+  /* Avvisi a comparsa */
+  --toast-bg: #2E2A27;
+  --toast-ink: #FBF8F4;
+
+  /* Superfici trasparenti e ombre */
+  --topbar-bg: rgba(241, 235, 229, .9);
+  --line-soft: rgba(227, 217, 206, .7);
+  --overlay: rgba(46, 42, 39, .42);
+  --shadow: 0 1px 2px rgba(46, 42, 39, .04);
+  --shadow-sm: 0 1px 2px rgba(46, 42, 39, .05);
+  --shadow-pop: 0 8px 24px rgba(46, 42, 39, .10);
+  --shadow-primary: 0 6px 14px rgba(72, 115, 158, .22);
+  --shadow-fab: 0 8px 20px rgba(46, 42, 39, .22);
+  --shadow-tab: 0 1px 4px rgba(46, 42, 39, .12);
+  --shadow-modal: 0 24px 60px rgba(46, 42, 39, .30);
+  --shadow-preview: 0 18px 40px rgba(46, 42, 39, .12);
+  --shadow-logo: 0 4px 10px rgba(110, 86, 54, .22);
+  --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, .08);
+
+  /* Riquadri del riepilogo: bordo superiore */
+  --stat-top: 1px solid var(--line);
 
   /* Focus (tastiera/tocco) */
-  --focus-outline: 3px solid rgba(111, 91, 52, .45);
-  --focus-ring: 0 0 0 3px rgba(111, 91, 52, .16);
+  --focus-outline: 3px solid rgba(72, 115, 158, .5);
+  --focus-ring: 0 0 0 3px rgba(72, 115, 158, .18);
 
-  /* Logo e schermata di accesso: gradiente tenuto per compatibilità
-     (il marchio vero ora è icons/logo-armadio.svg) */
+  /* Schermata di accesso */
   --logo-gradient: linear-gradient(135deg, #8A6F47, #6F5B34);
   --auth-gradient:
-    radial-gradient(circle at 15% 20%, rgba(217, 194, 154, .26), transparent 42%),
-    radial-gradient(circle at 90% 80%, rgba(125, 140, 102, .28), transparent 42%),
-    linear-gradient(135deg, #35321F, #5C4A2E 55%, #6F5B34);
-  --auth-art-text: #F3EFE2;
-  --auth-art-text-soft: #E2DCC8;
-  --auth-dot: #A9BC8B;
+    radial-gradient(circle at 18% 22%, rgba(235, 207, 181, .22), transparent 44%),
+    radial-gradient(circle at 88% 82%, rgba(169, 193, 218, .30), transparent 46%),
+    linear-gradient(150deg, #33302D, #46494E 55%, #48739E);
+  --auth-art-text: #F6F1EB;
+  --auth-art-text-soft: #DDD5CC;
+  --auth-dot: #A9C1DA;
 
-  /* Tipografia: titoli con carattere da stampa */
-  --font-display: Georgia, "Times New Roman", serif;
+  /* Forme e caratteri */
+  --radius: 14px;
+  --font-display: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --head-weight: 600;
+  --head-track: -0.015em;
+
+  /* Colore d'accento del preventivo stampato (sempre su carta bianca) */
+  --print-accent: #3F6890;
 }
+
+/* ============================================================
+   B — METRO
+   Il metro giallo da falegname: pietra calda, giallo miele,
+   angoli più squadrati, titoli dal tratto artigianale.
+   ============================================================ */
+:root[data-theme="metro"] {
+  color-scheme: light;
+
+  --bg: #ECE8E2;
+  --surface: #FFFDF9;
+  --ink: #2A2421;
+  --ink-soft: #4E443D;
+  --muted: #6F645B;
+  --line: #DCD3C8;
+  --line-strong: #C8BCAE;
+  --gray-soft: #F4EFE8;
+
+  --primary: #E7B53C;
+  --primary-600: #D9A42A;
+  --primary-soft: #F7E9C2;
+  --primary-ink: #7A5A0E;
+  --on-primary: #2A2421;
+
+  --accent: #E7B53C;
+  --amber: #6E520C;
+  --amber-soft: #F7E9C2;
+  --warn-line: #E8CF8A;
+  --wood-1: #F1D98F;
+  --wood-2: #C8BCAE;
+  --wood-3: #5E450B;
+
+  --green: #4F7556;
+  --green-soft: #E1EBDF;
+  --green-dark: #35523B;
+  --red: #B3261E;
+  --red-soft: #F9E9E2;
+  --red-line: #E3B3A6;
+  --red-dark: #7F1D1D;
+  --on-danger: #FFF8F4;
+
+  --wa-bg: #E4F1E5;
+  --wa-ink: #1F6B3D;
+  --wa-line: #BFDDC6;
+
+  --toast-bg: #2A2421;
+  --toast-ink: #FFFDF9;
+
+  --topbar-bg: rgba(236, 232, 226, .9);
+  --line-soft: rgba(220, 211, 200, .7);
+  --overlay: rgba(42, 36, 33, .45);
+  --shadow: 0 1px 2px rgba(42, 36, 33, .05);
+  --shadow-sm: 0 1px 2px rgba(42, 36, 33, .06);
+  --shadow-pop: 0 8px 22px rgba(42, 36, 33, .12);
+  --shadow-primary: 0 4px 10px rgba(170, 120, 20, .22);
+  --shadow-fab: 0 8px 20px rgba(42, 36, 33, .25);
+  --shadow-tab: 0 1px 4px rgba(42, 36, 33, .12);
+  --shadow-modal: 0 24px 60px rgba(42, 36, 33, .32);
+  --shadow-preview: 0 18px 40px rgba(42, 36, 33, .12);
+  --shadow-logo: 0 4px 10px rgba(42, 36, 33, .2);
+  --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, .08);
+
+  --stat-top: 4px solid var(--primary);
+
+  --focus-outline: 3px solid rgba(122, 90, 14, .55);
+  --focus-ring: 0 0 0 3px rgba(231, 181, 60, .35);
+
+  --auth-gradient:
+    repeating-linear-gradient(90deg, rgba(42, 36, 33, .28) 0 1px, transparent 1px 28px) left bottom / 100% 14px no-repeat,
+    linear-gradient(160deg, #3A322C, #5A4A33 60%, #B98A22);
+  --auth-art-text: #FFF8E9;
+  --auth-art-text-soft: #EADFC9;
+  --auth-dot: #F1CD6E;
+
+  --radius: 8px;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --head-weight: 700;
+  --head-track: -0.02em;
+
+  --print-accent: #7A5A0E;
+}
+
+/* ============================================================
+   C — NOCE, SERA
+   La bottega a fine giornata con la lampada accesa: noce scuro,
+   testo color lino, accento albicocca, riquadri senza bordi.
+   ============================================================ */
+:root[data-theme="noce"] {
+  color-scheme: dark;
+
+  --bg: #221C19;
+  --surface: #2C2522;
+  --ink: #F0E7DC;
+  --ink-soft: #D8CCBF;
+  --muted: #B5A598;
+  --line: #43372F;
+  --line-strong: #5A4A40;
+  --gray-soft: #352D29;
+
+  --primary: #EDB98C;
+  --primary-600: #E3A673;
+  --primary-soft: #4A3A31;
+  --primary-ink: #F4CBA7;
+  --on-primary: #2A1F19;
+
+  --accent: #C9A27A;
+  --amber: #F1CF8E;
+  --amber-soft: #3E322A;
+  --warn-line: #6A5540;
+  --wood-1: #8A6F57;
+  --wood-2: #6E5B4E;
+  --wood-3: #EDB98C;
+
+  --green: #AFC6A0;
+  --green-soft: #36402F;
+  --green-dark: #3F5236;
+  --red: #F0998C;
+  --red-soft: #4A2A26;
+  --red-line: #7A4038;
+  --red-dark: #8A2E24;
+  --on-danger: #2A1512;
+
+  --wa-bg: #2E3D31;
+  --wa-ink: #B8E0C2;
+  --wa-line: #44604A;
+
+  --toast-bg: #F0E7DC;
+  --toast-ink: #221C19;
+
+  --topbar-bg: rgba(34, 28, 25, .9);
+  --line-soft: rgba(67, 55, 47, .7);
+  --overlay: rgba(10, 8, 7, .6);
+  --shadow: none;
+  --shadow-sm: none;
+  --shadow-pop: 0 10px 28px rgba(0, 0, 0, .35);
+  --shadow-primary: 0 6px 16px rgba(0, 0, 0, .3);
+  --shadow-fab: 0 8px 22px rgba(0, 0, 0, .45);
+  --shadow-tab: 0 1px 4px rgba(0, 0, 0, .4);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, .55);
+  --shadow-preview: 0 18px 40px rgba(0, 0, 0, .4);
+  --shadow-logo: 0 4px 12px rgba(0, 0, 0, .35);
+  --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, .2);
+
+  --stat-top: 1px solid transparent;
+
+  --focus-outline: 3px solid rgba(237, 185, 140, .6);
+  --focus-ring: 0 0 0 3px rgba(237, 185, 140, .25);
+
+  --auth-gradient:
+    radial-gradient(700px 420px at 20% 10%, rgba(237, 185, 140, .22), transparent 70%),
+    linear-gradient(160deg, #2C2522, #1A1513);
+  --auth-art-text: #F0E7DC;
+  --auth-art-text-soft: #CFC2B4;
+  --auth-dot: #EDB98C;
+
+  --radius: 20px;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --head-weight: 500;
+  --head-track: -0.01em;
+
+  --print-accent: #6F5B34;
+}
+
+/* ============================================================
+   DETTAGLI "FIRMA" DI OGNI TEMA
+   Pochi, e solo qui. Se un dettaglio serve a più temi, diventa
+   una variabile del blocco :root.
+   ============================================================ */
+
+/* A — Betulla: bordo a strati del compensato sul menu laterale e
+   linea a puntini blu (il segno del battifilo) sotto la voce attiva. */
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .sidebar { border-right: 0; }
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .sidebar::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 7px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #E9DFD2 0 1px, #D8C6AF 1px 2px, #EFE6DB 2px 3px);
+}
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .nav-item.active {
+  background: transparent;
+  background-image: radial-gradient(circle, rgba(72, 115, 158, .85) .9px, transparent 1.3px);
+  background-size: 5px 3px;
+  background-repeat: repeat-x;
+  background-position: 12px calc(100% - 4px);
+}
+
+/* B — Metro: il metro con le tacche sulle barre di avanzamento e la
+   linguetta gialla accanto alla voce attiva. */
+:root[data-theme="metro"] .progress { border-radius: 3px; height: 14px; }
+:root[data-theme="metro"] .progress > span {
+  border-radius: 3px 0 0 3px;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(42, 36, 33, .45) 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(90deg, rgba(42, 36, 33, .22) 0 1px, transparent 1px 2%);
+  background-size: 100% 7px, 100% 4px;
+  background-repeat: no-repeat;
+}
+:root[data-theme="metro"] .nav-item.active { position: relative; }
+:root[data-theme="metro"] .nav-item.active::before {
+  content: ""; position: absolute; left: -16px; top: 9px; bottom: 9px; width: 4px;
+  background: var(--primary); border-radius: 0 2px 2px 0;
+}
+
+/* C — Noce: la luce della lampada, in un punto solo, e riquadri
+   senza bordi. */
+:root[data-theme="noce"] .main {
+  background-image: radial-gradient(900px 420px at 12% -8%, rgba(237, 185, 140, .10), transparent 70%);
+  background-repeat: no-repeat;
+}
+:root[data-theme="noce"] .panel,
+:root[data-theme="noce"] .stat-card,
+:root[data-theme="noce"] .client-card,
+:root[data-theme="noce"] .quote-card,
+:root[data-theme="noce"] .job-card { border-color: transparent; }
+:root[data-theme="noce"] .logo-mark img { filter: saturate(.85) brightness(1.08); }
+
+/* Anteprime dei temi in Impostazioni → Aspetto: mostrano i colori di
+   ciascun tema qualunque sia quello attivo. */
+.sw-betulla { background: conic-gradient(#F1EBE5 0 50%, #48739E 0 75%, #EBCFB5 0); }
+.sw-metro { background: conic-gradient(#ECE8E2 0 50%, #E7B53C 0 75%, #2A2421 0); }
+.sw-noce { background: conic-gradient(#221C19 0 50%, #EDB98C 0 75%, #AFC6A0 0); }
+.sw-auto { background: linear-gradient(135deg, #F1EBE5 0 50%, #221C19 50%); }

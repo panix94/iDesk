@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#6F5B34">
+  <meta name="theme-color" content="#F1EBE5">
   <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">
   <title>iDesk — Il tuo banco di lavoro</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icons/logo-armadio.svg">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <!-- Tema scelto: applicato prima che la pagina compaia -->
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -512,6 +514,17 @@
               </div>
             </section>
 
+            <section class="panel" id="theme-panel">
+              <h3>Aspetto</h3>
+              <p class="muted small">Scegli i colori dell'app. La scelta vale su questo dispositivo: telefono e PC possono avere aspetti diversi. Il preventivo stampato resta sempre su carta bianca.</p>
+              <div class="theme-choice-list" role="radiogroup" aria-label="Aspetto dell'app">
+                <label class="theme-choice"><input type="radio" name="theme-choice" value="auto"><span class="theme-swatch sw-auto" aria-hidden="true"></span><span class="theme-text"><strong>Automatico</strong><span class="muted small">Betulla di giorno, Noce quando il dispositivo è in modalità scura</span></span></label>
+                <label class="theme-choice"><input type="radio" name="theme-choice" value="betulla"><span class="theme-swatch sw-betulla" aria-hidden="true"></span><span class="theme-text"><strong>Betulla</strong><span class="muted small">Legno chiaro e blu polvere</span></span></label>
+                <label class="theme-choice"><input type="radio" name="theme-choice" value="metro"><span class="theme-swatch sw-metro" aria-hidden="true"></span><span class="theme-text"><strong>Metro</strong><span class="muted small">Pietra calda e giallo miele</span></span></label>
+                <label class="theme-choice"><input type="radio" name="theme-choice" value="noce"><span class="theme-swatch sw-noce" aria-hidden="true"></span><span class="theme-text"><strong>Noce, sera</strong><span class="muted small">Noce scuro e luce albicocca, riposante la sera</span></span></label>
+              </div>
+            </section>
+
             <section class="panel">
               <h3>Menu del telefono</h3>
               <p class="muted small">La barra in basso mostra 4 voci: le 3 che scegli qui sotto, più <strong>Impostazioni sempre per ultima a destra</strong>. Le altre categorie si aprono tirando su la barra (linguetta “Altro”). Sul PC il menu laterale resta completo.</p>
@@ -623,7 +636,7 @@
         <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="spesa"><span data-icon="euro"></span>Nuova spesa</button>
         <button type="button" class="qa-item" role="menuitem" data-action="new-material"><span data-icon="package"></span>Nuovo materiale</button>
       </div>
-      <button type="button" class="fab-quick" id="quick-fab" aria-haspopup="menu" aria-expanded="false" aria-controls="quick-menu" aria-label="Azioni rapide"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFDF2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" class="fab-quick" id="quick-fab" aria-haspopup="menu" aria-expanded="false" aria-controls="quick-menu" aria-label="Azioni rapide"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
   </div>
 

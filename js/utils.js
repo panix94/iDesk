@@ -95,7 +95,8 @@ const LS = {
   business: 'idesk_business_profile',
   trial: 'idesk_trial_started',
   printed: 'idesk_printed',
-  menu: 'idesk_menu_settings'
+  menu: 'idesk_menu_settings',
+  theme: THEME_KEY        // letto e scritto da js/theme.js
 };
 
 /* ---------- Menu del telefono (scelto nelle Impostazioni) ----------

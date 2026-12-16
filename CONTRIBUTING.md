@@ -67,7 +67,7 @@ Le regole complete sono in [`docs/STANDARD.md`](docs/STANDARD.md) §4.
 - Testo dell'utente sempre con `esc()` (SIC-5).
 - Dati solo tramite `Store` (DAT-1).
 - Stati e valori fissi da costanti, uguali ai vincoli SQL (COD-4).
-- Colori solo da `css/theme.css` (COD-5).
+- Colori solo da `css/theme.css`, in tutti e tre i temi; `--primary-ink` per testi e icone (COD-5, UI-13).
 - Importi solo con `fmtMoney()`, date con `fmtDate()` (UI-1).
 - Errori sempre gestiti con messaggio in italiano (COD-8).
 - Commenti brevi in italiano che spiegano il **perché**.
@@ -101,7 +101,7 @@ la modifica. Un "no" o un "non so" = torna a lavorarci.
 - [ ] Nessuna colonna pesante scaricata dove non serve (PRE-3)?
 
 **Interfaccia**
-- [ ] Ho guardato le foto a 1366×800, 390×844 e 360×740?
+- [ ] Ho guardato le foto a 1366×800, 390×844 e 360×740, nei tre temi (Betulla, Metro, Noce)?
 - [ ] Niente testo tagliato, attaccato o coperto dal pulsante "+"?
 - [ ] Pulsanti toccabili ≥ 44 px, azioni pericolose separate e confermate?
 - [ ] Testi in italiano semplice, senza errori di battitura?

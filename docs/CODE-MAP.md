@@ -28,6 +28,9 @@
 Gli script sono caricati in quest'ordine:
 
 ```html
+<!-- nel <head>, prima dei CSS: -->
+<script src="js/theme.js"></script>
+<!-- in fondo al <body>: -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
@@ -104,7 +107,8 @@ Gli script sono caricati in quest'ordine:
 
 | Sezione | Contenuto |
 |---|---|
-| Tema unico | `css/theme.css`: palette Rovere moderno e salvia, ombre, focus (unico posto dei colori) |
+| Temi | `css/theme.css`: tre temi (Betulla predefinito in `:root`, Metro, Noce) con le stesse variabili, caratteri (`@font-face` su `fonts/`), dettagli firma, anteprime di Impostazioni → Aspetto. `--primary` = riempimento, `--primary-ink` = testo/icone/bordi. Unico posto dei colori |
+| Scelta del tema | `js/theme.js` (nel `<head>`, prima dei CSS): `loadThemeChoice`, `resolveTheme`, `applyTheme`, `setThemeChoice`; chiave `idesk_theme`; "auto" = Betulla / Noce in modalità scura. Collegato in `js/events.js` (`name="theme-choice"`) e `js/render.js` (spunta in Impostazioni) |
 | Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
 | Variabili e base | Colori, tipografia, reset |
 | Logo / Bottoni / Campi | Componenti riutilizzabili |
@@ -177,7 +181,7 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ### Cambiare un testo o uno stile
 
-1. Modifica `index.html`, il file JS della sezione giusta (mappa qui sopra) o `css/style.css` (per i colori: `css/theme.css`).
+1. Modifica `index.html`, il file JS della sezione giusta (mappa qui sopra) o `css/style.css` (per i colori: `css/theme.css`, **in tutti e tre i temi**; mai colori scritti a mano in `style.css`).
 2. Se cambi l'app shell, incrementa `CACHE_NAME`.
 3. Aggiorna `CHANGELOG.md` (sezione `[Unreleased]`).
 4. Verifica su PC e telefono.

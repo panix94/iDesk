@@ -1239,6 +1239,10 @@ function fillSettingsForms() {
 
   renderLogoPreview();
 
+  /* Aspetto (tema) scelto su questo dispositivo */
+  const themeChoice = loadThemeChoice();
+  $$('input[name="theme-choice"]').forEach((r) => { r.checked = r.value === themeChoice; });
+
   /* Scelte del menu del telefono (Impostazioni) */
   const menuSettings = state.menuSettings || loadMenuSettings();
   $$('[data-menu-bar]').forEach((cb) => {
