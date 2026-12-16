@@ -1679,6 +1679,35 @@ DT-2 promemoria): compiti separati.
 generali o per lavori, galleria foto, agenda): prima un piano da
 approvare, poi a fasi.
 
+## 16 dicembre 2026 — Situazioni inventate per l'account dell'utente
+
+**Obiettivo:** riempire l'account personale dell'utente con situazioni
+inventate ma realistiche (i dati attuali sono tutti di prova).
+
+**Modifiche:** nessuna all'app. Creato fuori dal progetto un file di
+backup v2 (`Downloads\idesk-situazioni-inventate.json`) da importare con
+Impostazioni → Importa backup: 8 clienti (privati, bar, studio dentistico,
+hotel, condominio, panificio), 11 immobili, 12 preventivi in tutti gli
+stati con acconti e saldi, 9 lavori, 26 interventi (passati, oggi, futuri,
+uno scaduto, uno annullato), 9 foto di esempio disegnate, 8 materiali con
+18 movimenti (2 sotto scorta), 13 entrate/spese (anche legate ai lavori),
+8 voci di listino. Senza dati attività, per non sostituire quelli
+dell'utente.
+
+**Test:** importazione provata in Prova locale con Chrome automatico:
+113 elementi, 0 errori JavaScript; foto di Riepilogo, Lavori, Calendario,
+Magazzino. Trovati DT-22 (calendario mese esce dallo schermo), DT-23
+(testo attaccato nel dettaglio del giorno), DT-24 (importazione lenta in
+cloud).
+
+**Problemi:** l'importazione nell'account va fatta dall'utente (serve il
+suo accesso).
+
+**Prossimo:** importazione da parte dell'utente; poi piano delle funzioni
+(decisioni già prese: preventivi sempre dentro un lavoro, Prova locale
+sostituita da dati di esempio nell'account, acquisti divisi riga per
+riga, solo l'artigiano in agenda).
+
 ---
 
 ## Modello per una nuova voce
