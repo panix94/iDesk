@@ -14,6 +14,7 @@
 5. [`DATA-MODEL.md`](DATA-MODEL.md) — database, campi e RLS.
 6. [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — come lavorare.
    - [`STANDARD.md`](STANDARD.md) — regole tecniche obbligatorie e difetti noti.
+   - [`PIANO-FUNZIONI.md`](PIANO-FUNZIONI.md) — piano a passi delle nuove funzioni (cosa fare dopo).
 7. [`TESTING.md`](TESTING.md) — come verificare le modifiche.
 8. [`DECISIONS.md`](DECISIONS.md) — perché sono state prese certe scelte.
 9. [`../CHANGELOG.md`](../CHANGELOG.md) — storia delle versioni.
@@ -31,6 +32,8 @@
 | [`AGENTS.md`](../AGENTS.md) | Regole di comportamento e procedimento in 7 passi | Sempre, a inizio sessione |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Workflow, autocontrollo e convenzioni | Prima di modificare |
 | [`STANDARD.md`](STANDARD.md) | Regole tecniche (sicurezza, dati, prestazioni, grafica, test) e difetti noti | Prima di modificare codice |
+| [`PIANO-FUNZIONI.md`](PIANO-FUNZIONI.md) | Piano a passi delle nuove funzioni, con stato | A inizio sessione, per scegliere il compito |
+| [`prove-grafiche.html`](prove-grafiche.html) | Le tre prove grafiche e la schermata "Oggi" di riferimento | Prima di ridisegnare una schermata |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Flussi e struttura | Prima di modifiche importanti |
 | [`CODE-MAP.md`](CODE-MAP.md) | Funzioni, file, ricette | Durante lo sviluppo |
 | [`DATA-MODEL.md`](DATA-MODEL.md) | Tabelle, campi, RLS | Se tocchi i dati |

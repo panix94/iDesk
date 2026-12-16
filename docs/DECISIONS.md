@@ -329,3 +329,34 @@ usa l'app.
 - Ogni variabile nuova va definita tre volte.
 - ~300 KB di caratteri in cache alla prima installazione.
 
+## ADR-013 — Il lavoro al centro: nuova struttura delle funzioni
+
+- **Data:** 16 dicembre 2026
+- **Stato:** Accettata (decisioni dell'utente)
+
+**Contesto**
+Le funzioni erano elenchi collegati in modo debole: preventivo sopra il
+lavoro, immobili aggiunti dopo, foto dentro le righe, acquisti solo come
+"spese". L'utente descrive il suo lavoro così: un artigiano ha più clienti,
+ogni cliente uno o più immobili, ogni immobile uno o più lavori, ogni
+lavoro uno o più interventi; preventivi legati al lavoro; acquisti per
+scorta o per lavori, con ricevuta; galleria foto; agenda curata.
+
+**Decisione**
+- Struttura Cliente → Immobile → Lavoro → (preventivi, interventi, foto,
+  costi, pagamenti), piano a passi in [`PIANO-FUNZIONI.md`](PIANO-FUNZIONI.md).
+- Preventivi **sempre dentro un lavoro**; il lavoro nasce come "Richiesta".
+- **Prova locale tolta**, sostituita da "Carica dati di esempio" nell'account;
+  i test automatici usano un progetto Supabase di prova separato.
+- Acquisti divisi **riga per riga** (magazzino, lavoro, spese generali).
+- Agenda per il **solo artigiano** (campo libero "chi" per il futuro).
+- Finché i dati sono inventati, le migrazioni possono ricreare le tabelle;
+  il generatore `tests/dati-esempio/genera.py` va tenuto allineato.
+
+**Conseguenze**
+- Una sola versione di ogni funzione (niente doppio codice locale/cloud).
+- Foto e ricevute nell'archivio file di Supabase: con utenti veri servirà
+  il piano a pagamento.
+- Prima della vendita l'utente deve confermare che i dati non sono più
+  inventati: da quel momento valgono di nuovo migrazioni solo compatibili.
+

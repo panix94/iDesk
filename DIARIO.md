@@ -1708,6 +1708,29 @@ suo accesso).
 sostituita da dati di esempio nell'account, acquisti divisi riga per
 riga, solo l'artigiano in agenda).
 
+## 16 dicembre 2026 — Preparazione per proseguire con DeepSeek
+
+**Obiettivo:** lasciare il progetto pronto perché un altro modello
+(DeepSeek) riprenda il lavoro da solo, seguendo le procedure.
+
+**Modifiche (solo documenti):**
+- Nuovo `docs/PIANO-FUNZIONI.md`: struttura Cliente → Immobile → Lavoro,
+  decisioni dell'utente, passi di riscaldamento R.1–R.5 (difetti visibili),
+  fasi 0–5 a passi piccoli con criteri di "finito", modello dei dati di
+  arrivo, regole per chi esegue. Nomi di funzioni e classi citati
+  verificati nel codice.
+- ADR-013 in `docs/DECISIONS.md`.
+- `HANDOFF.md` riscritto più corto, con il messaggio di ripartenza da
+  incollare al modello e il primo compito (R.1).
+- `AGENTS.md` (passo 1 legge il piano), `docs/README.md` (indice).
+
+**Test:** CI verde sui push del giorno (`4ad792a`, `df4f95b`); sito
+online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
+
+**Problemi:** nessuno.
+
+**Prossimo:** passo R.1 del piano (punto delle migliaia negli importi).
+
 ---
 
 ## Modello per una nuova voce

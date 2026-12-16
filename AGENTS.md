@@ -43,7 +43,9 @@ Se un compito sembra richiedere di violare questi vincoli, **fermati e chiedi**.
 1. Leggi [`HANDOFF.md`](HANDOFF.md) e le **ultime 2 voci** di [`DIARIO.md`](DIARIO.md).
 2. Leggi [`docs/STANDARD.md`](docs/STANDARD.md) (almeno le sezioni che
    riguardano il compito) e la sezione **"Difetti noti"** in fondo.
-3. Se il compito è diverso da quello indicato nell'handoff, **chiedi
+3. Leggi [`docs/PIANO-FUNZIONI.md`](docs/PIANO-FUNZIONI.md): il compito
+   normale è il primo passo con stato "da fare" nella tabella §2.
+4. Se il compito è diverso da quello indicato nell'handoff, **chiedi
    conferma** prima di procedere.
 
 ### Passo 2 — Capire prima di toccare
@@ -150,7 +152,7 @@ Chiedere costa un minuto; un errore sui dati di un cliente costa la fiducia.
 
 1. Italiano semplice; spiego prima, agisco dopo; dico la verità sui test.
 2. PWA, HTML+CSS+JS puri, Supabase via CDN con versione bloccata, GitHub Pages.
-3. Leggo HANDOFF, ultime 2 voci del DIARIO e `docs/STANDARD.md`.
+3. Leggo HANDOFF, ultime 2 voci del DIARIO, `docs/STANDARD.md` e il piano delle funzioni.
 4. Cerco il codice, non invento nomi, scrivo un piano.
 5. Una modifica piccola per volta, solo le righe necessarie.
 6. Sintassi + smoke test 100% + test nuovo + foto PC/telefono.
