@@ -113,7 +113,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 39. Eliminazione cliente con lavori collegati bloccata con messaggio chiaro.
 40. Importazione backup: conferma richiesta e dati importati con
     collegamenti rimappati.
-41. Nessun errore JavaScript.
+41. Importi con punto delle migliaia (`1.000,00 €`, `27.577,20 €`,
+    `0,00 €`, `-5,00 €`).
+42. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

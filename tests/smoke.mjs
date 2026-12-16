@@ -185,6 +185,25 @@ async function run() {
     onboardingStart.visible && onboardingStart.steps === 4
   );
 
+  // Importi: il punto delle migliaia non deve mancare (DT-1, UI-1)
+  const moneyFormat = await evaluate(`(() => {
+    const clean = (s) => s.replace(/\\u00a0/g, ' ');
+    return {
+      thousand: clean(fmtMoney(1000)),
+      large: clean(fmtMoney(27577.2)),
+      zero: clean(fmtMoney(0)),
+      negative: clean(fmtMoney(-5))
+    };
+  })()`);
+  check(
+    'Importi con punto delle migliaia',
+    moneyFormat.thousand === '1.000,00 €' &&
+      moneyFormat.large === '27.577,20 €' &&
+      moneyFormat.zero === '0,00 €' &&
+      moneyFormat.negative === '-5,00 €',
+    JSON.stringify(moneyFormat)
+  );
+
   // Cliente
   await evaluate(`document.querySelector('[data-action="new-client"]').click()`);
   await sleep(250);

@@ -47,6 +47,7 @@
 | 16 dicembre 2026 | Voci del menu laterale PC più basse (40px) | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Clienti con lavori o preventivi non eliminabili (segnati in scheda) + handoff di sessione | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Scheda cliente: icone a misura, email, più telefoni, prefisso staccato anti-duplicato WhatsApp | — | Pubblicato (vedi voce) |
+| 16 dicembre 2026 | Passo R.1: punto delle migliaia negli importi | — | In locale (non pubblicato) |
 
 ---
 
@@ -1730,6 +1731,27 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 **Problemi:** nessuno.
 
 **Prossimo:** passo R.1 del piano (punto delle migliaia negli importi).
+
+## 16 dicembre 2026 — Passo R.1: punto delle migliaia negli importi
+
+**Obiettivo:** correggere il difetto DT-1: gli importi sotto 10.000 € comparivano senza punto delle migliaia (`1000,00 €` invece di `1.000,00 €`).
+
+**Modifiche:**
+- `js/utils.js` — `fmtMoney` usa `useGrouping: 'always'` in `Intl.NumberFormat` (UI-1).
+- `service-worker.js` — cache `idesk-v37`.
+- `tests/smoke.mjs` — nuovo controllo su `fmtMoney`: `1.000,00 €`, `27.577,20 €`, `0,00 €`, `-5,00 €`.
+- `docs/STANDARD.md` — tolta la riga DT-1; `docs/PIANO-FUNZIONI.md` — R.1 segnato fatto; `CHANGELOG.md`, `tests/README.md`, `docs/TESTING.md` aggiornati.
+
+**Test:**
+- `node --check` su tutti i file JS: superato.
+- Smoke test in locale con profilo pulito: **106/106** controlli superati (nuovo controllo importi compreso).
+- Foto con dati inventati (113 elementi importati in Prova locale) a 1366×800, 390×844 e 360×740 nei tre temi (Betulla, Metro, Noce scuro), guardate: importi con punto delle migliaia in Riepilogo e Preventivi (es. `16.929,52 €`, `27.577,20 €`, `8.674,20 €`), nessuna macchia o testo tagliato nuovo.
+
+**Problemi:** nessuno. Restano visibili i difetti già noti degli altri passi (DT-2 promemoria, DT-3 pulsante "+").
+
+**Pubblicazione:** commit locale, non pubblicato (in attesa del consenso dell'utente).
+
+**Prossimo:** passo R.2: promemoria preventivi (testo attaccato e riga stretta sul telefono).
 
 ---
 

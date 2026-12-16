@@ -85,6 +85,7 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Creo un preventivo scegliendo il cliente.
 - [ ] Aggiungo una riga con quantità 2, prezzo 100, IVA 22%.
 - [ ] L'anteprima mostra subtotale 200, IVA 44, totale 244.
+- [ ] Gli importi sopra 1.000 € mostrano il punto delle migliaia (es. `1.000,00 €`).
 - [ ] Aggiungo/rimuovo righe e i totali si aggiornano.
 - [ ] Quantità/prezzi negativi non producono totali negativi.
 - [ ] Salvo e il preventivo appare nella lista.
@@ -214,9 +215,11 @@ Il test:
 36. verifica l'eliminazione bloccata di un cliente con lavori collegati;
 37. verifica l'importazione di un backup simulato (conferma richiesta e
     collegamenti rimappati su clienti, preventivi, lavori, interventi,
-    materiali, movimenti, entrate e listino).
+    materiali, movimenti, entrate e listino);
+38. verifica gli importi con il punto delle migliaia (`1.000,00 €`,
+    `27.577,20 €`, `0,00 €`, `-5,00 €`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 92 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 106 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

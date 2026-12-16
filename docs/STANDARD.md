@@ -404,7 +404,6 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 
 | Codice | Dove | Problema | Regola | Priorità |
 |---|---|---|---|---|
-| DT-1 | `js/utils.js` `fmtMoney` | `1000,00 €` senza punto delle migliaia (in italiano il browser lo omette sotto 10.000): serve `useGrouping: 'always'` o formattazione propria | UI-1 | Alta |
 | DT-2 | `js/render.js` promemoria preventivi | Nome cliente attaccato al numero ("Laura BianchiN."); riga schiacciata e "Sollecita" tagliato sul telefono | UI-8 | Alta |
 | DT-3 | `css/style.css` | Il pulsante "+" copre il fondo delle schede sul telefono | UI-3 | Alta |
 | DT-4 | Barra in alto + intestazione sezione | Titolo della sezione ripetuto due volte | UI-7 | Media |

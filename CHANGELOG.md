@@ -133,6 +133,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Importi: il punto delle migliaia ora c'è sempre (es. `1.000,00 €`,
+  `27.577,20 €`), anche sotto i 10.000 € (DT-1, UI-1).
 - Scheda cliente: le icone telefono/indirizzo erano giganti (nessuna misura
   propria nei disegni SVG); ora hanno dimensioni fisse ovunque.
 - WhatsApp: con il prefisso già presente nel numero (+39…) veniva aggiunto
