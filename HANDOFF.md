@@ -14,7 +14,7 @@
 | **Aspetto** | Dal 16 dicembre 2026: tre temi a scelta in Impostazioni → Aspetto (Betulla, Metro, Noce scuro) + Automatico predefinito; `js/theme.js`, `css/theme.css`, caratteri in `fonts/` (ADR-012) |
 | **Procedure** | Dal 16 dicembre 2026: `AGENTS.md` (7 passi) + [`docs/STANDARD.md`](docs/STANDARD.md) obbligatori; difetti noti DT-1…DT-20 in STANDARD §10 |
 | **Ultimi test** | Smoke test 105/105 superati il 16 dicembre 2026 (in locale; CI al prossimo push) |
-| **Chiusura sessione 16 dic (handoff)** | Chat lunga chiusa su richiesta con handoff completo: tutto pubblicato, CI verde e sito verificato. Ripartire da una chat nuova dicendo «riprendi». In attesa di: riverifica utente dal telefono installato (indietro vero, trascinamento barra, finestra PC bassa) e importazione del file di prova nel suo account (`Downloads\idesk-dati-prova.json`) |
+| **Chiusura sessione 16 dic (handoff)** | Pubblicati online: procedure (AGENTS + `docs/STANDARD.md`), tre temi a scelta, difetti DT-22..24. **Da fare alla ripresa:** 1) controllare che la CI del push `4ad792a` sia verde e il sito risponda (cache `idesk-v36`); 2) scrivere `docs/PIANO-FUNZIONI.md` (fasi 0–5, decisioni in DIARIO del 16 dic: preventivi dentro il lavoro, Prova locale tolta con dati di esempio, acquisti riga per riga, agenda solo artigiano; i dati nel database sono inventati, le migrazioni possono essere distruttive) + ADR-013; 3) riscrivere questo HANDOFF più corto con il primo compito per DeepSeek; 4) push. Generatore dati inventati: `tests/dati-esempio/genera.py`; riferimento grafico: `docs/prove-grafiche.html` |
 
 ## 1. In sintesi
 

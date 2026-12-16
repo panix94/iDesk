@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDesk — Prove grafiche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Prove grafiche iDesk — tre direzioni sulle stesse schermate.
+   Ogni tema cambia solo le variabili e pochi dettagli "firma".
+   ============================================================ */
+
+/* ---------- Tema A: Betulla e battifilo ---------- */
+body[data-theme="betulla"] {
+  --bg: #F1EBE5;
+  --surface: #FBF8F4;
+  --surface-2: #F5EFE8;
+  --ink: #2E2A27;
+  --muted: #776D66;
+  --line: #E3D9CE;
+  --accent: #48739E;
+  --accent-ink: #2F5579;
+  --accent-soft: #E1E9F1;
+  --on-accent: #FFFFFF;
+  --warm: #EBCFB5;
+  --ok: #5F7F55;
+  --ok-soft: #E5ECDF;
+  --nudge-bg: #F7E9DC;
+  --tape: #48739E;
+  --tape-track: #E7DED3;
+  --r-lg: 14px;
+  --r-sm: 10px;
+  --font-head: "Instrument Sans", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, sans-serif;
+  --head-weight: 600;
+  --head-track: -0.015em;
+  --frame: #2E2A27;
+}
+
+/* ---------- Tema B: Metro ---------- */
+body[data-theme="metro"] {
+  --bg: #ECE8E2;
+  --surface: #FFFDF9;
+  --surface-2: #F6F2EC;
+  --ink: #2A2421;
+  --muted: #73685F;
+  --line: #DCD3C8;
+  --accent: #E7B53C;
+  --accent-ink: #5E450B;
+  --accent-soft: #F7E9C2;
+  --on-accent: #2A2421;
+  --warm: #E7B53C;
+  --ok: #4F7556;
+  --ok-soft: #E1EBDF;
+  --nudge-bg: #F7E9C2;
+  --tape: #E7B53C;
+  --tape-track: #EFE9E0;
+  --r-lg: 6px;
+  --r-sm: 4px;
+  --font-head: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --head-weight: 700;
+  --head-track: -0.02em;
+  --frame: #2A2421;
+}
+
+/* ---------- Tema C: Noce, sera ---------- */
+body[data-theme="noce"] {
+  --bg: #221C19;
+  --surface: #2C2522;
+  --surface-2: #352D29;
+  --ink: #F0E7DC;
+  --muted: #B5A598;
+  --line: #43372F;
+  --accent: #EDB98C;
+  --accent-ink: #F4CBA7;
+  --accent-soft: #4A3A31;
+  --on-accent: #2A1F19;
+  --warm: #EDB98C;
+  --ok: #AFC6A0;
+  --ok-soft: #36402F;
+  --nudge-bg: #3A2F29;
+  --tape: #EDB98C;
+  --tape-track: #3E342E;
+  --r-lg: 20px;
+  --r-sm: 12px;
+  --font-head: "Newsreader", Georgia, serif;
+  --font-body: "Figtree", system-ui, sans-serif;
+  --head-weight: 500;
+  --head-track: -0.01em;
+  --frame: #0F0C0B;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color .35s ease, color .35s ease;
+}
+h1, h2, h3, h4 {
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  letter-spacing: var(--head-track);
+  margin: 0;
+  line-height: 1.15;
+}
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.num { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- Cornice della pagina di prova ---------- */
+.proposal {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 40px 28px 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px 40px;
+  align-items: end;
+}
+.proposal h1 { font-size: 34px; }
+.proposal .intro { color: var(--muted); margin-top: 10px; max-width: 60ch; }
+.pick { display: flex; gap: 10px; flex-wrap: wrap; }
+.pick button {
+  display: flex; align-items: center; gap: 12px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 16px 10px 10px;
+  min-height: 56px;
+}
+.pick button[aria-selected="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pick .dot { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+.pick b { display: block; font-size: 15px; }
+.pick small { display: block; color: var(--muted); font-size: 12.5px; }
+.dot-betulla { background: conic-gradient(#F1EBE5 0 50%, #48739E 0 75%, #EBCFB5 0); border: 1px solid #DCCFC2; }
+.dot-metro { background: conic-gradient(#ECE8E2 0 50%, #E7B53C 0 75%, #2A2421 0); border: 1px solid #DCCFC2; }
+.dot-noce { background: conic-gradient(#221C19 0 50%, #EDB98C 0 75%, #AFC6A0 0); }
+
+.brief {
+  max-width: 1320px; margin: 0 auto; padding: 0 28px 28px;
+}
+.brief-item { display: none; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; border-top: 1px solid var(--line); padding-top: 22px; }
+body[data-theme="betulla"] .brief-item[data-for="betulla"],
+body[data-theme="metro"] .brief-item[data-for="metro"],
+body[data-theme="noce"] .brief-item[data-for="noce"] { display: grid; }
+.brief-item h2 { font-size: 24px; margin-bottom: 8px; }
+.brief-item p { color: var(--muted); max-width: 62ch; }
+.brief-item p + p { margin-top: 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; align-content: start; }
+.sw { display: grid; grid-template-columns: 28px auto; gap: 2px 10px; align-items: center; font-size: 13px; min-width: 150px; }
+.sw i { grid-row: span 2; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); }
+.sw span { color: var(--muted); font-size: 12px; }
+.fonts { margin-top: 14px; color: var(--muted); font-size: 13px; }
+
+.stage {
+  max-width: 1320px; margin: 0 auto; padding: 0 28px 64px;
+  display: grid; gap: 36px;
+}
+.stage-label { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.pc-wrap { overflow-x: auto; padding-bottom: 6px; }
+.phones { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+.phone-note { max-width: 300px; color: var(--muted); font-size: 14px; align-self: center; }
+.phone-note h3 { color: var(--ink); font-size: 18px; margin-bottom: 8px; }
+.phone-note ul { padding-left: 18px; margin: 8px 0 0; }
+.phone-note li + li { margin-top: 6px; }
+
+/* ============================================================
+   L'APP (uguale per i tre temi)
+   ============================================================ */
+.app {
+  min-width: 1080px;
+  min-height: 740px;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Menu laterale */
+.side {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  padding: 22px 14px 16px;
+  position: relative;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 22px; font-family: var(--font-head); font-weight: var(--head-weight); font-size: 21px; letter-spacing: var(--head-track); }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.nav { display: grid; gap: 2px; }
+.nav a {
+  display: flex; align-items: center; gap: 12px;
+  height: 42px; padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+  position: relative;
+}
+.nav a:hover { color: var(--ink); background: var(--surface-2); }
+.nav a.on { color: var(--ink); background: var(--surface-2); }
+.nav .count { margin-left: auto; font-size: 12px; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
+.side .spacer { flex: 1; }
+.who { display: flex; align-items: center; gap: 10px; padding: 12px 10px 0; border-top: 1px solid var(--line); margin-top: 10px; font-size: 13px; }
+.who .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--warm); color: #3A2A1E; font-weight: 600; }
+.who span { display: block; color: var(--muted); font-size: 12px; }
+
+/* Area principale */
+.main { overflow: hidden; padding: 30px 36px; position: relative; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 26px; }
+.date { color: var(--muted); font-size: 14px; margin-bottom: 4px; }
+.head h2 { font-size: 34px; }
+.lede { color: var(--muted); margin-top: 6px; font-size: 16px; }
+.head-actions { display: flex; gap: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px; padding: 0 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 600; font-size: 14px;
+  white-space: nowrap;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.soft { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+.btn.sm { height: 36px; padding: 0 12px; font-size: 13px; }
+.btn svg.i { width: 18px; height: 18px; }
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px; }
+.panel h3 { font-size: 18px; }
+.panel-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; gap: 12px; }
+.panel-top a { color: var(--accent-ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.right-col { display: grid; gap: 18px; align-content: start; }
+
+/* Agenda di oggi */
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.agenda li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 14px 0; position: relative; }
+.agenda li + li { border-top: 1px solid var(--line); }
+.agenda .t { font-family: var(--font-head); font-size: 20px; font-weight: var(--head-weight); line-height: 1.2; }
+.agenda .t small { display: block; font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 400; }
+.agenda h4 { font-size: 16px; font-family: var(--font-body); font-weight: 600; letter-spacing: 0; }
+.agenda .where { color: var(--muted); font-size: 14px; margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+.agenda .where svg.i { width: 16px; height: 16px; }
+.agenda .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.state { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--ok-soft); color: var(--ok); margin-left: 8px; vertical-align: 2px; }
+
+/* Sollecito */
+.nudge { background: var(--nudge-bg); border-color: transparent; }
+.nudge .who-line { font-weight: 600; font-size: 16px; }
+.nudge .meta { color: var(--muted); font-size: 14px; margin: 2px 0 14px; }
+.nudge .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.amount { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 22px; letter-spacing: var(--head-track); }
+
+/* Soldi: il metro */
+.money-line { font-size: 15px; color: var(--muted); }
+.money-line strong { color: var(--ink); }
+.big { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 30px; letter-spacing: var(--head-track); line-height: 1.1; margin: 4px 0 2px; }
+.tape { position: relative; height: 14px; border-radius: 999px; background: var(--tape-track); margin: 14px 0 8px; overflow: hidden; }
+.tape b { position: absolute; inset: 0 auto 0 0; width: 26%; background: var(--tape); border-radius: inherit; }
+.tape-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.spese { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; font-size: 14px; color: var(--muted); }
+.spese strong { color: var(--ink); }
+
+/* Lavori in corso */
+.jobs { grid-column: 1 / -1; }
+.job-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.job { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 14px 16px; background: var(--surface-2); }
+.job h4 { font-family: var(--font-body); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.job p { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.steps { display: flex; gap: 4px; margin-top: 12px; }
+.steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--tape-track); }
+.steps i.on { background: var(--ok); }
+.job .step-label { font-size: 12.5px; margin-top: 6px; color: var(--ink); }
+
+/* ============================================================
+   TELEFONO
+   ============================================================ */
+.phone {
+  width: 360px; height: 760px;
+  border-radius: 44px;
+  border: 10px solid var(--frame);
+  background: var(--bg);
+  overflow: hidden;
+  position: relative;
+  flex: none;
+}
+.p-status { height: 34px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 13px; font-weight: 600; }
+.p-body { padding: 8px 18px 110px; height: calc(100% - 34px); overflow: hidden; }
+.p-head { margin: 6px 0 18px; }
+.p-head .date { font-size: 13px; }
+.p-head h2 { font-size: 28px; }
+.p-head .lede { font-size: 15px; }
+.p-section { margin-bottom: 14px; }
+.p-section .panel { padding: 16px; }
+.p-agenda li { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+.p-agenda .t { font-size: 18px; }
+.p-agenda .acts { display: grid; grid-template-columns: 1fr 1fr; margin-left: -64px; }
+.p-agenda .acts .btn { height: 44px; padding: 0 10px; }
+.p-nudge .row { flex-wrap: wrap; }
+
+/* barra in basso con "Nuovo" dentro: non copre mai le schede */
+.p-bar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: 86px; padding: 8px 8px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+}
+.p-bar a { display: grid; justify-items: center; gap: 3px; font-size: 11.5px; color: var(--muted); text-decoration: none; font-weight: 500; min-height: 48px; align-content: center; }
+.p-bar a.on { color: var(--ink); font-weight: 600; }
+.p-bar a.on svg.i { color: var(--accent-ink); }
+.p-bar .new { width: 54px; height: 54px; border-radius: 18px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; justify-self: center; border: 0; }
+.p-bar .new svg.i { width: 26px; height: 26px; stroke-width: 2; }
+
+/* Rubrica sul telefono */
+.search { display: flex; align-items: center; gap: 10px; height: 48px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); padding: 0 14px; color: var(--muted); margin-bottom: 14px; font-size: 15px; }
+.c-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.c-list li { padding: 14px 16px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.c-list li + li { border-top: 1px solid var(--line); }
+.c-av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: var(--surface-2); color: var(--ink); }
+.c-name { font-weight: 600; }
+.c-sub { font-size: 13.5px; color: var(--muted); }
+.c-tag { font-size: 12px; color: var(--muted); text-align: right; }
+.c-list li.open { background: var(--surface-2); grid-template-columns: 40px minmax(0, 1fr); }
+.c-list li.open .c-av { background: var(--accent-soft); color: var(--accent-ink); }
+.c-open-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.c-open-acts .btn { height: 46px; }
+.c-open-acts .wide { grid-column: 1 / -1; }
+.letter { font-size: 12.5px; color: var(--muted); padding: 14px 4px 6px; font-weight: 600; }
+
+/* ============================================================
+   FIRME DEI TEMI
+   ============================================================ */
+
+/* A — Betulla: il bordo del compensato e il filo da tracciare */
+body[data-theme="betulla"] .side { border-right: 0; }
+body[data-theme="betulla"] .side::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 7px;
+  background: repeating-linear-gradient(90deg, #E9DFD2 0 1px, #D8C6AF 1px 2px, #EFE6DB 2px 3px);
+}
+body[data-theme="betulla"] .panel-top { padding-bottom: 12px; margin-bottom: 4px; background: radial-gradient(circle, rgba(72,115,158,.55) 0.9px, transparent 1.3px) left bottom / 6px 3px repeat-x; }
+body[data-theme="betulla"] .nav a.on::before { content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; background: radial-gradient(circle, rgba(72,115,158,.8) 0.9px, transparent 1.3px) left center / 5px 3px repeat-x; }
+body[data-theme="betulla"] .nav a.on { background: transparent; }
+body[data-theme="betulla"] .agenda li::before { content: ""; position: absolute; left: -12px; top: 22px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .7; }
+body[data-theme="betulla"] .tape { height: 6px; }
+
+/* B — Metro: il metro giallo con le tacche */
+body[data-theme="metro"] .tape { height: 22px; border-radius: 3px; }
+body[data-theme="metro"] .tape b { border-radius: 3px 0 0 3px; }
+body[data-theme="metro"] .tape::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(42,36,33,.55) 0 1px, transparent 1px 10%) left top / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, rgba(42,36,33,.3) 0 1px, transparent 1px 2%) left top / 100% 5px no-repeat;
+}
+body[data-theme="metro"] .nav a.on { background: var(--accent-soft); }
+body[data-theme="metro"] .nav a.on::before { content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 4px; background: var(--accent); border-radius: 0 2px 2px 0; }
+body[data-theme="metro"] .agenda li { padding-left: 14px; }
+body[data-theme="metro"] .agenda { border-left: 2px solid var(--line); background: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px 12px) left top / 7px 100% no-repeat; }
+body[data-theme="metro"] .panel h3 { font-size: 19px; }
+body[data-theme="metro"] .nudge { border-left: 4px solid var(--accent); }
+body[data-theme="metro"] .head h2 { font-size: 40px; }
+body[data-theme="metro"] .steps i.on { background: var(--ink); }
+
+/* C — Noce: la luce della lampada, una volta sola */
+body[data-theme="noce"] .main { background: radial-gradient(900px 420px at 12% -8%, rgba(237,185,140,.13), transparent 70%); }
+body[data-theme="noce"] .p-body { background: radial-gradient(420px 260px at 20% -5%, rgba(237,185,140,.14), transparent 70%); }
+body[data-theme="noce"] .panel { border-color: transparent; }
+body[data-theme="noce"] .job { border-color: transparent; }
+body[data-theme="noce"] .c-list, body[data-theme="noce"] .search { border-color: transparent; }
+body[data-theme="noce"] .head h2 { font-size: 40px; }
+body[data-theme="noce"] .p-head h2 { font-size: 32px; }
+body[data-theme="noce"] .btn { border-color: var(--line); background: var(--surface-2); }
+body[data-theme="noce"] .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+body[data-theme="noce"] .btn.soft { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+body[data-theme="noce"] .who .av { background: var(--accent-soft); color: var(--accent-ink); }
+body[data-theme="noce"] .brand img { filter: saturate(.8) brightness(1.1); }
+body[data-theme="noce"] .pick button { background: var(--surface); }
+body[data-theme="noce"] .sw i { border-color: rgba(255,255,255,.12); }
+
+@media (max-width: 900px) {
+  .proposal { grid-template-columns: 1fr; padding: 24px 18px; }
+  .brief, .stage { padding-left: 18px; padding-right: 18px; }
+  .brief-item { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-theme="betulla">
+
+<!-- Icone, disegnate una volta sola -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-job" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+  <symbol id="i-euro" viewBox="0 0 24 24"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4.1A8 8 0 1 1 20 12z"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<header class="proposal">
+  <div>
+    <h1>Tre prove grafiche per iDesk</h1>
+    <p class="intro">Stessi dati e stesse schermate: cambia solo la grafica. Scegli quella che senti tua, oppure dimmi cosa prendere da una e cosa dall'altra.</p>
+  </div>
+  <nav class="pick" role="tablist" aria-label="Scegli la prova grafica">
+    <button type="button" role="tab" data-pick="betulla" aria-selected="true"><span class="dot dot-betulla"></span><span><b>A. Betulla e battifilo</b><small>Legno chiaro, blu polvere</small></span></button>
+    <button type="button" role="tab" data-pick="metro" aria-selected="false"><span class="dot dot-metro"></span><span><b>B. Metro</b><small>Pietra calda, giallo miele</small></span></button>
+    <button type="button" role="tab" data-pick="noce" aria-selected="false"><span class="dot dot-noce"></span><span><b>C. Noce, sera</b><small>Noce scuro, luce albicocca</small></span></button>
+  </nav>
+</header>
+
+<section class="brief">
+  <div class="brief-item" data-for="betulla">
+    <div>
+      <h2>A. Betulla e battifilo</h2>
+      <p>Il fondo ha il colore del compensato di betulla, appena rosato. L'unico accento è il blu polvere del filo da tracciare: compare sui pulsanti principali e sulle linee a puntini che separano le sezioni, come un segno battuto sul legno.</p>
+      <p>Il menu laterale finisce con il bordo a strati del compensato. Niente ombre: solo linee sottili. È la più delicata e la più "da ufficio in bottega".</p>
+    </div>
+    <div>
+      <div class="swatches">
+        <div class="sw"><i style="background:#F1EBE5"></i>Betulla<span>#F1EBE5</span></div>
+        <div class="sw"><i style="background:#FBF8F4"></i>Carta<span>#FBF8F4</span></div>
+        <div class="sw"><i style="background:#48739E"></i>Battifilo<span>#48739E</span></div>
+        <div class="sw"><i style="background:#EBCFB5"></i>Truciolo<span>#EBCFB5</span></div>
+        <div class="sw"><i style="background:#2E2A27"></i>Grafite<span>#2E2A27</span></div>
+      </div>
+      <p class="fonts">Carattere: Instrument Sans, uno solo per titoli e testo. Pulito, con un filo di calore.</p>
+    </div>
+  </div>
+  <div class="brief-item" data-for="metro">
+    <div>
+      <h2>B. Metro</h2>
+      <p>Viene dal metro giallo che ogni falegname ha in tasca. Il fondo è pietra calda, l'accento è giallo miele. Gli incassi del mese si leggono come un metro con le tacche, e l'agenda di oggi ha il righello a lato.</p>
+      <p>Angoli più squadrati, titoli con un carattere dal tratto artigianale e testo molto leggibile anche al sole, in cantiere. È la più riconoscibile delle tre.</p>
+    </div>
+    <div>
+      <div class="swatches">
+        <div class="sw"><i style="background:#ECE8E2"></i>Pietra<span>#ECE8E2</span></div>
+        <div class="sw"><i style="background:#FFFDF9"></i>Gesso<span>#FFFDF9</span></div>
+        <div class="sw"><i style="background:#E7B53C"></i>Miele<span>#E7B53C</span></div>
+        <div class="sw"><i style="background:#4F7556"></i>Salvia scura<span>#4F7556</span></div>
+        <div class="sw"><i style="background:#2A2421"></i>Caffè<span>#2A2421</span></div>
+      </div>
+      <p class="fonts">Caratteri: Bricolage Grotesque per i titoli, Hanken Grotesk per il testo, largo e leggibile anche al sole.</p>
+    </div>
+  </div>
+  <div class="brief-item" data-for="noce">
+    <div>
+      <h2>C. Noce, sera</h2>
+      <p>La bottega a fine giornata, con la lampada accesa. Fondo noce scuro, testo color lino, accento albicocca. La luce calda c'è in un punto solo, in alto, come la lampada sul banco.</p>
+      <p>Riquadri senza bordi, angoli morbidi, titoli in un serif da libro. È la più calda e riposante per gli occhi. Si può offrire come "modalità sera" accanto a una delle altre due.</p>
+    </div>
+    <div>
+      <div class="swatches">
+        <div class="sw"><i style="background:#221C19"></i>Noce<span>#221C19</span></div>
+        <div class="sw"><i style="background:#2C2522"></i>Noce chiaro<span>#2C2522</span></div>
+        <div class="sw"><i style="background:#EDB98C"></i>Albicocca<span>#EDB98C</span></div>
+        <div class="sw"><i style="background:#AFC6A0"></i>Salvia<span>#AFC6A0</span></div>
+        <div class="sw"><i style="background:#F0E7DC"></i>Lino<span>#F0E7DC</span></div>
+      </div>
+      <p class="fonts">Caratteri: Newsreader per i titoli, Figtree per il testo.</p>
+    </div>
+  </div>
+</section>
+
+<main class="stage">
+  <!-- ================= PC ================= -->
+  <div>
+    <p class="stage-label">Su PC: il Riepilogo diventa “Oggi”. Prima cosa: dove devi andare.</p>
+    <div class="pc-wrap">
+      <div class="app">
+        <aside class="side">
+          <div class="brand"><img src="../icons/logo-armadio.svg" alt="">iDesk</div>
+          <nav class="nav" aria-label="Menu">
+            <a href="#" class="on"><svg class="i"><use href="#i-today"/></svg>Oggi</a>
+            <a href="#"><svg class="i"><use href="#i-users"/></svg>Clienti</a>
+            <a href="#"><svg class="i"><use href="#i-file"/></svg>Preventivi<span class="count" title="1 preventivo da sollecitare">1</span></a>
+            <a href="#"><svg class="i"><use href="#i-job"/></svg>Lavori</a>
+            <a href="#"><svg class="i"><use href="#i-cal"/></svg>Calendario</a>
+            <a href="#"><svg class="i"><use href="#i-euro"/></svg>Soldi</a>
+            <a href="#"><svg class="i"><use href="#i-box"/></svg>Magazzino</a>
+          </nav>
+          <div class="spacer"></div>
+          <nav class="nav"><a href="#"><svg class="i"><use href="#i-gear"/></svg>Impostazioni</a></nav>
+          <div class="who"><span class="av">M</span><div>Falegnameria Esempio<span>Marco, sincronizzato ora</span></div></div>
+        </aside>
+
+        <section class="main">
+          <header class="head">
+            <div>
+              <p class="date">Mercoledì 16 dicembre</p>
+              <h2>Buongiorno, Marco</h2>
+              <p class="lede">Oggi hai due interventi e un preventivo da sollecitare.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn"><svg class="i"><use href="#i-search"/></svg>Cerca</button>
+              <button class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Nuovo preventivo</button>
+            </div>
+          </header>
+
+          <div class="board">
+            <section class="panel">
+              <div class="panel-top"><h3>Oggi</h3><a href="#">Apri il calendario</a></div>
+              <ul class="agenda">
+                <li>
+                  <div class="t num">09:00<small>2 ore</small></div>
+                  <div>
+                    <h4>Montaggio armadio camera da letto <span class="state">In corso</span></h4>
+                    <p class="where"><svg class="i"><use href="#i-pin"/></svg>Mario Rossi, via Roma 12, Milano</p>
+                    <div class="acts">
+                      <button class="btn sm soft"><svg class="i"><use href="#i-route"/></svg>Portami lì</button>
+                      <button class="btn sm"><svg class="i"><use href="#i-phone"/></svg>Chiama</button>
+                      <button class="btn sm">Segna come fatto</button>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <div class="t num">14:30<small>1 ora</small></div>
+                  <div>
+                    <h4>Sopralluogo per la cucina</h4>
+                    <p class="where"><svg class="i"><use href="#i-pin"/></svg>Laura Bianchi, corso Italia 5, Torino</p>
+                    <div class="acts">
+                      <button class="btn sm soft"><svg class="i"><use href="#i-route"/></svg>Portami lì</button>
+                      <button class="btn sm"><svg class="i"><use href="#i-phone"/></svg>Chiama</button>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </section>
+
+            <div class="right-col">
+              <section class="panel nudge">
+                <div class="panel-top"><h3>Da sollecitare</h3></div>
+                <p class="who-line">Laura Bianchi</p>
+                <p class="meta">Preventivo 2026-002, inviato 15 giorni fa, nessuna risposta.</p>
+                <div class="row">
+                  <span class="amount num">976,00 €</span>
+                  <button class="btn sm primary"><svg class="i"><use href="#i-chat"/></svg>Scrivi su WhatsApp</button>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-top"><h3>Soldi di dicembre</h3><a href="#">Dettagli</a></div>
+                <p class="money-line">Incassati</p>
+                <p class="big num">1.000,00 €</p>
+                <p class="money-line">su <strong class="num">3.904,00 €</strong> di preventivi accettati</p>
+                <div class="tape" role="img" aria-label="Incassato il 26 per cento"><b></b></div>
+                <div class="tape-legend"><span>Mancano <strong class="num">2.904,00 €</strong></span><span class="num">26%</span></div>
+                <div class="spese"><span>Spese del mese</span><strong class="num">320,00 €</strong></div>
+              </section>
+            </div>
+
+            <section class="panel jobs">
+              <div class="panel-top"><h3>Lavori aperti</h3><a href="#">Tutti i lavori</a></div>
+              <div class="job-list">
+                <article class="job">
+                  <h4>Armadio camera da letto</h4>
+                  <p>Mario Rossi</p>
+                  <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+                  <p class="step-label">In corso, montaggio oggi</p>
+                </article>
+                <article class="job">
+                  <h4>Riparazione anta cucina</h4>
+                  <p>Laura Bianchi</p>
+                  <div class="steps"><i class="on"></i><i></i><i></i></div>
+                  <p class="step-label">Da iniziare</p>
+                </article>
+                <article class="job">
+                  <h4>Libreria su misura studio</h4>
+                  <p>Studio Verdi Srl</p>
+                  <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+                  <p class="step-label">In corso, materiali ordinati</p>
+                </article>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TELEFONO ================= -->
+  <div>
+    <p class="stage-label">Sul telefono: “Nuovo” sta nella barra, così non copre mai le schede.</p>
+    <div class="phones">
+      <div class="phone" aria-label="Telefono, schermata Oggi">
+        <div class="p-status"><span class="num">9:41</span><span>●●● ▮</span></div>
+        <div class="p-body">
+          <div class="p-head">
+            <p class="date">Mercoledì 16 dicembre</p>
+            <h2>Buongiorno, Marco</h2>
+            <p class="lede">Due interventi oggi.</p>
+          </div>
+          <div class="p-section">
+            <section class="panel">
+              <div class="panel-top"><h3>Oggi</h3></div>
+              <ul class="agenda p-agenda">
+                <li>
+                  <div class="t num">09:00</div>
+                  <div>
+                    <h4>Montaggio armadio</h4>
+                    <p class="where">Mario Rossi, via Roma 12</p>
+                    <div class="acts">
+                      <button class="btn soft"><svg class="i"><use href="#i-route"/></svg>Portami lì</button>
+                      <button class="btn"><svg class="i"><use href="#i-phone"/></svg>Chiama</button>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <div class="t num">14:30</div>
+                  <div>
+                    <h4>Sopralluogo cucina</h4>
+                    <p class="where">Laura Bianchi, corso Italia 5</p>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
+          <div class="p-section">
+            <section class="panel nudge p-nudge">
+              <p class="who-line">Laura Bianchi aspetta da 15 giorni</p>
+              <p class="meta">Preventivo 2026-002, <span class="num">976,00 €</span></p>
+              <button class="btn primary" style="width:100%;height:46px"><svg class="i"><use href="#i-chat"/></svg>Scrivi su WhatsApp</button>
+            </section>
+          </div>
+        </div>
+        <nav class="p-bar" aria-label="Menu">
+          <a href="#" class="on"><svg class="i"><use href="#i-today"/></svg>Oggi</a>
+          <a href="#"><svg class="i"><use href="#i-users"/></svg>Clienti</a>
+          <button class="new" aria-label="Nuovo"><svg class="i"><use href="#i-plus"/></svg></button>
+          <a href="#"><svg class="i"><use href="#i-file"/></svg>Preventivi</a>
+          <a href="#"><svg class="i"><use href="#i-menu"/></svg>Altro</a>
+        </nav>
+      </div>
+
+      <div class="phone" aria-label="Telefono, rubrica clienti">
+        <div class="p-status"><span class="num">9:41</span><span>●●● ▮</span></div>
+        <div class="p-body">
+          <div class="p-head"><h2>Clienti</h2></div>
+          <div class="search"><svg class="i"><use href="#i-search"/></svg>Cerca nome, telefono, via</div>
+          <p class="letter">B</p>
+          <ul class="c-list">
+            <li><span class="c-av">L</span><div><p class="c-name">Laura Bianchi</p><p class="c-sub">Corso Italia 5, Torino</p></div><span class="c-tag">1 preventivo</span></li>
+          </ul>
+          <p class="letter">R</p>
+          <ul class="c-list">
+            <li class="open">
+              <span class="c-av">M</span>
+              <div><p class="c-name">Mario Rossi</p><p class="c-sub num">+39 333 123 4567</p></div>
+              <div class="c-open-acts">
+                <button class="btn"><svg class="i"><use href="#i-phone"/></svg>Chiama</button>
+                <button class="btn"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</button>
+                <button class="btn soft wide">Apri la scheda</button>
+              </div>
+            </li>
+          </ul>
+          <p class="letter">V</p>
+          <ul class="c-list">
+            <li><span class="c-av">S</span><div><p class="c-name">Studio Verdi Srl</p><p class="c-sub">info@verdi.example</p></div><span class="c-tag">1 lavoro</span></li>
+          </ul>
+        </div>
+        <nav class="p-bar" aria-label="Menu">
+          <a href="#"><svg class="i"><use href="#i-today"/></svg>Oggi</a>
+          <a href="#" class="on"><svg class="i"><use href="#i-users"/></svg>Clienti</a>
+          <button class="new" aria-label="Nuovo"><svg class="i"><use href="#i-plus"/></svg></button>
+          <a href="#"><svg class="i"><use href="#i-file"/></svg>Preventivi</a>
+          <a href="#"><svg class="i"><use href="#i-menu"/></svg>Altro</a>
+        </nav>
+      </div>
+
+      <div class="phone-note">
+        <h3>Cosa cambia oltre ai colori</h3>
+        <ul>
+          <li>La prima schermata risponde a “dove vado oggi?”, i numeri vengono dopo.</li>
+          <li>I soldi si leggono in una frase: incassati, su quanto, quanto manca.</li>
+          <li>Ogni pulsante ha la sua scritta; eliminare sta dentro la scheda, non accanto a Modifica.</li>
+          <li>Rubrica a elenco con le lettere, come quella del telefono: tocchi un nome e compaiono le azioni.</li>
+          <li>Importi sempre con il punto delle migliaia.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  /* Cambio tema: pulsanti in alto oppure indirizzo con #betulla, #metro, #noce */
+  const themes = ['betulla', 'metro', 'noce'];
+  function setTheme(name) {
+    if (!themes.includes(name)) name = 'betulla';
+    document.body.dataset.theme = name;
+    document.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pick === name)));
+    if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+  }
+  document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.pick)));
+  document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+  setTheme(location.hash.slice(1));
+</script>
+</body>
+</html>
