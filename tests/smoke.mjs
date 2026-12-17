@@ -404,13 +404,13 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
-  // Telefono: scorrendo in fondo, il "+" non deve coprire pulsanti o schede
+  // Telefono: scorrendo in fondo, la barra non deve coprire pulsanti o schede
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400);
   const bottomClear = await evaluate(`(() => {
     showView('dashboard');
     window.scrollTo(0, document.documentElement.scrollHeight);
-    const fab = document.querySelector('#quick-fab').getBoundingClientRect();
+    const bar = document.querySelector('.bottomnav').getBoundingClientRect();
     const buttons = [...document.querySelectorAll('#view-dashboard button, #view-dashboard a')]
       .filter((e) => e.offsetParent !== null)
       .map((e) => {
@@ -421,16 +421,17 @@ async function run() {
           left: Math.round(r.left), right: Math.round(r.right)
         };
       })
-      .filter((x) => x.bottom > fab.top && x.top < fab.bottom && x.right > fab.left && x.left < fab.right);
+      .filter((x) => x.bottom > bar.top && x.top < bar.bottom && x.right > bar.left && x.left < bar.right);
     return {
       scrollable: document.documentElement.scrollHeight > window.innerHeight + 20,
       buttons,
-      fabTop: Math.round(fab.top)
+      barTop: Math.round(bar.top),
+      barH: Math.round(bar.height)
     };
   })()`);
   check(
-    'Telefono: in fondo il "+" non copre le schede',
-    bottomClear.scrollable && bottomClear.buttons.length === 0,
+    'Telefono: in fondo la barra non copre le schede',
+    bottomClear.scrollable && bottomClear.buttons.length === 0 && bottomClear.barH >= 60,
     JSON.stringify(bottomClear)
   );
   await send('Emulation.clearDeviceMetricsOverride');
@@ -1592,24 +1593,47 @@ async function run() {
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
-  // Menu telefono: 4 voci in barra (3 scelte + Impostazioni per ultima), le altre nella tendina "Altro"
-  const mobileNav = await evaluate(`({
-    bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
-    sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
-    fab: !!document.querySelector('#quick-fab')
-  })`);
+  // Menu telefono: Oggi, Clienti, "+" al centro (azioni rapide), Preventivi, Altro
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  const mobileNav = await evaluate(`(() => {
+    const nav = document.querySelector('.bottomnav').getBoundingClientRect();
+    const order = [...document.querySelectorAll('#bottomnav-items > button')].map((b) => b.id || b.getAttribute('data-nav'));
+    const plus = document.querySelector('#quick-open').getBoundingClientRect();
+    const kids = [...document.querySelectorAll('#bottomnav-items > button')].map((b) => b.getBoundingClientRect());
+    return {
+      order,
+      bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+      sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
+      plus: { w: Math.round(plus.width), h: Math.round(plus.height), centerDiff: Math.round(Math.abs((plus.left + plus.right) / 2 - (nav.left + nav.right) / 2)) },
+      oneRow: kids.every((r) => Math.abs(r.top - plus.top) < 2 && Math.abs(r.bottom - plus.bottom) < 2),
+      oldFab: !!document.querySelector('#quick-fab') || !!document.querySelector('#quick-wrap')
+    };
+  })()`);
   check(
-    'Menu telefono: 4 in barra con Impostazioni ultima, resto tirando su',
-    mobileNav.bar.length === 4 && mobileNav.bar[3] === 'settings' &&
-      mobileNav.sheet.includes('money') && mobileNav.sheet.includes('warehouse') &&
-      mobileNav.sheet.includes('clients') && mobileNav.sheet.includes('calendar') &&
-      !mobileNav.sheet.includes('settings') && mobileNav.fab,
+    'Menu telefono: Oggi, Clienti, + al centro, Preventivi, Altro; resto in Altro',
+    mobileNav.order.join(',') === 'dashboard,clients,quick-open,quotes,more-toggle' &&
+      mobileNav.bar.join(',') === 'dashboard,clients,quotes' &&
+      mobileNav.sheet.includes('jobs') && mobileNav.sheet.includes('calendar') && mobileNav.sheet.includes('money') &&
+      mobileNav.sheet.includes('warehouse') && mobileNav.sheet.includes('settings') &&
+      !mobileNav.sheet.includes('dashboard') && !mobileNav.sheet.includes('clients') && !mobileNav.sheet.includes('quotes') &&
+      mobileNav.plus.w === 54 && mobileNav.plus.h === 54 && mobileNav.plus.centerDiff <= 2 &&
+      mobileNav.oneRow && !mobileNav.oldFab,
     JSON.stringify(mobileNav)
   );
 
   await evaluate(`document.querySelector('#more-toggle').click()`);
   await sleep(400);
-  const sheetOpen = await evaluate(`document.querySelector('#bottom-menu').classList.contains('open')`);
+  const sheetOpen = await evaluate(`(() => {
+    const box = document.querySelector('#bottom-menu');
+    const nav = document.querySelector('.bottomnav').getBoundingClientRect();
+    const sheet = document.querySelector('#more-sheet').getBoundingClientRect();
+    return {
+      open: box.classList.contains('open'),
+      sheetAbove: sheet.bottom <= nav.top + 1 && sheet.top >= 0,
+      navStable: Math.abs(nav.bottom - window.innerHeight) <= 1
+    };
+  })()`);
   await evaluate(`document.querySelector('.bottom-sheet button[data-nav="money"]').click()`);
   await sleep(350);
   const sheetNav = await evaluate(`({
@@ -1617,65 +1641,66 @@ async function run() {
     closed: !document.querySelector('#bottom-menu').classList.contains('open')
   })`);
   check(
-    'Tendina Altro: apre, naviga e si chiude',
-    sheetOpen && sheetNav.view === 'money' && sheetNav.closed,
-    JSON.stringify(sheetNav)
+    'Tendina Altro: si apre sopra la barra, naviga e si chiude',
+    sheetOpen.open && sheetOpen.sheetAbove && sheetOpen.navStable && sheetNav.view === 'money' && sheetNav.closed,
+    JSON.stringify({ sheetOpen, sheetNav })
   );
 
-  // Azioni rapide: il "+" in basso a destra apre il menu e crea una spesa
-  await evaluate(`document.querySelector('#quick-fab').click()`);
+  // Azioni rapide: il "+" al centro della barra apre il menu sopra la barra e crea una spesa
+  await evaluate(`document.querySelector('#quick-open').click()`);
   await sleep(250);
-  const quickOpen = await evaluate(`({
-    open: !document.querySelector('#quick-menu').hidden,
-    items: [...document.querySelectorAll('#quick-menu [data-action]')].map((b) => b.getAttribute('data-action'))
-  })`);
+  const quickOpen = await evaluate(`(() => {
+    const bar = document.querySelector('.bottomnav').getBoundingClientRect();
+    const menu = document.querySelector('#quick-menu').getBoundingClientRect();
+    return {
+      open: !document.querySelector('#quick-menu').hidden,
+      items: [...document.querySelectorAll('#quick-menu [data-action]')].map((b) => b.getAttribute('data-action')),
+      above: menu.bottom <= bar.top && menu.left >= 0 && menu.right <= window.innerWidth && menu.top >= 0,
+      plus: document.querySelector('#quick-open').classList.contains('open'),
+      expanded: document.querySelector('#quick-open').getAttribute('aria-expanded')
+    };
+  })()`);
+  await evaluate(`document.querySelector('#quick-open').click()`);
+  await sleep(150);
+  const quickClosed = await evaluate(`document.querySelector('#quick-menu').hidden`);
+  await evaluate(`document.querySelector('#quick-open').click()`);
+  await sleep(150);
   await evaluate(`document.querySelector('#quick-menu [data-action="new-entry"][data-id="spesa"]').click()`);
   await sleep(350);
   const quickModal = await evaluate(`({
     modalOpen: !document.querySelector('#entry-modal').hidden,
-    kind: document.querySelector('#entry-kind') ? document.querySelector('#entry-kind').value : ''
+    kind: document.querySelector('#entry-kind') ? document.querySelector('#entry-kind').value : '',
+    menuClosed: document.querySelector('#quick-menu').hidden
   })`);
   await evaluate(`closeModal(document.querySelector('#entry-modal'))`);
   await sleep(200);
   await evaluate(`showView('dashboard')`);
   await sleep(250);
   check(
-    'Azioni rapide: il + apre il menu e la spesa il modulo',
+    'Azioni rapide: il + apre il menu sopra la barra, richiude e apre la spesa',
     quickOpen.open && quickOpen.items.includes('new-quote') && quickOpen.items.includes('new-job') &&
-      quickOpen.items.includes('new-entry') && quickModal.modalOpen && quickModal.kind === 'spesa',
-    JSON.stringify({ quickOpen, quickModal })
+      quickOpen.items.includes('new-entry') && quickOpen.above && quickOpen.plus && quickOpen.expanded === 'true' &&
+      quickClosed && quickModal.modalOpen && quickModal.kind === 'spesa' && quickModal.menuClosed,
+    JSON.stringify({ quickOpen, quickClosed, quickModal })
   );
 
-  // Scelte del menu dalle Impostazioni: leva una voce dalla barra, poi rimettila
+  // Le vecchie scelte del menu e il pulsante tondo sono state tolte
   await evaluate(`showView('settings')`);
   await sleep(300);
-  await evaluate(`(() => {
-    const cb = document.querySelector('[data-menu-bar="jobs"]');
-    cb.checked = false;
-    cb.dispatchEvent(new Event('change', { bubbles: true }));
-  })()`);
-  await sleep(300);
-  const menuReload = await evaluate(`({
-    bar: [...document.querySelectorAll('.bottomnav button[data-nav]')].map((b) => b.getAttribute('data-nav')),
-    sheet: [...document.querySelectorAll('.bottom-sheet button[data-nav]')].map((b) => b.getAttribute('data-nav')),
-    settingsFixed: !!document.querySelector('#menu-bar-settings-fixed[disabled]'),
-    saved: JSON.parse(localStorage.getItem('idesk_menu_settings') || '{}')
+  const oldMenuGone = await evaluate(`({
+    choices: document.querySelectorAll('[data-menu-bar], #menu-quick-toggle').length,
+    fab: !!document.querySelector('#quick-fab') || !!document.querySelector('#quick-wrap'),
+    settingsText: document.querySelector('#view-settings').innerText.includes('Menu del telefono')
   })`);
-  await evaluate(`(() => {
-    const cb = document.querySelector('[data-menu-bar="jobs"]');
-    cb.checked = true;
-    cb.dispatchEvent(new Event('change', { bubbles: true }));
-  })()`);
-  await sleep(300);
   await evaluate(`showView('dashboard')`);
   await sleep(250);
   check(
-    'Impostazioni menu: voce spostata in tendina e salvata, Impostazioni fissa',
-    menuReload.bar.length === 3 && menuReload.bar[2] === 'settings' && !menuReload.bar.includes('jobs') &&
-      menuReload.sheet.includes('jobs') && menuReload.settingsFixed &&
-      Array.isArray(menuReload.saved.bar) && !menuReload.saved.bar.includes('jobs'),
-    JSON.stringify(menuReload)
+    'Impostazioni: tolte le scelte del menu telefono e il pulsante tondo',
+    oldMenuGone.choices === 0 && !oldMenuGone.fab && !oldMenuGone.settingsText,
+    JSON.stringify(oldMenuGone)
   );
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(300);
 
   // Tasto indietro: chiude il modulo aperto, poi torna alla schermata prima
   // (mai dentro un modulo appena chiuso/salvato: i moduli non sono schermate)

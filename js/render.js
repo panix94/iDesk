@@ -28,33 +28,37 @@ const VIEW_TITLES = {
    in quel caso showView non deve aggiungere la schermata alla pila. */
 let handlingBackNavigation = false;
 
+/* Voci fisse della barra del telefono; le altre stanno in "Altro". */
+const BOTTOM_BAR_VIEWS = ['dashboard', 'clients', 'quotes'];
+
 function markActiveNav(name) {
+  const mapped = name === 'client-detail' ? 'clients' : name;
   $$('.side-nav .nav-item, .bottomnav button[data-nav], .bottom-sheet button[data-nav]').forEach((btn) => {
     const navName = btn.getAttribute('data-nav');
     btn.classList.toggle('active', navName === name || (name === 'client-detail' && navName === 'clients'));
   });
+  const more = $('#more-toggle');
+  if (more) more.classList.toggle('active', name !== 'more' && !BOTTOM_BAR_VIEWS.includes(mapped));
 }
 
-/* Barra in basso del telefono: 3 voci scelte più Impostazioni, sempre per
-   ultima a destra; le altre categorie stanno nella tendina che si apre
-   tirando su la barra (linguetta "Altro").
-   Il pulsante tondo delle azioni rapide si può nascondere dalle Impostazioni. */
+/* Barra in basso del telefono: Oggi, Clienti, + al centro (azioni rapide),
+   Preventivi, Altro (apre le altre voci nella tendina). */
 function renderBottomMenu() {
   const barBox = $('#bottomnav-items');
   const sheetBox = $('#more-sheet-items');
   if (!barBox || !sheetBox) return;
-  const chosen = state.menuSettings.bar.filter((n) => n !== 'settings' && MENU_ITEMS.some((i) => i.name === n)).slice(0, MENU_BAR_MAX);
-  const inBar = [...chosen, 'settings'];
-  const makeBtn = (item) =>
-    '<button type="button" data-nav="' + item.name + '"><span data-icon="' + item.icon + '"></span><span>' + esc(item.label) + '</span></button>';
-  barBox.innerHTML = MENU_ITEMS.filter((i) => inBar.includes(i.name)).map(makeBtn).join('');
-  sheetBox.innerHTML = MENU_ITEMS.filter((i) => !inBar.includes(i.name)).map(makeBtn).join('');
+  const item = (name) => MENU_ITEMS.find((i) => i.name === name);
+  const makeBtn = (entry) =>
+    '<button type="button" data-nav="' + entry.name + '"><span data-icon="' + entry.icon + '"></span><span>' + esc(entry.label) + '</span></button>';
+  const left = BOTTOM_BAR_VIEWS.slice(0, 2).map((n) => makeBtn(item(n))).join('');
+  const right = BOTTOM_BAR_VIEWS.slice(2).map((n) => makeBtn(item(n))).join('');
+  barBox.innerHTML = left +
+    '<button type="button" class="bottom-new" id="quick-open" aria-haspopup="menu" aria-expanded="false" aria-controls="quick-menu" aria-label="Nuovo"><span data-icon="plus"></span></button>' +
+    right +
+    '<button type="button" class="bottom-more" id="more-toggle" aria-expanded="false" aria-controls="more-sheet" aria-label="Altre voci"><span data-icon="menu"></span><span>Altro</span></button>';
+  sheetBox.innerHTML = MENU_ITEMS.filter((i) => !BOTTOM_BAR_VIEWS.includes(i.name)).map(makeBtn).join('');
   hydrateIcons(barBox);
   hydrateIcons(sheetBox);
-  const nav = $('.bottomnav');
-  if (nav) nav.style.gridTemplateColumns = 'repeat(' + Math.max(1, inBar.length) + ', 1fr)';
-  const wrap = $('#quick-wrap');
-  if (wrap) wrap.hidden = !state.menuSettings.quick;
   if (typeof positionBottomMenu === 'function') positionBottomMenu(false);
 }
 
@@ -1118,16 +1122,6 @@ function fillSettingsForms() {
   /* Aspetto (tema) scelto su questo dispositivo */
   const themeChoice = loadThemeChoice();
   $$('input[name="theme-choice"]').forEach((r) => { r.checked = r.value === themeChoice; });
-
-  /* Scelte del menu del telefono (Impostazioni) */
-  const menuSettings = state.menuSettings || loadMenuSettings();
-  $$('[data-menu-bar]').forEach((cb) => {
-    cb.checked = menuSettings.bar.includes(cb.getAttribute('data-menu-bar'));
-  });
-  const quickToggle = $('#menu-quick-toggle');
-  if (quickToggle) quickToggle.checked = menuSettings.quick !== false;
-  const countEl = $('#menu-bar-count');
-  if (countEl) countEl.textContent = menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci tue in barra + Impostazioni sempre presente';
 
   const delBtn = $('#btn-delete-account');
   const delDesc = $('#delete-account-desc');

@@ -59,6 +59,7 @@ const ICONS = {
   settings: svgWrap('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
   logout: svgWrap('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'),
   plus: svgWrap('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  menu: svgWrap('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   search: svgWrap('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
   phone: svgWrap('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'),
   chat: svgWrap('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'),
@@ -97,15 +98,13 @@ const LS = {
   business: 'idesk_business_profile',
   trial: 'idesk_trial_started',
   printed: 'idesk_printed',
-  menu: 'idesk_menu_settings',
   theme: THEME_KEY        // letto e scritto da js/theme.js
 };
 
-/* ---------- Menu del telefono (scelto nelle Impostazioni) ----------
-   La barra in basso ha 4 voci: al massimo 3 scelte dall'utente più
-   Impostazioni, sempre presente e per ultima a destra. Le altre categorie
-   si aprono tirando su la linguetta "Altro". Vale su questo dispositivo:
-   sul PC il menu laterale resta completo. */
+/* ---------- Voci del menu ----------
+   La barra del telefono ha sempre Oggi, Clienti, + (azioni rapide),
+   Preventivi e Altro; "Altro" apre le altre voci in questa lista.
+   Sul PC il menu laterale resta completo. */
 const MENU_ITEMS = [
   { name: 'dashboard', label: 'Oggi', icon: 'today' },
   { name: 'clients', label: 'Clienti', icon: 'users' },
@@ -116,25 +115,6 @@ const MENU_ITEMS = [
   { name: 'warehouse', label: 'Magazzino', icon: 'package' },
   { name: 'settings', label: 'Impostazioni', icon: 'settings' }
 ];
-const MENU_BAR_DEFAULT = ['dashboard', 'quotes', 'jobs'];
-const MENU_BAR_MAX = 3;
-
-function loadMenuSettings() {
-  try {
-    const raw = localStorage.getItem(LS.menu);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      const valid = MENU_ITEMS.map((i) => i.name);
-      const bar = (Array.isArray(saved.bar) ? saved.bar : []).filter((n) => valid.includes(n) && n !== 'settings').slice(0, MENU_BAR_MAX);
-      return { bar: bar.length ? bar : [...MENU_BAR_DEFAULT], quick: saved.quick !== false };
-    }
-  } catch (err) { /* si torna ai valori di partenza */ }
-  return { bar: [...MENU_BAR_DEFAULT], quick: true };
-}
-
-function saveMenuSettings(settings) {
-  try { localStorage.setItem(LS.menu, JSON.stringify(settings)); } catch (err) { /* telefono pieno: resta solo in memoria */ }
-}
 
 const state = {
   mode: null,          // 'local' oppure 'cloud'
@@ -178,7 +158,6 @@ const state = {
   quoteSearch: '',
   jobSearch: '',
   selectedClientId: null,
-  menuSettings: loadMenuSettings(),
   installPrompt: null,
   editingQuote: null,
   trialStartedAt: null

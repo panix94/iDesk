@@ -23,6 +23,7 @@ function onDocumentClick(event) {
   if (nav) {
     event.preventDefault();
     setMoreSheet(false);
+    setQuickMenu(false);
     showView(nav.getAttribute('data-nav'));
     return;
   }
@@ -113,41 +114,10 @@ async function onDocumentChange(event) {
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
 
-  /* Scelte del menu del telefono dalle Impostazioni */
   /* Aspetto (tema): salvato su questo dispositivo, applicato subito (js/theme.js) */
   if (event.target.name === 'theme-choice') {
     setThemeChoice(event.target.value);
     toast('Aspetto aggiornato.', 'success');
-    return;
-  }
-
-  if (event.target.matches && event.target.matches('[data-menu-bar]')) {
-    const checked = $$('[data-menu-bar]').filter((c) => c.checked).map((c) => c.getAttribute('data-menu-bar'));
-    if (checked.length > MENU_BAR_MAX) {
-      event.target.checked = false;
-      toast('Al massimo ' + MENU_BAR_MAX + ' voci tue in barra: Impostazioni c’è sempre.', 'error');
-      return;
-    }
-    if (checked.length < 1) {
-      event.target.checked = true;
-      toast('Almeno una voce deve restare nella barra.', 'error');
-      return;
-    }
-    state.menuSettings.bar = MENU_ITEMS.map((i) => i.name).filter((n) => checked.includes(n));
-    saveMenuSettings(state.menuSettings);
-    renderBottomMenu();
-    markActiveNav(state.view);
-    const countEl = $('#menu-bar-count');
-    if (countEl) countEl.textContent = state.menuSettings.bar.length + ' di ' + MENU_BAR_MAX + ' voci tue in barra + Impostazioni sempre presente';
-    toast('Menu aggiornato.', 'success');
-    return;
-  }
-  if (event.target.id === 'menu-quick-toggle') {
-    state.menuSettings.quick = event.target.checked;
-    saveMenuSettings(state.menuSettings);
-    renderBottomMenu();
-    if (!state.menuSettings.quick) setQuickMenu(false);
-    toast(state.menuSettings.quick ? 'Pulsante “+” mostrato.' : 'Pulsante “+” nascosto.', 'success');
     return;
   }
 
@@ -194,26 +164,36 @@ function pressRipple(event) {
 /* Momento dell'ultimo tiro-su/tiro-giù della barra: il tocco che finisce lo
    scorrimento non deve anche attivare la voce toccata per sbaglio. */
 let lastBarSwipeAt = 0;
+/* Posizione del dito durante il trascinamento della tendina (null = ferma). */
+let sheetDragShift = null;
 
-/* Cassetto del menu: tendina + barra nello stesso contenitore fisso in basso.
-   Chiuso, il contenitore è spostato giù dell'altezza della tendina (si vede
-   solo la barra); trascinando in su, contenitore e barra salgono insieme
-   e i riquadri delle altre categorie compaiono sopra la barra. */
+/* Altezza della tendina: di quanto sale/scompare sopra la barra. */
 function sheetShiftPx() {
   const sheet = $('#more-sheet');
   if (!sheet) return 0;
-  const cs = getComputedStyle(sheet);
-  return sheet.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  return sheet.offsetHeight || 0;
 }
 
+/* La barra resta ferma in basso; la tendina "Altro" sta subito sopra e si
+   mostra/scompare con una lieve salita. */
 function positionBottomMenu(animate) {
   const box = $('#bottom-menu');
   const sheet = $('#more-sheet');
   const toggle = $('#more-toggle');
   if (!box || !sheet) return;
   const open = box.classList.contains('open');
-  box.style.transition = animate ? '' : 'none';
-  box.style.transform = 'translateY(' + (open ? 0 : sheetShiftPx()) + 'px)';
+  box.classList.remove('dragging');
+  if (!animate) {
+    /* Valore iniziale senza animazione (primo disegno o ridisegno). */
+    sheet.style.transition = 'none';
+    sheet.style.transform = '';
+    sheet.style.opacity = '';
+    void sheet.offsetHeight;
+    sheet.style.transition = '';
+  } else {
+    sheet.style.transform = '';
+    sheet.style.opacity = '';
+  }
   sheet.inert = !open;
   sheet.setAttribute('aria-hidden', String(!open));
   if (toggle) {
@@ -227,76 +207,81 @@ function setMoreSheet(open) {
   if (!box) return;
   box.classList.toggle('open', open);
   if (open) setQuickMenu(false);
+  sheetDragShift = null;
   positionBottomMenu(true);
 }
 
 function setQuickMenu(open) {
   const menu = $('#quick-menu');
-  const fab = $('#quick-fab');
-  if (!menu || !fab) return;
+  const openBtn = $('#quick-open');
+  if (!menu || !openBtn) return;
   menu.hidden = !open;
-  fab.classList.toggle('open', open);
-  fab.setAttribute('aria-expanded', String(open));
+  openBtn.classList.toggle('open', open);
+  openBtn.setAttribute('aria-expanded', String(open));
+  if (open) setMoreSheet(false);
 }
 
 function bindMoreAndQuick() {
   const box = $('#bottom-menu');
-  const fab = $('#quick-fab');
   const sheet = $('#more-sheet');
   const nav = $('.bottomnav');
+  const openBtn = $('#quick-open');
   const toggle = $('#more-toggle');
   if (toggle && box) {
     toggle.addEventListener('click', () => setMoreSheet(!box.classList.contains('open')));
   }
-  if (fab) {
-    fab.addEventListener('click', () => {
+  if (openBtn) {
+    openBtn.addEventListener('click', () => {
       const menu = $('#quick-menu');
-      const open = menu && menu.hidden;
-      if (open) setMoreSheet(false);
-      setQuickMenu(open);
+      setQuickMenu(!!(menu && menu.hidden));
     });
   }
   /* Tocco fuori dal pannello: chiudi le azioni rapide */
   document.addEventListener('click', (event) => {
     const menu = $('#quick-menu');
-    if (menu && !menu.hidden && !(event.target.closest && event.target.closest('.quick-wrap'))) {
-      setQuickMenu(false);
-    }
+    if (!menu || menu.hidden) return;
+    const target = event.target;
+    if (target.closest && (target.closest('#quick-menu') || target.closest('#quick-open'))) return;
+    setQuickMenu(false);
   });
   const grab = $('.sheet-grab');
   if (grab) grab.addEventListener('click', () => setMoreSheet(false));
 
-  /* Trascinamento del cassetto (dito o mouse): il contenitore segue il
-     dito; alla fine si aggancia aperto o chiuso. Partendo da una voce
-     della barra e trascinando in su, quella voce non viene attivata. */
+  /* Trascinamento (dito o mouse): dalla barra in su si apre la tendina,
+     dalla tendina in giù si richiude. La barra resta ferma al suo posto. */
   let dragId = null;
   let dragStartY = 0;
   let dragStartShift = 0;
   let dragMoved = false;
   function currentShift() {
-    const m = /translateY\((-?[\d.]+)px\)/.exec((box && box.style.transform) || '');
-    if (m) return parseFloat(m[1]);
+    if (sheetDragShift !== null) return sheetDragShift;
     return box && box.classList.contains('open') ? 0 : sheetShiftPx();
   }
   function applyShift(px) {
-    if (!box) return;
-    box.style.transition = 'none';
-    box.style.transform = 'translateY(' + Math.max(0, Math.min(sheetShiftPx(), px)) + 'px)';
+    if (!sheet) return;
+    const max = Math.max(1, sheetShiftPx());
+    sheetDragShift = Math.max(0, Math.min(max, px));
+    sheet.style.transform = 'translateY(' + sheetDragShift + 'px)';
+    sheet.style.opacity = String(1 - sheetDragShift / max);
   }
   [nav, sheet].forEach((el) => {
     if (!el) return;
     el.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (event.target.closest && event.target.closest('#quick-open')) return;
       dragId = event.pointerId;
       dragStartY = event.clientY;
       dragStartShift = currentShift();
       dragMoved = false;
-      try { el.setPointerCapture(event.pointerId); } catch (err) { /* niente */ }
     });
     el.addEventListener('pointermove', (event) => {
       if (event.pointerId !== dragId) return;
       const dy = event.clientY - dragStartY;
-      if (Math.abs(dy) > 8) dragMoved = true;
+      if (!dragMoved && Math.abs(dy) > 8) {
+        dragMoved = true;
+        if (box) box.classList.add('dragging');
+        try { el.setPointerCapture(event.pointerId); } catch (err) { /* niente */ }
+      }
       if (dragMoved) {
         event.preventDefault();
         applyShift(dragStartShift + dy);
@@ -307,15 +292,17 @@ function bindMoreAndQuick() {
       dragId = null;
       if (!dragMoved) return;
       lastBarSwipeAt = Date.now();
-      setMoreSheet(currentShift() < sheetShiftPx() * 0.55);
+      const open = currentShift() < sheetShiftPx() * 0.55;
+      setMoreSheet(open);
     });
     el.addEventListener('pointercancel', () => {
       dragId = null;
+      sheetDragShift = null;
       positionBottomMenu(true);
     });
   });
   window.addEventListener('resize', () => {
-    if (dragId === null) positionBottomMenu(false);
+    if (dragId === null && sheetDragShift === null) positionBottomMenu(false);
   });
 }
 

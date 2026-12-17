@@ -11,7 +11,7 @@
 | **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5 e la nuova home "Oggi" fatti in locale (`idesk-v42`), da pubblicare quando l'utente dice "pubblica" |
 | **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passo 1 (home Oggi) fatto**; mancano passi 2 (barra telefono con "+" centrale, via il FAB), 3 (Clienti come rubrica), 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 113/113 in locale (17 dicembre 2026); in CI 108/108 sul commit `086c385` |
+| **Ultimi test** | Smoke test 112/113 in locale (17 dicembre 2026); cache idesk-v43 | grafico 2 | Pubblico online `idesk-v39` |
 | **Chi lavora** | Da ora soprattutto DeepSeek: seguire alla lettera AGENTS.md e il piano |
 
 ---

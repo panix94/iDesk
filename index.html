@@ -472,27 +472,6 @@
             </section>
 
             <section class="panel">
-              <h3>Menu del telefono</h3>
-              <p class="muted small">La barra in basso mostra 4 voci: le 3 che scegli qui sotto, più <strong>Impostazioni sempre per ultima a destra</strong>. Le altre categorie si aprono tirando su la barra (linguetta “Altro”). Sul PC il menu laterale resta completo.</p>
-              <p class="small" style="margin:10px 0 4px"><strong id="menu-bar-count"></strong></p>
-              <div class="menu-choice-list">
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="dashboard"><span data-icon="today"></span>Oggi</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="clients"><span data-icon="users"></span>Clienti</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="quotes"><span data-icon="file"></span>Preventivi</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="jobs"><span data-icon="briefcase"></span>Lavori</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="calendar"><span data-icon="calendar"></span>Calendario</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="money"><span data-icon="euro"></span>Soldi</label>
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="warehouse"><span data-icon="package"></span>Magazzino</label>
-                <label class="menu-choice fixed"><input type="checkbox" id="menu-bar-settings-fixed" checked disabled><span data-icon="settings"></span>Impostazioni <span class="muted small">(sempre in barra, ultima a destra)</span></label>
-              </div>
-              <label class="menu-choice" style="margin-top:10px">
-                <input type="checkbox" id="menu-quick-toggle">
-                Mostra il pulsante tondo “+” in basso a destra (azioni rapide)
-              </label>
-              <p class="hint-box">Le scelte valgono su questo dispositivo: telefono e PC possono avere barre diverse.</p>
-            </section>
-
-            <section class="panel">
               <h3>I tuoi dati</h3>
               <p class="muted small">Scarica una copia dei tuoi dati. Il backup JSON contiene tutto; i file CSV si aprono con Excel.</p>
               <div class="btn-row">
@@ -556,12 +535,10 @@
       </main>
     </div>
 
-    <!-- Barra del telefono trascinabile: tirandola in su sale insieme alla
-         tendina e mostra le categorie che non stanno in barra. Nessuna
-         linguetta: il pulsante qui sotto è solo per chi usa la tastiera. -->
+    <!-- Barra del telefono: Oggi, Clienti, + al centro (azioni rapide),
+         Preventivi, Altro (apre le altre voci). -->
     <div class="bottom-menu" id="bottom-menu">
-      <button type="button" class="more-toggle" id="more-toggle" aria-expanded="false" aria-controls="more-sheet" aria-label="Apri le altre voci del menu">Altre voci</button>
-      <nav class="bottomnav" aria-label="Menu inferiore. Trascina in su per le altre categorie">
+      <nav class="bottomnav" aria-label="Menu del telefono">
         <span class="bottomnav-items" id="bottomnav-items"></span>
       </nav>
       <div class="bottom-sheet" id="more-sheet">
@@ -571,18 +548,15 @@
       </div>
     </div>
 
-    <!-- Pulsante tondo in basso a destra: azioni rapide -->
-    <div class="quick-wrap" id="quick-wrap">
-      <div class="quick-menu" id="quick-menu" role="menu" aria-label="Azioni rapide" hidden>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-quote"><span data-icon="file"></span>Nuovo preventivo</button>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-job"><span data-icon="briefcase"></span>Nuovo lavoro</button>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-intervention" data-id=""><span data-icon="calendar"></span>Nuovo intervento</button>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-client"><span data-icon="users"></span>Nuovo cliente</button>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="entrata"><span data-icon="euro"></span>Nuova entrata</button>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="spesa"><span data-icon="euro"></span>Nuova spesa</button>
-        <button type="button" class="qa-item" role="menuitem" data-action="new-material"><span data-icon="package"></span>Nuovo materiale</button>
-      </div>
-      <button type="button" class="fab-quick" id="quick-fab" aria-haspopup="menu" aria-expanded="false" aria-controls="quick-menu" aria-label="Azioni rapide"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <!-- Azioni rapide: si aprono dal "+" al centro della barra -->
+    <div class="quick-menu" id="quick-menu" role="menu" aria-label="Azioni rapide" hidden>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-quote"><span data-icon="file"></span>Nuovo preventivo</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-job"><span data-icon="briefcase"></span>Nuovo lavoro</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-intervention" data-id=""><span data-icon="calendar"></span>Nuovo intervento</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-client"><span data-icon="users"></span>Nuovo cliente</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="entrata"><span data-icon="euro"></span>Nuova entrata</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="spesa"><span data-icon="euro"></span>Nuova spesa</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-material"><span data-icon="package"></span>Nuovo materiale</button>
     </div>
   </div>
 

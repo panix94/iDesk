@@ -4,7 +4,7 @@
    Caricato nel <head> PRIMA dei fogli di stile dell'app, così il
    tema giusto è attivo prima che la pagina compaia (niente lampo
    del tema sbagliato). Non dipende da nessun altro file.
-   La scelta vale per questo dispositivo (come il menu del telefono).
+   La scelta vale per questo dispositivo.
    Temi e colori: css/theme.css. Decisione: docs/DECISIONS.md ADR-012.
    ============================================================ */
 

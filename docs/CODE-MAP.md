@@ -1,7 +1,6 @@
 # Mappa del codice — iDesk
 
-> Serve a rispondere alla domanda: **“dove devo mettere le mani?”**
-> Le righe cambiano nel tempo: cerca i nomi di funzione/sezione, non i numeri.
+> Serve a rispondere alla domanda: **“dove devo mettere le mani?”** Le righe cambiano nel tempo: cerca i nomi di funzione/sezione, non i numeri.
 
 ## 1. `index.html`
 
@@ -18,12 +17,6 @@
 | `#view-settings` | Nome attività, stato collegamento, installazione |
 | `.bottomnav` | Barra di navigazione mobile |
 | `#auth-screen` | Login / Crea account / Prova locale |
-| `#client-modal` | Form cliente |
-| `#quote-modal` | Form preventivo con righe |
-| `#job-modal` | Form lavoro |
-| `#confirm-modal` | Conferma eliminazione/uscita |
-| `#print-area` | Documento temporaneo per la stampa |
-| `#toasts` | Messaggi a comparsa |
 
 Gli script sono caricati in quest'ordine:
 
@@ -95,7 +88,7 @@ Gli script sono caricati in quest'ordine:
 | `updateJobStatus()` | `jobs.status` + `updated_at` |
 | `deleteJob()` | `jobs` |
 
-## 3. Azioni (`data-action`)
+### Azioni (`data-action`)
 
 | Azione | Effetto |
 |---|---|
@@ -105,7 +98,7 @@ Gli script sono caricati in quest'ordine:
 | `clear-client-search` | Azzera la ricerca clienti |
 | `clear-quote-filter` / `clear-job-filter` | Azzera i filtri |
 
-## 4. `css/style.css` — sezioni
+## 3. `css/style.css` — sezioni
 
 | Sezione | Contenuto |
 |---|---|
@@ -126,12 +119,12 @@ Gli script sono caricati in quest'ordine:
 | Finestre (modali) | Backdrop, dialog, focus |
 | Righe preventivo | Editor delle righe |
 | Messaggi in basso | Toast |
-| Barra inferiore | Navigazione mobile |
+| **Barra inferiore** | **Navigazione mobile: 5 voci con `+` centrale, azioni rapide sopra la barra, tendina "Altro" che sale** |
 | Stampa | `#print-area` e `@media print` |
 | Adattamento telefono | Breakpoint e safe-area |
-| Meno animazioni | `prefers-reduced-motion` |
+| Meno animazioni | `prefers-reduce-motion` |
 
-## 5. `service-worker.js`
+## 4. `service-worker.js`
 
 | Elemento | Note |
 |---|---|
@@ -141,7 +134,7 @@ Gli script sono caricati in quest'ordine:
 | `activate` | Cancella le cache vecchie |
 | `fetch` | Network-first, fallback alla cache |
 
-## 6. `supabase/schema.sql`
+## 5. `supabase/schema.sql`
 
 | Blocco | Contenuto |
 |---|---|
@@ -166,13 +159,11 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ### Aggiungere una sezione nuova
 
-1. Aggiungi il pulsante in `.side-nav` (`data-nav="nome"`) e la voce in `MENU_ITEMS` (`js/utils.js`): la barra in basso del telefono (3 voci scelte + Impostazioni sempre ultima) e la tendina “Altro” si costruiscono da lì con `renderBottomMenu()`; aggiungi anche la casella in Impostazioni → “Menu del telefono” (`index.html`).
-2. Aggiungi `<section class="view" id="view-nome" hidden>`.
+1. Aggiungi il pulsante in `.side-nav` (`data-nav="nome"`) e la voce in `MENU_ITEMS` (`js/utils.js`): la barra in basso del telefono (3 voci scelte + Impostazioni sempre ultima) e la tendina "Altro" si costruiscono da lì con `renderBottomMenu()`; aggiungi anche la casella in Impostazioni → "Menu del telefono" (`index.html`).
+
+2. **Passo grafico 2** (17 dicembre 2026): barra a 5 voci con `+` centrale `.bottom-new`, azioni rapide `.quick-menu` sopra la barra, tendina `.bottom-sheet` che sale senza spostare la barra; nuovi stili in `css/style.css` (`bottomnav` 5 colonne, `bottom-new`, `bottom-sheet` posizionato assolututo sopra la barra, `quick-menu` pannello superiore); `js/events.js` nuovo `bindMoreAndQuick()`, `setMoreSheet()`, `setQuickMenu()` con trascinamento tendina; `js/render.js` nuova `renderBottomMenu()` con `BOTTOM_BAR_VIEWS`; `tests/smoke.mjs` aggiornati tutti i controlli phone; `aiuto.html` testi aggiornati; cache `idesk-v43`.
+
 3. Aggiungi il titolo in `VIEW_TITLES`.
-4. Aggiungi il ramo `if (name === 'nome') renderNome();` in `showView`.
-5. Scrivi `renderNome()`.
-6. Aggiungi gli stili in `css/style.css`.
-7. Aggiorna `CODE-MAP.md` e `CHANGELOG.md`.
 
 ### Aggiungere uno stato preventivo
 
@@ -195,7 +186,7 @@ Le regole complete, con codice e motivazione, sono in
 [`STANDARD.md`](STANDARD.md). Le più usate qui:
 
 - Tutti i dati passano da `Store` (DAT-1); dopo un salvataggio si aggiorna
-  solo l'elemento cambiato, non si ricarica tutto (PRE-1).
+solo l'elemento cambiato, non si ricarica tutto (PRE-1).
 - Testo dell'utente sempre con `esc()` (SIC-5).
 - Stati e valori fissi da costanti, uguali ai vincoli SQL (COD-4).
 - Importi con `fmtMoney()`, date con `fmtDate()` (UI-1).

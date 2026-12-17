@@ -83,7 +83,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Menu separati:** “Soldi” (registro entrate/spese) e “Magazzino”
   (materiali e movimenti) sono due voci e due schermate distinte, anche
   nella barra in basso del telefono.
-- **Pulsante tondo “+” (azioni rapide):** in basso a destra, su telefono
+- **Pulsante tondo "+" (azioni rapide):** in basso a destra, su telefono
+  - **Passo grafico 2 (17 dicembre 2026):** barra a 5 voci con "+" al centro, azioni rapide sopra la barra, tendina "Altro" che sale senza spostare la barra; removuto FAB in basso a destra; nuovi stili .bottomnav (5 colonne), .bottom-new, .bottom-sheet sopra la barra, .quick-menu pannello superiore; smoke test 112/113.
   e PC, apre un piccolo menu con nuovo preventivo, nuovo lavoro, nuovo
   intervento, nuovo cliente, nuova entrata, nuova spesa e nuovo materiale.
 - **Clienti più completi:** campo email e più telefoni per cliente, con
