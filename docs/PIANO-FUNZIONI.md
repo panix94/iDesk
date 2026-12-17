@@ -51,7 +51,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | **R** | Riscaldamento: correzioni visibili piccole | da fare |
 | R.1 | Punto delle migliaia negli importi (DT-1) | fatto (16 dicembre 2026) |
 | R.2 | Promemoria preventivi: testo attaccato e riga stretta sul telefono (DT-2) | fatto (16 dicembre 2026) |
-| R.3 | Pulsante "+" che copre le schede sul telefono (DT-3) | da fare |
+| R.3 | Pulsante "+" che copre le schede sul telefono (DT-3) | fatto (17 dicembre 2026) |
 | R.4 | Calendario mese che esce dallo schermo su PC (DT-22) | da fare |
 | R.5 | Testo attaccato nel dettaglio del giorno (DT-23) | da fare |
 | **0** | Fondamenta | da fare |

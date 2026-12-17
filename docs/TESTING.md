@@ -107,6 +107,7 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Gli incassi sommano solo i preventivi “Accettato”.
 - [ ] I preventivi in attesa escludono gli accettati.
 - [ ] Il promemoria dei preventivi in attesa separa nome e numero; sul telefono “Sollecita” è intero.
+- [ ] Sul telefono, scorrendo in fondo, il “+” non copre l’ultima scheda.
 - [ ] I lavori in corso contano solo “In corso”.
 - [ ] Le righe “ultimi preventivi” e “lavori attivi” sono corrette.
 
@@ -220,9 +221,10 @@ Il test:
 38. verifica gli importi con il punto delle migliaia (`1.000,00 €`,
     `27.577,20 €`, `0,00 €`, `-5,00 €`);
 39. verifica il promemoria preventivi a 360 px (nome e numero separati,
-    “Sollecita” intero).
+    “Sollecita” intero);
+40. verifica a 390×844 che scorrendo in fondo il “+” non copra le schede.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 107 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 108 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

@@ -374,6 +374,38 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
+  // Telefono: scorrendo in fondo, il "+" non deve coprire pulsanti o schede
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  const bottomClear = await evaluate(`(() => {
+    showView('dashboard');
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const fab = document.querySelector('#quick-fab').getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('#view-dashboard button, #view-dashboard a')]
+      .filter((e) => e.offsetParent !== null)
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        return {
+          label: (e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40),
+          top: Math.round(r.top), bottom: Math.round(r.bottom),
+          left: Math.round(r.left), right: Math.round(r.right)
+        };
+      })
+      .filter((x) => x.bottom > fab.top && x.top < fab.bottom && x.right > fab.left && x.left < fab.right);
+    return {
+      scrollable: document.documentElement.scrollHeight > window.innerHeight + 20,
+      buttons,
+      fabTop: Math.round(fab.top)
+    };
+  })()`);
+  check(
+    'Telefono: in fondo il "+" non copre le schede',
+    bottomClear.scrollable && bottomClear.buttons.length === 0,
+    JSON.stringify(bottomClear)
+  );
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(300);
+
   // Accetto il preventivo
   await evaluate(`showView('quotes')`);
   await sleep(300);

@@ -133,6 +133,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Telefono: in fondo alle pagine c'è più spazio, così il pulsante tondo “+”
+  non copre più l'ultima scheda e i suoi pulsanti (DT-3, UI-3).
 - Promemoria dei preventivi in attesa: nome cliente e numero sono separati
   (prima si attaccavano, es. “BianchiN.”); sul telefono la riga si legge
   bene e il pulsante “Sollecita” è intero (DT-2, UI-8).

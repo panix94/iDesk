@@ -404,7 +404,6 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 
 | Codice | Dove | Problema | Regola | Priorità |
 |---|---|---|---|---|
-| DT-3 | `css/style.css` | Il pulsante "+" copre il fondo delle schede sul telefono | UI-3 | Alta |
 | DT-4 | Barra in alto + intestazione sezione | Titolo della sezione ripetuto due volte | UI-7 | Media |
 | DT-5 | Schede preventivo e cliente | Pulsanti solo-icona poco chiari (valigetta, €); cestino accanto a Modifica; "non eliminabile" su ogni scheda | UI-4, UI-5, UI-7 | Media |
 | DT-6 | `index.html` | Supabase da CDN come `@2` senza versione esatta né `integrity`; non in cache offline | SIC-7, PWA-2 | Alta |

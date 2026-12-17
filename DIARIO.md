@@ -48,7 +48,8 @@
 | 16 dicembre 2026 | Clienti con lavori o preventivi non eliminabili (segnati in scheda) + handoff di sessione | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Scheda cliente: icone a misura, email, più telefoni, prefisso staccato anti-duplicato WhatsApp | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Passo R.1: punto delle migliaia negli importi | — | Pubblicato (vedi voce) |
-| 16 dicembre 2026 | Passo R.2: promemoria preventivi leggibile sul telefono | — | In locale (non pubblicato) |
+| 16 dicembre 2026 | Passo R.2: promemoria preventivi leggibile sul telefono | — | Pubblicato (vedi voce) |
+| 17 dicembre 2026 | Passo R.3: il “+” non copre più le schede sul telefono | — | In locale (non pubblicato) |
 
 ---
 
@@ -1772,9 +1773,33 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 **Problemi:** nessuno.
 
-**Pubblicazione:** commit locale, non pubblicato.
+**Pubblicazione:** commit `edf5239` pubblicato su `main` il 17 dicembre 2026; CI verde (107/107) e sito online verificato con cache `idesk-v38`.
 
 **Prossimo:** passo R.3: il pulsante “+” che copre le schede sul telefono.
+
+## 17 dicembre 2026 — Passo R.3: il “+” non copre più le schede sul telefono
+
+**Obiettivo:** correggere il difetto DT-3: sul telefono il pulsante tondo “+” copriva il fondo delle ultime schede (in Riepilogo, Clienti e Lavori).
+
+**Contesto:** prima di iniziare è stato pubblicato il passo R.2 (commit `edf5239`, cache `idesk-v38`, CI verde, sito online verificato). L'utente ha anche importato il backup `idesk-situazioni-inventate.json` nel proprio account.
+
+**Modifiche:**
+- `css/style.css` — sul telefono lo spazio sotto i contenuti passa da 100 a 180 px (più la zona sicura del telefono): l'ultima scheda resta sopra barra e “+”.
+- `service-worker.js` — cache `idesk-v39`.
+- `tests/smoke.mjs` — nuovo controllo a 390×844: scorrendo in fondo, nessun pulsante della vista di Riepilogo finisce sotto il “+”.
+- `docs/STANDARD.md` — tolta la riga DT-3; `docs/PIANO-FUNZIONI.md` — R.3 segnato fatto; `CHANGELOG.md`, `tests/README.md`, `docs/TESTING.md` aggiornati.
+
+**Test:**
+- `node --check` su `tests/smoke.mjs`, `service-worker.js`, `js/render.js`: superato.
+- Smoke test in locale con profilo pulito: **108/108** controlli superati.
+- Foto con dati inventati a 1366×800, 390×844 e 360×740 nei tre temi (Betulla, Metro, Noce scuro), guardate: in fondo all'ultima scheda c'è spazio libero sopra il “+”; verificate anche le schede Lavori con il pulsante cestino.
+- Controllo misure su tutte le viste a 390×844 e 360×740: nessun pulsante sotto il “+” a fine pagina.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** commit locale, non pubblicato.
+
+**Prossimo:** passo R.4: vista mese del calendario che esce dallo schermo su PC.
 
 ---
 

@@ -117,7 +117,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     `0,00 €`, `-5,00 €`).
 42. Promemoria preventivi: nome e numero separati, riga leggibile e
     pulsante “Sollecita” intero a 360 px.
-43. Nessun errore JavaScript.
+43. Telefono (390×844): scorrendo in fondo, il pulsante “+” non copre le
+    schede né i loro pulsanti.
+44. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.
