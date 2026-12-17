@@ -121,7 +121,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     schede né i loro pulsanti.
 44. Calendario mese a 1366 px: sette colonne dentro lo schermo e titoli
     lunghi accorciati con “…”.
-45. Nessun errore JavaScript.
+45. Calendario, dettaglio del giorno: titolo e lavoro su righe separate;
+    a 360 px la riga sta nello schermo e i pulsanti sono alti almeno 44 px.
+46. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

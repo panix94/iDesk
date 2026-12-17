@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 17 dicembre 2026 |
-| **Stato** | Online e stabile (cache `idesk-v39`). R.4 fatto in locale (`idesk-v40`), da pubblicare |
-| **Fase attuale** | [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **passo R.5** |
+| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5 fatti in locale (`idesk-v41`), da pubblicare |
+| **Fase attuale** | [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti in locale**, da pubblicare; poi **Fase 0** (0.1 richiede l'utente) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 109/109 in locale (17 dicembre 2026); in CI 108/108 sul commit `086c385` |
+| **Ultimi test** | Smoke test 111/111 in locale (17 dicembre 2026); in CI 108/108 sul commit `086c385` |
 | **Chi lavora** | Da ora soprattutto DeepSeek: seguire alla lettera AGENTS.md e il piano |
 
 ---
@@ -32,7 +32,7 @@ handoff e piano, e salva con un commit. Non pubblicare (push) senza chiedermelo.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **R.5**: correzione visibile piccola (calendario) | R.1–R.3 pubblicati; R.4 fatto in locale, da pubblicare. Nessun database. Dettagli in [piano §3](docs/PIANO-FUNZIONI.md) |
+| 1 | **Pubblicare R.4–R.5** (calendario mese e dettaglio giorno) | R.1–R.3 pubblicati; R.4–R.5 fatti in locale, da pubblicare solo su richiesta. Nessun database. Dettagli in [piano](docs/PIANO-FUNZIONI.md) |
 | 2 | **Fase 0**: fondamenta (test su progetto Supabase di prova, via Prova locale, dati di esempio, salvataggi mirati, archivio file) | **0.1 richiede l'utente**: creare il progetto di prova e i Secrets |
 | 3 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta, approvata dall'utente |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
@@ -76,7 +76,7 @@ Impostazioni + cassetto trascinabile) e pulsante "+".
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v40` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4 non è pubblicato): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v41` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 non sono pubblicati): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

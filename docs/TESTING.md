@@ -126,6 +126,7 @@ Segna ogni voce prima di considerare finita una modifica.
 ### Calendario
 
 - [ ] A 1366 px la vista mese sta nello schermo e i titoli lunghi finiscono con “…”.
+- [ ] Nel dettaglio del giorno titolo e lavoro sono separati; sul telefono la riga non esce dallo schermo e i pulsanti sono grandi.
 
 ### PWA
 
@@ -229,8 +230,10 @@ Il test:
 40. verifica a 390×844 che scorrendo in fondo il “+” non copra le schede;
 41. verifica il calendario mese a 1366 px: sette colonne dentro lo schermo
     e titoli lunghi accorciati con “…”.
+42. verifica il dettaglio del giorno del calendario: titolo e lavoro
+    separati e, a 360 px, riga nello schermo con pulsanti alti almeno 44 px.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 109 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 111 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

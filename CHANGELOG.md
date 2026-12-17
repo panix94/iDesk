@@ -133,6 +133,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Calendario, dettaglio del giorno: titolo dell'intervento e nome del
+  lavoro su righe separate (prima si attaccavano, es. “cappaCucina”);
+  sul telefono la riga resta nello schermo e i pulsanti sono grandi
+  (DT-23, UI-8).
 - Calendario: la vista mese a 1366 px resta dentro lo schermo; i titoli
   lunghi finiscono con “…” invece di allargare le colonne (DT-22, UI-8).
 - Telefono: in fondo alle pagine c'è più spazio, così il pulsante tondo “+”

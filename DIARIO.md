@@ -51,6 +51,7 @@
 | 16 dicembre 2026 | Passo R.2: promemoria preventivi leggibile sul telefono | — | Pubblicato (vedi voce) |
 | 17 dicembre 2026 | Passo R.3: il “+” non copre più le schede sul telefono | — | Pubblicato (vedi voce) |
 | 17 dicembre 2026 | Passo R.4: calendario mese dentro lo schermo su PC | — | In locale (non pubblicato) |
+| 17 dicembre 2026 | Passo R.5: dettaglio del giorno leggibile (titolo e lavoro separati) | — | In locale (non pubblicato) |
 
 ---
 
@@ -1823,6 +1824,30 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 **Pubblicazione:** commit locale, non pubblicato.
 
 **Prossimo:** passo R.5: titolo intervento e nome lavoro attaccati nel dettaglio del giorno.
+
+## 17 dicembre 2026 — Passo R.5: dettaglio del giorno leggibile (DT-23)
+
+**Obiettivo:** correggere il difetto DT-23: nel dettaglio del giorno del calendario il titolo dell'intervento e il nome del lavoro erano attaccati (es. “Montaggio pensili e cappaCucina su misura in rovere”); sul telefono la riga con chip e pulsanti allargava la pagina a 466 px.
+
+**Modifiche:**
+- `js/render.js` — `calendarDayListHtml`: riga `.cal-day-row` e spazio tra titolo e dettagli.
+- `css/style.css` — `.cal-day-row`: titolo in grassetto e dettagli più piccoli su due righe (come i promemoria); sul telefono la riga va in colonna, con pulsanti alti almeno 44 px e nessuno scorrimento orizzontale (UI-8).
+- `service-worker.js` — cache `idesk-v41`.
+- `tests/smoke.mjs` — due controlli nuovi: titolo e lavoro separati su due righe a 1366 px; a 360 px il dettaglio sta nello schermo e i pulsanti sono alti almeno 44 px.
+- `docs/STANDARD.md` — tolta la riga DT-23; aggiunta DT-25 per lo stesso testo attaccato nelle altre liste con `.payment-row` (Soldi, Magazzino, Listino, scheda lavoro), non toccate in questo passo.
+- `docs/PIANO-FUNZIONI.md` — R.5 e il blocco R segnati fatti; `CHANGELOG.md`, `tests/README.md`, `docs/TESTING.md` aggiornati.
+
+**Test:**
+- `node --check` su tutti i file JS: superato.
+- Smoke test in locale con profilo pulito: **111/111** controlli superati.
+- Foto con dati inventati a 1366×800, 390×844 e 360×740 nei tre temi (Betulla, Metro, Noce scuro), guardate: titolo e lavoro su due righe, chip e pulsanti leggibili; provati anche la vista Giorno, un titolo lungo e un giorno vuoto (“Nessun intervento in questo giorno.”).
+- Misure telefono: pagina larga 390/360 px come lo schermo (prima 466 px), righe dentro il pannello, pulsanti alti 44 px.
+
+**Problemi:** nessuno. Resta DT-25: nelle altre liste nome e dettaglio sono ancora attaccati; va corretto in un passo dedicato.
+
+**Pubblicazione:** commit locale, non pubblicato.
+
+**Prossimo:** pubblicare R.4–R.5 su richiesta dell'utente; poi Fase 0.1 (progetto Supabase di prova, serve l'utente).
 
 ---
 

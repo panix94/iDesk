@@ -473,8 +473,8 @@ function calendarDayListHtml(dateStr) {
   return list.map((i) => {
     const job = jobById(i.job_id);
     const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
-    return '<div class="payment-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(i.title || 'Intervento') + '</span>' +
+    return '<div class="payment-row cal-day-row">' +
+      '<span class="m-main"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
       '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +

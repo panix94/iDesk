@@ -973,6 +973,54 @@ async function run() {
     calendarFit.gridInside && calendarFit.daysInside && calendarFit.noOverflow && calendarFit.truncated,
     JSON.stringify(calendarFit)
   );
+
+  // Calendario, dettaglio del giorno: titolo e lavoro separati (DT-23)
+  const dayDetail = await evaluate(`(() => {
+    const detail = document.querySelector('#cal-day-detail');
+    const row = detail.querySelector('.payment-row');
+    const name = row && row.querySelector('.m-name');
+    const meta = row && row.querySelector('.m-meta');
+    if (!row || !name || !meta) return { found: false };
+    const nr = name.getBoundingClientRect();
+    const mr = meta.getBoundingClientRect();
+    return {
+      found: true,
+      name: name.textContent,
+      meta: meta.textContent,
+      attached: row.textContent.includes(name.textContent + meta.textContent),
+      stacked: mr.top >= nr.bottom - 1
+    };
+  })()`);
+  check(
+    'Calendario, dettaglio del giorno: titolo e lavoro separati',
+    dayDetail.found && dayDetail.name === 'Primo sopralluogo' &&
+      dayDetail.meta.length > 0 && !dayDetail.attached && dayDetail.stacked,
+    JSON.stringify(dayDetail)
+  );
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  const dayDetailPhone = await evaluate(`(() => {
+    const detail = document.querySelector('#cal-day-detail');
+    const row = detail.querySelector('.payment-row');
+    if (!row) return { found: false };
+    const vr = detail.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    const buttons = [...row.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    return {
+      found: true,
+      viewport: window.innerWidth,
+      noOverflow: window.innerWidth <= 361 && document.documentElement.scrollWidth <= 361,
+      rowInside: rr.left >= vr.left - 1 && rr.right <= vr.right + 1,
+      buttonsOk: buttons.length >= 2 && buttons.every((r) => r.height >= 44),
+      buttonHeights: buttons.map((r) => Math.round(r.height))
+    };
+  })()`);
+  check(
+    'Calendario, dettaglio del giorno sul telefono: sta nello schermo e pulsanti grandi',
+    dayDetailPhone.found && dayDetailPhone.noOverflow && dayDetailPhone.rowInside && dayDetailPhone.buttonsOk,
+    JSON.stringify(dayDetailPhone)
+  );
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
