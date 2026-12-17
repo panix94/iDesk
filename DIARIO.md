@@ -49,7 +49,7 @@
 | 16 dicembre 2026 | Scheda cliente: icone a misura, email, più telefoni, prefisso staccato anti-duplicato WhatsApp | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Passo R.1: punto delle migliaia negli importi | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Passo R.2: promemoria preventivi leggibile sul telefono | — | Pubblicato (vedi voce) |
-| 17 dicembre 2026 | Passo R.3: il “+” non copre più le schede sul telefono | — | In locale (non pubblicato) |
+| 17 dicembre 2026 | Passo R.3: il “+” non copre più le schede sul telefono | — | Pubblicato (vedi voce) |
 
 ---
 
@@ -1797,7 +1797,7 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 **Problemi:** nessuno.
 
-**Pubblicazione:** commit locale, non pubblicato.
+**Pubblicazione:** commit `e7d20d0` pubblicato su `main`; CI verde (108/108) e sito online verificato con cache `idesk-v39`.
 
 **Prossimo:** passo R.4: vista mese del calendario che esce dallo schermo su PC.
 
