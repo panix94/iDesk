@@ -422,6 +422,5 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 | DT-19 | Riepilogo | "Preventivi in attesa" conta anche le bozze | — (correttezza) | Bassa |
 | DT-20 | `css/theme.css` | Variabili storiche `--blue`, `--blue-soft`, `--wood-*` tenute per compatibilità | COD-6 | Bassa |
 | DT-21 | `css/style.css` | Raggi degli angoli scritti a mano (10–16 px) invece che da variabile: in Metro alcuni angoli restano morbidi | COD-5 | Bassa |
-| DT-22 | Calendario, vista mese su PC | Con interventi lunghi la griglia esce a destra (1366 px: venerdì tagliato, weekend fuori schermo) | UI-8 | Alta |
 | DT-23 | Calendario, dettaglio del giorno | Titolo intervento attaccato al nome del lavoro ("cappaCucina") | UI-8 | Media |
 | DT-24 | Importazione backup | Ogni elemento importato ricarica tutto (DT-7): con ~100 elementi in cloud servono minuti | PRE-1 | Media |

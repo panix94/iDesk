@@ -123,6 +123,10 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Pulsanti e modali facili da toccare.
 - [ ] Il form preventivo è utilizzabile.
 
+### Calendario
+
+- [ ] A 1366 px la vista mese sta nello schermo e i titoli lunghi finiscono con “…”.
+
 ### PWA
 
 - [ ] Il manifest viene caricato.
@@ -222,9 +226,11 @@ Il test:
     `27.577,20 €`, `0,00 €`, `-5,00 €`);
 39. verifica il promemoria preventivi a 360 px (nome e numero separati,
     “Sollecita” intero);
-40. verifica a 390×844 che scorrendo in fondo il “+” non copra le schede.
+40. verifica a 390×844 che scorrendo in fondo il “+” non copra le schede;
+41. verifica il calendario mese a 1366 px: sette colonne dentro lo schermo
+    e titoli lunghi accorciati con “…”.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 108 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 109 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

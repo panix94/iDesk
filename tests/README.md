@@ -119,7 +119,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     pulsante “Sollecita” intero a 360 px.
 43. Telefono (390×844): scorrendo in fondo, il pulsante “+” non copre le
     schede né i loro pulsanti.
-44. Nessun errore JavaScript.
+44. Calendario mese a 1366 px: sette colonne dentro lo schermo e titoli
+    lunghi accorciati con “…”.
+45. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

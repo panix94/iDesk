@@ -938,6 +938,44 @@ async function run() {
     await evaluate(`document.querySelector('#calendar-grid').textContent.includes('Primo sopralluogo')`)
   );
 
+  // Calendario mese su PC: sette colonne dentro lo schermo e titoli con "…"
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(400);
+  const calendarFit = await evaluate(`(() => {
+    const intervention = state.interventions[0];
+    const oldTitle = intervention.title;
+    intervention.title = 'Montaggio pensili e cappa con finitura su misura';
+    state.calendarMode = 'month';
+    state.calendarDate = todayISO();
+    renderCalendar();
+    const grid = document.querySelector('#calendar-grid');
+    const view = document.querySelector('#view-calendar');
+    const gr = grid.getBoundingClientRect();
+    const vr = view.getBoundingClientRect();
+    const days = [...grid.querySelectorAll('.cal-day')].map((d) => d.getBoundingClientRect());
+    const longEvent = [...grid.querySelectorAll('.cal-ev')]
+      .find((e) => e.textContent.includes('Montaggio pensili e cappa'));
+    const result = {
+      gridInside: gr.right <= vr.right + 1 && gr.width <= vr.width + 1,
+      daysInside: Math.max(...days.map((r) => r.right)) <= vr.right + 1,
+      noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+      truncated: !!longEvent && longEvent.scrollWidth > longEvent.clientWidth &&
+        getComputedStyle(longEvent).textOverflow === 'ellipsis',
+      gridWidth: Math.round(gr.width),
+      viewWidth: Math.round(vr.width)
+    };
+    intervention.title = oldTitle;
+    renderCalendar();
+    return result;
+  })()`);
+  check(
+    'Calendario mese: colonne dentro lo schermo e titoli con “…”',
+    calendarFit.gridInside && calendarFit.daysInside && calendarFit.noOverflow && calendarFit.truncated,
+    JSON.stringify(calendarFit)
+  );
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(300);
+
   await evaluate(`document.querySelector('#cal-day-detail [data-action="toggle-intervention"]').click()`);
   await sleep(900);
   check(

@@ -50,6 +50,7 @@
 | 16 dicembre 2026 | Passo R.1: punto delle migliaia negli importi | — | Pubblicato (vedi voce) |
 | 16 dicembre 2026 | Passo R.2: promemoria preventivi leggibile sul telefono | — | Pubblicato (vedi voce) |
 | 17 dicembre 2026 | Passo R.3: il “+” non copre più le schede sul telefono | — | Pubblicato (vedi voce) |
+| 17 dicembre 2026 | Passo R.4: calendario mese dentro lo schermo su PC | — | In locale (non pubblicato) |
 
 ---
 
@@ -1800,6 +1801,28 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 **Pubblicazione:** commit `e7d20d0` pubblicato su `main`; CI verde (108/108) e sito online verificato con cache `idesk-v39`.
 
 **Prossimo:** passo R.4: vista mese del calendario che esce dallo schermo su PC.
+
+## 17 dicembre 2026 — Passo R.4: calendario mese dentro lo schermo su PC
+
+**Obiettivo:** correggere il difetto DT-22: a 1366 px, con interventi dai titoli lunghi, la griglia del mese si allargava fino a 1709 px e venerdì, sabato e domenica finivano fuori schermo.
+
+**Modifiche:**
+- `css/style.css` — le sette colonne del mese (e della settimana) possono restringersi (`minmax(0, 1fr)`), le celle hanno `min-width: 0` e i titoli lunghi si accorciano con “…” (UI-8).
+- `service-worker.js` — cache `idesk-v40`.
+- `tests/smoke.mjs` — nuovo controllo a 1366×800 con un titolo lungo: griglia e giorni dentro la vista, nessuno scorrimento orizzontale, titolo accorciato con “…”.
+- `docs/STANDARD.md` — tolta la riga DT-22; `docs/PIANO-FUNZIONI.md` — R.4 segnato fatto; `CHANGELOG.md`, `tests/README.md`, `docs/TESTING.md` aggiornati.
+
+**Test:**
+- `node --check` su `tests/smoke.mjs` e `service-worker.js`: superato.
+- Smoke test in locale con profilo pulito: **109/109** controlli superati.
+- Foto con dati inventati a 1366×800, 390×844 e 360×740 nei tre temi (Betulla, Metro, Noce scuro), guardate: mese completo su PC, titoli con “…”; anche la vista settimana resta dentro lo schermo.
+- Misure: griglia 993 px dentro una vista da 1035 px; documento 1351 px su finestra 1366 px, nessuno scorrimento orizzontale.
+
+**Problemi:** sul telefono i titoli nel mese si riducono a poche lettere (“0…”): il mese resta leggibile come calendario, ma per i dettagli conviene usare Settimana o Giorno.
+
+**Pubblicazione:** commit locale, non pubblicato.
+
+**Prossimo:** passo R.5: titolo intervento e nome lavoro attaccati nel dettaglio del giorno.
 
 ---
 

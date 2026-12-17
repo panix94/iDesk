@@ -133,6 +133,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Calendario: la vista mese a 1366 px resta dentro lo schermo; i titoli
+  lunghi finiscono con “…” invece di allargare le colonne (DT-22, UI-8).
 - Telefono: in fondo alle pagine c'è più spazio, così il pulsante tondo “+”
   non copre più l'ultima scheda e i suoi pulsanti (DT-3, UI-3).
 - Promemoria dei preventivi in attesa: nome cliente e numero sono separati
