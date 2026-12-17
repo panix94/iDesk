@@ -11,7 +11,7 @@
 | `#splash` | Schermata di avvio |
 | `#app` | App vera e propria |
 | `.sidebar` | Menu laterale desktop + utente + Esci |
-| `#view-dashboard` | Riepilogo (statistiche e ultimi elementi) |
+| `#view-dashboard` | Oggi: data e saluto, agenda di oggi, Da sollecitare, Soldi del mese, Lavori aperti |
 | `#view-clients` | Clienti (ricerca, elenco, nuovo cliente) |
 | `#view-quotes` | Preventivi (filtri, elenco, nuovo preventivo) |
 | `#view-jobs` | Lavori (filtri, elenco, nuovo lavoro) |
@@ -37,13 +37,14 @@ Gli script sono caricati in quest'ordine:
 <script src="js/store.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/render.js"></script>
+<script src="js/home.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
 <script src="js/events.js"></script>
 ```
 
-## 2. Logica divisa per sezione — sezioni e funzioni (ordine dei file: utils, store, auth, render, modals, actions, print, events)
+## 2. Logica divisa per sezione — sezioni e funzioni (ordine dei file: utils, store, auth, render, home, modals, actions, print, events)
 
 | Area | Funzioni / elementi | Note |
 |---|---|---|
@@ -64,7 +65,8 @@ Gli script sono caricati in quest'ordine:
 | Avvio | `boot` | Chiamata in fondo al file |
 | Navigazione | `showView`, `renderAll` | Nessun router |
 | Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
-| Rendering | `renderDashboard`, `renderOnboarding`, `renderQuoteReminders`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML |
+| Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `interventionAddress`, `todayAgendaItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, Da sollecitare, Soldi del mese, Lavori aperti |
+| Rendering | `renderOnboarding`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML |
 | Modali | `openModal`, `closeModal`, `askConfirm` | Focus e conferme |
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
@@ -110,11 +112,12 @@ Gli script sono caricati in quest'ordine:
 | Temi | `css/theme.css`: tre temi (Betulla predefinito in `:root`, Metro, Noce) con le stesse variabili, caratteri (`@font-face` su `fonts/`), dettagli firma, anteprime di Impostazioni → Aspetto. `--primary` = riempimento, `--primary-ink` = testo/icone/bordi. Unico posto dei colori |
 | Scelta del tema | `js/theme.js` (nel `<head>`, prima dei CSS): `loadThemeChoice`, `resolveTheme`, `applyTheme`, `setThemeChoice`; chiave `idesk_theme`; "auto" = Betulla / Noce in modalità scura. Collegato in `js/events.js` (`name="theme-choice"`) e `js/render.js` (spunta in Impostazioni) |
 | Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
+| Home "Oggi" | `css/home.css`: intestazione con data, griglia della home, agenda di oggi, "Da sollecitare", "Soldi del mese" con nastro, "Lavori aperti" con passi |
 | Variabili e base | Colori, tipografia, reset |
 | Logo / Bottoni / Campi | Componenti riutilizzabili |
 | Struttura dell'app | Layout, sidebar, main, topbar |
 | Intestazioni sezioni | Titoli e azioni |
-| Riepilogo | Statistiche e righe mini |
+| Riepilogo | Vecchi stili delle schede numeriche (restano per le altre sezioni) |
 | Badge di stato | Colori per stati preventivi/lavori |
 | Clienti / Preventivi / Lavori | Schede e liste |
 | Stato vuoto | Messaggi “nessun dato” |

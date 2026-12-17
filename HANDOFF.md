@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 17 dicembre 2026 |
-| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5 fatti in locale (`idesk-v41`), da pubblicare |
-| **Fase attuale** | [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti in locale**, da pubblicare; poi **Fase 0** (0.1 richiede l'utente) |
+| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5 e la nuova home "Oggi" fatti in locale (`idesk-v42`), da pubblicare quando l'utente dice "pubblica" |
+| **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passo 1 (home Oggi) fatto**; mancano passi 2 (barra telefono con "+" centrale, via il FAB), 3 (Clienti come rubrica), 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 111/111 in locale (17 dicembre 2026); in CI 108/108 sul commit `086c385` |
+| **Ultimi test** | Smoke test 113/113 in locale (17 dicembre 2026); in CI 108/108 sul commit `086c385` |
 | **Chi lavora** | Da ora soprattutto DeepSeek: seguire alla lettera AGENTS.md e il piano |
 
 ---
@@ -32,7 +32,7 @@ handoff e piano, e salva con un commit. Non pubblicare (push) senza chiedermelo.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Pubblicare R.4–R.5** (calendario mese e dettaglio giorno) | R.1–R.3 pubblicati; R.4–R.5 fatti in locale, da pubblicare solo su richiesta. Nessun database. Dettagli in [piano](docs/PIANO-FUNZIONI.md) |
+| 1 | **Passi grafici 2–4** dal modello `docs/prove-grafiche.html` | Già approvati dall'utente; senza pubblicare. Poi pubblicare R.4–R.5 + grafica solo su richiesta |
 | 2 | **Fase 0**: fondamenta (test su progetto Supabase di prova, via Prova locale, dati di esempio, salvataggi mirati, archivio file) | **0.1 richiede l'utente**: creare il progetto di prova e i Secrets |
 | 3 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta, approvata dall'utente |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
@@ -51,7 +51,9 @@ Impostazioni + cassetto trascinabile) e pulsante "+".
 - **Lavori** con stato, foto (max 6, dentro la riga), costi; **interventi**
   programmati e **calendario** mese/settimana/giorno.
 - **Soldi** (entrate/spese), **Magazzino** (materiali e movimenti),
-  **Listino**, **Riepilogo** con promemoria e checklist primi passi.
+  **Listino**, **Oggi** (schermata principale: agenda di oggi con
+  "Portami lì"/"Chiama"/"Inizia-Completa", "Da sollecitare", "Soldi del
+  mese" col nastro, "Lavori aperti", checklist primi passi).
 - **Aspetto**: tre temi (Betulla, Metro, Noce scuro) + Automatico
   ([ADR-012](docs/DECISIONS.md)); caratteri in `fonts/`.
 - Backup JSON v2 e CSV, importazione backup, eliminazione account.
@@ -76,7 +78,7 @@ Impostazioni + cassetto trascinabile) e pulsante "+".
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v41` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 non sono pubblicati): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v42` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 e la grafica non sono pubblicati): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

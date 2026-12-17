@@ -107,7 +107,18 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
-- **Grafica rifatta — tema “Rovere moderno e salvia”** (scelto sulla pagina
+- **Home "Oggi"** al posto del vecchio Riepilogo: data e saluto del
+  giorno, agenda degli interventi di oggi con ora, cliente, indirizzo e
+  pulsanti "Portami lì" (Google Maps), "Chiama", "Inizia/Completa";
+  pannello "Da sollecitare" per i preventivi inviati da più di 7 giorni;
+  "Soldi di {mese}" con incassato, totale accettato, nastro della
+  percentuale, mancante e spese del mese; "Lavori aperti" con passi
+  fatti. Spariscono le sei schede numeriche dalla home (i numeri restano
+  nelle sezioni Soldi e altrove); la voce di menu si chiama "Oggi".
+  Nuovi `css/home.css` e `js/home.js`, icone `today` e `route`, firme
+  dei temi per la home (puntini in Betulla, righello in Metro, riquadri
+  senza bordi in Noce), cache `idesk-v42`.
+- **Grafica rifatta — tema "Rovere moderno e salvia"** (scelto sulla pagina
   di prova `prove-grafiche.html`, poi rimossa): rovere chiaro e salvia,
   angoli morbidi, nuovo logo “Armadio” in tutta l'app, nelle pagine
   pubbliche, come icona della scheda di Chrome e come icona installata

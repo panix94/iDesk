@@ -323,7 +323,7 @@ function bindMoreAndQuick() {
    Una sola "sentinella" nella cronologia del browser (pushState):
    a ogni indietro il sistema ferma qui dentro, noi chiudiamo il modulo
    aperto oppure torniamo alla schermata precedente, poi rimettiamo la
-   sentinella. Nel Riepilogo (schermata principale) servono due pressioni
+   sentinella. In Oggi (schermata principale) servono due pressioni
    entro 2 secondi per uscire davvero: niente uscite accidentali (e
    niente riaperture con schermata iniziale a sorpresa).
    Dopo aver salvato un modulo, indietro NON lo riapre: i moduli non
@@ -369,14 +369,14 @@ function handleBackButton() {
     return;
   }
 
-  /* 3) Riepilogo: prima pressione avvisa, seconda entro 2s esce */
+  /* 3) Oggi: prima pressione avvisa, seconda entro 2s esce */
   const now = Date.now();
   if (now - lastRootBackAt < 2000) {
     exitingByBack = true;
     history.back();
   } else {
     lastRootBackAt = now;
-    toast('Sei nel Riepilogo: premi di nuovo indietro per uscire.');
+    toast('Sei in Oggi: premi di nuovo indietro per uscire.');
     armBackSentinel();
   }
 }

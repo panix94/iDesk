@@ -1851,6 +1851,38 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 17 dicembre 2026 — Passo grafico 1: home "Oggi"
+
+**Obiettivo:** ricreare la schermata principale come nel modello `docs/prove-grafiche.html`: data e saluto, appuntamenti di oggi, Da sollecitare, Soldi del mese con nastro e Lavori aperti; togliere le 6 schede numeriche dalla home e chiamare la voce di menu "Oggi". L'utente ha approvato in anticipo i 4 passi grafici e non è raggiungibile: si procede senza chiedere conferme intermedie e senza pubblicare.
+
+**Contesto:** dopo R.5 il modello grafico era stato recuperato; si procede un passo per volta, senza toccare il database.
+
+**Modifiche:**
+- `index.html` — `#view-dashboard` riscritta con intestazione data/saluto, pannello Oggi, Da sollecitare, Soldi del mese, Lavori aperti; rimossi `.stats-grid` (6 schede), `.quick-actions` e `.dash-grid`; voce sidebar, titolo pagina e casella "Menu del telefono" a "Oggi" con icona `today`; caricati `css/home.css` e `js/home.js`.
+- `js/home.js` (nuovo) — `staleQuotes`, `todayInterventions` (esclude Annullato, ordina per ora), `interventionAddress`, `todayAgendaItem` ("Portami lì" con Google Maps, "Chiama", "Inizia/Completa"), `renderQuoteReminders` ("Da sollecitare"), `renderTodayMoney` (incassato del mese, totale accettati, mancante, percentuale, spese del mese), `renderTodayJobs` (fino a 3, con i passi), `todaySummary`, `renderDashboard`.
+- `js/render.js` — tolti il vecchio `renderDashboard` e `renderQuoteReminders`; `VIEW_TITLES.dashboard = 'Oggi'`.
+- `js/utils.js` — icone `today` e `route`; `MENU_ITEMS` dashboard = "Oggi".
+- `js/events.js` — messaggio del tasto indietro e commenti aggiornati a "Oggi".
+- `css/home.css` (nuovo) e `css/theme.css` — stili della home, variabili `--nudge-bg`, `--tape`, `--tape-track` nei tre temi e firme (puntini in Betulla, righello in Metro, riquadri senza bordi in Noce).
+- `aiuto.html` — testi visibili aggiornati ("Oggi" al posto di "Riepilogo").
+- `service-worker.js` — cache `idesk-v42`, aggiunti `css/home.css` e `js/home.js`.
+- `tests/smoke.mjs` — controlli adattati al nuovo comportamento (TST-5: le vecchie schede numeriche non ci sono più; selettori spostati su agenda, nastro, lavori; icona euro controllata sulla voce Soldi) e nuovi controlli: data/saluto, agenda di oggi con ora/titolo/mappa/Chiama/pulsante stato, esclusione degli annullati, nastro al 100%, spese e incassati del mese, "Da sollecitare" e frase riassuntiva, nessuna vecchia scheda, voce menu "Oggi".
+- `CHANGELOG.md`, `HANDOFF.md`, `docs/CODE-MAP.md` aggiornati.
+
+**Test:**
+- `node --check` su tutti i file JS toccati/nuovi, `service-worker.js`, `tests/smoke.mjs`: superato.
+- Smoke test in locale con profilo pulito: **113/113** controlli superati.
+- Foto con dati inventati (`tests/dati-esempio/genera.py`) a 1366×800, 390×844 e 360×740 nei tre temi (Betulla, Metro, Noce scuro), guardate: 2 interventi di oggi (escluso quello annullato delle 14:30), "Da sollecitare" con il preventivo di 12 giorni, nastro al 9%, spese del mese, 3 lavori aperti con i passi; nessuno scorrimento orizzontale; pulsanti dell'agenda alti 44 px sul telefono.
+- In PC il pannello Lavori aperti resta sotto la piega a 1366×800 (si scorre): va bene, come nel modello.
+
+**Problemi:** `css/style.css` e `js/render.js` sono oltre le soglie COD-1: il codice nuovo è stato messo in file nuovi (`css/home.css`, `js/home.js`) per non allungarli; resta DT-16 (divisione dei file lunghi) per un passo dedicato.
+
+**Pubblicazione:** commit locale, non pubblicato.
+
+**Prossimo:** passo grafico 2: barra del telefono con Oggi, Clienti, + centrale (apre le azioni rapide), Preventivi, Altro; via il pulsante "+" in basso a destra e la relativa opzione nelle Impostazioni.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

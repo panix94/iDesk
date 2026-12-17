@@ -74,6 +74,8 @@ const ICONS = {
   clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
   euro: svgWrap('<path d="M4.5 10h9"/><path d="M4.5 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>'),
   chart: svgWrap('<path d="M6 20v-7"/><path d="M12 20V5"/><path d="M18 20v-11"/>'),
+  today: svgWrap('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
+  route: svgWrap('<path d="M3 11 21 3l-8 18-2-8z"/>'),
   calendar: svgWrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'),
   chevronLeft: svgWrap('<path d="M14 6l-6 6 6 6"/>'),
   chevronRight: svgWrap('<path d="M10 6l6 6-6 6"/>'),
@@ -105,7 +107,7 @@ const LS = {
    si aprono tirando su la linguetta "Altro". Vale su questo dispositivo:
    sul PC il menu laterale resta completo. */
 const MENU_ITEMS = [
-  { name: 'dashboard', label: 'Riepilogo', icon: 'grid' },
+  { name: 'dashboard', label: 'Oggi', icon: 'today' },
   { name: 'clients', label: 'Clienti', icon: 'users' },
   { name: 'quotes', label: 'Preventivi', icon: 'file' },
   { name: 'jobs', label: 'Lavori', icon: 'briefcase' },

@@ -14,6 +14,7 @@
   <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/home.css">
 </head>
 <body>
 
@@ -37,7 +38,7 @@
 
       <nav class="side-nav" aria-label="Menu principale">
         <button type="button" class="nav-item" data-nav="dashboard">
-          <span data-icon="grid"></span><span>Riepilogo</span>
+          <span data-icon="today"></span><span>Oggi</span>
         </button>
         <button type="button" class="nav-item" data-nav="clients">
           <span data-icon="users"></span><span>Clienti</span>
@@ -83,7 +84,7 @@
             <span class="logo-mark"><img src="icons/logo-armadio.svg" alt=""></span>
             <span class="brand-name">iDesk</span>
           </div>
-          <h1 id="page-title">Riepilogo</h1>
+          <h1 id="page-title">Oggi</h1>
         </div>
         <div class="topbar-right">
           <span class="mode-pill" id="mode-pill" hidden>Prova locale</span>
@@ -93,103 +94,48 @@
 
       <main class="content">
 
-        <!-- ---------- RIEPILOGO ---------- -->
+        <!-- ---------- OGGI ---------- -->
         <section class="view" id="view-dashboard">
-          <div class="hello-row">
-            <div>
-              <h2 class="hello-title" id="hello-title">Ciao!</h2>
-              <p class="muted" id="hello-sub">Ecco come sta andando il tuo lavoro.</p>
-            </div>
-          </div>
+          <header class="home-head">
+            <p class="home-date" id="today-date"></p>
+            <h2 class="hello-title" id="hello-title">Ciao!</h2>
+            <p class="lede" id="hello-sub">Ecco come sta andando il tuo lavoro.</p>
+          </header>
 
           <section class="panel onboarding-box" id="onboarding-box" hidden></section>
 
-          <section class="panel reminder-box" id="quote-reminders" hidden></section>
-
-          <div class="stats-grid">
-            <article class="stat-card">
-              <div class="stat-icon green"><span data-icon="euro"></span></div>
-              <div>
-                <p class="stat-label">Incassi totali</p>
-                <p class="stat-value" id="stat-revenue">0,00 €</p>
-                <p class="stat-hint" id="stat-revenue-hint">Pagamenti e altre entrate</p>
+          <div class="home-board">
+            <section class="panel today-panel">
+              <div class="panel-top">
+                <h3>Oggi</h3>
+                <button type="button" class="link-btn" data-nav="calendar">Apri il calendario</button>
               </div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon amber"><span data-icon="euro"></span></div>
-              <div>
-                <p class="stat-label">Da incassare</p>
-                <p class="stat-value" id="stat-collect">0,00 €</p>
-                <p class="stat-hint">Accettati, non ancora pagati</p>
-              </div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon amber"><span data-icon="euro"></span></div>
-              <div>
-                <p class="stat-label">Spese</p>
-                <p class="stat-value" id="stat-expenses">0,00 €</p>
-                <p class="stat-hint">Registrate e acquisti materiali</p>
-              </div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon green"><span data-icon="chart"></span></div>
-              <div>
-                <p class="stat-label">Netto</p>
-                <p class="stat-value" id="stat-net">0,00 €</p>
-                <p class="stat-hint">Entrate meno spese</p>
-              </div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon blue"><span data-icon="clock"></span></div>
-              <div>
-                <p class="stat-label">Preventivi in attesa</p>
-                <p class="stat-value" id="stat-pending">0</p>
-                <p class="stat-hint">Bozze e inviati</p>
-              </div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon amber"><span data-icon="briefcase"></span></div>
-              <div>
-                <p class="stat-label">Lavori in corso</p>
-                <p class="stat-value" id="stat-jobs">0</p>
-                <p class="stat-hint">Da iniziare o in corso</p>
-              </div>
-            </article>
-          </div>
-
-          <div class="quick-actions">
-            <button type="button" class="btn primary" data-action="new-quote">
-              <span data-icon="plus"></span> Nuovo preventivo
-            </button>
-            <button type="button" class="btn ghost" data-action="new-client">
-              <span data-icon="plus"></span> Nuovo cliente
-            </button>
-            <button type="button" class="btn ghost" data-action="new-job">
-              <span data-icon="plus"></span> Nuovo lavoro
-            </button>
-          </div>
-
-          <div class="dash-grid">
-            <section class="panel">
-              <div class="panel-head">
-                <h3>Ultimi preventivi</h3>
-                <button type="button" class="link-btn" data-nav="quotes">Vedi tutti</button>
-              </div>
-              <div id="dash-quotes" class="mini-list"></div>
+              <div id="today-agenda"></div>
             </section>
-            <section class="panel">
-              <div class="panel-head">
-                <h3>Lavori in corso</h3>
-                <button type="button" class="link-btn" data-nav="jobs">Vedi tutti</button>
+
+            <div class="home-side">
+              <section class="panel reminder-box nudge" id="quote-reminders" hidden></section>
+
+              <section class="panel money-panel" id="today-money">
+                <div class="panel-top">
+                  <h3 id="today-money-title">Soldi del mese</h3>
+                  <button type="button" class="link-btn" data-nav="money">Dettagli</button>
+                </div>
+                <p class="money-line">Incassati</p>
+                <p class="big" id="today-received">0,00 €</p>
+                <p class="money-line">su <strong id="today-accepted-total">0,00 €</strong> di preventivi accettati</p>
+                <div class="tape" id="today-tape" role="img" aria-label="Incassato lo 0 per cento"><b id="today-tape-fill"></b></div>
+                <div class="tape-legend"><span>Mancano <strong id="today-missing">0,00 €</strong></span><span id="today-percent">0%</span></div>
+                <div class="spese"><span>Spese del mese</span><strong id="today-expenses">0,00 €</strong></div>
+              </section>
+            </div>
+
+            <section class="panel jobs-panel">
+              <div class="panel-top">
+                <h3>Lavori aperti</h3>
+                <button type="button" class="link-btn" data-nav="jobs">Tutti i lavori</button>
               </div>
-              <div id="dash-jobs" class="mini-list"></div>
-            </section>
-            <section class="panel panel-wide" id="dash-date-panel" hidden>
-              <div class="panel-head">
-                <h3>Prossimi interventi</h3>
-                <button type="button" class="link-btn" data-nav="jobs">Vedi tutti</button>
-              </div>
-              <div id="dash-date-list" class="mini-list"></div>
+              <div id="today-jobs" class="job-list"></div>
             </section>
           </div>
         </section>
@@ -530,7 +476,7 @@
               <p class="muted small">La barra in basso mostra 4 voci: le 3 che scegli qui sotto, più <strong>Impostazioni sempre per ultima a destra</strong>. Le altre categorie si aprono tirando su la barra (linguetta “Altro”). Sul PC il menu laterale resta completo.</p>
               <p class="small" style="margin:10px 0 4px"><strong id="menu-bar-count"></strong></p>
               <div class="menu-choice-list">
-                <label class="menu-choice"><input type="checkbox" data-menu-bar="dashboard"><span data-icon="grid"></span>Riepilogo</label>
+                <label class="menu-choice"><input type="checkbox" data-menu-bar="dashboard"><span data-icon="today"></span>Oggi</label>
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="clients"><span data-icon="users"></span>Clienti</label>
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="quotes"><span data-icon="file"></span>Preventivi</label>
                 <label class="menu-choice"><input type="checkbox" data-menu-bar="jobs"><span data-icon="briefcase"></span>Lavori</label>
@@ -1297,6 +1243,7 @@
   <script src="js/store.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>

@@ -13,7 +13,7 @@
    ============================================================ */
 
 const VIEW_TITLES = {
-  dashboard: 'Riepilogo',
+  dashboard: 'Oggi',
   clients: 'Clienti',
   'client-detail': 'Scheda cliente',
   quotes: 'Preventivi',
@@ -146,7 +146,8 @@ function statusBadge(status) {
     'Rifiutato': 'badge-red',
     'Da iniziare': 'badge-gray',
     'In corso': 'badge-amber',
-    'Completato': 'badge-green'
+    'Completato': 'badge-green',
+    'Programmato': 'badge-blue'
   };
   return '<span class="badge ' + (classes[status] || 'badge-gray') + '">' + esc(status) + '</span>';
 }
@@ -268,7 +269,7 @@ function emptyState(title, text, actionLabel, actionName) {
     '</div>';
 }
 
-/* ---------- Primi passi (checklist nel Riepilogo) ---------- */
+/* ---------- Primi passi (checklist in Oggi) ---------- */
 function renderOnboarding() {
   const box = $('#onboarding-box');
   if (!box) return;
@@ -304,134 +305,7 @@ function renderOnboarding() {
     '</ul>';
 }
 
-/* ---------- Promemoria preventivi senza risposta ---------- */
-function renderQuoteReminders() {
-  const box = $('#quote-reminders');
-  if (!box) return;
-
-  // Per ora i giorni si contano dalla data del preventivo (non esiste
-  // una data di invio salvata): serve solo a ricordare chi sollecitare.
-  const stale = state.quotes
-    .filter((q) => q.status === 'Inviato' && daysSinceISO(q.date) >= 7)
-    .map((q) => ({ q, days: daysSinceISO(q.date) }))
-    .sort((a, b) => b.days - a.days);
-
-  if (!stale.length) {
-    box.hidden = true;
-    box.innerHTML = '';
-    return;
-  }
-
-  box.hidden = false;
-  box.innerHTML =
-    '<h3>Preventivi in attesa di risposta</h3>' +
-    '<p class="reminder-sub">Inviati da più di 7 giorni: vale la pena richiamare il cliente.</p>' +
-    stale.map(({ q, days }) => {
-      const waHref = quoteWhatsAppHref(q);
-      return '<div class="reminder-row">' +
-        '<span class="m-main"><span class="m-name">' + esc(clientName(q.client_id)) + '</span> ' +
-        '<span class="m-meta">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + ' · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span></span>' +
-        '<span class="m-amt">' + esc(fmtMoney(q.total)) + '</span>' +
-        '<span class="reminder-actions">' +
-          (waHref ? '<a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a>' : '') +
-          '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(q.id) + '">Apri</button>' +
-        '</span>' +
-      '</div>';
-    }).join('');
-}
-
-/* ---------- Riepilogo ---------- */
-function renderDashboard() {
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Buongiorno' : (hour < 18 ? 'Buon pomeriggio' : 'Buonasera');
-  $('#hello-title').textContent = greeting + '!';
-
-  const today = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const businessName = state.profile && state.profile.name ? state.profile.name : '';
-  const sub = businessName
-    ? 'Ecco come sta andando ' + businessName + '. Oggi è ' + today + '.'
-    : 'Ecco come sta andando il tuo lavoro. Oggi è ' + today + '.';
-  $('#hello-sub').textContent = sub;
-
-  const accepted = state.quotes.filter((q) => q.status === 'Accettato');
-  const revenue = round2(accepted.reduce((sum, q) => sum + quotePaidTotal(q), 0) + manualEntriesTotal('entrata'));
-  const toCollect = accepted.reduce((sum, q) => sum + quoteRemaining(q), 0);
-  const expenses = round2(manualEntriesTotal('spesa') + purchasesTotal());
-  const netMoney = round2(revenue - expenses);
-  const pending = state.quotes.filter((q) => q.status === 'Bozza' || q.status === 'Inviato').length;
-  const activeJobs = state.jobs.filter((j) => j.status !== 'Completato').length;
-
-  $('#stat-revenue').textContent = fmtMoney(revenue);
-  const revenueHint = $('#stat-revenue-hint');
-  if (revenueHint) revenueHint.textContent = 'Pagamenti e altre entrate';
-  const collectEl = $('#stat-collect');
-  if (collectEl) collectEl.textContent = fmtMoney(toCollect);
-  const expensesEl = $('#stat-expenses');
-  if (expensesEl) expensesEl.textContent = fmtMoney(expenses);
-  const netEl = $('#stat-net');
-  if (netEl) netEl.textContent = fmtMoney(netMoney);
-  $('#stat-pending').textContent = String(pending);
-  $('#stat-jobs').textContent = String(activeJobs);
-  renderOnboarding();
-  renderQuoteReminders();
-
-  const latestQuotes = state.quotes.slice(0, 4);
-  const quotesBox = $('#dash-quotes');
-  if (!latestQuotes.length) {
-    quotesBox.innerHTML = '<p class="mini-empty">Nessun preventivo ancora.<br>Creane uno con “Nuovo preventivo”.</p>';
-  } else {
-    quotesBox.innerHTML = latestQuotes.map((q) => {
-      return '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
-        '<span class="mini-main">' +
-          '<span class="mini-title">' + esc(clientName(q.client_id)) + '</span>' +
-          '<span class="mini-sub">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + '</span>' +
-        '</span>' +
-        statusBadge(q.status) +
-        '<span class="mini-amount">' + esc(fmtMoney(q.total)) + '</span>' +
-      '</button>';
-    }).join('');
-  }
-
-  const active = state.jobs.filter((j) => j.status !== 'Completato').slice(0, 4);
-  const jobsBox = $('#dash-jobs');
-  if (!active.length) {
-    jobsBox.innerHTML = '<p class="mini-empty">Nessun lavoro in corso.<br>Quando inizi un lavoro, lo trovi qui.</p>';
-  } else {
-    jobsBox.innerHTML = active.map((j) => {
-      return '<button type="button" class="mini-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
-        '<span class="mini-main">' +
-          '<span class="mini-title">' + esc(j.title) + '</span>' +
-          '<span class="mini-sub">' + esc(clientName(j.client_id)) + '</span>' +
-        '</span>' +
-        statusBadge(j.status) +
-      '</button>';
-    }).join('');
-  }
-
-  const upcoming = state.interventions
-    .filter((i) => i.status !== 'Completato' && i.status !== 'Annullato')
-    .map((i) => ({ intervention: i, job: jobById(i.job_id), diff: interventionDiffDays(i.date) }))
-    .filter((x) => x.job && x.diff !== null)
-    .sort((a, b) => a.diff - b.diff || String(a.intervention.time || '').localeCompare(String(b.intervention.time || '')))
-    .slice(0, 5);
-  const datePanel = $('#dash-date-panel');
-  const dateBox = $('#dash-date-list');
-  if (datePanel && dateBox) {
-    datePanel.hidden = !upcoming.length;
-    if (upcoming.length) {
-      dateBox.innerHTML = upcoming.map(({ intervention, job, diff }) => {
-        const when = diff < 0 ? 'Scaduto il ' + fmtDate(intervention.date) : (diff === 0 ? 'Oggi' : (diff === 1 ? 'Domani' : fmtDate(intervention.date)));
-        return '<button type="button" class="mini-row" data-action="edit-intervention" data-id="' + esc(intervention.id) + '">' +
-          '<span class="mini-main">' +
-            '<span class="mini-title">' + esc(intervention.title || job.title) + '</span>' +
-            '<span class="mini-sub">' + esc(job.title) + ' · ' + esc(clientName(job.client_id)) + ' · ' + esc(when) + (intervention.time ? ' ' + esc(intervention.time) : '') + '</span>' +
-          '</span>' +
-          '<span class="chip ' + (intervention.status === 'In corso' ? 'wait' : '') + '">' + esc(intervention.status) + '</span>' +
-        '</button>';
-      }).join('');
-    }
-  }
-}
+/* La home "Oggi" (dashboard, promemoria, soldi del mese, lavori aperti) è in js/home.js. */
 
 /* ---------- Calendario interventi ---------- */
 function interventionsByDate() {

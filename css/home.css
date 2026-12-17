@@ -1,0 +1,188 @@
+/* ============================================================
+   iDesk — Home "Oggi"
+   ------------------------------------------------------------
+   Stili della schermata principale: intestazione con data,
+   agenda di oggi, "Da sollecitare", "Soldi del mese" col nastro
+   e "Lavori aperti". Colori e caratteri vengono da theme.css.
+   ============================================================ */
+
+.home-head { margin-bottom: 20px; }
+.home-date { color: var(--muted); font-size: .9rem; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 6px 0 0; font-size: 1rem; }
+
+.home-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.home-side { display: grid; gap: 16px; min-width: 0; }
+.today-panel, .jobs-panel, .money-panel { min-width: 0; }
+.jobs-panel { grid-column: 1 / -1; }
+
+.panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.panel-top h3 { margin: 0; }
+.home-board .panel-top .link-btn { padding: 4px 6px; font-size: .86rem; }
+
+.num { font-variant-numeric: tabular-nums; }
+
+.btn.soft {
+  background-color: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary-ink);
+  box-shadow: none;
+}
+.btn.soft:hover { background-color: color-mix(in srgb, var(--primary-soft) 82%, var(--primary)); }
+.btn.soft:active { background-color: color-mix(in srgb, var(--primary-soft) 70%, var(--primary)); }
+.btn.soft .ripple-ink { background: color-mix(in srgb, var(--primary-ink) 16%, transparent); }
+
+/* ---------- Agenda di oggi ---------- */
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.agenda li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 0;
+  position: relative;
+}
+.agenda li + li { border-top: 1px solid var(--line); }
+.agenda .t {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: var(--head-weight);
+  line-height: 1.2;
+}
+.agenda h4 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.agenda .where {
+  color: var(--muted);
+  font-size: .88rem;
+  margin-top: 2px;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.agenda .where svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.agenda .where span { min-width: 0; overflow-wrap: anywhere; }
+.agenda .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.agenda-title, .job-title-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  border-radius: 6px;
+}
+.agenda-title:hover, .job-title-btn:hover { color: var(--primary-ink); }
+
+/* ---------- Da sollecitare (promemoria) ---------- */
+.nudge { background: var(--nudge-bg); border-color: transparent; }
+.home-side .reminder-box { margin-bottom: 0; }
+.nudge h3 { color: var(--ink); }
+.nudge .reminder-sub { margin: 0 0 6px; font-size: .86rem; color: var(--ink-soft); }
+
+/* ---------- Soldi del mese ---------- */
+.money-line { font-size: .95rem; color: var(--muted); }
+.money-line strong { color: var(--ink); }
+.big {
+  font-family: var(--font-display);
+  font-weight: var(--head-weight);
+  font-size: 1.9rem;
+  letter-spacing: var(--head-track);
+  line-height: 1.1;
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.tape {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tape-track);
+  margin: 14px 0 8px;
+  overflow: hidden;
+}
+.tape > b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--tape);
+  border-radius: inherit;
+  transition: width .25s ease;
+}
+.tape-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: .82rem;
+  color: var(--muted);
+}
+.tape-legend strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.spese {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: .88rem;
+  color: var(--muted);
+}
+.spese strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- Lavori aperti ---------- */
+.job-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.job {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--gray-soft);
+  min-width: 0;
+}
+.job h4 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: .95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.job p { color: var(--muted); font-size: .84rem; margin-top: 2px; }
+.steps { display: flex; gap: 4px; margin-top: 12px; }
+.steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--tape-track); }
+.steps i.on { background: var(--green); }
+.job .step-label { font-size: .78rem; margin-top: 6px; color: var(--ink); }
+
+/* ---------- Telefono e schermi stretti ---------- */
+@media (max-width: 959px) {
+  .home-head { margin-bottom: 16px; }
+  .home-board { grid-template-columns: 1fr; gap: 14px; }
+  .home-side { gap: 14px; }
+  .jobs-panel { grid-column: auto; }
+  .agenda li { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  .agenda .t { font-size: 1.1rem; }
+  .agenda .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .agenda .acts > :only-child,
+  .agenda .acts > :nth-child(3):last-child { grid-column: 1 / -1; }
+  .agenda .acts .btn { width: 100%; min-height: 44px; padding: 8px 10px; }
+  .job-list { grid-template-columns: 1fr; gap: 10px; }
+  .money-panel .big { font-size: 1.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape > b { transition: none; }
+}

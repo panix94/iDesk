@@ -65,6 +65,9 @@
   --wood-1: #EBCFB5;
   --wood-2: #CDBFB1;
   --wood-3: #6E5636;
+  --nudge-bg: #F7E9DC;
+  --tape: #48739E;
+  --tape-track: #E7DED3;
 
   /* Stati */
   --green: #5A7A50;
@@ -158,6 +161,9 @@
   --wood-1: #F1D98F;
   --wood-2: #C8BCAE;
   --wood-3: #5E450B;
+  --nudge-bg: #F7E9C2;
+  --tape: #E7B53C;
+  --tape-track: #EFE9E0;
 
   --green: #4F7556;
   --green-soft: #E1EBDF;
@@ -240,6 +246,9 @@
   --wood-1: #8A6F57;
   --wood-2: #6E5B4E;
   --wood-3: #EDB98C;
+  --nudge-bg: #3A2F29;
+  --tape: #EDB98C;
+  --tape-track: #3E342E;
 
   --green: #AFC6A0;
   --green-soft: #36402F;
@@ -340,8 +349,47 @@
 :root[data-theme="noce"] .stat-card,
 :root[data-theme="noce"] .client-card,
 :root[data-theme="noce"] .quote-card,
-:root[data-theme="noce"] .job-card { border-color: transparent; }
+:root[data-theme="noce"] .job-card,
+:root[data-theme="noce"] .job { border-color: transparent; }
 :root[data-theme="noce"] .logo-mark img { filter: saturate(.85) brightness(1.08); }
+
+/* Firme della home "Oggi": puntini e filo in Betulla, righello in Metro,
+   riquadri senza bordi in Noce. */
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .panel-top {
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  background: radial-gradient(circle, rgba(72, 115, 158, .55) .9px, transparent 1.3px) left bottom / 6px 3px repeat-x;
+}
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .agenda li::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 22px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: .7;
+}
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .tape { height: 6px; }
+
+:root[data-theme="metro"] .tape { height: 22px; border-radius: 3px; }
+:root[data-theme="metro"] .tape > b { border-radius: 3px 0 0 3px; }
+:root[data-theme="metro"] .tape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(42, 36, 33, .55) 0 1px, transparent 1px 10%) left top / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, rgba(42, 36, 33, .3) 0 1px, transparent 1px 2%) left top / 100% 5px no-repeat;
+}
+:root[data-theme="metro"] .agenda li { padding-left: 14px; }
+:root[data-theme="metro"] .agenda {
+  border-left: 2px solid var(--line);
+  background: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px 12px) left top / 7px 100% no-repeat;
+}
+:root[data-theme="metro"] .panel.nudge { border-left: 4px solid var(--accent); }
+:root[data-theme="metro"] .steps i.on { background: var(--ink); }
 
 /* Anteprime dei temi in Impostazioni → Aspetto: mostrano i colori di
    ciascun tema qualunque sia quello attivo. */

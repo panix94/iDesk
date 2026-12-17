@@ -294,19 +294,42 @@ async function run() {
   await sleep(900);
   check('Stato lavoro = In corso', (await evaluate('state.jobs[0].status')) === 'In corso');
 
-  // Riepilogo prima dell'accettazione
+  // Home Oggi prima dell'accettazione
   await evaluate(`showView('dashboard')`);
   await sleep(400);
 
+  check(
+    'Home Oggi: nessuna vecchia scheda numerica né riepilogo duplicato',
+    await evaluate(`!document.querySelector('#view-dashboard .stats-grid, #view-dashboard .stat-card, #view-dashboard #dash-date-panel, #view-dashboard .quick-actions')`)
+  );
+
   const dashboard1 = await evaluate(`({
-    pending: document.querySelector('#stat-pending').textContent.trim(),
-    jobs: document.querySelector('#stat-jobs').textContent.trim(),
-    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, '')
+    date: document.querySelector('#today-date').textContent.trim(),
+    summary: document.querySelector('#hello-sub').textContent.trim(),
+    jobs: document.querySelectorAll('#today-jobs .job').length,
+    jobsText: document.querySelector('#today-jobs').textContent,
+    agenda: document.querySelector('#today-agenda').textContent.trim(),
+    received: document.querySelector('#today-received').textContent.replace(/\\s/g, ''),
+    accepted: document.querySelector('#today-accepted-total').textContent.replace(/\\s/g, ''),
+    percent: document.querySelector('#today-percent').textContent.trim()
   })`);
 
-  check('Preventivi in attesa = 1', dashboard1.pending === '1', dashboard1.pending);
-  check('Lavori in corso = 1', dashboard1.jobs === '1', dashboard1.jobs);
-  check('Incassi iniziali = 0', /0,00/.test(dashboard1.revenue), dashboard1.revenue);
+  check(
+    'Home Oggi: data di oggi e saluto',
+    dashboard1.date.length > 5 && dashboard1.summary.length > 5,
+    JSON.stringify({ date: dashboard1.date, summary: dashboard1.summary })
+  );
+  check(
+    'Home Oggi: lavoro aperto in Lavori aperti',
+    dashboard1.jobs === 1 && dashboard1.jobsText.includes('Tapparella camera'),
+    JSON.stringify({ jobs: dashboard1.jobs, text: dashboard1.jobsText })
+  );
+  check(
+    'Home Oggi: agenda vuota e nessun incasso all\'inizio',
+    dashboard1.agenda.includes('Nessun intervento') && /0,00/.test(dashboard1.received) &&
+      /0,00/.test(dashboard1.accepted) && dashboard1.percent === '0%',
+    JSON.stringify(dashboard1)
+  );
   check(
     'Promemoria nascosto senza preventivi vecchi',
     await evaluate(`document.querySelector('#quote-reminders').hidden`)
@@ -326,13 +349,20 @@ async function run() {
 
   const reminder = await evaluate(`({
     visible: !document.querySelector('#quote-reminders').hidden,
-    text: document.querySelector('#quote-reminders').textContent
+    text: document.querySelector('#quote-reminders').textContent,
+    summary: document.querySelector('#hello-sub').textContent.trim()
   })`);
 
   check(
     'Promemoria preventivo in attesa da 14 giorni',
-    reminder.visible && reminder.text.includes('14 giorni') && reminder.text.includes('Mario Rossi'),
+    reminder.visible && reminder.text.includes('Da sollecitare') &&
+      reminder.text.includes('14 giorni') && reminder.text.includes('Mario Rossi'),
     reminder.text.replace(/\\s+/g, ' ').slice(0, 120)
+  );
+  check(
+    'Home Oggi: la frase riassuntiva segnala il preventivo da sollecitare',
+    reminder.summary.includes('1 preventivo da sollecitare'),
+    reminder.summary
   );
 
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
@@ -436,16 +466,20 @@ async function run() {
   await sleep(400);
 
   const dashboard2 = await evaluate(`({
-    pending: document.querySelector('#stat-pending').textContent.trim(),
-    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, ''),
-    collect: document.querySelector('#stat-collect').textContent.replace(/\\s/g, ''),
+    received: document.querySelector('#today-received').textContent.replace(/\\s/g, ''),
+    accepted: document.querySelector('#today-accepted-total').textContent.replace(/\\s/g, ''),
+    missing: document.querySelector('#today-missing').textContent.replace(/\\s/g, ''),
+    percent: document.querySelector('#today-percent').textContent.trim(),
     reminderHidden: document.querySelector('#quote-reminders').hidden
   })`);
 
-  check('Preventivi in attesa dopo accettazione = 0', dashboard2.pending === '0', dashboard2.pending);
   check('Promemoria sparisce dopo accettazione', dashboard2.reminderHidden);
-  check('Incassi pagati dopo accettazione = 0', /0,00/.test(dashboard2.revenue), dashboard2.revenue);
-  check('Da incassare dopo accettazione = 244', /244,00/.test(dashboard2.collect), dashboard2.collect);
+  check(
+    'Home Oggi dopo accettazione: 0 incassati, 244 da incassare',
+    /0,00/.test(dashboard2.received) && /244,00/.test(dashboard2.accepted) &&
+      /244,00/.test(dashboard2.missing) && dashboard2.percent === '0%',
+    JSON.stringify(dashboard2)
+  );
 
   // Pagamento completo del preventivo accettato
   await evaluate(`showView('quotes')`);
@@ -480,13 +514,19 @@ async function run() {
   await sleep(400);
 
   const dashboard3 = await evaluate(`({
-    revenue: document.querySelector('#stat-revenue').textContent.replace(/\\s/g, ''),
-    collect: document.querySelector('#stat-collect').textContent.replace(/\\s/g, '')
+    received: document.querySelector('#today-received').textContent.replace(/\\s/g, ''),
+    accepted: document.querySelector('#today-accepted-total').textContent.replace(/\\s/g, ''),
+    missing: document.querySelector('#today-missing').textContent.replace(/\\s/g, ''),
+    percent: document.querySelector('#today-percent').textContent.trim(),
+    tapeWidth: document.querySelector('#today-tape-fill').style.width,
+    tapeLabel: document.querySelector('#today-tape').getAttribute('aria-label')
   })`);
 
   check(
-    'Incassi dopo pagamento = 244 e da incassare 0',
-    /244,00/.test(dashboard3.revenue) && /0,00/.test(dashboard3.collect),
+    'Home Oggi dopo pagamento: incassati 244, mancano 0, nastro al 100%',
+    /244,00/.test(dashboard3.received) && /244,00/.test(dashboard3.accepted) &&
+      /0,00/.test(dashboard3.missing) && dashboard3.percent === '100%' &&
+      dashboard3.tapeWidth === '100%' && dashboard3.tapeLabel.includes('100 per cento'),
     JSON.stringify(dashboard3)
   );
 
@@ -920,14 +960,41 @@ async function run() {
 
   await evaluate(`showView('dashboard')`);
   await sleep(400);
-  const datePanel = await evaluate(`({
-    visible: !document.querySelector('#dash-date-panel').hidden,
-    text: document.querySelector('#dash-date-list').textContent
+  const todayPanel = await evaluate(`({
+    items: document.querySelectorAll('#today-agenda .agenda li').length,
+    text: document.querySelector('#today-agenda').textContent,
+    title: (document.querySelector('#today-agenda .agenda-title') || {}).textContent || '',
+    mapHref: (document.querySelector('#today-agenda a[href*="google.com/maps/dir"]') || {}).href || '',
+    callHref: (document.querySelector('#today-agenda a[href^="tel:"]') || {}).href || '',
+    toggle: !!document.querySelector('#today-agenda [data-action="toggle-intervention"]'),
+    time: (document.querySelector('#today-agenda .t') || {}).textContent || ''
   })`);
   check(
-    'Pannello prossimi interventi in dashboard',
-    datePanel.visible && datePanel.text.includes('Oggi') && datePanel.text.includes('Primo sopralluogo'),
-    datePanel.text.replace(/\\s+/g, ' ').slice(0, 120)
+    'Home Oggi: agenda di oggi con ora, titolo, mappa, Chiama e stato',
+    todayPanel.items === 1 && todayPanel.text.includes('Primo sopralluogo') &&
+      todayPanel.time.trim() === '09:30' && todayPanel.title === 'Primo sopralluogo' &&
+      todayPanel.mapHref.startsWith('https://www.google.com/maps/dir/') &&
+      todayPanel.callHref.startsWith('tel:') && todayPanel.toggle,
+    JSON.stringify(todayPanel)
+  );
+
+  const cancelledToday = await evaluate(`(() => {
+    const fake = {
+      id: 'test-annullato', job_id: state.jobs[0].id, title: 'Intervento annullato',
+      date: todayISO(), time: '12:00', status: 'Annullato', notes: ''
+    };
+    state.interventions.push(fake);
+    renderDashboard();
+    const text = document.querySelector('#today-agenda').textContent;
+    const items = document.querySelectorAll('#today-agenda .agenda li').length;
+    state.interventions = state.interventions.filter((i) => i.id !== 'test-annullato');
+    renderDashboard();
+    return { hidden: !text.includes('Intervento annullato'), items };
+  })()`);
+  check(
+    'Home Oggi: l’intervento annullato non compare in agenda',
+    cancelledToday.hidden && cancelledToday.items === 1,
+    JSON.stringify(cancelledToday)
   );
 
   // Calendario: mese, settimana, giorno e chiudi/riapri intervento
@@ -1108,8 +1175,9 @@ async function run() {
 
   const navItems = await evaluate(`[...document.querySelectorAll('.side-nav [data-nav]')].map((b) => b.getAttribute('data-nav') + ':' + b.textContent.trim()).join(',')`);
   check(
-    'Menu: Soldi e Magazzino sono voci separate',
-    navItems.includes('money:Soldi') && navItems.includes('warehouse:Magazzino'),
+    'Menu: Soldi e Magazzino sono voci separate, Oggi al posto di Riepilogo',
+    navItems.includes('money:Soldi') && navItems.includes('warehouse:Magazzino') &&
+      navItems.includes('dashboard:Oggi') && !navItems.includes('Riepilogo'),
     navItems
   );
 
@@ -1146,17 +1214,21 @@ async function run() {
   await evaluate(`showView('dashboard')`);
   await sleep(400);
   const moneyDash = await evaluate(`({
-    expenses: document.querySelector('#stat-expenses').textContent.replace(/\\s/g, ''),
-    net: document.querySelector('#stat-net').textContent.replace(/\\s/g, '')
+    expenses: document.querySelector('#today-expenses').textContent.replace(/\\s/g, ''),
+    received: document.querySelector('#today-received').textContent.replace(/\\s/g, ''),
+    title: document.querySelector('#today-money-title').textContent.trim()
   })`);
   check(
-    'Dashboard: spese 50 e netto 214',
-    /50,00/.test(moneyDash.expenses) && /214,00/.test(moneyDash.net),
+    'Home Oggi: soldi del mese con spese 50 e incassati 264',
+    /50,00/.test(moneyDash.expenses) && /264,00/.test(moneyDash.received) &&
+      moneyDash.title.toLowerCase().startsWith('soldi di '),
     JSON.stringify(moneyDash)
   );
 
   await evaluate(`showView('money')`);
   await sleep(300);
+  const moneyNet = await evaluate(`document.querySelector('#money-net').textContent.replace(/\\s/g, '')`);
+  check('Registro Soldi: netto 214', /214,00/.test(moneyNet), moneyNet);
   await evaluate(`document.querySelector('[data-money-kind="spesa"]').click()`);
   await sleep(400);
   const moneyFilterText = await evaluate(`document.querySelector('#money-list').textContent`);
@@ -1630,12 +1702,12 @@ async function run() {
   );
 
   const euroIcon = await evaluate(`(() => {
-    const path = document.querySelector('.stat-icon.green svg path:last-child');
+    const path = document.querySelector('.side-nav [data-nav="money"] svg path:last-child');
     return path ? path.getAttribute('d') : '';
   })()`);
 
   check(
-    'Icona euro della dashboard corretta',
+    'Icona euro della voce Soldi corretta',
     euroIcon === 'M16.5 6.6A7 7 0 1 0 16.5 17.4',
     euroIcon
   );
