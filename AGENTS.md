@@ -35,7 +35,8 @@ L'utente **non è un programmatore**.
   (vedi [`docs/STANDARD.md`](docs/STANDARD.md) §1).
 - Pubblicata su **GitHub Pages**: percorsi sempre relativi.
 
-Se un compito sembra richiedere di violare questi vincoli, **fermati e chiedi**.
+Se un compito sembra richiedere di violare questi vincoli, cerca un'altra
+strada che li rispetti; se non esiste, vale il §5.
 
 ## 3. Il procedimento (sempre questi 7 passi, in quest'ordine)
 
@@ -47,8 +48,7 @@ Se un compito sembra richiedere di violare questi vincoli, **fermati e chiedi**.
    riguardano il compito) e la sezione **"Difetti noti"** in fondo.
 3. Leggi [`docs/PIANO-FUNZIONI.md`](docs/PIANO-FUNZIONI.md): il compito
    normale è il primo passo con stato "da fare" nella tabella §2.
-4. Se il compito è diverso da quello indicato nell'handoff, **chiedi
-   conferma** prima di procedere.
+4. Se l'utente chiede qualcosa di diverso dall'handoff, vale la sua richiesta.
 
 ### Passo 2 — Capire prima di toccare
 - Trova il codice coinvolto **cercando** (ricerca per nome), non leggendo
@@ -63,8 +63,8 @@ Prima di modificare, scrivi (anche solo nella risposta) un piano breve:
 - quali rischi ci sono (dati, sicurezza, telefono, offline);
 - **come verificherai** che funziona (quale test, quale prova a mano).
 
-Se il piano tocca **più di 5 file** o **il database**, mostralo all'utente
-e aspetta il suo ok.
+Poi **procedi**: non aspettare ok tecnici, l'utente non è un programmatore.
+Se il piano tocca più di 5 file o il database, dividilo in commit piccoli.
 
 ### Passo 4 — Modifica piccola e mirata
 - **Un obiettivo per volta.** Non mescolare correzioni, nuove funzioni e
@@ -97,8 +97,7 @@ controllo in [`CONTRIBUTING.md`](CONTRIBUTING.md) §6. Se una risposta è
 ### Passo 7 — Documentare e salvare
 1. Aggiorna i documenti indicati nella tabella di [`CONTRIBUTING.md`](CONTRIBUTING.md) §7.
 2. Commit con messaggio chiaro (formato in `CONTRIBUTING.md`).
-3. **Push solo** se l'utente lo chiede o se pubblicare fa parte del compito.
-   Dopo il push: aspetta la CI verde e GitHub Pages, poi controlla il sito.
+3. Pubblica con `sh tests/pubblica.sh` (§7 punto 7), poi controlla il sito.
 
 ## 4. Divieti assoluti
 
@@ -117,19 +116,31 @@ Non farli **mai**, nemmeno se sembrano scorciatoie comode:
 9. Mai `git push --force`, mai riscrivere la storia, mai saltare i controlli
    automatici.
 10. Mai dire "fatto" senza aver eseguito le verifiche del passo 5.
-11. Mai aggiungere librerie esterne senza chiedere all'utente.
+11. Mai aggiungere librerie esterne non previste dal piano.
 12. Mai mettere dati personali in `HANDOFF.md`, `DIARIO.md` o nei test.
 
-## 5. Quando fermarsi e chiedere
+## 5. Autonomia: quando decidi tu e quando ti fermi
 
-- Il compito non è chiaro o ha più interpretazioni.
-- Serve cambiare il database, la sicurezza o il modo in cui si salvano i dati.
-- Serve cancellare file, dati o funzioni esistenti.
-- Un test fallisce e non capisci perché dopo due tentativi.
-- La soluzione richiede di violare un vincolo del §2 o una regola di
-  `docs/STANDARD.md`.
+L'utente **non sa valutare scelte tecniche**: non chiedergli mai ok su
+codice, file, database, test o GitHub. Quelle scelte le danno il piano,
+`docs/STANDARD.md` e i controlli automatici.
 
-Chiedere costa un minuto; un errore sui dati di un cliente costa la fiducia.
+**Se hai un dubbio tecnico**, in quest'ordine: 1) cerca la risposta nel
+piano, in STANDARD e in DECISIONS; 2) scegli la strada più semplice, che
+cambia meno cose e si può annullare; 3) scrivi la scelta nel diario.
+
+**Fermati e chiedi all'utente solo se:**
+- serve una cosa che può fare solo lui (password, accessi, pagamenti):
+  guidalo clic per clic, senza farti scrivere segreti in chat;
+- si spendono soldi;
+- si cancellano o ricreano dati sul database **vero**: chiedi soltanto
+  "Ci sono già artigiani veri che usano iDesk?". Se sì, non procedere;
+- cambierebbe qualcosa che l'utente **vede o usa** e il piano non lo dice:
+  fai una domanda sola, in parole semplici, con la tua scelta consigliata.
+
+**Se un controllo resta rosso dopo tre tentativi diversi:** non pubblicare.
+Lascia il lavoro in un commit sul ramo, scrivi in `HANDOFF.md` che cosa hai
+provato e l'errore esatto, e chiudi. Mai ammorbidire il test.
 
 ## 6. Fine sessione e handoff
 
@@ -152,15 +163,18 @@ Chiedere costa un minuto; un errore sui dati di un cliente costa la fiducia.
 
 Le decisioni le prende **l'utente**. Chi lavora le esegue **alla lettera**.
 
-1. **Solo il compito assegnato.** Un solo passo, quello indicato
-   dall'utente o dall'handoff. Niente aggiunte, migliorie, riordini o
-   passi successivi, nemmeno se sembrano utili: si **propongono** alla fine.
+1. **Solo quello che dice il piano**, un passo per volta, in ordine.
+   Niente aggiunte, migliorie o riordini, nemmeno se sembrano utili: si
+   **propongono** alla fine. Finito e pubblicato un passo, continua con il
+   successivo da solo; a fine fase fermati e di' all'utente cosa provare.
 2. **Decisioni già prese = chiuse.** Quelle in `HANDOFF.md` §2,
    `docs/PIANO-FUNZIONI.md` e `docs/DECISIONS.md` non si reinterpretano e
-   non si cambiano. Se sembrano sbagliate: fermati, spiega, chiedi.
+   non si cambiano. Se sembrano sbagliate, eseguile lo stesso quando non
+   fanno danni e annota il dubbio nel diario; altrimenti vale il §5.
 3. **Prima di modificare, scrivi la consegna** nella risposta: richiesta
    con le parole dell'utente, file che toccherai, cosa **non** farai, come
-   lo proverai. Se serve un file fuori elenco, fermati e chiedi.
+   lo proverai. Poi procedi senza aspettare. Se serve un file fuori
+   elenco, dillo, spiega perché e tocca solo le righe necessarie.
 4. **"Fatto" vuol dire provato.** Si scrive solo con il codice presente,
    un controllo nuovo che lo dimostra e lo smoke test al 100%, riportando
    l'ultima riga vera del test. Un'idea scritta nel piano **non** è un
@@ -169,16 +183,18 @@ Le decisioni le prende **l'utente**. Chi lavora le esegue **alla lettera**.
    mai togliere o riscrivere quelle vecchie.
 6. **Niente copie di riserva** (`.bak`, `_backup`…) e niente lavoro
    lasciato negli accantonamenti Git: la storia sta nei commit.
-7. **Pubblicare solo su richiesta esplicita** dell'utente in quella
-   sessione: `IDESK_PUBBLICA=si git push origin main`. Un ok vale una volta.
+7. **Si pubblica a ogni passo finito, solo con `sh tests/pubblica.sh`**: va
+   online soltanto se tutti i controlli di GitHub sono verdi. Mai push
+   diretto su `main`, mai unire a mano una richiesta con controlli rossi.
 8. **Regole e controlli non si toccano** (`AGENTS.md`, `CONTRIBUTING.md`,
-   `docs/STANDARD.md`, `tests/regole.mjs`, `.githooks/`,
-   `.github/workflows/`) senza ok dell'utente. In quel caso il commit
-   riporta la riga `Approvato-dall-utente: <parole dell'utente>`.
-   Scriverla senza un ok vero è una violazione grave.
+   `docs/STANDARD.md`, `tests/regole.mjs`, `tests/pubblica.sh`,
+   `.githooks/`, `.github/workflows/`), salvo richiesta dell'utente o passo
+   del piano che nomina proprio quel file. Il commit riporta la riga
+   `Approvato-dall-utente: <parole dell'utente, oppure "piano 0.1c">`.
+   Scriverla senza che sia vero è una violazione grave.
 9. **Vietato aggirare i controlli** (`--no-verify`, disattivare gli hook,
    togliere o ammorbidire test). Se un controllo ti ferma, correggi il
-   lavoro oppure chiedi.
+   lavoro (§5).
 
 **Controlli automatici:** `tests/regole.mjs` parte a ogni commit e su
 GitHub. Una volta per ogni copia del progetto si attivano con:
@@ -191,8 +207,7 @@ cosa non ho fatto · file toccati · ultima riga del test · dubbi per l'utente.
 
 ## Promemoria rapido
 
-0. Eseguo alla lettera la consegna: niente iniziative, se ho dubbi chiedo (§7).
-
+0. Lavoro da solo, ma eseguo alla lettera il piano: niente iniziative (§5, §7).
 1. Italiano semplice; spiego prima, agisco dopo; dico la verità sui test.
 2. PWA, HTML+CSS+JS puri, Supabase via CDN con versione bloccata, GitHub Pages.
 3. Leggo HANDOFF, ultime 2 voci del DIARIO, `docs/STANDARD.md` e il piano delle funzioni.

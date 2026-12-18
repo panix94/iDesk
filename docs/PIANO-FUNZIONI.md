@@ -6,8 +6,8 @@
 > [`STANDARD.md`](STANDARD.md).
 >
 > **Come usarlo:** prendi il primo passo con stato "da fare" nella tabella
-> §2, leggi solo la sua sezione, scrivi il piano dei file e fallo
-> approvare all'utente se tocca il database. A passo finito: segna la data
+> §2, leggi solo la sua sezione, scrivi il piano dei file e procedi
+> (AGENTS §5). A passo finito: segna la data
 > in §2, scrivi il diario, aggiorna HANDOFF.
 
 ---
@@ -55,7 +55,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | R.4 | Calendario mese che esce dallo schermo su PC (DT-22) | fatto (17 dicembre 2026) |
 | R.5 | Testo attaccato nel dettaglio del giorno (DT-23) | fatto (17 dicembre 2026) |
 | **0** | Fondamenta | da fare |
-| 0.1a | Database di prova: struttura, e prova prima del vero | da fare (prima servono i 2 punti dell'utente in §4) |
+| 0.1a | Database di prova: struttura, e prova prima del vero | da fare |
 | 0.1b | Smoke test anche sul database di prova | da fare |
 | 0.1c | Controlli GitHub con il database di prova | da fare |
 | 0.2 | Togliere la Prova locale | da fare |
@@ -72,8 +72,8 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | **5** | Rifiniture | da fare |
 
 Un passo = un commit verificato (smoke test al 100% con un controllo
-nuovo, foto nei tre temi se si vede). Si pubblica (push) a fine di ogni
-passo **R**, e a fine di ogni fase per le fasi 0–5.
+nuovo, foto nei tre temi se si vede). Si pubblica a fine di ogni passo
+con `sh tests/pubblica.sh`.
 
 ---
 
@@ -122,14 +122,17 @@ Decisioni chiuse (non si reinterpretano, AGENTS §7):
 - Mai chiavi `service_role`; mai chiedere chiavi o password in chat.
 - La Prova locale resta com'è: si toglie solo nel passo 0.2.
 
-**Serve l'utente prima di 0.1a** (gli agenti lo guidano, senza farlo da soli):
-1. Secret GitHub `IDESK_TEST_DB_PASSWORD` con la password del database di
-   `idesk-test` (gli altri due Secrets esistono già).
-2. Su `idesk-test`, Authentication → Email: **spegnere "Confirm email"**
-   (solo lì, mai sul progetto vero), altrimenti gli utenti finti non entrano.
+**Accessi: li prepara l'agente dentro 0.1a**, con `SUPABASE_ACCESS_TOKEN`
+già presente su GitHub (il flusso `supabase-auth-urls.yml` mostra come si usa):
+1. Su `idesk-test` spegne la conferma email (`mailer_autoconfirm: true` in
+   `config/auth`). Solo lì, **mai** sul progetto vero.
+2. Password del database: prova prima il collegamento della CLI con il solo
+   token. Se non basta, chiede all'utente **una cosa sola**: creare il
+   Secret `IDESK_TEST_DB_PASSWORD`, guidandolo clic per clic.
 
-**0.1a — Struttura del database di prova.** File: `supabase-migrate.yml`,
-`docs/ADMIN-SETUP.md`.
+**0.1a — Struttura del database di prova.** File:
+`.github/workflows/supabase-migrate.yml` (approvato dall'utente con
+questo piano), `docs/ADMIN-SETUP.md`.
 - Nuovo lavoro `prova`, prima di `migrate`; `migrate` riceve `needs: prova`.
 - Il codice del progetto si ricava da `IDESK_TEST_URL`; se è vuoto o uguale
   a quello vero, errore. Il token è `SUPABASE_ACCESS_TOKEN`, già presente.
@@ -154,12 +157,12 @@ Decisioni chiuse (non si reinterpretano, AGENTS §7):
   dopo ricarica di cliente, preventivo, lavoro e intervento; **l'utente B
   non vede i dati di A**; alla fine `delete_my_account()` per entrambi,
   anche se un controllo fallisce.
-- Se Supabase rifiuta le email finte: fermarsi e chiedere, non usare email vere.
+- Se Supabase rifiuta le email finte: provare un altro dominio finto; mai usare email vere.
 - **Finito quando:** la parte cloud passa due volte di fila e nel database
   di prova non restano utenti finti.
 
-**0.1c — Collegarlo ai controlli di GitHub.** File: `checks.yml` (serve
-l'ok dell'utente, AGENTS §7).
+**0.1c — Collegarlo ai controlli di GitHub.** File:
+`.github/workflows/checks.yml` (approvato dall'utente con questo piano).
 - Il lavoro `smoke` riceve i due Secrets; in GitHub la parte cloud saltata
   su `main` vale come errore. Un solo test alla volta (`concurrency`).
 - **Finito quando:** la CI mostra i controlli cloud eseguiti e verdi.
@@ -332,5 +335,5 @@ anche sui collegamenti (SIC-2, SIC-3), indici (PRE-6), limiti di lunghezza
 - Ogni schermata nuova o cambiata: foto nei tre temi, PC e telefono
   (TST-4, UI-13), stile dalle variabili di `css/theme.css`.
 - Se un passo si rivela più grande del previsto: fermarsi, dividerlo in
-  passi più piccoli in questa pagina e chiedere all'utente.
-- Se una regola di STANDARD sembra impedire il passo: fermarsi e chiedere.
+  passi più piccoli in questa pagina e proseguire dal primo.
+- Se una regola di STANDARD sembra impedire il passo: vale AGENTS §5.
