@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 18 dicembre 2026 |
-| **Stato** | Online e verificato il 18 dicembre 2026 (cache `idesk-v46`): passi R.1–R.5, grafici 1–4 e correzioni della home. Niente in sospeso da pubblicare |
+| **Stato** | Online e verificato il 18 dicembre 2026 (cache `idesk-v46`): passi R.1–R.5, grafici 1–4 e correzioni della home. In locale, **non pubblicato**: calendario più grande, ramo `calendario-spazio` (cache `idesk-v47`) |
 | **Fase attuale** | Riscaldamento e ritocco grafico finiti. Prossimo: [Piano delle funzioni](docs/PIANO-FUNZIONI.md), **Fase 0 tutta da fare**, si parte da 0.1. Il ramo `fasce-0-1-5` è superato: non usarlo |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 122/122 in locale, in CI e sul sito online (18 dicembre 2026), solo Prova locale |
+| **Ultimi test** | Smoke test 123/123 in locale (18 dicembre 2026), solo Prova locale; sito online 122/122 |
 | **Chi lavora** | Più modelli: seguire alla lettera AGENTS.md e il piano. Un passo è "fatto" solo se il codice c'è e il test lo prova |
 
 ---
@@ -83,7 +83,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v46` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v47` in [`service-worker.js`](service-worker.js) (online `idesk-v46`): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

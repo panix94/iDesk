@@ -108,6 +108,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Calendario più grande** (18 dicembre 2026): titolo, filtri e periodo
+  nella barra in alto, tolte le scritte ripetute e l'elenco sotto. Le
+  attività stanno tutte dentro il loro giorno: toccandone una si apre la
+  scheda dell'intervento, toccando il giorno si apre la vista giorno con
+  "Nuovo intervento". Sul telefono la settimana è un giorno sotto l'altro.
+  Cache `idesk-v47`.
 - **Riquadro “Da sollecitare” più compatto** (18 dicembre 2026): tolta la
   frase “Inviati da più di 7 giorni: vale la pena richiamare il cliente.”;
   nome cliente e importo sulla prima riga, numero, data e pulsanti

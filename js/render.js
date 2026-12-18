@@ -62,6 +62,16 @@ function renderBottomMenu() {
   if (typeof positionBottomMenu === 'function') positionBottomMenu(false);
 }
 
+/* Titolo della schermata; nel Calendario la barra in alto ospita anche
+   filtri e periodo. Usata da showView e dal tasto indietro. */
+function setPageHeader(name) {
+  const title = $('#page-title');
+  if (title) title.textContent = VIEW_TITLES[name];
+  document.body.classList.toggle('cal-on', name === 'calendar');
+  const calTools = $('#cal-tools');
+  if (calTools) calTools.hidden = name !== 'calendar';
+}
+
 function showView(name, keepHistory) {
   if (!VIEW_TITLES[name]) name = 'dashboard';
   /* Ricorda da dove arrivi, così il tasto indietro può tornarci.
@@ -77,8 +87,7 @@ function showView(name, keepHistory) {
 
   markActiveNav(name);
 
-  const title = $('#page-title');
-  if (title) title.textContent = VIEW_TITLES[name];
+  setPageHeader(name);
 
   if (name === 'dashboard') renderDashboard();
   if (name === 'clients') renderClients();
@@ -106,8 +115,7 @@ function revealViewOnly(name, scrollY) {
     setTimeout(() => el.classList.remove('no-anim'), 300);
   }
   markActiveNav(name);
-  const title = $('#page-title');
-  if (title) title.textContent = VIEW_TITLES[name];
+  setPageHeader(name);
   window.scrollTo(0, scrollY || 0);
 }
 
@@ -352,8 +360,8 @@ function calendarDayListHtml(dateStr) {
     const job = jobById(i.job_id);
     const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
     return '<div class="payment-row cal-day-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
-      '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
+      '<button type="button" class="m-main cal-open" data-action="edit-intervention" data-id="' + esc(i.id) + '"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
+      '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></button>' +
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +
         '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
@@ -387,7 +395,15 @@ function renderCalendar() {
     const diff = interventionDiffDays(i.date);
     return diff !== null && diff < 0 ? 'late' : '';
   };
-  const evText = (i) => esc((i.time ? i.time + ' ' : '') + (i.title || 'Intervento'));
+  /* Un'attività dentro il suo giorno: toccandola si apre la scheda dell'intervento. */
+  const evButton = (i) => {
+    const job = jobById(i.job_id);
+    const title = i.title || 'Intervento';
+    const full = (i.time ? i.time + ' ' : '') + title + (job ? ' · ' + clientName(job.client_id) : '');
+    return '<button type="button" class="cal-ev ' + evClass(i) + '" data-action="edit-intervention" data-id="' + esc(i.id) + '" title="' + esc(full) + '" aria-label="' + esc(full) + '">' +
+      (i.time ? '<span class="cal-time">' + esc(i.time) + ' </span>' : '') + esc(title) +
+    '</button>';
+  };
 
   if (mode === 'month') {
     const y = safeSel.getFullYear();
@@ -401,11 +417,10 @@ function renderCalendar() {
     for (let day = 1; day <= days; day++) {
       const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
       const evts = byDate.get(iso) || [];
-      html += '<button type="button" class="cal-day' + (iso === today ? ' today' : '') + (iso === selected ? ' selected' : '') + '" data-cal-day="' + iso + '">' +
-        '<span class="cal-num">' + day + '</span>' +
-        evts.slice(0, 2).map((i) => '<span class="cal-ev ' + evClass(i) + '">' + evText(i) + '</span>').join('') +
-        (evts.length > 2 ? '<span class="cal-more">+' + (evts.length - 2) + ' altri</span>' : '') +
-      '</button>';
+      html += '<div class="cal-day' + (iso === today ? ' today' : '') + '" data-cal-day="' + iso + '">' +
+        '<button type="button" class="cal-num" data-cal-day="' + iso + '" aria-label="Apri il giorno ' + esc(fmtDate(iso)) + '">' + day + '</button>' +
+        evts.map(evButton).join('') +
+      '</div>';
     }
     grid.className = 'calendar-grid';
     grid.innerHTML = html;
@@ -414,7 +429,11 @@ function renderCalendar() {
     monday.setDate(safeSel.getDate() - ((safeSel.getDay() + 6) % 7));
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
-    if (titleEl) titleEl.textContent = fmtDate(isoFromDate(monday)) + ' – ' + fmtDate(isoFromDate(sunday));
+    /* Titolo corto (sta anche sul telefono): "14 – 20 dic 2026", "28 dic – 3 gen 2027" */
+    const from = monday.getMonth() === sunday.getMonth()
+      ? String(monday.getDate())
+      : fmtDate(isoFromDate(monday)).replace(/ \d{4}$/, '');
+    if (titleEl) titleEl.textContent = from + ' – ' + fmtDate(isoFromDate(sunday));
     const labels = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
     grid.className = 'cal-week';
     grid.innerHTML = Array.from({ length: 7 }, (_, idx) => {
@@ -422,32 +441,22 @@ function renderCalendar() {
       d.setDate(monday.getDate() + idx);
       const iso = isoFromDate(d);
       const evts = byDate.get(iso) || [];
-      return '<div class="cal-week-day' + (iso === today ? ' today' : '') + (iso === selected ? ' selected' : '') + '">' +
-        '<div class="cal-week-head">' + labels[idx] + ' ' + d.getDate() + '</div>' +
-        (evts.length
-          ? evts.map((i) => '<button type="button" class="cal-ev-btn ' + evClass(i) + '" data-cal-day="' + iso + '" data-cal-mode="day">' + evText(i) + '</button>').join('')
-          : '<span class="muted small">—</span>') +
+      return '<div class="cal-week-day' + (iso === today ? ' today' : '') + '" data-cal-day="' + iso + '">' +
+        '<button type="button" class="cal-week-head" data-cal-day="' + iso + '" aria-label="Apri il giorno ' + esc(fmtDate(iso)) + '">' + labels[idx] + ' ' + d.getDate() + '</button>' +
+        evts.map(evButton).join('') +
       '</div>';
     }).join('');
   } else {
-    if (titleEl) titleEl.textContent = fmtDate(selected);
-    grid.className = '';
-    grid.innerHTML = '<h4 class="m-title" style="margin-top:0">' + esc(fmtDate(selected)) + '</h4>' + calendarDayListHtml(selected);
+    const shown = isoFromDate(safeSel);
+    if (titleEl) {
+      const line = safeSel.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      titleEl.textContent = line.charAt(0).toUpperCase() + line.slice(1);
+    }
+    grid.className = 'cal-one-day';
+    grid.innerHTML = calendarDayListHtml(shown) +
+      '<button type="button" class="btn ghost" data-action="new-intervention-day" data-id="' + esc(shown) + '">' + ICONS.plus + ' Nuovo intervento</button>';
   }
 
-  const detail = $('#cal-day-detail');
-  if (detail) {
-    if (mode === 'day') {
-      detail.hidden = true;
-      detail.innerHTML = '';
-    } else {
-      detail.hidden = false;
-      detail.innerHTML =
-        '<div class="panel-head"><h3>' + esc(fmtDate(selected)) + '</h3>' +
-        '<button type="button" class="btn small ghost" data-action="new-intervention-day" data-id="' + esc(selected) + '">Nuovo intervento</button></div>' +
-        calendarDayListHtml(selected);
-    }
-  }
 }
 
 /* ---------- Soldi e magazzino ---------- */

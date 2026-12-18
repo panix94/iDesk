@@ -106,11 +106,32 @@ async function connect() {
   await send('Log.enable');
 }
 
+/* Apre o ricarica la pagina e aspetta che l'app sia davvero pronta: la
+   libreria Supabase arriva dalla rete, quindi un tempo fisso non basta. */
+async function openPage(method, params) {
+  await evaluate('window.__paginaVecchia = true');
+  await send(method, params);
+  const end = Date.now() + 30000;
+  while (Date.now() < end) {
+    let ready = false;
+    try {
+      const r = await send('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `!window.__paginaVecchia && document.readyState === 'complete' && typeof closeModal === 'function' &&
+          (!document.querySelector('#auth-screen').hidden || !document.querySelector('#app').hidden)`
+      });
+      ready = !!(r.result && r.result.value === true);
+    } catch (err) { /* pagina in cambio: si riprova */ }
+    if (ready) { await sleep(500); return; }
+    await sleep(100);
+  }
+  throw new Error('La pagina non è pronta dopo 30 secondi: controlla rete e server locale.');
+}
+
 async function run() {
   console.log(`iDesk smoke test\nApp: ${BASE_URL}\nCDP: ${CDP_URL}\n`);
 
-  await send('Page.navigate', { url: BASE_URL });
-  await sleep(3500);
+  await openPage('Page.navigate', { url: BASE_URL });
 
   const start = await evaluate(`({
     login: !document.querySelector('#auth-screen').hidden,
@@ -168,8 +189,7 @@ async function run() {
 
   // Parto da uno stato pulito
   await evaluate('localStorage.clear()');
-  await send('Page.reload', { ignoreCache: true });
-  await sleep(3500);
+  await openPage('Page.reload', { ignoreCache: true });
 
   await evaluate(`document.querySelector('#btn-local').click()`);
   await sleep(900);
@@ -565,8 +585,7 @@ async function run() {
   await sleep(300);
 
   // Persistenza dopo ricarica
-  await send('Page.reload', { ignoreCache: true });
-  await sleep(3500);
+  await openPage('Page.reload', { ignoreCache: true });
 
   const persisted = await evaluate(`({
     app: !document.querySelector('#app').hidden,
@@ -1120,9 +1139,41 @@ async function run() {
     JSON.stringify(calendarFit)
   );
 
-  // Calendario, dettaglio del giorno: titolo e lavoro separati (DT-23)
+  // Calendario: titolo e filtri solo in alto, attività dentro il giorno, niente elenco sotto
+  const calendarTop = await evaluate(`(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const t = r('#page-title'), f = r('#cal-mode-filters'), bar = r('.topbar');
+    const ev = document.querySelector('.cal-day[data-cal-day="' + todayISO() + '"] .cal-ev');
+    const out = {
+      title: document.querySelector('#page-title').textContent,
+      right: f.left >= t.right && f.top < t.bottom && f.bottom > t.top && f.bottom <= bar.bottom,
+      oldText: /Calendario interventi|mese per mese/.test(document.querySelector('#view-calendar').textContent),
+      detail: !!document.querySelector('#cal-day-detail'),
+      inDay: !!ev
+    };
+    if (ev) ev.click();
+    out.modal = !document.querySelector('#intervention-modal').hidden;
+    out.modalTitle = document.querySelector('#intervention-title').value;
+    out.mode = state.calendarMode;
+    document.querySelector('#intervention-modal [data-close]').click();
+    showView('jobs'); out.hiddenElsewhere = document.querySelector('#cal-tools').hidden;
+    showView('calendar');
+    document.querySelector('.cal-day[data-cal-day="' + todayISO() + '"]').click();
+    out.dayMode = state.calendarMode;
+    out.newBtn = !!document.querySelector('#calendar-grid [data-action="new-intervention-day"][data-id="' + todayISO() + '"]');
+    return out;
+  })()`);
+  check(
+    'Calendario: titolo e filtri in alto, attività nel giorno che apre la scheda intervento',
+    calendarTop.title === 'Calendario' && calendarTop.right && !calendarTop.oldText && !calendarTop.detail &&
+      calendarTop.inDay && calendarTop.modal && calendarTop.modalTitle === 'Primo sopralluogo' &&
+      calendarTop.mode === 'month' && calendarTop.hiddenElsewhere && calendarTop.dayMode === 'day' && calendarTop.newBtn,
+    JSON.stringify(calendarTop)
+  );
+
+  // Calendario, vista giorno: titolo e lavoro separati (DT-23)
   const dayDetail = await evaluate(`(() => {
-    const detail = document.querySelector('#cal-day-detail');
+    const detail = document.querySelector('#calendar-grid');
     const row = detail.querySelector('.payment-row');
     const name = row && row.querySelector('.m-name');
     const meta = row && row.querySelector('.m-meta');
@@ -1147,7 +1198,7 @@ async function run() {
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
   await sleep(400);
   const dayDetailPhone = await evaluate(`(() => {
-    const detail = document.querySelector('#cal-day-detail');
+    const detail = document.querySelector('#calendar-grid');
     const row = detail.querySelector('.payment-row');
     if (!row) return { found: false };
     const vr = detail.getBoundingClientRect();
@@ -1170,14 +1221,14 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
-  await evaluate(`document.querySelector('#cal-day-detail [data-action="toggle-intervention"]').click()`);
+  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
   await sleep(900);
   check(
     'Intervento iniziato dal calendario',
     await evaluate(`state.interventions[0].status === 'In corso'`)
   );
 
-  await evaluate(`document.querySelector('#cal-day-detail [data-action="toggle-intervention"]').click()`);
+  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
   await sleep(900);
   check(
     'Intervento completato dal calendario',
@@ -2048,8 +2099,7 @@ async function run() {
   );
   await send('Emulation.clearDeviceMetricsOverride');
 
-  await send('Page.reload', { ignoreCache: true });
-  await sleep(3000);
+  await openPage('Page.reload', { ignoreCache: true });
   await evaluate(`showView('settings')`);
   await sleep(300);
   const themeAfterReload = await evaluate(`({
@@ -2113,8 +2163,7 @@ async function run() {
 
   // Pulizia e ritorno al login
   await evaluate('localStorage.clear()');
-  await send('Page.reload', { ignoreCache: true });
-  await sleep(3000);
+  await openPage('Page.reload', { ignoreCache: true });
   check('Login pulito dopo il test', await evaluate(`!document.querySelector('#auth-screen').hidden`));
 
   // Recupero password: la finestra si apre dal login

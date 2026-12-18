@@ -52,7 +52,7 @@ function onDocumentClick(event) {
   const calDay = event.target.closest('[data-cal-day]');
   if (calDay) {
     state.calendarDate = calDay.getAttribute('data-cal-day');
-    if (calDay.getAttribute('data-cal-mode') === 'day') state.calendarMode = 'day';
+    state.calendarMode = 'day';
     renderCalendar();
     return;
   }

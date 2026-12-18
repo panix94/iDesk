@@ -57,6 +57,7 @@
 | 18 dicembre 2026 | Riquadro "Da sollecitare" compatto | — | Pubblicato |
 | 18 dicembre 2026 | Passo grafico 4: finiture dei temi | — | Pubblicato |
 | 18 dicembre 2026 | Revisione e correzioni della home | — | Pubblicato |
+| 18 dicembre 2026 | Calendario più grande, attività dentro il giorno | — | In locale (non pubblicato) |
 
 ---
 
@@ -2011,6 +2012,25 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 **Pubblicazione:** commit `fbc5f25` e `571520c` su `main`, chiesta dall'utente. CI verde; sito online in `idesk-v46`, smoke test sul sito 122/122. Eliminati, con il suo ok, i tre file di riserva `.bak` e `.clean_backup`.
 
 **Prossimo:** passo 0.1 (test automatici sul database di prova).
+
+## 18 dicembre 2026 — Calendario più grande, attività dentro il giorno
+
+**Obiettivo:** richiesta dell'utente: titolo solo in alto con i filtri alla sua destra, via la scritta "Calendario interventi…", attività dentro il giorno e non più sotto, tocco sull'attività che apre la scheda dell'intervento.
+
+**Modifiche:**
+- `index.html`, `js/render.js`, `css/style.css` — filtri e periodo in `#cal-tools` nella barra in alto (`setPageHeader`, usata anche dal tasto indietro); tolto `#cal-day-detail`; griglia a tutta pagina; tutte le attività visibili nel giorno come pulsanti.
+- `js/events.js` — toccare un giorno apre la vista giorno, dove resta "Nuovo intervento".
+- `service-worker.js` — cache `idesk-v47`.
+
+**Test:**
+- Smoke test **123/123** (un controllo nuovo). TST-5: i controlli che leggevano l'elenco sotto il calendario ora leggono la vista giorno, perché l'elenco è stato tolto di proposito.
+- Foto di mese, settimana e giorno nei tre temi a 1366×800, 390×844 e 360×740. Cloud non provato (solo interfaccia).
+
+**Problemi:** nel mese, sul telefono, le attività sono alte 28 px (sotto i 44 di UI-3) perché la cella è larga circa 47 px; settimana e giorno hanno pulsanti grandi.
+
+**Pubblicazione:** commit sul ramo `calendario-spazio`, non pubblicato.
+
+**Prossimo:** pubblicare se l'utente lo chiede; poi passo 0.1.
 
 ---
 

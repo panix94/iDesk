@@ -233,7 +233,7 @@ Il test:
 42. verifica il dettaglio del giorno del calendario: titolo e lavoro
     separati e, a 360 px, riga nello schermo con pulsanti alti almeno 44 px.
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 122 controlli. Gira anche in automatico su GitHub a ogni
+Esce con codice 1 se un controllo fallisce. Totale attuale: 123 controlli. Gira anche in automatico su GitHub a ogni
 push/PR (job «Test automatico (Chrome)» in
 [`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
 headless sul runner, stesso comando `node tests/smoke.mjs`).

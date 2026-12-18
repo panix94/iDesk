@@ -65,7 +65,7 @@ Gli script sono caricati in quest'ordine:
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
 | Lavoro | `openJobModal`, `handleJobSubmit` | Form lavoro |
 | Interventi | `openInterventionModal`, `handleInterventionSubmit`, `renderJobInterventions` | Interventi schedulati dentro un lavoro (crea/modifica/completa/riapri) |
-| Calendario | `renderCalendar`, `shiftCalendarDate`, `calendarDayListHtml` | Viste mese/settimana/giorno degli interventi |
+| Calendario | `renderCalendar`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
 | Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
 | Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
 | Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
