@@ -587,7 +587,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   white-space: nowrap;
 }
 .badge-gray { background: var(--gray-soft); color: var(--muted); }
-.badge-blue { background: var(--blue-soft); color: var(--blue); }
+.badge-blue { background: var(--blue-soft); color: var(--primary-ink); }
 .badge-green { background: var(--green-soft); color: var(--green); }
 .badge-red { background: var(--red-soft); color: var(--red); }
 .badge-amber { background: var(--amber-soft); color: var(--amber); }

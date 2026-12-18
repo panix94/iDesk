@@ -128,7 +128,11 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 46. Rubrica clienti: riga chiusa, tocco per aprire Chiama/WhatsApp/Apri la
     scheda, un solo nome aperto alla volta, lettere e ordine alfabetico,
     etichette preventivi/lavori, ricerca e stato “nessun cliente trovato”.
-47. Nessun errore JavaScript.
+47. Home "Oggi": interventi in ritardo e prossimi, senza conclusi e annullati.
+48. Home "Oggi": percentuale pagata dei preventivi accettati (mesi passati,
+    altre entrate, quasi saldato).
+49. Home "Oggi": pulsanti "Nuovo…" su PC; a 360 px tutto è alto almeno 44 px.
+50. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

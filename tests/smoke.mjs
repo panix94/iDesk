@@ -300,7 +300,7 @@ async function run() {
 
   check(
     'Home Oggi: nessuna vecchia scheda numerica né riepilogo duplicato',
-    await evaluate(`!document.querySelector('#view-dashboard .stats-grid, #view-dashboard .stat-card, #view-dashboard #dash-date-panel, #view-dashboard .quick-actions')`)
+    await evaluate(`!document.querySelector('#view-dashboard .stats-grid, #view-dashboard .stat-card, #view-dashboard #dash-date-panel')`)
   );
 
   const dashboard1 = await evaluate(`({
@@ -1049,6 +1049,33 @@ async function run() {
     JSON.stringify(cancelledToday)
   );
 
+  // Home: interventi in ritardo e prossimi (né completati né annullati)
+  const otherDays = await evaluate(`(() => {
+    const saved = state.interventions;
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const mk = (id, n, status) => ({ id, job_id: state.jobs[0].id, title: 'T-' + id, date: day(n), time: '08:00', status, notes: '' });
+    state.interventions = saved.concat([mk('ieri', -1, 'Programmato'), mk('fatto', -2, 'Completato'),
+      mk('domani', 1, 'Programmato'), mk('annullato', 2, 'Annullato'), mk('xss', 3, 'Programmato')]);
+    state.interventions[state.interventions.length - 1].title = '<img src=x>';
+    renderDashboard();
+    const q = (s) => document.querySelector(s);
+    const r = { late: q('#today-late').textContent, next: q('#today-next').textContent, today: q('#today-agenda').textContent,
+      img: !!q('#today-next img'), summary: q('#hello-sub').textContent };
+    state.interventions = saved;
+    renderDashboard();
+    r.hidden = q('#today-late').hidden && q('#today-next').hidden;
+    return r;
+  })()`);
+  check(
+    'Home Oggi: interventi in ritardo e prossimi visibili, conclusi e annullati no',
+    otherDays.late.includes('T-ieri') && !otherDays.late.includes('T-fatto') &&
+      otherDays.next.includes('Domani') && otherDays.next.includes('T-domani') && !otherDays.next.includes('T-annullato') &&
+      !otherDays.today.includes('T-ieri') && !otherDays.img && otherDays.hidden &&
+      otherDays.summary.includes('1 intervento in ritardo'),
+    JSON.stringify(otherDays)
+  );
+
   // Calendario: mese, settimana, giorno e chiudi/riapri intervento
   await evaluate(`showView('calendar')`);
   await sleep(400);
@@ -1275,6 +1302,53 @@ async function run() {
     /50,00/.test(moneyDash.expenses) && /264,00/.test(moneyDash.received) &&
       moneyDash.title.toLowerCase().startsWith('soldi di '),
     JSON.stringify(moneyDash)
+  );
+
+  // Il nastro conta solo i pagamenti dei preventivi accettati, di qualsiasi mese
+  const moneyCases = await evaluate(`(() => {
+    const saved = { q: state.quotes, e: state.entries, m: state.materialMovements };
+    const read = () => { renderDashboard(); const t = (s) => document.querySelector(s).textContent.replace(/\\s/g, '');
+      return [t('#today-received'), t('#today-accepted-paid'), t('#today-missing'), t('#today-percent')].join('|'); };
+    const quote = (payments) => [{ id: 'm1', status: 'Accettato', total: 1000, date: '2020-01-10', payments }];
+    state.entries = []; state.materialMovements = [];
+    state.quotes = quote([{ amount: 1000, date: '2020-01-10' }]);
+    const old = read();
+    state.quotes = quote([]);
+    state.entries = [{ id: 'm2', kind: 'entrata', amount: 5000, date: todayISO(), category: 'Altro' }];
+    const extra = read();
+    state.entries = [];
+    state.quotes = quote([{ amount: 999, date: '2020-01-10' }]);
+    const almost = read();
+    state.quotes = saved.q; state.entries = saved.e; state.materialMovements = saved.m;
+    renderDashboard();
+    return { old, extra, almost };
+  })()`);
+  check(
+    'Home Oggi: percentuale pagata coerente (mesi passati, altre entrate, quasi saldato)',
+    moneyCases.old === '0,00€|1.000,00€|0,00€|100%' &&
+      moneyCases.extra === '5.000,00€|0,00€|1.000,00€|0%' &&
+      moneyCases.almost === '0,00€|999,00€|1,00€|99%',
+    JSON.stringify(moneyCases)
+  );
+
+  const homeTouch = [];
+  for (const [width, height, mobile] of [[1366, 800, false], [360, 740, true]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await sleep(300);
+    homeTouch.push(await evaluate(`({
+      actions: [...document.querySelectorAll('.home-actions button')].filter((b) => b.offsetParent).length,
+      small: [...document.querySelectorAll('#view-dashboard button, #view-dashboard a')]
+        .filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim()),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    })`));
+  }
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(200);
+  check(
+    'Home Oggi: pulsanti "Nuovo…" su PC, sul telefono tutto toccabile (44 px)',
+    homeTouch[0].actions === 3 && !homeTouch[0].overflow &&
+      homeTouch[1].actions === 0 && homeTouch[1].small.length === 0 && !homeTouch[1].overflow,
+    JSON.stringify(homeTouch)
   );
 
   await evaluate(`showView('money')`);

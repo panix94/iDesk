@@ -157,6 +157,13 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Home "Oggi", soldi: la percentuale confrontava gli incassi del mese con i
+  preventivi accettati di sempre. Ora "Incassati questo mese" è separato e
+  la barra mostra quanto è stato pagato dei preventivi accettati.
+- Home "Oggi": tornano gli interventi in ritardo e i prossimi; su PC tornano
+  i pulsanti "Nuovo preventivo / cliente / lavoro"; sul telefono i link
+  sono alti almeno 44 px; etichetta "Programmato" leggibile nel tema Metro.
+  Cache `idesk-v46`.
 - Calendario, dettaglio del giorno: titolo dell'intervento e nome del
   lavoro su righe separate (prima si attaccavano, es. “cappaCucina”);
   sul telefono la riga resta nello schermo e i pulsanti sono grandi

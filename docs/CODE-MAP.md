@@ -58,7 +58,7 @@ Gli script sono caricati in quest'ordine:
 | Avvio | `boot` | Chiamata in fondo al file |
 | Navigazione | `showView`, `renderAll` | Nessun router |
 | Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
-| Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `interventionAddress`, `todayAgendaItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, Da sollecitare compatto, Soldi del mese, Lavori aperti |
+| Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `openInterventions`, `renderOtherInterventions`, `interventionAddress`, `todayAgendaItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, interventi in ritardo e prossimi, Da sollecitare compatto, Soldi del mese, Lavori aperti |
 | Rendering | `renderOnboarding`, `clientLinkParts`, `clientBookItem`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML; `clientLinkParts` conta preventivi/lavori collegati e dice se il cliente è eliminabile |
 | Modali | `openModal`, `closeModal`, `askConfirm` | Focus e conferme |
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
