@@ -116,8 +116,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     collegamenti rimappati.
 41. Importi con punto delle migliaia (`1.000,00 €`, `27.577,20 €`,
     `0,00 €`, `-5,00 €`).
-42. Promemoria preventivi: nome e numero separati, riga leggibile e
-    pulsante “Sollecita” intero a 360 px.
+42. Promemoria preventivi: senza frase esplicativa, nome e importo sopra,
+    numero/data e pulsanti sotto, riga compatta e pulsante “Sollecita”
+    intero a 360 px.
 43. Telefono (390×844): scorrendo in fondo, il pulsante “+” non copre le
     schede né i loro pulsanti.
 44. Calendario mese a 1366 px: sette colonne dentro lo schermo e titoli

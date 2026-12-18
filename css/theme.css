@@ -360,6 +360,10 @@
   margin-bottom: 4px;
   background: radial-gradient(circle, rgba(72, 115, 158, .55) .9px, transparent 1.3px) left bottom / 6px 3px repeat-x;
 }
+:root:not([data-theme="metro"]):not([data-theme="noce"]) .reminder-box .panel-top {
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+}
 :root:not([data-theme="metro"]):not([data-theme="noce"]) .agenda li::before {
   content: "";
   position: absolute;

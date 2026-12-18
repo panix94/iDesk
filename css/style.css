@@ -907,29 +907,64 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .onb-icon { font-weight: 800; color: var(--primary-ink); min-width: 20px; text-align: center; }
 .onboarding-list li.done .onb-icon { color: var(--green); }
 
-.reminder-box { margin-bottom: 16px; border-color: var(--warn-line); background: var(--amber-soft); }
+.panel.reminder-box {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-color: var(--warn-line);
+  background: var(--amber-soft);
+}
 .reminder-box[hidden] { display: none; }
 .reminder-box h3 { color: var(--amber); }
-.reminder-sub { margin: 0 0 6px; font-size: .88rem; color: var(--amber); }
+.reminder-box .panel-top { margin-bottom: 4px; }
+/* Riga compatta: nome e importo sopra, numero/data e pulsanti sotto. */
 .reminder-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name amt"
+    "meta acts";
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 0;
+  gap: 2px 10px;
+  padding: 7px 0;
   border-bottom: 1px dashed var(--line);
 }
-.reminder-row:last-child { border-bottom: 0; }
-.reminder-row .m-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.reminder-row .m-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
-.reminder-row .m-meta { font-size: .84rem; color: var(--ink-soft); overflow-wrap: anywhere; }
-.reminder-row .m-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.reminder-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reminder-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.reminder-row .m-name {
+  grid-area: name;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.reminder-row .m-meta {
+  grid-area: meta;
+  font-size: .84rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.reminder-row .m-days { white-space: nowrap; }
+.reminder-row .m-amt {
+  grid-area: amt;
+  justify-self: end;
+  font-weight: 800;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.reminder-actions {
+  grid-area: acts;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .reminder-actions .btn.small { white-space: nowrap; }
 @media (max-width: 600px) {
-  .reminder-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .reminder-row .m-main { grid-column: 1 / -1; }
-  .reminder-actions { justify-content: flex-end; }
+  .panel.reminder-box { padding: 12px 14px; }
+  .reminder-row { gap: 2px 8px; }
   .reminder-actions .btn.small { min-height: 44px; }
   .reminder-actions .link-btn { min-height: 44px; padding: 7px 12px; }
 }

@@ -108,6 +108,11 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Riquadro “Da sollecitare” più compatto** (18 dicembre 2026): tolta la
+  frase “Inviati da più di 7 giorni: vale la pena richiamare il cliente.”;
+  nome cliente e importo sulla prima riga, numero, data e pulsanti
+  Sollecita/Apri sulla seconda. Altezza ridotta di circa la metà a parità
+  di preventivi, senza rimpicciolire i pulsanti. Cache `idesk-v44`.
 - **Rubrica dei clienti** (18 dicembre 2026): elenco alfabetico raggruppato
   per lettera; toccando un nome compaiono Chiama, WhatsApp (sul primo
   telefono) e Apri la scheda. Modifica ed eliminazione stanno solo nella

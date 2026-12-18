@@ -1,3 +1,26 @@
+## 18 dicembre 2026 | Riquadro "Da sollecitare" più compatto, tolta la frase esplicativa | Cache idesk-v44 | Smoke 116/116 | Commit locale senza push
+
+**Obiettivo:** Togliere dal riquadro giallo dei preventivi da sollecitare la frase “Inviati da più di 7 giorni: vale la pena richiamare il cliente.” e ridurre l'altezza occupata nella home Oggi.
+
+**Cosa è stato fatto:**
+- js/home.js: rimosso il paragrafo `.reminder-sub`; ogni riga ora ha nome cliente e importo sulla prima riga, numero/data/giorni e pulsanti Sollecita/Apri sulla seconda; “14 giorni fa” resta unito su una riga.
+- css/style.css: riquadro con spaziature ridotte (padding 14×16 su PC, 12×14 su telefono), riga compatta a due colonne (nome/importo, meta/pulsanti), padding riga ridotto; mantenuti i pulsanti alti almeno 44 px sul telefono.
+- css/home.css e css/theme.css: rimossa la regola della vecchia frase; testata del riquadro più aderente al contenuto anche nel tema Betulla.
+- service-worker.js: cache portata a `idesk-v44`.
+- tests/smoke.mjs: controllo di impaginazione aggiornato alla nuova struttura a due righe e nuovo controllo che verifica frase tolta e riquadro compatto (sotto 170 px di altezza a 360 px).
+
+**Verifiche effettuate:**
+- `node --check` su js/home.js e tests/smoke.mjs: passano.
+- Smoke test: **116/116** controlli superati (prima 115/115). Nota TST-5: il controllo della riga promemoria è stato aggiornato di proposito alla nuova struttura compatta e ne è stato aggiunto uno nuovo su frase e altezza.
+- Foto visive con dati inventati importati nei tre temi (Betulla, Metro, Noce), PC 1366×800, telefono 390×844 e 360×740, con uno e tre promemoria: nessun taglio o sbordamento, testi leggibili, contrasto ok in Noce, pulsanti interi e alti 44 px.
+- Altezze misurate (un preventivo): telefono 360/390 da 235/233 a 129/125 px; PC da 211/189 a 127/123 px. Con tre preventivi a 360 px: da 474 a 315 px (Betulla) e 311 px (Noce).
+- Prova locale verificata in Chrome; cloud non toccato (solo interfaccia), niente push.
+
+**Risultato:**
+- Riquadro “Da sollecitare” più basso e senza la frase esplicativa; cache reale `idesk-v44`; commit locale pronto.
+
+**Prossimo passo:** Passo grafico 4 — finiture dei temi.
+
 ## 18 dicembre 2026 | Passo grafico 3: Clienti come rubrica alfabetica, azioni al tocco, eliminazione nella scheda | Cache idesk-v43 | Smoke 115/115 | Commit locale senza push
 
 **Obiettivo:** Trasformare l'elenco clienti in una rubrica alfabetica: tocca un nome per aprire Chiama, WhatsApp e Apri la scheda; modifica ed eliminazione solo dentro la scheda cliente; eliminazione bloccata con spiegazione se ci sono preventivi o lavori collegati.

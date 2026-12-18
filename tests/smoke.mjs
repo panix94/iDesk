@@ -372,34 +372,49 @@ async function run() {
     const row = box.querySelector('.reminder-row');
     const name = row && row.querySelector('.m-name');
     const meta = row && row.querySelector('.m-meta');
-    const main = row && row.querySelector('.m-main');
+    const amt = row && row.querySelector('.m-amt');
+    const acts = row && row.querySelector('.reminder-actions');
     const btn = row && row.querySelector('a.btn.wa');
     const apri = row && row.querySelector('.link-btn');
-    if (!row || !btn || !apri) return { ok: false };
+    if (!row || !name || !meta || !amt || !acts || !btn || !apri) return { ok: false };
     const b = box.getBoundingClientRect();
     const r = btn.getBoundingClientRect();
     const a = apri.getBoundingClientRect();
     const n = name.getBoundingClientRect();
     const m = meta.getBoundingClientRect();
-    const w = main.getBoundingClientRect();
+    const t = amt.getBoundingClientRect();
+    const s = acts.getBoundingClientRect();
     return {
       text: row.textContent.replace(/\\s+/g, ' ').trim(),
+      boxText: box.textContent.replace(/\\s+/g, ' ').trim(),
       separate: n.bottom <= m.top + 1,
+      topRow: t.left >= n.right - 1 && Math.abs(t.top - n.top) <= 2,
+      bottomRow: s.top >= n.bottom - 1 && s.left >= m.right - 1,
       inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1,
+      metaInside: m.left >= b.left - 1 && m.right <= b.right + 1,
       full: btn.scrollWidth <= btn.clientWidth + 1,
       apriInside: a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1,
       btnH: Math.round(r.height),
-      wideMain: w.width >= b.width - 48,
+      boxH: Math.round(b.height),
+      rowH: Math.round(row.getBoundingClientRect().height),
+      hasSub: !!box.querySelector('.reminder-sub'),
       noOverflow: box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1
     };
   })()`);
 
   check(
-    'Promemoria: nome e numero separati, riga leggibile a 360',
+    'Promemoria: nome e importo sopra, numero e pulsanti sotto, riga leggibile a 360',
     reminderLayout.separate && /^Mario Rossi\s/.test(reminderLayout.text) && !/RossiN\./.test(reminderLayout.text) &&
-      reminderLayout.inside && reminderLayout.full && reminderLayout.apriInside && reminderLayout.btnH >= 44 &&
-      reminderLayout.wideMain && reminderLayout.noOverflow,
+      reminderLayout.topRow && reminderLayout.bottomRow &&
+      reminderLayout.inside && reminderLayout.metaInside && reminderLayout.full && reminderLayout.apriInside &&
+      reminderLayout.btnH >= 44 && reminderLayout.noOverflow,
     JSON.stringify(reminderLayout)
+  );
+  check(
+    'Promemoria compatto: frase tolta e riquadro più basso',
+    !reminderLayout.hasSub && !/Inviati da più di 7 giorni|vale la pena richiamare/.test(reminderLayout.boxText) &&
+      reminderLayout.boxH <= 170 && reminderLayout.rowH <= 95,
+    JSON.stringify({ boxH: reminderLayout.boxH, rowH: reminderLayout.rowH, hasSub: reminderLayout.hasSub })
   );
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);

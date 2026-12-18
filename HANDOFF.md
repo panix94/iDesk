@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 18 dicembre 2026 |
-| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5, nuova home "Oggi" e passi grafici 1–3 fatti in locale (cache `idesk-v43`), da pubblicare quando l'utente dice "pubblica" |
+| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5, nuova home "Oggi", passi grafici 1–3 e riquadro "Da sollecitare" compatto fatti in locale (cache `idesk-v44`), da pubblicare quando l'utente dice "pubblica" |
 | **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passi 1 (home Oggi), 2 (barra telefono con "+" centrale) e 3 (Clienti come rubrica) fatti**; manca il passo 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 115/115 in locale (18 dicembre 2026); cache `idesk-v43` | passo grafico 3 | Pubblico online `idesk-v39` |
+| **Ultimi test** | Smoke test 116/116 in locale (18 dicembre 2026); cache `idesk-v44` | passo grafico 3 + promemoria compatto | Pubblico online `idesk-v39` |
 | **Chi lavora** | Da ora soprattutto DeepSeek: seguire alla lettera AGENTS.md e il piano |
 
 ---
@@ -82,7 +82,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v43` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 e i passi grafici non sono pubblicati): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v44` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 e i passi grafici non sono pubblicati): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 
