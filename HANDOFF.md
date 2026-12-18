@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 18 dicembre 2026 |
-| **Stato** | Online cache `idesk-v45` (passi R.1–R.5 e grafici 1–4 pubblicati il 18 dicembre 2026). Sul ramo `correzioni-revisione`, **non pubblicato**: correzioni della home dopo la revisione (cache `idesk-v46`) |
+| **Stato** | Online e verificato il 18 dicembre 2026 (cache `idesk-v46`): passi R.1–R.5, grafici 1–4 e correzioni della home. Niente in sospeso da pubblicare |
 | **Fase attuale** | Riscaldamento e ritocco grafico finiti. Prossimo: [Piano delle funzioni](docs/PIANO-FUNZIONI.md), **Fase 0 tutta da fare**, si parte da 0.1. Il ramo `fasce-0-1-5` è superato: non usarlo |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 122/122 in locale (18 dicembre 2026), solo Prova locale |
+| **Ultimi test** | Smoke test 122/122 in locale, in CI e sul sito online (18 dicembre 2026), solo Prova locale |
 | **Chi lavora** | Più modelli: seguire alla lettera AGENTS.md e il piano. Un passo è "fatto" solo se il codice c'è e il test lo prova |
 
 ---
@@ -32,9 +32,8 @@ handoff e piano, e salva con un commit. Non pubblicare (push) senza chiedermelo.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Pubblicare** il ramo `correzioni-revisione` | Solo quando l'utente dice "pubblica" |
-| 2 | **Fase 0**: fondamenta (test su progetto Supabase di prova, via Prova locale, dati di esempio, salvataggi mirati, archivio file) | Per 0.1 i Secrets `IDESK_TEST_URL` e `IDESK_TEST_KEY` esistono già su GitHub, ma **né lo smoke test né la CI li usano ancora** |
-| 3 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta, approvata dall'utente |
+| 1 | **Fase 0**: fondamenta (test su progetto Supabase di prova, via Prova locale, dati di esempio, salvataggi mirati, archivio file) | Per 0.1 i Secrets `IDESK_TEST_URL` e `IDESK_TEST_KEY` esistono già su GitHub, ma **né lo smoke test né la CI li usano ancora** |
+| 2 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta, approvata dall'utente |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
 
@@ -84,7 +83,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v46` in [`service-worker.js`](service-worker.js) (online `idesk-v45`): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v46` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

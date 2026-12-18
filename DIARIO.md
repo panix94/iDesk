@@ -56,7 +56,7 @@
 | 18 dicembre 2026 | Passo grafico 3: rubrica clienti | — | Pubblicato |
 | 18 dicembre 2026 | Riquadro "Da sollecitare" compatto | — | Pubblicato |
 | 18 dicembre 2026 | Passo grafico 4: finiture dei temi | — | Pubblicato |
-| 18 dicembre 2026 | Revisione e correzioni della home | — | In locale (non pubblicato) |
+| 18 dicembre 2026 | Revisione e correzioni della home | — | Pubblicato |
 
 ---
 
@@ -2008,9 +2008,9 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 - Le voci "Commit locale senza push" del 17–18 dicembre sono superate: tutto fino a `c63e81c` è online. Il commit `667dd64` era stato pubblicato con la CI fallita (cache non aumentata).
 - Il commit `eba8d71` ("sottopunti 0.1-0.5") **non** completa quei punti ed è fuori da ogni ramo: non va recuperato. `js/store.js.clean_backup` e la copia negli accantonamenti Git hanno errori di sintassi.
 
-**Pubblicazione:** commit sul ramo `correzioni-revisione`, non pubblicato.
+**Pubblicazione:** commit `fbc5f25` e `571520c` su `main`, chiesta dall'utente. CI verde; sito online in `idesk-v46`, smoke test sul sito 122/122. Eliminati, con il suo ok, i tre file di riserva `.bak` e `.clean_backup`.
 
-**Prossimo:** pubblicare se l'utente lo chiede; poi passo 0.1.
+**Prossimo:** passo 0.1 (test automatici sul database di prova).
 
 ---
 
