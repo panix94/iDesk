@@ -55,7 +55,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | R.4 | Calendario mese che esce dallo schermo su PC (DT-22) | fatto (17 dicembre 2026) |
 | R.5 | Testo attaccato nel dettaglio del giorno (DT-23) | fatto (17 dicembre 2026) |
 | **0** | Fondamenta | da fare |
-| 0.1 | Progetto Supabase di prova per i test automatici | da fare (serve l'utente) |
+| 0.1 | Progetto Supabase di prova per i test automatici | da fare (Secrets creati il 18 dicembre 2026; test e CI non li usano ancora) |
 | 0.2 | Togliere la Prova locale | da fare |
 | 0.3 | "Carica dati di esempio" nell'account | da fare |
 | 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | da fare |

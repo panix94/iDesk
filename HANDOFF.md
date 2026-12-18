@@ -8,11 +8,11 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 18 dicembre 2026 |
-| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5, nuova home "Oggi", passi grafici 1–3 e riquadro "Da sollecitare" compatto fatti in locale (cache `idesk-v44`); passo grafico 4 finiture temi completato in locale (cache `idesk-v45`), da pubblicare quando l'utente dice "pubblica" |
-| **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passi 1 (home Oggi), 2 (barra telefono con "+" centrale) e 3 (Clienti come rubrica) fatti**; manca il passo 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
+| **Stato** | Online cache `idesk-v45` (passi R.1–R.5 e grafici 1–4 pubblicati il 18 dicembre 2026). Sul ramo `correzioni-revisione`, **non pubblicato**: correzioni della home dopo la revisione (cache `idesk-v46`) |
+| **Fase attuale** | Riscaldamento e ritocco grafico finiti. Prossimo: [Piano delle funzioni](docs/PIANO-FUNZIONI.md), **Fase 0 tutta da fare**, si parte da 0.1. Il ramo `fasce-0-1-5` è superato: non usarlo |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 116/116 in locale (18 dicembre 2026); cache `idesk-v44` | passo grafico 3 + promemoria compatto | Pubblico online `idesk-v39` |
-| **Chi lavora** | Da ora soprattutto DeepSeek: seguire alla lettera AGENTS.md e il piano |
+| **Ultimi test** | Smoke test 122/122 in locale (18 dicembre 2026), solo Prova locale |
+| **Chi lavora** | Più modelli: seguire alla lettera AGENTS.md e il piano. Un passo è "fatto" solo se il codice c'è e il test lo prova |
 
 ---
 
@@ -32,8 +32,8 @@ handoff e piano, e salva con un commit. Non pubblicare (push) senza chiedermelo.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Passi grafici 2–4** dal modello `docs/prove-grafiche.html` | Già approvati dall'utente; senza pubblicare. Poi pubblicare R.4–R.5 + grafica solo su richiesta |
-| 2 | **Fase 0**: fondamenta (test su progetto Supabase di prova, via Prova locale, dati di esempio, salvataggi mirati, archivio file) | **0.1 richiede l'utente**: creare il progetto di prova e i Secrets |
+| 1 | **Pubblicare** il ramo `correzioni-revisione` | Solo quando l'utente dice "pubblica" |
+| 2 | **Fase 0**: fondamenta (test su progetto Supabase di prova, via Prova locale, dati di esempio, salvataggi mirati, archivio file) | Per 0.1 i Secrets `IDESK_TEST_URL` e `IDESK_TEST_KEY` esistono già su GitHub, ma **né lo smoke test né la CI li usano ancora** |
 | 3 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta, approvata dall'utente |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
@@ -61,6 +61,8 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 - **Aspetto**: tre temi (Betulla, Metro, Noce scuro) + Automatico
   ([ADR-012](docs/DECISIONS.md)); caratteri in `fonts/`.
 - Backup JSON v2 e CSV, importazione backup, eliminazione account.
+- **Oggi** mostra anche interventi in ritardo e prossimi; su PC i pulsanti
+  "Nuovo preventivo / cliente / lavoro".
 - **Prova locale** senza account: ancora presente, verrà tolta (passo 0.2).
 
 ## 4. Regole e difetti
@@ -68,7 +70,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 - Procedimento obbligatorio: [`AGENTS.md`](AGENTS.md) (7 passi, divieti).
 - Regole tecniche con codici `SIC`, `DAT`, `PRE`, `COD`, `PWA`, `UI`,
   `TST`, `PUB`: [`docs/STANDARD.md`](docs/STANDARD.md).
-- **Difetti noti** DT-4…DT-24 in [`docs/STANDARD.md`](docs/STANDARD.md) §10:
+- **Difetti noti** DT-4…DT-25 in [`docs/STANDARD.md`](docs/STANDARD.md) §10:
   si correggono solo con il loro passo, mai di nascosto.
 - Autocontrollo prima del commit: [`CONTRIBUTING.md`](CONTRIBUTING.md) §6.
 
@@ -82,7 +84,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v44` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 e i passi grafici non sono pubblicati): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v46` in [`service-worker.js`](service-worker.js) (online `idesk-v45`): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

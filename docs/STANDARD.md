@@ -419,7 +419,6 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 | DT-16 | `js/render.js`, `js/modals.js` | Oltre 1.200 righe ciascuno; liste costruite con ricerche annidate | COD-1, PRE-4 | Bassa |
 | DT-17 | `js/modals.js` `openModal` | Il cursore va nel primo campo: sul telefono si apre subito la tastiera; le finestre non trattengono il cursore | UI-10, UI-11 | Media |
 | DT-18 | Liste | Nessuna paginazione: tutte le righe vengono disegnate | PRE-2 | Bassa (finché i dati sono pochi) |
-| DT-19 | Riepilogo | "Preventivi in attesa" conta anche le bozze | — (correttezza) | Bassa |
 | DT-20 | `css/theme.css` | Variabili storiche `--blue`, `--blue-soft`, `--wood-*` tenute per compatibilità | COD-6 | Bassa |
 
 | DT-24 | Importazione backup | Ogni elemento importato ricarica tutto (DT-7): con ~100 elementi in cloud servono minuti | PRE-1 | Media |
