@@ -11,7 +11,7 @@
 | `#app` | App vera e propria |
 | `.sidebar` | Menu laterale desktop + utente + Esci |
 | `#view-dashboard` | Oggi: data e saluto, agenda di oggi, Da sollecitare, Soldi del mese, Lavori aperti |
-| `#view-clients` | Clienti (ricerca, elenco, nuovo cliente) |
+| `#view-clients` | Clienti (ricerca, rubrica alfabetica, nuovo cliente) |
 | `#view-quotes` | Preventivi (filtri, elenco, nuovo preventivo) |
 | `#view-jobs` | Lavori (filtri, elenco, nuovo lavoro) |
 | `#view-settings` | Nome attività, stato collegamento, installazione |
@@ -59,7 +59,7 @@ Gli script sono caricati in quest'ordine:
 | Navigazione | `showView`, `renderAll` | Nessun router |
 | Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
 | Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `interventionAddress`, `todayAgendaItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, Da sollecitare, Soldi del mese, Lavori aperti |
-| Rendering | `renderOnboarding`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML |
+| Rendering | `renderOnboarding`, `clientLinkParts`, `clientBookItem`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `fillSettingsForms` | Costruiscono l'HTML; `clientLinkParts` conta preventivi/lavori collegati e dice se il cliente è eliminabile |
 | Modali | `openModal`, `closeModal`, `askConfirm` | Focus e conferme |
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
@@ -92,7 +92,10 @@ Gli script sono caricati in quest'ordine:
 
 | Azione | Effetto |
 |---|---|
-| `new-client` / `edit-client` / `delete-client` | Gestione cliente |
+| `toggle-client` | Apre/chiude una riga della rubrica (`openClientId`): Chiama, WhatsApp, Apri la scheda |
+| `new-client` / `edit-client` | Gestione cliente (modifica dalla scheda) |
+| `open-client` | Apre la scheda cliente |
+| `delete-client` | Elimina dalla scheda cliente se non ci sono preventivi/lavori collegati, poi torna alla rubrica |
 | `new-quote` / `edit-quote` / `duplicate-quote` / `delete-quote` / `print-quote` | Gestione preventivo |
 | `new-job` / `edit-job` / `duplicate-job` / `delete-job` | Gestione lavoro |
 | `clear-client-search` | Azzera la ricerca clienti |
@@ -112,7 +115,7 @@ Gli script sono caricati in quest'ordine:
 | Intestazioni sezioni | Titoli e azioni |
 | Riepilogo | Vecchi stili delle schede numeriche (restano per le altre sezioni) |
 | Badge di stato | Colori per stati preventivi/lavori |
-| Clienti / Preventivi / Lavori | Schede e liste |
+| Clienti / Preventivi / Lavori | Rubrica `.client-book`/`.c-*`, riquadro eliminazione `.detail-danger`, schede e liste |
 | Stato vuoto | Messaggi “nessun dato” |
 | Impostazioni | Pannelli e righe di stato |
 | Avvio / Login | Splash e schermata auth |
@@ -152,7 +155,7 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 2. Compila il campo in `openClientModal()`.
 3. Leggilo in `handleClientSubmit()`.
 4. Aggiungilo al `payload` di `Store.saveClient()`.
-5. Mostralo in `renderClients()`.
+5. Mostralo nella rubrica (`clientBookItem()`) e, se serve, nella scheda (`renderClientDetail()`).
 6. Nel database: `alter table public.clients add column ...;`
 7. Aggiorna `supabase/schema.sql` e `docs/DATA-MODEL.md`.
 8. Testa sia Prova locale sia cloud; aggiorna `CHANGELOG.md`.

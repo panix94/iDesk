@@ -157,6 +157,7 @@ const state = {
   clientSearch: '',
   quoteSearch: '',
   jobSearch: '',
+  openClientId: null,
   selectedClientId: null,
   installPrompt: null,
   editingQuote: null,

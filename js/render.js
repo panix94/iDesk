@@ -62,12 +62,12 @@ function renderBottomMenu() {
   if (typeof positionBottomMenu === 'function') positionBottomMenu(false);
 }
 
-function showView(name) {
+function showView(name, keepHistory) {
   if (!VIEW_TITLES[name]) name = 'dashboard';
   /* Ricorda da dove arrivi, così il tasto indietro può tornarci.
      I moduli salvati non entrano in questa pila (non sono schermate):
      ecco perché indietro non riapre mai un inserimento/modifica. */
-  if (!handlingBackNavigation && state.view && name !== state.view) {
+  if (!handlingBackNavigation && !keepHistory && state.view && name !== state.view) {
     state.navHistory.push({ view: state.view, scrollY: window.scrollY || 0 });
     if (state.navHistory.length > 50) state.navHistory.shift();
   }
@@ -619,6 +619,52 @@ function renderMoney() {
 }
 
 /* ---------- Clienti ---------- */
+/* Conteggi di preventivi e lavori collegati, usati dalla rubrica (etichetta)
+   e dalla scheda (nota "non eliminabile" e regola di eliminazione). */
+function clientLinkParts(clientId, withState) {
+  const jobs = state.jobs.filter((j) => j.client_id === clientId).length;
+  const quotes = state.quotes.filter((q) => q.client_id === clientId).length;
+  const parts = [];
+  const stateWord = (n) => (withState ? (n === 1 ? ' collegato' : ' collegati') : '');
+  if (quotes > 0) parts.push(quotes + (quotes === 1 ? ' preventivo' : ' preventivi') + stateWord(quotes));
+  if (jobs > 0) parts.push(jobs + (jobs === 1 ? ' lavoro' : ' lavori') + stateWord(jobs));
+  return { jobs, quotes, blocked: jobs > 0 || quotes > 0, parts };
+}
+
+/* Una riga della rubrica: toccandola si apre (o richiude) il riquadro
+   con Chiama, WhatsApp e Apri la scheda. */
+function clientBookItem(client, index) {
+  const isOpen = state.openClientId === client.id;
+  const phones = clientPhones(client);
+  const phone = phones[0] || '';
+  const sub = phone || String(client.address || '').trim() || String(client.email || '').trim() || 'Nessun recapito';
+  const links = clientLinkParts(client.id, false);
+  const initial = (client.name || '?').trim().charAt(0).toUpperCase() || '?';
+  const actsId = 'client-acts-' + index;
+  let actions = '';
+  if (isOpen) {
+    const phoneActions = phone
+      ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
+        '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
+      : '<p class="c-no-phone">Nessun telefono in scheda. Aggiungilo con Modifica.</p>';
+    actions = '<div class="c-open-acts" id="' + actsId + '">' +
+      phoneActions +
+      '<button type="button" class="btn soft wide" data-action="open-client" data-id="' + esc(client.id) + '">Apri la scheda</button>' +
+    '</div>';
+  }
+  return '<li class="c-item' + (isOpen ? ' open' : '') + '">' +
+    '<button type="button" class="c-row" data-action="toggle-client" data-id="' + esc(client.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '"' + (isOpen ? ' aria-controls="' + actsId + '"' : '') + '>' +
+      '<span class="c-av">' + esc(initial) + '</span>' +
+      '<span class="c-main">' +
+        '<span class="c-name">' + esc(client.name || 'Senza nome') + '</span>' +
+        '<span class="c-sub">' + esc(sub) + '</span>' +
+      '</span>' +
+      (links.parts.length ? '<span class="c-tag">' + links.parts.map((part) => '<span>' + esc(part) + '</span>').join('') + '</span>' : '') +
+    '</button>' +
+    actions +
+  '</li>';
+}
+
 function renderClients() {
   const list = $('#clients-list');
   const count = $('#client-count');
@@ -659,45 +705,33 @@ function renderClients() {
     return;
   }
 
-  list.innerHTML = filtered.map((c) => {
-    const initial = (c.name || '?').trim().charAt(0).toUpperCase();
-    const phones = clientPhones(c);
-    const phone = phones[0] || '';
-    const email = String(c.email || '').trim();
-    const apartmentCount = state.apartments.filter((a) => a.client_id === c.id).length;
-    const linkedJobs = state.jobs.filter((j) => j.client_id === c.id).length;
-    const linkedQuotes = state.quotes.filter((q) => q.client_id === c.id).length;
-    const deleteBlocked = linkedJobs > 0 || linkedQuotes > 0;
-    const linkedParts = [];
-    if (linkedJobs > 0) linkedParts.push(linkedJobs + (linkedJobs === 1 ? ' lavoro collegato' : ' lavori collegati'));
-    if (linkedQuotes > 0) linkedParts.push(linkedQuotes + (linkedQuotes === 1 ? ' preventivo collegato' : ' preventivi collegati'));
-    return '<article class="client-card">' +
-      '<div class="client-top">' +
-        '<span class="avatar avatar-lg">' + esc(initial) + '</span>' +
-        '<div class="client-title">' +
-          '<h3>' + esc(c.name) + '</h3>' +
-          (phone ? '<p class="muted">' + esc(phone) + '</p>' : '<p class="muted">Nessun telefono</p>') +
-        '</div>' +
-        '<div class="card-tools">' +
-          '<button type="button" class="icon-btn" data-action="edit-client" data-id="' + esc(c.id) + '" aria-label="Modifica cliente">' + ICONS.pencil + '</button>' +
-          '<button type="button" class="icon-btn danger' + (deleteBlocked ? ' is-blocked' : '') + '" data-action="delete-client" data-id="' + esc(c.id) + '" aria-label="' + (deleteBlocked ? 'Non eliminabile: cliente con lavori o preventivi collegati' : 'Elimina cliente') + '"' + (deleteBlocked ? ' title="Cliente con lavori o preventivi collegati: non eliminabile"' : '') + '>' + ICONS.trash + '</button>' +
-        '</div>' +
-      '</div>' +
-      (c.address ? '<p class="client-address">' + ICONS.pin + '<span>' + esc(c.address) + '</span></p>' : '') +
-      (email ? '<p class="client-contact-line">' + ICONS.mail + '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a></p>' : '') +
-      (phones.length > 1 ? '<p class="muted">+' + (phones.length - 1) + ' altr' + (phones.length - 1 === 1 ? 'o telefono' : 'i telefoni') + ' nella scheda</p>' : '') +
-      (apartmentCount ? '<p class="muted">' + apartmentCount + (apartmentCount === 1 ? ' appartamento collegato' : ' appartamenti collegati') + '</p>' : '') +
-      (deleteBlocked ? '<p class="muted client-linked">' + esc(linkedParts.join(' · ')) + ' — non eliminabile</p>' : '') +
-      (c.notes ? '<p class="client-notes">' + esc(c.notes) + '</p>' : '') +
-      '<div class="client-actions">' +
-        '<button type="button" class="btn small primary" data-action="open-client" data-id="' + esc(c.id) + '">Vedi scheda</button>' +
-        (phone
-          ? '<a class="btn small ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
-            '<a class="btn small wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
-          : '') +
-      '</div>' +
-    '</article>';
-  }).join('');
+  /* Un solo campo nome: la lettera e l'ordine seguono l'inizio del nome
+     (senza distinguere accenti e maiuscole), senza indovinare il cognome. */
+  const items = filtered.map((client) => {
+    const sortKey = normalizeText(client.name || '').trim();
+    const first = sortKey.charAt(0);
+    return {
+      client,
+      sortKey,
+      letter: /^[a-z]/.test(first) ? first.toUpperCase() : '#'
+    };
+  }).sort((a, b) =>
+    a.sortKey.localeCompare(b.sortKey, 'it') ||
+    String(a.client.name || '').localeCompare(String(b.client.name || ''), 'it')
+  );
+
+  let html = '';
+  let letter = '';
+  items.forEach((item, index) => {
+    if (item.letter !== letter) {
+      if (letter) html += '</ul>';
+      letter = item.letter;
+      html += '<h3 class="letter">' + esc(letter) + '</h3><ul class="c-list">';
+    }
+    html += clientBookItem(item.client, index);
+  });
+  if (letter) html += '</ul>';
+  list.innerHTML = html;
 }
 
 /* ---------- Scheda cliente ---------- */
@@ -783,6 +817,21 @@ function renderClientDetail() {
         apartmentRows +
       '</section>';
 
+  const deleteLinks = clientLinkParts(client.id, true);
+  const deleteNote = deleteLinks.blocked
+    ? 'Non eliminabile: ha ' + esc(deleteLinks.parts.join(' e ')) + '. Prima elimina lavori e preventivi collegati, poi potrai eliminarlo.'
+    : 'L’operazione non si può annullare. Un cliente si può eliminare solo se non ha lavori o preventivi collegati.';
+  const deletePanel =
+    '<section class="panel panel-danger detail-danger">' +
+      '<div class="panel-head"><h3>Eliminazione</h3></div>' +
+      '<p class="detail-danger-text' + (deleteLinks.blocked ? ' is-blocked' : '') + '">' + deleteNote + '</p>' +
+      '<div class="btn-row">' +
+        '<button type="button" class="btn ghost danger' + (deleteLinks.blocked ? ' is-blocked' : '') + '" data-action="delete-client" data-id="' + esc(client.id) + '"' +
+          (deleteLinks.blocked ? ' aria-label="Elimina cliente (non eliminabile: ha lavori o preventivi collegati)" title="Cliente con lavori o preventivi collegati: non eliminabile"' : '') +
+        '>' + ICONS.trash + ' Elimina cliente</button>' +
+      '</div>' +
+    '</section>';
+
   box.innerHTML =
     '<section class="panel">' +
       '<div class="detail-head-name">' +
@@ -826,7 +875,8 @@ function renderClientDetail() {
         '<div class="panel-head"><h3>Lavori</h3></div>' +
         '<div class="mini-list">' + jobRows + '</div>' +
       '</section>' +
-    '</div>';
+    '</div>' +
+    deletePanel;
 }
 
 /* ---------- Preventivi ---------- */

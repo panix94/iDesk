@@ -15,6 +15,20 @@
 async function handleAction(action, id) {
   if (action === 'new-client') { openClientModal(null); return; }
 
+  if (action === 'toggle-client') {
+    if (!state.clients.find((c) => c.id === id)) return;
+    const opening = state.openClientId !== id;
+    state.openClientId = opening ? id : null;
+    renderClients();
+    /* Sul telefono la barra fissa copre il fondo: se il nome è in basso,
+       si scorre quanto basta perché le azioni appena aperte si vedano. */
+    if (opening) {
+      const openItem = document.querySelector('#clients-list .c-item.open');
+      if (openItem) openItem.scrollIntoView({ block: 'nearest' });
+    }
+    return;
+  }
+
   if (action === 'open-client') {
     state.selectedClientId = id;
     showView('client-detail');
@@ -80,13 +94,9 @@ async function handleAction(action, id) {
     /* Regola (segnalata anche sulla scheda cliente): un cliente con lavori
        o preventivi collegati non si elimina. Prima vanno eliminati
        lavori e preventivi collegati. */
-    const linkedJobs = state.jobs.filter((j) => j.client_id === id).length;
-    const linkedQuotes = state.quotes.filter((q) => q.client_id === id).length;
-    if (linkedJobs > 0 || linkedQuotes > 0) {
-      const parts = [];
-      if (linkedJobs > 0) parts.push(linkedJobs + (linkedJobs === 1 ? ' lavoro collegato' : ' lavori collegati'));
-      if (linkedQuotes > 0) parts.push(linkedQuotes + (linkedQuotes === 1 ? ' preventivo collegato' : ' preventivi collegati'));
-      toast('Non puoi eliminare “' + client.name + '”: ha ' + parts.join(' e ') + '. Elimina prima lavori e preventivi collegati, poi potrai eliminarlo.', 'error');
+    const links = clientLinkParts(id, true);
+    if (links.blocked) {
+      toast('Non puoi eliminare “' + client.name + '”: ha ' + links.parts.join(' e ') + '. Elimina prima lavori e preventivi collegati, poi potrai eliminarlo.', 'error');
       return;
     }
 
@@ -98,8 +108,16 @@ async function handleAction(action, id) {
     });
     if (!ok) return;
     try {
+      const fromDetail = state.view === 'client-detail';
+      if (fromDetail) {
+        const last = state.navHistory[state.navHistory.length - 1];
+        if (last && last.view === 'clients') state.navHistory.pop();
+      }
       await Store.deleteClient(id);
+      if (state.selectedClientId === id) state.selectedClientId = null;
+      if (state.openClientId === id) state.openClientId = null;
       renderAll();
+      if (fromDetail) showView('clients', true);
       toast('Cliente eliminato.', 'success');
     } catch (err) {
       console.error(err);

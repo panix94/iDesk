@@ -7,11 +7,11 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 17 dicembre 2026 |
-| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5 e la nuova home "Oggi" fatti in locale (`idesk-v42`), da pubblicare quando l'utente dice "pubblica" |
-| **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passo 1 (home Oggi) fatto**; mancano passi 2 (barra telefono con "+" centrale, via il FAB), 3 (Clienti come rubrica), 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
+| **Ultimo aggiornamento** | 18 dicembre 2026 |
+| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5, nuova home "Oggi" e passi grafici 1–3 fatti in locale (cache `idesk-v43`), da pubblicare quando l'utente dice "pubblica" |
+| **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passi 1 (home Oggi), 2 (barra telefono con "+" centrale) e 3 (Clienti come rubrica) fatti**; manca il passo 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 112/113 in locale (17 dicembre 2026); cache idesk-v43 | grafico 2 | Pubblico online `idesk-v39` |
+| **Ultimi test** | Smoke test 115/115 in locale (18 dicembre 2026); cache `idesk-v43` | passo grafico 3 | Pubblico online `idesk-v39` |
 | **Chi lavora** | Da ora soprattutto DeepSeek: seguire alla lettera AGENTS.md e il piano |
 
 ---
@@ -41,10 +41,14 @@ handoff e piano, e salva con un commit. Non pubblicare (push) senza chiedermelo.
 ## 3. Cosa c'è oggi
 
 PWA per artigiani in HTML, CSS e JavaScript puri, dati su Supabase.
-PC con menu laterale, telefono con barra in basso (4 voci scelte in
-Impostazioni + cassetto trascinabile) e pulsante "+".
+PC con menu laterale, telefono con barra in basso a 5 voci (Oggi,
+Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
+"Altro" che sale sopra la barra senza spostarla.
 
-- **Clienti** con più telefoni, email, scheda; **immobili** collegabili
+- **Clienti** in rubrica alfabetica: tocca un nome per Chiama, WhatsApp
+  (primo telefono) e Apri la scheda; nella scheda ci sono più telefoni,
+  email, appartamenti, modifica e in fondo l'eliminazione (bloccata se
+  ci sono preventivi o lavori collegati); **immobili** collegabili
   (ricerca indirizzo OpenStreetMap/Photon).
 - **Preventivi** con righe e IVA, stati, stampa/PDF, duplicazione,
   pagamenti, sollecito WhatsApp, conversione in lavoro.
@@ -78,7 +82,7 @@ Impostazioni + cassetto trascinabile) e pulsante "+".
 | Pubblicazione | push su `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
-| Cache PWA | `idesk-v42` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 e la grafica non sono pubblicati): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v43` in [`service-worker.js`](service-worker.js) (online `idesk-v39` finché R.4–R.5 e i passi grafici non sono pubblicati): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

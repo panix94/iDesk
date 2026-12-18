@@ -108,6 +108,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Rubrica dei clienti** (18 dicembre 2026): elenco alfabetico raggruppato
+  per lettera; toccando un nome compaiono Chiama, WhatsApp (sul primo
+  telefono) e Apri la scheda. Modifica ed eliminazione stanno solo nella
+  scheda cliente, in fondo e separate; un cliente con preventivi o lavori
+  collegati non si elimina e la scheda spiega il perché; dopo
+  l'eliminazione si torna alla rubrica. Cache `idesk-v43`.
 - **Home "Oggi"** al posto del vecchio Riepilogo: data e saluto del
   giorno, agenda degli interventi di oggi con ora, cliente, indirizzo e
   pulsanti "Portami lì" (Google Maps), "Chiama", "Inizia/Completa";

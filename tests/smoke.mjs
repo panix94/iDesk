@@ -645,21 +645,57 @@ async function run() {
 
   check('Checklist primi passi aggiornata (3 passi su 4)', onboardingProgress === 3, String(onboardingProgress));
 
-  // Scheda cliente: anagrafica e storico collegati
+  // Rubrica clienti: elenco alfabetico; toccando un nome compaiono le azioni
   await evaluate(`showView('clients')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="open-client"]').click()`);
+  const bookClosed = await evaluate(`({
+    rows: document.querySelectorAll('#clients-list .c-row').length,
+    openActs: document.querySelectorAll('#clients-list .c-open-acts').length,
+    expanded: document.querySelector('#clients-list .c-row').getAttribute('aria-expanded')
+  })`);
+  await evaluate(`document.querySelector('#clients-list .c-row').click()`);
+  await sleep(250);
+  const bookOpen = await evaluate(`(() => {
+    const li = document.querySelector('#clients-list .c-item.open');
+    const acts = li && li.querySelector('.c-open-acts');
+    return {
+      openRows: document.querySelectorAll('#clients-list .c-item.open').length,
+      expanded: li ? li.querySelector('.c-row').getAttribute('aria-expanded') : '',
+      call: !!(acts && acts.querySelector('a[href^="tel:"]')),
+      wa: !!(acts && acts.querySelector('a[href*="wa.me"]')),
+      acts: acts ? acts.textContent.replace(/\\s+/g, ' ').trim() : '',
+      editInList: !!document.querySelector('#clients-list [data-action="edit-client"], #clients-list [data-action="delete-client"]')
+    };
+  })()`);
+  await evaluate(`document.querySelector('#clients-list .c-row').click()`);
+  await sleep(250);
+  const bookReclosed = await evaluate(`document.querySelectorAll('#clients-list .c-open-acts').length`);
+  await evaluate(`document.querySelector('#clients-list .c-row').click()`);
+  await sleep(250);
+  check(
+    'Rubrica clienti: riga chiusa, al tocco compaiono Chiama, WhatsApp e Apri la scheda',
+    bookClosed.rows === 1 && bookClosed.openActs === 0 && bookClosed.expanded === 'false' &&
+      bookOpen.openRows === 1 && bookOpen.expanded === 'true' && bookOpen.call && bookOpen.wa &&
+      bookOpen.acts.includes('Chiama') && bookOpen.acts.includes('WhatsApp') && bookOpen.acts.includes('Apri la scheda') &&
+      !bookOpen.editInList && bookReclosed === 0,
+    JSON.stringify({ bookClosed, bookOpen, bookReclosed })
+  );
+
+  // Scheda cliente: si apre da "Apri la scheda" nella riga aperta
+  await evaluate(`document.querySelector('#clients-list .c-open-acts [data-action="open-client"]').click()`);
   await sleep(400);
 
   const clientDetail = await evaluate(`({
+    view: state.view,
     visible: !document.querySelector('#view-client-detail').hidden,
     hasClient: document.querySelector('#client-detail-content').textContent.includes('Mario Rossi'),
-    hasQuotes: document.querySelector('#client-detail-content').textContent.includes('Preventivi')
+    hasQuotes: document.querySelector('#client-detail-content').textContent.includes('Preventivi'),
+    openRowId: state.openClientId
   })`);
 
   check(
     'Scheda cliente con dati e storico',
-    clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes
+    clientDetail.view === 'client-detail' && clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes && !!clientDetail.openRowId
   );
 
   // Appartamento del cliente: prima a mano (non verificato)
@@ -1325,29 +1361,44 @@ async function run() {
     await evaluate(`document.querySelector('#jobs-list').textContent.includes('Materiali usati: 3,60')`)
   );
 
-  // Cliente con lavori collegati: eliminazione bloccata con messaggio chiaro
+  // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
     state.clientSearch = '';
     const search = document.querySelector('#client-search');
     if (search) search.value = '';
-    renderClients();
-    document.querySelector('[data-action="delete-client"][data-id="' + state.clients[0].id + '"]').click();
+    state.openClientId = null;
+    showView('clients');
+    document.querySelector('#clients-list .c-row[data-id="' + state.clients[0].id + '"]').click();
+    document.querySelector('#clients-list .c-item.open [data-action="open-client"]').click();
     return true;
   })()`);
+  await sleep(450);
+  const deleteBlockedMark = await evaluate(`(() => {
+    const b = document.querySelector('#client-detail-content [data-action="delete-client"]');
+    return {
+      inDetail: state.view === 'client-detail',
+      blocked: !!(b && b.classList.contains('is-blocked')),
+      note: (document.querySelector('#client-detail-content .detail-danger-text') || {}).textContent || ''
+    };
+  })()`);
+  await evaluate(`document.querySelector('#client-detail-content [data-action="delete-client"]').click()`);
   await sleep(500);
 
   const deleteBlocked = await evaluate(`({
     confirmOpen: !document.querySelector('#confirm-modal').hidden,
-    toast: document.querySelector('#toasts').textContent
+    toast: document.querySelector('#toasts').textContent,
+    stillThere: !!state.clients[0]
   })`);
   check(
-    'Cliente con lavori non eliminabile',
-    !deleteBlocked.confirmOpen && deleteBlocked.toast.includes('Non puoi eliminare'),
-    deleteBlocked.toast.replace(/\\s+/g, ' ').slice(0, 120)
+    'Cliente con lavori non eliminabile (dalla scheda)',
+    deleteBlockedMark.inDetail && deleteBlockedMark.blocked &&
+      deleteBlockedMark.note.includes('Non eliminabile') && deleteBlockedMark.note.includes('lavor') &&
+      !deleteBlocked.confirmOpen && deleteBlocked.toast.includes('Non puoi eliminare') && deleteBlocked.stillThere,
+    JSON.stringify({ deleteBlockedMark, deleteBlocked: { ...deleteBlocked, toast: deleteBlocked.toast.replace(/\s+/g, ' ').slice(-120) } })
   );
 
-  // Cliente con SOLI preventivi: stessa regola (non eliminabile, cestino segnato)
-  await evaluate(`document.querySelector('[data-action="new-client"]').click()`);
+  // Cliente con SOLI preventivi: stessa regola (non eliminabile, pulsante segnato)
+  await evaluate(`showView('clients'); document.querySelector('#view-clients [data-action="new-client"]').click()`);
   await sleep(250);
   await evaluate(`(() => {
     document.querySelector('#client-name').value = 'Anna Verdi';
@@ -1355,8 +1406,72 @@ async function run() {
     return true;
   })()`);
   await sleep(700);
+
+  // Rubrica con più clienti: ordine alfabetico, lettere, un nome aperto alla volta, ricerca
+  await evaluate(`(() => {
+    state.openClientId = null;
+    state.clientSearch = '';
+    const search = document.querySelector('#client-search');
+    if (search) search.value = '';
+    showView('clients');
+    return true;
+  })()`);
+  await sleep(250);
+  const bookSorted = await evaluate(`(() => {
+    const letters = [...document.querySelectorAll('#clients-list .letter')].map((x) => x.textContent);
+    const names = [...document.querySelectorAll('#clients-list .c-name')].map((x) => x.textContent);
+    const tags = [...document.querySelectorAll('#clients-list .c-item')].map((li) => (li.querySelector('.c-tag') || {}).textContent || '');
+    document.querySelectorAll('#clients-list .c-row')[0].click();
+    const firstOpen = [...document.querySelectorAll('#clients-list .c-item.open .c-name')].map((x) => x.textContent);
+    document.querySelectorAll('#clients-list .c-row')[1].click();
+    const secondOpen = [...document.querySelectorAll('#clients-list .c-item.open .c-name')].map((x) => x.textContent);
+    document.querySelectorAll('#clients-list .c-row')[1].click();
+    const closed = document.querySelectorAll('#clients-list .c-item.open').length;
+    return { letters, names, tags, firstOpen, secondOpen, closed };
+  })()`);
+  await sleep(200);
+  const bookSearch = await evaluate(`(() => {
+    const input = document.querySelector('#client-search');
+    input.value = 'anna';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const found = {
+      names: [...document.querySelectorAll('#clients-list .c-name')].map((x) => x.textContent),
+      letters: [...document.querySelectorAll('#clients-list .letter')].map((x) => x.textContent),
+      count: document.querySelector('#client-count').textContent
+    };
+    input.value = 'zzzz';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const none = {
+      empty: document.querySelector('#clients-list').textContent.includes('Nessun cliente trovato'),
+      clearBtn: !!document.querySelector('#clients-list [data-action="clear-client-search"]')
+    };
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return { found, none };
+  })()`);
+  check(
+    'Rubrica: lettere, ordine alfabetico, un nome aperto alla volta e ricerca',
+    JSON.stringify(bookSorted.letters) === JSON.stringify(['A', 'M']) &&
+      JSON.stringify(bookSorted.names) === JSON.stringify(['Anna Verdi', 'Mario Rossi']) &&
+      /preventiv/.test(bookSorted.tags[1]) && /lavor/.test(bookSorted.tags[1]) &&
+      JSON.stringify(bookSorted.firstOpen) === JSON.stringify(['Anna Verdi']) &&
+      JSON.stringify(bookSorted.secondOpen) === JSON.stringify(['Mario Rossi']) && bookSorted.closed === 0 &&
+      JSON.stringify(bookSearch.found.names) === JSON.stringify(['Anna Verdi']) &&
+      JSON.stringify(bookSearch.found.letters) === JSON.stringify(['A']) &&
+      bookSearch.found.count.includes('1 di 2 clienti') &&
+      bookSearch.none.empty && bookSearch.none.clearBtn,
+    JSON.stringify({ bookSorted, bookSearch })
+  );
+
   // Email + più telefoni con prefisso separato (+41 e +39), poi scheda cliente
-  await evaluate(`document.querySelector('[data-action="edit-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click()`);
+  await evaluate(`(() => {
+    const c = state.clients.find((x) => x.name === 'Anna Verdi');
+    document.querySelector('#clients-list .c-row[data-id="' + c.id + '"]').click();
+    document.querySelector('#clients-list .c-item.open [data-action="open-client"]').click();
+    return true;
+  })()`);
+  await sleep(350);
+  await evaluate(`document.querySelector('#client-detail-content [data-action="edit-client"]').click()`);
   await sleep(350);
   await evaluate(`(() => {
     document.querySelector('#client-email').value = 'anna@example.it';
@@ -1371,13 +1486,12 @@ async function run() {
     return true;
   })()`);
   await sleep(800);
-  await evaluate(`document.querySelector('[data-action="open-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click()`);
-  await sleep(450);
   const contactCheck = await evaluate(`(() => {
     const c = state.clients.find((x) => x.name === 'Anna Verdi');
     const detail = document.querySelector('#client-detail-content');
     const icon = detail.querySelector('.detail-meta svg, .detail-phone-num svg');
     return {
+      view: state.view,
       email: c.email,
       phones: c.phones,
       waFirst: whatsappHref(c.phone),
@@ -1389,7 +1503,7 @@ async function run() {
   })()`);
   check(
     'Cliente: email, più telefoni con prefisso staccato, WhatsApp senza duplicati, icone a misura',
-    contactCheck.email === 'anna@example.it' &&
+    contactCheck.view === 'client-detail' && contactCheck.email === 'anna@example.it' &&
       JSON.stringify(contactCheck.phones) === JSON.stringify(['+41 791234567', '+39 333 7654321']) &&
       contactCheck.waFirst === 'https://wa.me/41791234567' &&
       contactCheck.waWithPrefix === 'https://wa.me/393337654321' &&
@@ -1399,43 +1513,60 @@ async function run() {
   await evaluate(`(() => {
     const c = state.clients.find((x) => x.name === 'Anna Verdi');
     state.quotes.push({ id: 'smoke-quote-solo', client_id: c.id, number: 'SMOKE/1', status: 'Bozza', lines: [], total: 0 });
-    renderClients();
+    renderAll();
     return true;
   })()`);
   await sleep(400);
   const quoteOnlyMarked = await evaluate(`(() => {
     const c = state.clients.find((x) => x.name === 'Anna Verdi');
-    const b = document.querySelector('[data-action="delete-client"][data-id="' + c.id + '"]');
+    const b = document.querySelector('#client-detail-content [data-action="delete-client"][data-id="' + c.id + '"]');
     return {
-      blockedClass: b.classList.contains('is-blocked'),
-      label: b.getAttribute('aria-label') || '',
-      note: document.querySelector('#clients-list').textContent.includes('non eliminabile')
+      blockedClass: !!(b && b.classList.contains('is-blocked')),
+      label: (b && b.getAttribute('aria-label')) || '',
+      note: (document.querySelector('#client-detail-content .detail-danger-text') || {}).textContent || ''
     };
   })()`);
-  await evaluate(`document.querySelector('[data-action="delete-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click()`);
+  await evaluate(`document.querySelector('#client-detail-content [data-action="delete-client"]').click()`);
   await sleep(450);
   const quoteOnlyBlocked = await evaluate(`({
+    view: state.view,
     confirmOpen: !document.querySelector('#confirm-modal').hidden,
     toast: document.querySelector('#toasts').textContent,
     stillThere: !!state.clients.find((x) => x.name === 'Anna Verdi')
   })`);
-  // Pulizia: tolgo il preventivo finto, poi l'eliminazione torna possibile
+  // Pulizia: tolgo il preventivo finto, la scheda torna eliminabile
   await evaluate(`(() => {
     state.quotes = state.quotes.filter((q) => q.id !== 'smoke-quote-solo');
-    renderClients();
-    document.querySelector('[data-action="delete-client"][data-id="' + state.clients.find((x) => x.name === 'Anna Verdi').id + '"]').click();
+    renderAll();
     return true;
   })()`);
+  await sleep(350);
+  const quoteOnlyUnblocked = await evaluate(`(() => {
+    const b = document.querySelector('#client-detail-content [data-action="delete-client"]');
+    return { blocked: !!(b && b.classList.contains('is-blocked')) };
+  })()`);
+  await evaluate(`document.querySelector('#client-detail-content [data-action="delete-client"]').click()`);
   await sleep(450);
   await evaluate(`document.querySelector('#confirm-ok').click()`);
-  await sleep(600);
-  const quoteOnlyCleaned = await evaluate(`!state.clients.find((x) => x.name === 'Anna Verdi')`);
+  await sleep(700);
+  const quoteOnlyCleaned = await evaluate(`({
+    gone: !state.clients.find((x) => x.name === 'Anna Verdi'),
+    view: state.view,
+    clientsVisible: !document.querySelector('#view-clients').hidden,
+    detailHidden: document.querySelector('#view-client-detail').hidden,
+    listNames: [...document.querySelectorAll('#clients-list .c-name')].map((x) => x.textContent),
+    openActs: document.querySelectorAll('#clients-list .c-open-acts').length
+  })`);
   check(
-    'Cliente con soli preventivi non eliminabile (cestino segnato)',
-    quoteOnlyMarked.blockedClass && quoteOnlyMarked.note &&
-      !quoteOnlyBlocked.confirmOpen && quoteOnlyBlocked.toast.includes('preventiv') && quoteOnlyBlocked.stillThere &&
-      quoteOnlyCleaned,
-    JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyCleaned })
+    'Cliente con soli preventivi non eliminabile (dalla scheda), poi eliminabile e si torna alla rubrica',
+    quoteOnlyMarked.blockedClass && quoteOnlyMarked.label.includes('non eliminabile') &&
+      quoteOnlyMarked.note.toLowerCase().includes('non eliminabile') &&
+      quoteOnlyBlocked.view === 'client-detail' && !quoteOnlyBlocked.confirmOpen &&
+      quoteOnlyBlocked.toast.includes('preventiv') && quoteOnlyBlocked.stillThere &&
+      !quoteOnlyUnblocked.blocked && quoteOnlyCleaned.gone && quoteOnlyCleaned.view === 'clients' &&
+      quoteOnlyCleaned.clientsVisible && quoteOnlyCleaned.detailHidden &&
+      JSON.stringify(quoteOnlyCleaned.listNames) === JSON.stringify(['Mario Rossi']) && quoteOnlyCleaned.openActs === 0,
+    JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyUnblocked, quoteOnlyCleaned })
   );
 
   // Stampa: genero il documento senza aprire la finestra di stampa

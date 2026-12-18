@@ -347,7 +347,7 @@
 }
 :root[data-theme="noce"] .panel,
 :root[data-theme="noce"] .stat-card,
-:root[data-theme="noce"] .client-card,
+:root[data-theme="noce"] .c-list,
 :root[data-theme="noce"] .quote-card,
 :root[data-theme="noce"] .job-card,
 :root[data-theme="noce"] .job { border-color: transparent; }

@@ -110,7 +110,8 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 37. Pulsante + delle quantità: scatti di 1 (importi a centesimi).
 38. Etichette cliente: “Senza cliente” se non c'è, “Cliente eliminato” se
     il riferimento punta a un cliente rimosso.
-39. Eliminazione cliente con lavori collegati bloccata con messaggio chiaro.
+39. Eliminazione cliente dalla scheda, bloccata con messaggio chiaro se ha
+    lavori o preventivi collegati; dopo l'eliminazione si torna alla rubrica.
 40. Importazione backup: conferma richiesta e dati importati con
     collegamenti rimappati.
 41. Importi con punto delle migliaia (`1.000,00 €`, `27.577,20 €`,
@@ -123,7 +124,10 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
     lunghi accorciati con “…”.
 45. Calendario, dettaglio del giorno: titolo e lavoro su righe separate;
     a 360 px la riga sta nello schermo e i pulsanti sono alti almeno 44 px.
-46. Nessun errore JavaScript.
+46. Rubrica clienti: riga chiusa, tocco per aprire Chiama/WhatsApp/Apri la
+    scheda, un solo nome aperto alla volta, lettere e ordine alfabetico,
+    etichette preventivi/lavori, ricerca e stato “nessun cliente trovato”.
+47. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.
