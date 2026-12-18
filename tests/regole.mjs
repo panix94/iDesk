@@ -83,7 +83,7 @@ rule(!assets.length || cacheName(before('service-worker.js')) !== cacheName(now(
 
 /* 6. Un passo del piano per volta. */
 const doneSteps = (text) => new Set(lines(String(text || ''))
-  .map((l) => /^\|\s*(\d+\.\d+)\s*\|.*\|\s*fatto\b/i.exec(l)).filter(Boolean).map((m) => m[1]));
+  .map((l) => /^\|\s*(\d+\.\d+[a-z]?)\s*\|.*\|\s*fatto\b/i.exec(l)).filter(Boolean).map((m) => m[1]));
 const stepsBefore = doneSteps(before('docs/PIANO-FUNZIONI.md'));
 const newSteps = [...doneSteps(now('docs/PIANO-FUNZIONI.md'))].filter((s) => !stepsBefore.has(s));
 rule(newSteps.length <= 1, 'Piano: segnati "fatto" più passi insieme (' + newSteps.join(', ') + '). Un passo per volta.');

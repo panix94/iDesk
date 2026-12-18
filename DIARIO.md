@@ -57,7 +57,8 @@
 | 18 dicembre 2026 | Riquadro "Da sollecitare" compatto | — | Pubblicato |
 | 18 dicembre 2026 | Passo grafico 4: finiture dei temi | — | Pubblicato |
 | 18 dicembre 2026 | Revisione e correzioni della home | — | Pubblicato |
-| 18 dicembre 2026 | Calendario più grande, attività dentro il giorno | — | In locale (non pubblicato) |
+| 18 dicembre 2026 | Calendario più grande, attività dentro il giorno | — | Pubblicato |
+| 18 dicembre 2026 | Consegne vincolanti, controlli automatici e piano del database di prova | — | Pubblicato |
 
 ---
 
@@ -2028,9 +2029,23 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 **Problemi:** nel mese, sul telefono, le attività sono alte 28 px (sotto i 44 di UI-3) perché la cella è larga circa 47 px; settimana e giorno hanno pulsanti grandi.
 
-**Pubblicazione:** commit sul ramo `calendario-spazio`, non pubblicato.
+**Pubblicazione:** commit `413e340` su `main`, chiesta dall'utente; sito in `idesk-v47`, smoke test online 123/123, CI verde.
 
-**Prossimo:** pubblicare se l'utente lo chiede; poi passo 0.1.
+## 18 dicembre 2026 — Consegne vincolanti e piano del database di prova
+
+**Obiettivo:** richiesta dell'utente: gli altri modelli devono eseguire alla lettera le decisioni prese; decidere come separare il database di prova da quello degli artigiani.
+
+**Modifiche:**
+- `AGENTS.md` §7 — consegne vincolanti, uguali per tutti i modelli.
+- `tests/regole.mjs`, `.githooks/`, `checks.yml` — fermano diario tagliato, date future, copie di riserva, controlli tolti, cache dimenticata, più passi insieme, migrazioni vecchie cambiate, regole toccate senza permesso. Il push su `main` richiede `IDESK_PUBBLICA=si`.
+- `tests/smoke.mjs` (commit precedente) — aspetta che l'app sia pronta: con la rete lenta un tempo fisso faceva fallire il test.
+- `docs/PIANO-FUNZIONI.md` — 0.1 diviso in 0.1a, 0.1b, 0.1c con decisioni chiuse.
+
+**Test:** 9 errori provocati apposta, tutti fermati; commit normale, modifica alle regole con permesso e push con permesso passano. L'app non è cambiata.
+
+**Problemi:** i controlli sul computer si possono ancora aggirare di proposito; quelli su GitHub segnalano in rosso, ma non impediscono il push finché `main` non è protetto.
+
+**Prossimo:** i 2 punti dell'utente, poi passo 0.1a.
 
 ---
 

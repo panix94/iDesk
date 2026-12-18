@@ -55,7 +55,9 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | R.4 | Calendario mese che esce dallo schermo su PC (DT-22) | fatto (17 dicembre 2026) |
 | R.5 | Testo attaccato nel dettaglio del giorno (DT-23) | fatto (17 dicembre 2026) |
 | **0** | Fondamenta | da fare |
-| 0.1 | Progetto Supabase di prova per i test automatici | da fare (Secrets creati il 18 dicembre 2026; test e CI non li usano ancora) |
+| 0.1a | Database di prova: struttura, e prova prima del vero | da fare (prima servono i 2 punti dell'utente in §4) |
+| 0.1b | Smoke test anche sul database di prova | da fare |
+| 0.1c | Controlli GitHub con il database di prova | da fare |
 | 0.2 | Togliere la Prova locale | da fare |
 | 0.3 | "Carica dati di esempio" nell'account | da fare |
 | 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | da fare |
@@ -101,19 +103,66 @@ mostrano i difetti).
 Con le fondamenta di oggi diventerebbero lente e fragili. L'artigiano vede
 solo un'app più veloce.
 
-**0.1 — Progetto di prova per i test.** Oggi lo smoke test usa la Prova
-locale; togliendola, i test devono usare un database vero ma separato.
-- **Serve l'utente:** creare un secondo progetto Supabase gratuito
-  ("idesk-test") e mettere URL e chiave pubblica nei Secrets di GitHub
-  (`IDESK_TEST_URL`, `IDESK_TEST_KEY`), più il token per le migrazioni.
-  Il modello spiega i passaggi uno per uno in parole semplici e **non
-  chiede mai di incollare chiavi in chat**.
-- Lo smoke test riceve URL e chiave da variabili d'ambiente, crea un
-  utente usa-e-getta (`test+<numero>@…`), lavora e alla fine lo cancella
-  con `delete_my_account()`.
-- Le migrazioni si applicano anche al progetto di prova (stesso flusso).
-- **Finito quando:** la CI esegue lo smoke test contro il progetto di
-  prova e passa.
+**0.1 — Database di prova separato.** Due progetti Supabase distinti:
+
+| | Vero (artigiani) | Prova (`idesk-test`) |
+|---|---|---|
+| Chi lo usa | solo il sito pubblicato | solo i test automatici |
+| Collegamento | `js/config.js` | Secrets `IDESK_TEST_URL`, `IDESK_TEST_KEY` |
+| Dati | degli utenti | utenti finti, cancellati a fine test |
+
+Decisioni chiuse (non si reinterpretano, AGENTS §7):
+- Nessun indirizzo o chiave di prova nel codice dell'app: `js/config.js`
+  **non si tocca**. È lo smoke test a sostituire i valori nel suo browser.
+- I test non scrivono **mai** sul progetto vero: se l'indirizzo è vuoto o
+  contiene `brnmxombgeaxcdtubfcr`, il test si ferma con errore prima di
+  qualsiasi accesso.
+- Ogni cambio di struttura passa **prima** dalla prova, e arriva al
+  database vero solo se lì è riuscito.
+- Mai chiavi `service_role`; mai chiedere chiavi o password in chat.
+- La Prova locale resta com'è: si toglie solo nel passo 0.2.
+
+**Serve l'utente prima di 0.1a** (gli agenti lo guidano, senza farlo da soli):
+1. Secret GitHub `IDESK_TEST_DB_PASSWORD` con la password del database di
+   `idesk-test` (gli altri due Secrets esistono già).
+2. Su `idesk-test`, Authentication → Email: **spegnere "Confirm email"**
+   (solo lì, mai sul progetto vero), altrimenti gli utenti finti non entrano.
+
+**0.1a — Struttura del database di prova.** File: `supabase-migrate.yml`,
+`docs/ADMIN-SETUP.md`.
+- Nuovo lavoro `prova`, prima di `migrate`; `migrate` riceve `needs: prova`.
+- Il codice del progetto si ricava da `IDESK_TEST_URL`; se è vuoto o uguale
+  a quello vero, errore. Il token è `SUPABASE_ACCESS_TOKEN`, già presente.
+- Attenzione: le migrazioni **non** creano le tabelle di base (`clients`,
+  `quotes`, `jobs`), che stanno solo in `supabase/schema.sql`. Se il
+  database di prova è vuoto si applica prima `schema.sql`, poi le
+  migrazioni. Non modificare le migrazioni esistenti e non aggiungerne una
+  di base: partirebbe anche sul database vero.
+- **Finito quando:** il flusso, lanciato a mano, è verde due volte di fila;
+  il database di prova ha le 9 tabelle, tutte con RLS attiva; su quello
+  vero non è cambiato niente.
+
+**0.1b — Smoke test sul database di prova.** File: `tests/smoke.mjs`,
+`tests/README.md`, `docs/TESTING.md`.
+- I controlli attuali in Prova locale restano **tutti**. Si aggiunge una
+  parte "cloud", che parte solo se ci sono le due variabili d'ambiente;
+  altrimenti scrive "parte cloud saltata", mai "superata".
+- Sostituzione dei valori: `Page.addScriptToEvaluateOnNewDocument`, prima
+  che `js/config.js` venga letto.
+- Due utenti finti con email e password casuali create sul momento e mai
+  stampate. Controlli: registrazione, accesso, salvataggio e rilettura
+  dopo ricarica di cliente, preventivo, lavoro e intervento; **l'utente B
+  non vede i dati di A**; alla fine `delete_my_account()` per entrambi,
+  anche se un controllo fallisce.
+- Se Supabase rifiuta le email finte: fermarsi e chiedere, non usare email vere.
+- **Finito quando:** la parte cloud passa due volte di fila e nel database
+  di prova non restano utenti finti.
+
+**0.1c — Collegarlo ai controlli di GitHub.** File: `checks.yml` (serve
+l'ok dell'utente, AGENTS §7).
+- Il lavoro `smoke` riceve i due Secrets; in GitHub la parte cloud saltata
+  su `main` vale come errore. Un solo test alla volta (`concurrency`).
+- **Finito quando:** la CI mostra i controlli cloud eseguiti e verdi.
 
 **0.2 — Togliere la Prova locale.** Via il pulsante "Prova locale" e la
 parte locale di ogni metodo di `Store`. Chi ha ancora dati di prova nel
