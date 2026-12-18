@@ -148,7 +148,7 @@
 .job-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .job {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 14px 16px;
   background: var(--gray-soft);
   min-width: 0;

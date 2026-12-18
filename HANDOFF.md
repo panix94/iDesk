@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 18 dicembre 2026 |
-| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5, nuova home "Oggi", passi grafici 1–3 e riquadro "Da sollecitare" compatto fatti in locale (cache `idesk-v44`), da pubblicare quando l'utente dice "pubblica" |
+| **Stato** | Online e stabile (cache `idesk-v39`). R.4–R.5, nuova home "Oggi", passi grafici 1–3 e riquadro "Da sollecitare" compatto fatti in locale (cache `idesk-v44`); passo grafico 4 finiture temi completato in locale (cache `idesk-v45`), da pubblicare quando l'utente dice "pubblica" |
 | **Fase attuale** | Ritocco grafico dal modello [`docs/prove-grafiche.html`](docs/prove-grafiche.html), approvato dall'utente in anticipo: **passi 1 (home Oggi), 2 (barra telefono con "+" centrale) e 3 (Clienti come rubrica) fatti**; manca il passo 4 (finiture temi). Poi [Piano delle funzioni](docs/PIANO-FUNZIONI.md): **R.1–R.5 fatti**, Fase 0 (0.1 richiede l'utente) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | Smoke test 116/116 in locale (18 dicembre 2026); cache `idesk-v44` | passo grafico 3 + promemoria compatto | Pubblico online `idesk-v39` |

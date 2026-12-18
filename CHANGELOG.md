@@ -113,6 +113,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   nome cliente e importo sulla prima riga, numero, data e pulsanti
   Sollecita/Apri sulla seconda. Altezza ridotta di circa la metà a parità
   di preventivi, senza rimpicciolire i pulsanti. Cache `idesk-v44`.
+- **Passo grafico 4 — finiture dei temi** (18 dicembre 2026): raggi degli angoli tokenizzati con variabili `--radius` e `--radius-sm` definiti in tutti e tre i temi (Betulla 10/4/12 px, Metro 6/4 px, Noce 20/12 px); angoli Metro squadrati (`--radius: 6px` invece di 8px); linguetta attiva gialla `.nav-item.active::before` resa visibile con `.side-nav { margin-left: -16px; padding-left: 16px; }`; titoli pannello Metro aumentati a 19px; tutti i raggi degli angoli componenti tokenizzati (`var(--radius)` per contenitori grandi, `var(--radius-sm)` per bottoni/inputs/controls); cache PWA portata a `idesk-v45`. Smoke test 119/119.
 - **Rubrica dei clienti** (18 dicembre 2026): elenco alfabetico raggruppato
   per lettera; toccando un nome compaiono Chiama, WhatsApp (sul primo
   telefono) e Apri la scheda. Modifica ed eliminazione stanno solo nella

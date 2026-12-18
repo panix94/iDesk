@@ -1907,21 +1907,72 @@ async function run() {
     JSON.stringify(themeStart)
   );
 
+  await evaluate(`document.querySelector('input[name="theme-choice"][value="betulla"]').click()`);
+  await sleep(300);
+  const themeBetulla = await evaluate(`(() => {
+    const s = getComputedStyle(document.documentElement);
+    return {
+      theme: document.documentElement.dataset.theme,
+      radius: s.getPropertyValue('--radius').trim(),
+      radiusSm: s.getPropertyValue('--radius-sm').trim(),
+      panel: getComputedStyle(document.querySelector('#theme-panel')).borderRadius,
+      choice: getComputedStyle(document.querySelector('#view-settings .theme-choice')).borderRadius
+    };
+  })()`);
+  check(
+    'Tema Betulla: angoli da variabile (14 px riquadri, 10 px controlli)',
+    themeBetulla.theme === 'betulla' && themeBetulla.radius === '14px' && themeBetulla.radiusSm === '10px' &&
+      themeBetulla.panel === '14px' && themeBetulla.choice === '10px',
+    JSON.stringify(themeBetulla)
+  );
+
   await evaluate(`document.querySelector('input[name="theme-choice"][value="metro"]').click()`);
   await sleep(400);
-  const themeMetro = await evaluate(`({
-    theme: document.documentElement.dataset.theme,
-    saved: localStorage.getItem('idesk_theme'),
-    bar: document.querySelector('meta[name="theme-color"]').content,
-    font: getComputedStyle(document.querySelector('#view-settings h3')).fontFamily,
-    bg: getComputedStyle(document.body).backgroundColor
-  })`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  const themeMetro = await evaluate(`(() => {
+    const s = getComputedStyle(document.documentElement);
+    const active = document.querySelector('.side-nav .nav-item.active');
+    const nav = document.querySelector('.side-nav');
+    const before = active ? getComputedStyle(active, '::before') : null;
+    const navRect = nav ? nav.getBoundingClientRect() : { left: 0 };
+    const itemRect = active ? active.getBoundingClientRect() : { left: 0 };
+    const markerLeft = before ? itemRect.left + parseFloat(before.left || '0') : 0;
+    const markerWidth = before ? parseFloat(before.width || '0') : 0;
+    return {
+      theme: document.documentElement.dataset.theme,
+      saved: localStorage.getItem('idesk_theme'),
+      bar: document.querySelector('meta[name="theme-color"]').content,
+      font: getComputedStyle(document.querySelector('#view-settings h3')).fontFamily,
+      bg: getComputedStyle(document.body).backgroundColor,
+      radius: s.getPropertyValue('--radius').trim(),
+      radiusSm: s.getPropertyValue('--radius-sm').trim(),
+      panel: getComputedStyle(document.querySelector('#theme-panel')).borderRadius,
+      panelHead: getComputedStyle(document.querySelector('#theme-panel h3')).fontSize,
+      choice: getComputedStyle(document.querySelector('#view-settings .theme-choice')).borderRadius,
+      marker: {
+        content: before ? before.content : 'none',
+        left: before ? parseFloat(before.left || '0') : 0,
+        markerLeft,
+        navLeft: navRect.left,
+        visible: !!before && before.content !== 'none' && markerWidth > 0 && markerLeft >= navRect.left - 0.5 && markerLeft >= -0.5
+      }
+    };
+  })()`);
   check(
     'Tema Metro applicato subito e salvato',
     themeMetro.theme === 'metro' && themeMetro.saved === 'metro' && themeMetro.bar === '#ECE8E2' &&
       themeMetro.font.includes('Bricolage') && themeMetro.bg === 'rgb(236, 232, 226)',
     JSON.stringify(themeMetro)
   );
+  check(
+    'Tema Metro: angoli squadrati (6/4 px), titoli pannello 19 px e linguetta visibile',
+    themeMetro.radius === '6px' && themeMetro.radiusSm === '4px' &&
+      themeMetro.panel === '6px' && themeMetro.choice === '4px' && themeMetro.panelHead === '19px' &&
+      themeMetro.marker.visible,
+    JSON.stringify(themeMetro)
+  );
+  await send('Emulation.clearDeviceMetricsOverride');
 
   await send('Page.reload', { ignoreCache: true });
   await sleep(3000);
@@ -1939,15 +1990,28 @@ async function run() {
 
   await evaluate(`document.querySelector('input[name="theme-choice"][value="noce"]').click()`);
   await sleep(400);
-  const themeNoce = await evaluate(`({
-    theme: document.documentElement.dataset.theme,
-    bg: getComputedStyle(document.body).backgroundColor,
-    ink: getComputedStyle(document.body).color,
-    scheme: getComputedStyle(document.documentElement).colorScheme
-  })`);
+  const themeNoce = await evaluate(`(() => {
+    const s = getComputedStyle(document.documentElement);
+    return {
+      theme: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.body).backgroundColor,
+      ink: getComputedStyle(document.body).color,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      radius: s.getPropertyValue('--radius').trim(),
+      radiusSm: s.getPropertyValue('--radius-sm').trim(),
+      panel: getComputedStyle(document.querySelector('#theme-panel')).borderRadius,
+      choice: getComputedStyle(document.querySelector('#view-settings .theme-choice')).borderRadius
+    };
+  })()`);
   check(
     'Tema Noce: fondo scuro e testo chiaro',
     themeNoce.theme === 'noce' && themeNoce.bg === 'rgb(34, 28, 25)' && themeNoce.ink === 'rgb(240, 231, 220)' && themeNoce.scheme === 'dark',
+    JSON.stringify(themeNoce)
+  );
+  check(
+    'Tema Noce: angoli morbidi da variabile (20 px riquadri, 12 px controlli)',
+    themeNoce.radius === '20px' && themeNoce.radiusSm === '12px' &&
+      themeNoce.panel === '20px' && themeNoce.choice === '12px',
     JSON.stringify(themeNoce)
   );
 

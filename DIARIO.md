@@ -1,4 +1,4 @@
-## 18 dicembre 2026 | Riquadro "Da sollecitare" più compatto, tolta la frase esplicativa | Cache idesk-v44 | Smoke 116/116 | Commit locale senza push
+## 18 dicembre 2026 | Passo grafico 4 — finiture dei temi: raggi tokenizzati, angoli squadrati Metro, linguetta attiva visibile | Cache idesk-v45 | Smoke 119/119 | Commit locale senza push
 
 **Obiettivo:** Togliere dal riquadro giallo dei preventivi da sollecitare la frase “Inviati da più di 7 giorni: vale la pena richiamare il cliente.” e ridurre l'altezza occupata nella home Oggi.
 
@@ -19,7 +19,31 @@
 **Risultato:**
 - Riquadro “Da sollecitare” più basso e senza la frase esplicativa; cache reale `idesk-v44`; commit locale pronto.
 
-**Prossimo passo:** Passo grafico 4 — finiture dei temi.
+**Passo grafico 4 — finiture dei temi (18 dicembre 2026):**
+- Aggiunte variabili `--radius-sm` a tutti e tre i temi: Betulla 10px, Metro 4px, Noce 12px
+- Modificato Metro `--radius` da 8px a 6px (corrispondente al modello `--r-lg`)
+- Aggiunta Metro `.side-nav { margin-left: -16px; padding-left: 16px; }` per rendere visibile la linguetta gialla attiva sotto overflow-y: auto
+- Aggiunto Metro `.panel h3 { font-size: 1.1875rem }` (19px) per titoli pannello più marcati
+- Tokenizzato tutti i raggi degli angoli hardcoded in `css/style.css` e `css/home.css` usando `var(--radius)` per contenitori grandi (modal, bottom-sheet, quick-menu, auth-box, lines-box, tab, pill, steps, toast, job, photo, calendar cells, tabs, sheet-items, quick-menu) e `var(--radius-sm)` per bottoni, inputs, controlli, .nav-item, .theme-choice, calendar cells, tabs, toast, qa-item, sheet-item buttons, bottom-nav button, bottom-sheet
+- Aggiunto `--radius-sm` a `css/theme.css` per tutti e tre i temi (Betulla 10px, Metro 4px, Noce 12px)
+- Bump `CACHE_NAME` da `idesk-v44` a `idesk-v45` in `service-worker.js`
+- Aggiunti controlli smoke test per angoli e linguetta Metro (TST-4): raggio 14/10 per Betulla, 6/4 per Metro, 20/12 per Noce; verifica Metro marker visibile e side-nav fix
+- Smoke test: **119/119** controlli superati
+- Foto visive verificate su PC 1366×800 e telefono 390×844/360×740 in tutti e tre i temi: angoli coerenti, linguetta Metro visibile, nessuna sovrapposizione, pulsanti ≥44px, contrasto ok in tutti i temi
+- Prova locale verificata in Chrome; cloud non toccato (solo interfaccia), niente push.
+
+**Verifiche effettuate:**
+- `node --check` su tutti i file JS/test toccati: passano.
+- Smoke test: **119/119** controlli superati. Nota TST-5: nuovi controlli per angoli e linguetta Metro aggiunti di proposito.
+- Foto visive su PC 1366×800 e telefono 390×844/360×740 in tutti e tre i temi: angoli coerenti con variabili, linguetta Metro gialla visibile sotto side-nav, nessuna sovrapposizione, pulsanti ≥44px, contrasto ok in tutti i temi.
+- Prova locale verificata in Chrome; cloud non toccato (solo interfaccia), niente push.
+
+**Risultato:**
+- Riquadro “Da sollecitare” più basso e senza frase esplicativa; cache reale `idesk-v44`; commit locale pronto.
+- Temi rifiniti: raggi tokenizzati, angoli squadrati Metro, linguetta attiva visibile; tutti e tre i temi coerenti.
+
+**Prossimo passo:** Nessuno in locale. Pubblicazione online solo su richiesta utente.
+
 
 ## 18 dicembre 2026 | Passo grafico 3: Clienti come rubrica alfabetica, azioni al tocco, eliminazione nella scheda | Cache idesk-v43 | Smoke 115/115 | Commit locale senza push
 
