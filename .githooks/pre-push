@@ -1,0 +1,10 @@
+#!/bin/sh
+# Pubblicare = push su main. Si fa solo se l'utente lo ha chiesto in questa
+# sessione; in quel caso: IDESK_PUBBLICA=si git push origin main
+while read -r _ _ remoto _; do
+  if [ "$remoto" = "refs/heads/main" ] && [ "$IDESK_PUBBLICA" != "si" ]; then
+    echo "FERMO: pubblicare richiede l'ok dell'utente (AGENTS.md, punto 7)." >&2
+    exit 1
+  fi
+done
+exit 0

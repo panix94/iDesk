@@ -1,0 +1,3 @@
+#!/bin/sh
+# Ferma il commit se le consegne non sono rispettate (AGENTS.md §7).
+IDESK_MESSAGGIO="$(cat "$1")" exec node tests/regole.mjs

@@ -40,6 +40,8 @@ Se un compito sembra richiedere di violare questi vincoli, **fermati e chiedi**.
 ## 3. Il procedimento (sempre questi 7 passi, in quest'ordine)
 
 ### Passo 1 — Orientarsi
+0. Leggi il §7 "Consegne vincolanti" ed esegui
+   `git config core.hooksPath .githooks`.
 1. Leggi [`HANDOFF.md`](HANDOFF.md) e le **ultime 2 voci** di [`DIARIO.md`](DIARIO.md).
 2. Leggi [`docs/STANDARD.md`](docs/STANDARD.md) (almeno le sezioni che
    riguardano il compito) e la sezione **"Difetti noti"** in fondo.
@@ -146,9 +148,50 @@ Chiedere costa un minuto; un errore sui dati di un cliente costa la fiducia.
   ripartite con una chat nuova.
 - **Prima di un intervento rischioso** (database, sicurezza, riordino grosso).
 
+## 7. Consegne vincolanti (per ogni modello: DeepSeek, Muse, Claude, altri)
+
+Le decisioni le prende **l'utente**. Chi lavora le esegue **alla lettera**.
+
+1. **Solo il compito assegnato.** Un solo passo, quello indicato
+   dall'utente o dall'handoff. Niente aggiunte, migliorie, riordini o
+   passi successivi, nemmeno se sembrano utili: si **propongono** alla fine.
+2. **Decisioni già prese = chiuse.** Quelle in `HANDOFF.md` §2,
+   `docs/PIANO-FUNZIONI.md` e `docs/DECISIONS.md` non si reinterpretano e
+   non si cambiano. Se sembrano sbagliate: fermati, spiega, chiedi.
+3. **Prima di modificare, scrivi la consegna** nella risposta: richiesta
+   con le parole dell'utente, file che toccherai, cosa **non** farai, come
+   lo proverai. Se serve un file fuori elenco, fermati e chiedi.
+4. **"Fatto" vuol dire provato.** Si scrive solo con il codice presente,
+   un controllo nuovo che lo dimostra e lo smoke test al 100%, riportando
+   l'ultima riga vera del test. Un'idea scritta nel piano **non** è un
+   passo completato. Se il test non passa o non è stato eseguito, scrivilo.
+5. **Il diario si allunga soltanto.** Voci nuove in fondo, data di oggi,
+   mai togliere o riscrivere quelle vecchie.
+6. **Niente copie di riserva** (`.bak`, `_backup`…) e niente lavoro
+   lasciato negli accantonamenti Git: la storia sta nei commit.
+7. **Pubblicare solo su richiesta esplicita** dell'utente in quella
+   sessione: `IDESK_PUBBLICA=si git push origin main`. Un ok vale una volta.
+8. **Regole e controlli non si toccano** (`AGENTS.md`, `CONTRIBUTING.md`,
+   `docs/STANDARD.md`, `tests/regole.mjs`, `.githooks/`,
+   `.github/workflows/`) senza ok dell'utente. In quel caso il commit
+   riporta la riga `Approvato-dall-utente: <parole dell'utente>`.
+   Scriverla senza un ok vero è una violazione grave.
+9. **Vietato aggirare i controlli** (`--no-verify`, disattivare gli hook,
+   togliere o ammorbidire test). Se un controllo ti ferma, correggi il
+   lavoro oppure chiedi.
+
+**Controlli automatici:** `tests/regole.mjs` parte a ogni commit e su
+GitHub. Una volta per ogni copia del progetto si attivano con:
+`git config core.hooksPath .githooks`
+
+**Chiudi ogni sessione con questo resoconto:** richiesta · cosa ho fatto ·
+cosa non ho fatto · file toccati · ultima riga del test · dubbi per l'utente.
+
 ---
 
 ## Promemoria rapido
+
+0. Eseguo alla lettera la consegna: niente iniziative, se ho dubbi chiedo (§7).
 
 1. Italiano semplice; spiego prima, agisco dopo; dico la verità sui test.
 2. PWA, HTML+CSS+JS puri, Supabase via CDN con versione bloccata, GitHub Pages.

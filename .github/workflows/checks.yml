@@ -46,6 +46,37 @@ jobs:
           fi
           echo "Controllo cache OK"
 
+  # Controlla ogni commit nuovo con tests/regole.mjs. Si usa la copia del
+  # controllo già pubblicata: così un commit non può ammorbidirlo per sé.
+  consegne:
+    name: Consegne rispettate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica il codice con la storia
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Prepara Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Controlla i commit uno per uno
+        env:
+          PRIMA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DOPO: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git cat-file -e "$PRIMA^{commit}" 2>/dev/null || PRIMA=$(git rev-parse "$DOPO~1")
+          git show "$PRIMA:tests/regole.mjs" > /tmp/regole.mjs 2>/dev/null || git show "$DOPO:tests/regole.mjs" > /tmp/regole.mjs
+          esito=0
+          for c in $(git rev-list --reverse --first-parent "$PRIMA..$DOPO"); do
+            git checkout -q "$c"
+            echo "== $(git log -1 --format='%h %s')"
+            node /tmp/regole.mjs "$c~1" || esito=1
+          done
+          exit $esito
+
   # Test completo dei flussi principali in Chrome headless, come in locale
   # (tests/smoke.mjs): parte a ogni push/PR insieme al controllo sintassi.
   smoke:

@@ -1,0 +1,2 @@
+# Gli script dei controlli devono avere i fine riga Unix anche su Windows
+.githooks/* text eol=lf
