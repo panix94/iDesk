@@ -96,17 +96,17 @@ rule(!oldMigrations.length, 'Migrazioni già esistenti modificate: ' + oldMigrat
 
 /* 8. Regole e controlli: si cambiano solo con il permesso dell'utente,
       dichiarato nel messaggio del commit, così resta visibile. */
-const guarded = changed.filter((p) => /^(AGENTS\.md|CONTRIBUTING\.md|docs\/STANDARD\.md|tests\/regole\.mjs|\.githooks\/|\.github\/workflows\/)/.test(p));
+const guarded = changed.filter((p) => /^(AGENTS\.md|CONTRIBUTING\.md|docs\/STANDARD\.md|tests\/regole\.mjs|tests\/pubblica\.sh|\.githooks\/|\.github\/workflows\/)/.test(p));
 if (guarded.length) {
   const messages = git('log', '--format=%B', base + '..HEAD') + '\n' + (process.env.IDESK_MESSAGGIO || '');
   rule(/^Approvato-dall-utente: \S.{9,}/m.test(messages),
-    'Cambiate regole o controlli (' + guarded.join(', ') + ') senza la riga "Approvato-dall-utente: <parole dell\'utente>" nel commit.');
+    'Cambiate regole o controlli (' + guarded.join(', ') + ') senza la riga "Approvato-dall-utente: <parole dell\'utente, o passo del piano che nomina quel file>" nel commit.');
 }
 
 if (errors.length) {
   console.error('CONSEGNE NON RISPETTATE (confronto con ' + base + '):');
   errors.forEach((e) => console.error('- ' + e));
-  console.error('\nCorreggi il lavoro, non questo controllo. Se non è possibile, fermati e chiedi all\'utente.');
+  console.error('\nCorreggi il lavoro, non questo controllo. Non aggirarlo: vedi AGENTS.md §5.');
   process.exit(1);
 }
 console.log('Consegne rispettate (' + changed.length + ' file cambiati rispetto a ' + base + ').');

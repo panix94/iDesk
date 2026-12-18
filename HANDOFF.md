@@ -24,25 +24,26 @@ AGENTS.md (il §7 "Consegne vincolanti" vale alla lettera), HANDOFF.md,
 le ultime 2 voci di DIARIO.md, docs/STANDARD.md e docs/PIANO-FUNZIONI.md.
 Poi esegui: git config core.hooksPath .githooks
 
-Compito: SOLO il primo passo "da fare" in docs/PIANO-FUNZIONI.md §2,
-esattamente com'è scritto nella sua sezione. Le decisioni sono già prese:
-non cambiarle, non aggiungere niente, non passare al passo successivo.
+Compito: i passi "da fare" in docs/PIANO-FUNZIONI.md §2, uno per volta e in
+ordine, esattamente come sono scritti. Le decisioni sono già prese: non
+cambiarle e non aggiungere niente.
 
-Prima di modificare, scrivimi in italiano semplice: cosa ho chiesto, quali
-file toccherai, cosa NON farai, come lo proverai. Poi aspetta il mio ok.
-Se qualcosa non torna, manca o fallisce due volte: fermati e chiedi.
-Scrivi "fatto" solo con lo smoke test al 100%, riportando la sua ultima riga.
-Non pubblicare senza che te lo chieda. Chiudi con il resoconto di AGENTS §7.
+Lavora in autonomia: non sono un programmatore, non chiedermi ok tecnici.
+Per i dubbi segui AGENTS §5. Dimmi in italiano semplice cosa stai per fare,
+poi fallo. Ogni passo: test al 100%, diario, handoff, commit e
+sh tests/pubblica.sh. Se un controllo è rosso, correggi il lavoro.
+Fermati a fine fase e dimmi cosa posso provare io. Chiudi con il resoconto
+di AGENTS §7.
 ```
 
 ## 2. Prossimi passi
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Passo 0.1a**, poi 0.1b e 0.1c, uno per volta | Prima l'utente fa i 2 punti in [piano §4](docs/PIANO-FUNZIONI.md): Secret `IDESK_TEST_DB_PASSWORD` e "Confirm email" spento su `idesk-test` |
+| 1 | **Passo 0.1a**, poi 0.1b e 0.1c, uno per volta | Gli accessi li prepara l'agente ([piano §4](docs/PIANO-FUNZIONI.md)); all'utente si chiede al massimo la password del database di prova |
 | Poi | Resto della **Fase 0** (0.2–0.8) | Via Prova locale, dati di esempio, salvataggi mirati, archivio file |
-| Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | Chiedere all'utente. **Non svilupparle** |
-| 2 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta, approvata dall'utente |
+| Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
+| 2 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta; a fine fase l'utente prova |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
 
@@ -89,7 +90,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Sito online | https://panix94.github.io/iDesk/ |
 | Repository | https://github.com/panix94/iDesk (pubblico) |
 | Database | Supabase, progetto `brnmxombgeaxcdtubfcr`; collegamento in [`js/config.js`](js/config.js) (solo chiave pubblica) |
-| Pubblicazione | push su `main` → GitHub Pages |
+| Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); ultima: `20261216120000_clienti_email_telefoni.sql` |
 | Cache PWA | `idesk-v47` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |

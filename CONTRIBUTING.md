@@ -35,7 +35,7 @@ account. Per lo smoke test serve Node.js e Chrome: istruzioni in
 |---|---|---|
 | **Correzione** (`fix`) | importo formattato male | Prima riproduci il difetto, poi correggi, poi aggiungi il test che lo scopre (TST-2) |
 | **Funzione nuova** (`feat`) | campo "validità offerta" | Piano scritto; casi normale/vuoto/sbagliato nel test; aggiornare backup e import (DAT-11) |
-| **Database** | nuova colonna o tabella | Piano approvato dall'utente; migrazione secondo le regole; applicare **prima** del codice (PUB-3) |
+| **Database** | nuova colonna o tabella | Passo previsto dal piano; migrazione secondo le regole; applicare **prima** del codice (PUB-3) |
 | **Riordino** (`refactor`) | dividere `render.js` | Comportamento **identico**: smoke test uguale prima e dopo; nessuna funzione nuova nello stesso commit |
 | **Grafica** (`style`) | spaziature, colori | Solo variabili di `theme.css`; foto PC + telefono prima e dopo (TST-4) |
 | **Documenti** (`docs`) | aggiornare una guida | Un'informazione in un posto solo; link invece di copie |
@@ -48,7 +48,7 @@ Un compito = un tipo. Se ti accorgi di un altro problema mentre lavori,
 1. **Capire:** cerca il codice coinvolto; verifica che ogni nome che userai
    esista davvero.
 2. **Piano:** file da cambiare, rischi, come lo verificherai. Se tocca il
-   database o più di 5 file, approvazione dell'utente.
+   database o più di 5 file, dividilo in commit piccoli (AGENTS §5).
 3. **Ramo (per lavori rischiosi):** `feat/...`, `fix/...`, `refactor/...`,
    `db/...`. Per piccole modifiche si può lavorare su `main`.
 4. **Modifica minima:** solo le righe necessarie.
@@ -157,6 +157,7 @@ Un commit = una modifica completa e verificata. Se il messaggio richiede
 
 - Il sito è pubblicato dal ramo `main` tramite GitHub Pages; si pubblica
   solo con CI verde (PUB-1).
+- Si pubblica solo con `sh tests/pubblica.sh` (AGENTS §7).
 - Migrazioni del database **prima** del codice che le usa (PUB-3).
 - Dopo il push: attendere Pages, aprire il sito e provare accesso, Prova
   locale, un salvataggio, vista telefono (PUB-2).

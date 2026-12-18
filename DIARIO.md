@@ -59,6 +59,7 @@
 | 18 dicembre 2026 | Revisione e correzioni della home | — | Pubblicato |
 | 18 dicembre 2026 | Calendario più grande, attività dentro il giorno | — | Pubblicato |
 | 18 dicembre 2026 | Consegne vincolanti, controlli automatici e piano del database di prova | — | Pubblicato |
+| 18 dicembre 2026 | Autonomia degli agenti e pubblicazione solo con controlli verdi | — | Pubblicato |
 
 ---
 
@@ -2046,6 +2047,20 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 **Problemi:** i controlli sul computer si possono ancora aggirare di proposito; quelli su GitHub segnalano in rosso, ma non impediscono il push finché `main` non è protetto.
 
 **Prossimo:** i 2 punti dell'utente, poi passo 0.1a.
+
+## 18 dicembre 2026 — Autonomia degli agenti, pubblicazione solo con controlli verdi
+
+**Obiettivo:** l'utente non è un programmatore e non può dare ok tecnici: gli agenti lavorano da soli, restando nel piano.
+
+**Modifiche:**
+- `AGENTS.md` §5 e §7, `CONTRIBUTING.md`, `HANDOFF.md`, piano — tolti gli ok tecnici; restano poche domande, solo su cose che l'utente può decidere.
+- `tests/pubblica.sh` — unico modo di pubblicare: ramo, richiesta su GitHub, controlli verdi, unione, attesa del sito.
+- `.githooks/pre-push` — blocca sempre il push diretto su `main` (sostituisce `IDESK_PUBBLICA=si`).
+- Piano 0.1a — gli accessi del database di prova li prepara l'agente.
+
+**Test:** blocchi locali provati in una copia separata; questa stessa modifica è pubblicata con `tests/pubblica.sh`. L'app non è cambiata.
+
+**Prossimo:** passo 0.1a.
 
 ---
 
