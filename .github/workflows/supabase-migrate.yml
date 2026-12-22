@@ -1,11 +1,14 @@
 name: Migrazioni Supabase
 
-# Carica le migrazioni in supabase/migrations/ sul database vero.
+# Carica le migrazioni in supabase/migrations/ PRIMA sul database di prova
+# (progetto ricavato da IDESK_TEST_URL) e solo se lì riesce sul database vero.
 # Parte da sola quando cambia un file di migrazione su main,
 # oppure a mano dalla scheda Actions ("Run workflow").
-# Servono due segreti del repository (mai nel codice):
-#   SUPABASE_ACCESS_TOKEN  - token personale da Supabase
-#   SUPABASE_DB_PASSWORD   - password del database del progetto
+# Servono i segreti del repository (mai nel codice):
+#   SUPABASE_ACCESS_TOKEN   - token personale da Supabase
+#   SUPABASE_DB_PASSWORD    - password del database vero
+#   IDESK_TEST_URL          - indirizzo del progetto di prova
+#   IDESK_TEST_DB_PASSWORD  - password del database di prova
 # Istruzioni: docs/ADMIN-SETUP.md, sezione 1.
 
 on:
@@ -22,8 +25,256 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prova:
+    name: Migrazioni sul database di prova
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v7
+
+      - name: Controlla i segreti e ricava il progetto di prova
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          IDESK_TEST_URL: ${{ secrets.IDESK_TEST_URL }}
+          IDESK_TEST_DB_PASSWORD: ${{ secrets.IDESK_TEST_DB_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Segreto SUPABASE_ACCESS_TOKEN mancante. Vedi docs/ADMIN-SETUP.md, sezione 1."
+            exit 1
+          fi
+          if [ -z "$IDESK_TEST_URL" ]; then
+            echo "::error::Segreto IDESK_TEST_URL mancante. Vedi docs/ADMIN-SETUP.md, sezione 1."
+            exit 1
+          fi
+          if [ -z "$IDESK_TEST_DB_PASSWORD" ]; then
+            echo "::error::Segreto IDESK_TEST_DB_PASSWORD mancante. Vedi docs/ADMIN-SETUP.md, sezione 1."
+            exit 1
+          fi
+          url=$(printf '%s' "$IDESK_TEST_URL" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+          url=${url%/}
+          if printf '%s' "$url" | grep -q 'brnmxombgeaxcdtubfcr'; then
+            echo "::error::IDESK_TEST_URL punta al database vero degli artigiani: mi fermo."
+            exit 1
+          fi
+          ref=$(printf '%s\n' "$url" | sed -nE 's#^https://([a-z0-9]{20})\.supabase\.co$#\1#p')
+          if [ -z "$ref" ]; then
+            echo "::error::IDESK_TEST_URL non è l'indirizzo di un progetto Supabase (atteso https://<codice>.supabase.co)."
+            exit 1
+          fi
+          echo "TEST_REF=$ref" >> "$GITHUB_ENV"
+          echo "Progetto di prova individuato: $ref"
+
+      - name: Spegne la conferma email solo sul database di prova
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+
+          ref = os.environ['TEST_REF']
+          token = os.environ['SUPABASE_ACCESS_TOKEN']
+          if ref == 'brnmxombgeaxcdtubfcr' or len(ref) != 20 or not ref.isalnum() or not ref.islower():
+              print('::error::Progetto di prova non valido: mi fermo.')
+              raise SystemExit(1)
+
+          def api(method, path, body=None):
+              data = None if body is None else json.dumps(body).encode('utf-8')
+              req = urllib.request.Request(
+                  'https://api.supabase.com' + path,
+                  data=data,
+                  method=method,
+                  headers={
+                      'Authorization': 'Bearer ' + token,
+                      'Content-Type': 'application/json',
+                      'Accept': 'application/json',
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      raw = resp.read().decode('utf-8')
+                      return resp.status, (json.loads(raw) if raw.strip() else None)
+              except urllib.error.HTTPError as err:
+                  raw = err.read().decode('utf-8', 'replace')
+                  messaggio = ''
+                  try:
+                      corpo = json.loads(raw)
+                      if isinstance(corpo, dict):
+                          messaggio = str(corpo.get('message') or corpo.get('error') or '')[:200]
+                  except ValueError:
+                      messaggio = raw[:200]
+                  return err.code, {'errore': messaggio}
+
+          def errore(testo, stato, corpo):
+              dettaglio = corpo.get('errore', '') if isinstance(corpo, dict) else ''
+              print(f'::error::{testo} (HTTP {stato}{": " + dettaglio if dettaglio else ""})')
+              raise SystemExit(1)
+
+          stato, configurazione = api('GET', f'/v1/projects/{ref}/config/auth')
+          if stato != 200 or not isinstance(configurazione, dict):
+              errore('Lettura configurazione del database di prova fallita', stato, configurazione)
+
+          stato, risposta = api('PATCH', f'/v1/projects/{ref}/config/auth', {'mailer_autoconfirm': True})
+          if stato not in (200, 201):
+              errore('Aggiornamento configurazione del database di prova fallito', stato, risposta)
+
+          spenta = False
+          for _ in range(5):
+              stato, configurazione = api('GET', f'/v1/projects/{ref}/config/auth')
+              if stato == 200 and isinstance(configurazione, dict) and configurazione.get('mailer_autoconfirm') is True:
+                  spenta = True
+                  break
+              time.sleep(2)
+          if not spenta:
+              print('::error::La conferma email sul database di prova non risulta spenta (mailer_autoconfirm diverso da true).')
+              raise SystemExit(1)
+          print('Conferma email spenta sul database di prova (mailer_autoconfirm = true).')
+          PY
+
+      - name: Prepara le tabelle di base sul database di prova
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+
+          ref = os.environ['TEST_REF']
+          token = os.environ['SUPABASE_ACCESS_TOKEN']
+          if ref == 'brnmxombgeaxcdtubfcr' or len(ref) != 20 or not ref.isalnum() or not ref.islower():
+              print('::error::Progetto di prova non valido: mi fermo.')
+              raise SystemExit(1)
+
+          def query(sql):
+              req = urllib.request.Request(
+                  f'https://api.supabase.com/v1/projects/{ref}/database/query',
+                  data=json.dumps({'query': sql}).encode('utf-8'),
+                  method='POST',
+                  headers={
+                      'Authorization': 'Bearer ' + token,
+                      'Content-Type': 'application/json',
+                      'Accept': 'application/json',
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=180) as resp:
+                      raw = resp.read().decode('utf-8')
+                      return resp.status, (json.loads(raw) if raw.strip() else None)
+              except urllib.error.HTTPError as err:
+                  raw = err.read().decode('utf-8', 'replace')
+                  return err.code, {'errore': raw[:400]}
+
+          def righe(dati):
+              if isinstance(dati, list):
+                  return dati
+              if isinstance(dati, dict):
+                  for chiave in ('result', 'rows', 'data'):
+                      if isinstance(dati.get(chiave), list):
+                          return dati[chiave]
+              return []
+
+          def testo_errore(dati):
+              if isinstance(dati, dict):
+                  return str(dati.get('errore') or dati)[:400]
+              return str(dati)[:400]
+
+          stato, dati = query("select tablename from pg_tables where schemaname = 'public' order by tablename")
+          if stato not in (200, 201):
+              print(f'::error::Controllo tabelle del database di prova fallito (HTTP {stato}): {testo_errore(dati)}')
+              raise SystemExit(1)
+          esistenti = sorted(row.get('tablename', '') for row in righe(dati) if isinstance(row, dict) and row.get('tablename'))
+          if not esistenti:
+              with open('supabase/schema.sql', encoding='utf-8') as fh:
+                  schema = fh.read()
+              stato, risultato = query(schema)
+              if stato not in (200, 201):
+                  print(f'::error::Applicazione di supabase/schema.sql sul database di prova fallita (HTTP {stato}): {testo_errore(risultato)}')
+                  raise SystemExit(1)
+              print('Database di prova vuoto: applicato prima supabase/schema.sql.')
+          else:
+              base = {'clients', 'quotes', 'jobs'}
+              mancanti = sorted(base - set(esistenti))
+              if mancanti:
+                  print('::error::Il database di prova ha tabelle ma mancano quelle di base (' + ', '.join(mancanti) + '): non applico schema.sql su un database incompleto.')
+                  raise SystemExit(1)
+              print('Tabelle di base già presenti sul database di prova: schema.sql non serve.')
+          PY
+
+      - name: Collega il database di prova
+        run: npx -y supabase@3.6.0 link --project-ref "$TEST_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Applica le migrazioni al database di prova
+        run: npx -y supabase@3.6.0 db push --remote --password "$IDESK_TEST_DB_PASSWORD" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          IDESK_TEST_DB_PASSWORD: ${{ secrets.IDESK_TEST_DB_PASSWORD }}
+
+      - name: Verifica le 9 tabelle con RLS attiva sul database di prova
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+
+          ref = os.environ['TEST_REF']
+          token = os.environ['SUPABASE_ACCESS_TOKEN']
+          attese = {
+              'apartments', 'clients', 'entries', 'interventions', 'jobs',
+              'material_movements', 'materials', 'price_items', 'quotes',
+          }
+          if ref == 'brnmxombgeaxcdtubfcr' or len(ref) != 20 or not ref.isalnum() or not ref.islower():
+              print('::error::Progetto di prova non valido: mi fermo.')
+              raise SystemExit(1)
+
+          sql = ("select tablename, rowsecurity from pg_tables "
+                 "where schemaname = 'public' and tablename in ("
+                 "'apartments', 'clients', 'entries', 'interventions', 'jobs', "
+                 "'material_movements', 'materials', 'price_items', 'quotes') "
+                 "order by tablename")
+          req = urllib.request.Request(
+              f'https://api.supabase.com/v1/projects/{ref}/database/query',
+              data=json.dumps({'query': sql}).encode('utf-8'),
+              method='POST',
+              headers={
+                  'Authorization': 'Bearer ' + token,
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=120) as resp:
+                  raw = resp.read().decode('utf-8')
+                  dati = json.loads(raw) if raw.strip() else None
+          except urllib.error.HTTPError as err:
+              print(f'::error::Verifica tabelle del database di prova fallita (HTTP {err.code}): {err.read().decode("utf-8", "replace")[:400]}')
+              raise SystemExit(1)
+          if isinstance(dati, dict):
+              for chiave in ('result', 'rows', 'data'):
+                  if isinstance(dati.get(chiave), list):
+                      dati = dati[chiave]
+                      break
+          righe = dati if isinstance(dati, list) else []
+          tabelle = {}
+          for row in righe:
+              if isinstance(row, dict) and row.get('tablename'):
+                  tabelle[row['tablename']] = bool(row.get('rowsecurity'))
+          for nome in sorted(tabelle):
+              print(f'- {nome}: RLS {"attiva" if tabelle[nome] else "SPENTA"}')
+          mancanti = sorted(attese - set(tabelle))
+          spente = sorted(nome for nome, attiva in tabelle.items() if not attiva)
+          if mancanti or spente:
+              if mancanti:
+                  print('::error::Tabelle mancanti sul database di prova: ' + ', '.join(mancanti))
+              if spente:
+                  print('::error::Tabelle senza RLS attiva sul database di prova: ' + ', '.join(spente))
+              raise SystemExit(1)
+          print(f'Verifica OK: {len(tabelle)} tabelle, tutte con RLS attiva.')
+          PY
+
   migrate:
     name: Applica le migrazioni sul database
+    needs: prova
     runs-on: ubuntu-latest
     steps:
       - name: Scarica il codice

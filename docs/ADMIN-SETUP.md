@@ -64,13 +64,13 @@ Serve **una sola attivazione tua** (circa 5 minuti, senza scrivere codice):
    destra) → **Account Settings** → **Access Tokens** → crea un token
    chiamato per esempio `iDesk caricamenti`, e copialo subito (si vede
    una sola volta).
-   Se il token ha i permessi a scelta, servono anche:
-   `auth_config_read` e `auth_config_write` (per la sezione 2) e
-   `backups_read` (per la sezione 4). Senza, i flussi automatici si
-   fermano con errore 403 “Missing required permission(s)” (provato il
-   15 dicembre 2026: il token creato per le sole migrazioni non li ha).
-   Per aggiungerli: rigenera il token con quei permessi e aggiorna il
-   segreto `SUPABASE_ACCESS_TOKEN` su GitHub (passo 3).
+   Se il token ha i permessi a scelta, servono quelli elencati nella
+   sezione «Database di prova (separato da quello vero)» qui sotto. Senza,
+   i flussi automatici si fermano con errore 403 “Missing required
+   permission(s)” (provato il 15 dicembre 2026: il token creato per le sole
+   migrazioni non li ha). Per aggiungerli: rigenera il token con quei
+   permessi e aggiorna il segreto `SUPABASE_ACCESS_TOKEN` su GitHub
+   (passo 3).
 2. **Password del database.** Nel progetto: ⚙️ **Project Settings** →
    **Database** → **Reset database password**: scegli una password che
    ricorderai (salvala nel tuo gestore di password o su carta, a casa).
@@ -92,6 +92,52 @@ Serve **una sola attivazione tua** (circa 5 minuti, senza scrivere codice):
 > esposto, rigeneralo (token nuovo da Supabase / nuova password database)
 > e aggiorna il segreto su GitHub. Il token può essere revocato in
 > qualsiasi momento dalla stessa pagina Access Tokens.
+
+### Database di prova (separato da quello vero)
+
+Le prove automatiche usano un progetto Supabase a parte (`idesk-test`),
+così i test non toccano mai i dati degli artigiani. Su GitHub servono
+tre segreti in più (**Settings → Secrets and variables → Actions**):
+
+- `IDESK_TEST_URL` — indirizzo del progetto di prova
+  (`https://<codice>.supabase.co`);
+- `IDESK_TEST_KEY` — chiave pubblica del progetto di prova (usata dallo
+  smoke test dal passo 0.1b);
+- `IDESK_TEST_DB_PASSWORD` — password del database di prova.
+
+Il flusso **«Migrazioni Supabase»** esegue prima il lavoro `prova` e solo
+se riesce il lavoro `migrate` sul database vero:
+
+1. ricava il codice del progetto di prova da `IDESK_TEST_URL`; se il
+   segreto è vuoto, non è un indirizzo Supabase valido o contiene il
+   progetto vero (`brnmxombgeaxcdtubfcr`), si ferma con errore;
+2. spegne la conferma email **solo** sul progetto di prova
+   (`mailer_autoconfirm: true`), mai su quello vero;
+3. se il database di prova è vuoto applica prima `supabase/schema.sql`
+   (le migrazioni da sole non creano le tabelle di base), poi applica le
+   migrazioni con la CLI Supabase;
+4. controlla che ci siano le 9 tabelle e che tutte abbiano la RLS attiva.
+
+Serve il token `SUPABASE_ACCESS_TOKEN` già creato al passo 1, con questi
+permessi attivi su entrambi i progetti (vero e di prova):
+
+- **Database** — Read and write (`database_read`/`database_write`);
+- **Auth config** — Read and write (`auth_config_read`/`auth_config_write`);
+- **Project settings** — Read and write (`project_admin_write`, richiesto
+  da Supabase per modificare la conferma email);
+- **Connection pooling** — Read only (`database_pooling_config_read`):
+  serve a `supabase link` per salvare l'indirizzo IPv4 del database,
+  perché i computer di GitHub non hanno rete IPv6;
+- **API keys** e **API key secrets** — Read only (per `supabase link`);
+- **Backups** — Read only (per il flusso della sezione 4).
+
+Se il flusso si ferma con errore 401 o 403 su un permesso mancante,
+rigenera il token con quel permesso e aggiorna il segreto su GitHub.
+
+**Attenzione:** l'indirizzo e la chiave di prova restano solo nei segreti
+di GitHub. Non vanno mai scritti in `js/config.js` né nel codice dell'app
+(decisione chiusa del piano, passo 0.1). La conferma email spenta vale
+solo per il progetto di prova: non toccare quella del progetto vero.
 
 ## 2. Recupero password (link via email)
 

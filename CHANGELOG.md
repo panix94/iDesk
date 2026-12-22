@@ -108,6 +108,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Database di prova prima di quello vero** (22 dicembre 2026): il flusso
+  «Migrazioni Supabase» prepara e verifica schema, migrazioni e RLS su un
+  progetto di prova separato e solo se tutto riesce applica al database
+  vero. Permessi del token e segreti descritti in `docs/ADMIN-SETUP.md`.
 - **Calendario più grande** (18 dicembre 2026): titolo, filtri e periodo
   nella barra in alto, tolte le scritte ripetute e l'elenco sotto. Le
   attività stanno tutte dentro il loro giorno: toccandone una si apre la
