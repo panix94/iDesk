@@ -145,6 +145,17 @@ async function run() {
   check('Nessun pulsante per cambiare database', !start.setupButton);
   check('Configurazione Supabase presente', !!(start.config && start.config.url));
 
+  // Decisione 0.1: nel codice dell'app solo il database vero, nessun
+  // indirizzo o chiave di prova e mai la chiave segreta service_role.
+  const configFile = await evaluate(`fetch('js/config.js').then((r) => r.text())`);
+  const projectRefs = [...new Set(configFile.match(/[a-z0-9]{20}\.supabase\.co/g) || [])];
+  check('Config dell\'app: solo il database vero, senza indirizzi di prova',
+    start.config.url === 'https://brnmxombgeaxcdtubfcr.supabase.co'
+      && projectRefs.length === 1
+      && projectRefs[0] === 'brnmxombgeaxcdtubfcr.supabase.co'
+      && !/service_role/i.test(String(start.config.key))
+      && !/IDESK_TEST/.test(configFile));
+
   // Pagine pubbliche (presentazione, privacy, termini)
   const publicPages = await evaluate(`(async () => {
     const get = async (url) => {

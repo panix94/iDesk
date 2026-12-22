@@ -134,7 +134,9 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 49. Home "Oggi": pulsanti "Nuovo…" su PC; a 360 px tutto è alto almeno 44 px.
 50. Calendario: titolo e filtri in alto, attività nel giorno che apre la
     scheda dell'intervento, giorno che apre la vista giorno.
-51. Nessun errore JavaScript.
+51. Configurazione dell'app: solo il database vero, nessun indirizzo o
+    chiave di prova in `js/config.js` e nessuna chiave `service_role`.
+52. Nessun errore JavaScript.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

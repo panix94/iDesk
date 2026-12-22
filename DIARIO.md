@@ -2062,6 +2062,28 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 **Prossimo:** passo 0.1a.
 
+## 22 dicembre 2026 - Database di prova separato e prova prima del vero (0.1a)
+
+**Obiettivo:** passare il passo 0.1a del piano: le migrazioni devono essere provate prima su un database di prova separato e solo se tutto riesce applicate a quello vero, senza toccare i dati degli artigiani.
+
+**Modifiche:**
+- `.github/workflows/supabase-migrate.yml` - nuovo lavoro `prova` prima di `migrate` (`needs: prova`): ricava il codice del progetto di prova da `IDESK_TEST_URL` (errore se vuoto, non valido o uguale al progetto vero), spegne la conferma email solo sul progetto di prova, applica `supabase/schema.sql` se il database di prova è vuoto, applica le migrazioni con la CLI Supabase e verifica che le 9 tabelle abbiano la RLS attiva.
+- `docs/ADMIN-SETUP.md` - sezione «Database di prova» con i tre segreti `IDESK_TEST_*` e l'elenco completo dei permessi del token `SUPABASE_ACCESS_TOKEN`.
+- `tests/smoke.mjs`, `docs/TESTING.md`, `tests/README.md` - nuovo controllo che `js/config.js` contenga solo il database vero, nessun indirizzo o chiave di prova e nessuna chiave `service_role`; totale 124 controlli.
+
+**Test:**
+- `node --check tests/smoke.mjs`, controllo YAML del flusso e sintassi degli script Python: tutto valido.
+- Smoke test locale: **124/124** controlli superati.
+- Flusso lanciato a mano sul ramo temporaneo di prova due volte di fila, entrambe verdi: conferma email spenta sul solo progetto di prova, 8 migrazioni applicate, verifica finale «9 tabelle, tutte con RLS attiva».
+- Database vero: il lavoro `migrate` ha risposto «Remote database is up to date» (nessuna modifica applicata).
+- La prima prova sul database di prova vuoto ha applicato `supabase/schema.sql`; poi il flusso è stato completato dopo i permessi del token.
+
+**Problemi:** il token Supabase con permessi limitati richiede anche **Project settings** in lettura/scrittura (per modificare la conferma email) e **Connection pooling** in sola lettura (per l'indirizzo IPv4, perché GitHub non ha IPv6). Aggiunti dall'utente; il database di prova ora contiene le 9 tabelle con RLS attiva.
+
+**Pubblicazione:** ramo `db/0-1a-database-prova` pubblicato con `sh tests/pubblica.sh` (controlli GitHub verdi, unione in `main`, sito verificato online).
+
+**Prossimo:** passo 0.1b (smoke test anche sul database di prova).
+
 ---
 
 ## Modello per una nuova voce
