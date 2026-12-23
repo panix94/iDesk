@@ -108,6 +108,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Controlli GitHub con il database di prova** (23 dicembre 2026): il
+  lavoro `smoke` passa `IDESK_TEST_URL` e `IDESK_TEST_KEY` allo smoke test;
+  su `main` la parte cloud saltata vale come errore; `concurrency` mette in
+  coda i run così un solo test alla volta usa il database di prova. Un
+  nuovo controllo in `tests/smoke.mjs` verifica il flusso (due segreti,
+  coda, obbligo su `main`).
 - **Smoke test sul database di prova** (23 dicembre 2026): `tests/smoke.mjs`
   aggiunge una parte cloud, attiva solo con `IDESK_TEST_URL` e
   `IDESK_TEST_KEY`; senza variabili scrive «Parte cloud saltata». Usa due

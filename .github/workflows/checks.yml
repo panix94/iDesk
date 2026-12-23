@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+# Un solo test alla volta sul database di prova: i run si mettono in coda
+# e non si annullano a vicenda.
+concurrency:
+  group: idesk-controlli
+  cancel-in-progress: false
+
 jobs:
   sintassi:
     name: Sintassi JavaScript
@@ -114,7 +120,26 @@ jobs:
           exit 1
 
       - name: Esegui lo smoke test
-        run: node tests/smoke.mjs
+        env:
+          IDESK_TEST_URL: ${{ secrets.IDESK_TEST_URL }}
+          IDESK_TEST_KEY: ${{ secrets.IDESK_TEST_KEY }}
+        run: |
+          set -o pipefail
+          node tests/smoke.mjs 2>&1 | tee smoke.log
+
+      # Su main la parte cloud deve girare davvero sul database di prova:
+      # se viene saltata (per esempio segreti mancanti) il controllo e' rosso.
+      - name: Parte cloud obbligatoria su main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if grep -q 'Parte cloud saltata' smoke.log; then
+            echo "::error::Parte cloud saltata su main: controlla i segreti IDESK_TEST_URL e IDESK_TEST_KEY."
+            exit 1
+          fi
+          if ! grep -q 'OK   Parte cloud:' smoke.log; then
+            echo "::error::La parte cloud non risulta eseguita su main."
+            exit 1
+          fi
 
       - name: Mostra i registri in caso di errore
         if: failure()

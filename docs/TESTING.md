@@ -249,18 +249,24 @@ Il test:
     separati e, a 360 px, riga nello schermo con pulsanti alti almeno 44 px.
 43. verifica che `js/config.js` contenga solo il database vero, senza
     indirizzi o chiavi di prova né la chiave `service_role`.
-44. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
+44. controlla il flusso GitHub: il lavoro `smoke` riceve i due segreti del
+    database di prova, `concurrency` mette i test in coda e su `main` la
+    parte cloud saltata vale come errore.
+45. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
     prova usato dal browser; utente A registrato, uscita e nuovo accesso;
     cliente, preventivo, lavoro e intervento salvati e riletti dopo la
     ricarica; utente B registrato e senza i dati di A; nessun utente finto
     rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 124 controlli
-in locale; con la parte cloud attiva sono 139. Senza le due variabili di
+Esce con codice 1 se un controllo fallisce. Totale attuale: 125 controlli
+in locale; con la parte cloud attiva sono 140. Senza le due variabili di
 prova stampa «Parte cloud saltata» e non la conta come superata. Gira
 anche in automatico su GitHub a ogni push/PR (job «Test automatico
 (Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server
 locale + Chrome headless sul runner, stesso comando `node tests/smoke.mjs`).
+Su GitHub il lavoro `smoke` riceve i due segreti del database di prova; se
+sulla `main` la parte cloud viene saltata il controllo è un errore, e
+`concurrency` mette i run in coda (un solo test alla volta).
 
 ## 6. Test su GitHub Pages
 

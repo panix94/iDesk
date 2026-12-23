@@ -12,6 +12,7 @@
    ============================================================ */
 
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 const BASE_URL = process.env.IDESK_URL || 'http://127.0.0.1:8765/';
 const CDP_URL = (process.env.IDESK_CDP || 'http://127.0.0.1:9222').replace(/\/+$/, '');
@@ -636,6 +637,24 @@ async function run() {
       && projectRefs[0] === 'brnmxombgeaxcdtubfcr.supabase.co'
       && !/service_role/i.test(String(start.config.key))
       && !/IDESK_TEST/.test(configFile));
+
+  // Passo 0.1c: il flusso GitHub passa i due segreti del database di prova,
+  // mette i test in coda e su main rifiuta la parte cloud saltata.
+  const workflow = readFileSync(new URL('../.github/workflows/checks.yml', import.meta.url), 'utf8');
+  const smokeAt = workflow.search(/^  smoke:\s*$/m);
+  const smokeJob = smokeAt >= 0 ? workflow.slice(smokeAt) : '';
+  const gateAt = smokeJob.indexOf('- name: Parte cloud obbligatoria su main');
+  const cloudGate = gateAt >= 0 ? smokeJob.slice(gateAt) : '';
+  check(
+    'Controlli GitHub: due segreti di prova, un test alla volta, cloud obbligatoria su main',
+    smokeAt >= 0
+      && smokeJob.includes('IDESK_TEST_URL: ${{ secrets.IDESK_TEST_URL }}')
+      && smokeJob.includes('IDESK_TEST_KEY: ${{ secrets.IDESK_TEST_KEY }}')
+      && /concurrency:\r?\n\s+group:\s*idesk-controlli\r?\n\s+cancel-in-progress:\s*false/.test(workflow)
+      && cloudGate.includes("if: github.ref == 'refs/heads/main'")
+      && cloudGate.includes('Parte cloud saltata')
+      && cloudGate.includes('OK   Parte cloud:')
+  );
 
   // Pagine pubbliche (presentazione, privacy, termini)
   const publicPages = await evaluate(`(async () => {

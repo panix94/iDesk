@@ -51,7 +51,10 @@ node tests/smoke.mjs
 ```
 
 Lo stesso test gira anche in automatico su GitHub a ogni push/PR (job
-«Test automatico (Chrome)» in `.github/workflows/checks.yml`).
+«Test automatico (Chrome)» in `.github/workflows/checks.yml`). Su GitHub
+il lavoro `smoke` riceve i due segreti del database di prova; se sulla
+`main` la parte cloud viene saltata il controllo fallisce. Il flusso mette
+i test in coda (`concurrency`) così ne gira uno solo alla volta.
 
 ## Variabili opzionali
 
@@ -165,8 +168,11 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     scheda dell'intervento, giorno che apre la vista giorno.
 51. Configurazione dell'app: solo il database vero, nessun indirizzo o
     chiave di prova in `js/config.js` e nessuna chiave `service_role`.
-52. Nessun errore JavaScript.
-53. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+52. Controlli GitHub: il lavoro `smoke` riceve i due segreti del database
+    di prova, `concurrency` mette i test in coda e su `main` la parte cloud
+    saltata vale come errore.
+53. Nessun errore JavaScript.
+54. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     cliente, preventivo, lavoro e intervento salvati e riletti dopo la
     ricarica; utente B registrato e senza i dati di A; entrambi gli utenti
