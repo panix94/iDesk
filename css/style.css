@@ -843,6 +843,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .panel-wide { grid-column: 1 / -1; }
 
+/* "Scegli file" ha una larghezza fissa del browser: sul telefono allargava la pagina */
+.settings-grid input[type="file"] { width: 100%; min-width: 0; }
+
 .settings-grid form {
   display: flex;
   flex-direction: column;
@@ -1670,7 +1673,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
   .stats-grid { grid-template-columns: 1fr; gap: 12px; }
   .dash-grid { grid-template-columns: 1fr; }
-  .settings-grid { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .quote-meta { grid-template-columns: 1fr; }
   /* Sul telefono ogni campo va in fila, uno sotto l'altro: si legge bene */
   .form-grid { grid-template-columns: 1fr; }

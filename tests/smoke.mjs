@@ -3118,6 +3118,24 @@ async function run() {
     JSON.stringify(mobileForm)
   );
 
+  // Si confronta con la larghezza impostata: "innerWidth" cresce insieme alla pagina
+  const themeBefore = await evaluate(`loadThemeChoice()`);
+  const tooWide = [];
+  for (const theme of ['betulla', 'metro', 'noce']) {
+    for (const width of [390, 360]) {
+      await evaluate(`setThemeChoice('${theme}')`);
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 2, mobile: true });
+      await sleep(300);
+      const pageWidth = await evaluate(`Math.max(document.documentElement.scrollWidth,
+        ...[...document.querySelectorAll('#view-settings .panel')].map((p) => Math.ceil(p.getBoundingClientRect().right)))`);
+      if (pageWidth > width) tooWide.push(theme + ' ' + width + ': ' + pageWidth);
+    }
+  }
+  await evaluate(`setThemeChoice(${JSON.stringify(themeBefore)})`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
+  await sleep(300);
+  check('Telefono: Impostazioni dentro lo schermo nei tre temi', tooWide.length === 0, tooWide.join(', '));
+
   await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
   await sleep(500);
 
