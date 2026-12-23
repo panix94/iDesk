@@ -2391,6 +2391,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Decisione: stati solo con una procedura
+
+**Obiettivo:** «non voglio cambiare stato ai lavori/interventi o quello che sia attraverso una combobox manualmente, deve tutot seguire una procedura» (utente).
+
+**Modifiche:** `HANDOFF.md` §2 (decisione 4, con i passaggi proposti e non ancora confermati) e `docs/PIANO-FUNZIONI.md` passo 1.3 (tolto "l'artigiano può sempre correggere"). Solo documenti: l'app non è cambiata.
+
+**Test:** letto il codice: oggi gli elenchi a tendina per lo stato sono quattro. Smoke test non rieseguito in locale (solo documenti), gira su GitHub.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo questa voce.
+
+**Prossimo:** confermare i passaggi con l'utente; ordine dei lavori invariato.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
