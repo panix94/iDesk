@@ -56,7 +56,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | R.5 | Testo attaccato nel dettaglio del giorno (DT-23) | fatto (17 dicembre 2026) |
 | **0** | Fondamenta | da fare |
 | 0.1a | Database di prova: struttura, e prova prima del vero | fatto (22 dicembre 2026) |
-| 0.1b | Smoke test anche sul database di prova | da fare |
+| 0.1b | Smoke test anche sul database di prova | fatto (23 dicembre 2026) |
 | 0.1c | Controlli GitHub con il database di prova | da fare |
 | 0.2 | Togliere la Prova locale | da fare |
 | 0.3 | "Carica dati di esempio" nell'account | da fare |

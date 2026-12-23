@@ -11,6 +11,8 @@
      3. node tests/smoke.mjs
    ============================================================ */
 
+import { randomBytes } from 'node:crypto';
+
 const BASE_URL = process.env.IDESK_URL || 'http://127.0.0.1:8765/';
 const CDP_URL = (process.env.IDESK_CDP || 'http://127.0.0.1:9222').replace(/\/+$/, '');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -20,11 +22,23 @@ let messageId = 0;
 const pending = new Map();
 const runtimeErrors = [];
 const results = [];
+const secretValues = new Set();
+
+/* Email, password e chiavi della parte cloud non devono mai comparire
+   nei messaggi stampati a schermo o nei dettagli dei controlli. */
+function redact(text) {
+  let out = String(text == null ? '' : text);
+  for (const value of secretValues) {
+    if (value && value.length >= 6) out = out.split(value).join('***');
+  }
+  return out;
+}
 
 function check(name, ok, detail = '') {
   const passed = !!ok;
-  results.push({ name, passed, detail });
-  console.log(`${passed ? 'OK  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+  const safeDetail = redact(detail);
+  results.push({ name, passed, detail: safeDetail });
+  console.log(`${passed ? 'OK  ' : 'FAIL'} ${name}${safeDetail ? ' - ' + safeDetail : ''}`);
 }
 
 function send(method, params = {}) {
@@ -45,12 +59,12 @@ async function evaluate(expression) {
   if (result.exceptionDetails) {
     const description = result.exceptionDetails.exception && result.exceptionDetails.exception.description;
     console.error('\n--- Errore durante una verifica ---');
-    console.error('Espressione:', String(expression).slice(0, 300));
-    if (description) console.error(description);
+    console.error('Espressione:', redact(String(expression).slice(0, 300)));
+    if (description) console.error(redact(description));
     if (result.exceptionDetails.stackTrace) {
-      console.error(JSON.stringify(result.exceptionDetails.stackTrace).slice(0, 1500));
+      console.error(redact(JSON.stringify(result.exceptionDetails.stackTrace).slice(0, 1500)));
     }
-    throw new Error(description || result.exceptionDetails.text || 'Errore JavaScript nella pagina');
+    throw new Error(redact(description || result.exceptionDetails.text || 'Errore JavaScript nella pagina'));
   }
 
   return result.result.value;
@@ -126,6 +140,473 @@ async function openPage(method, params) {
     await sleep(100);
   }
   throw new Error('La pagina non è pronta dopo 30 secondi: controlla rete e server locale.');
+}
+
+/* Aspetta finche' l'espressione nella pagina diventa vera e ne restituisce il valore. */
+async function waitForValue(expression, timeoutMs = 20000, intervalMs = 200) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const value = await evaluate(expression);
+      if (value) return value;
+    } catch (err) { /* pagina in cambio: si riprova */ }
+    await sleep(intervalMs);
+  }
+  return null;
+}
+
+/* Legge le due variabili della parte cloud. Senza variabili si salta;
+   con un indirizzo del database vero il test si ferma prima di ogni accesso. */
+function readCloudConfig() {
+  const url = String(process.env.IDESK_TEST_URL || '').trim().replace(/\/+$/, '');
+  const key = String(process.env.IDESK_TEST_KEY || '').trim();
+  if (!url && !key) return { mode: 'skip' };
+  if (!url || !key) return { mode: 'invalid', reason: 'servono sia IDESK_TEST_URL sia IDESK_TEST_KEY' };
+  if (/brnmxombgeaxcdtubfcr/i.test(url)) {
+    return { mode: 'invalid', reason: 'IDESK_TEST_URL punta al database vero: mi fermo' };
+  }
+  const match = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/i.exec(url);
+  if (!match) return { mode: 'invalid', reason: "IDESK_TEST_URL non e' l'indirizzo di un progetto Supabase" };
+  if (looksLikeServiceRole(key)) {
+    return { mode: 'invalid', reason: 'IDESK_TEST_KEY sembra la chiave segreta service_role: mi fermo' };
+  }
+  return { mode: 'ok', url, key, ref: match[1].toLowerCase() };
+}
+
+function looksLikeServiceRole(key) {
+  if (/service_role/i.test(key)) return true;
+  const parts = String(key || '').split('.');
+  if (parts.length === 3) {
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      if (payload && payload.role === 'service_role') return true;
+    } catch (err) { /* non e' un JWT leggibile: basta il controllo sul testo */ }
+  }
+  return false;
+}
+
+/* Parte cloud: gira solo sul database di prova, con due utenti finti
+   creati al momento. I loro dati non vengono mai stampati. */
+async function cloudPart() {
+  const config = readCloudConfig();
+  if (config.mode === 'skip') {
+    console.log('\nParte cloud saltata: IDESK_TEST_URL e IDESK_TEST_KEY non sono impostate.');
+    return;
+  }
+  if (config.mode === 'invalid') {
+    check('Parte cloud: configurazione del progetto di prova', false, config.reason);
+    return;
+  }
+
+  secretValues.add(config.url);
+  secretValues.add(config.key);
+  const creds = {
+    a: {
+      emailLocal: 'idesk-smoke-a-' + randomBytes(6).toString('hex'),
+      password: randomBytes(18).toString('base64url')
+    },
+    b: {
+      emailLocal: 'idesk-smoke-b-' + randomBytes(6).toString('hex'),
+      password: randomBytes(18).toString('base64url')
+    }
+  };
+  secretValues.add(creds.a.password);
+  secretValues.add(creds.b.password);
+
+  const fakeDomains = ['example.com', 'example.org', 'example.net', 'idesk-prova.example'];
+
+  const registerUser = async (key) => {
+    let lastError = '';
+    for (const domain of fakeDomains) {
+      const email = creds[key].emailLocal + '@' + domain;
+      secretValues.add(email);
+      await evaluate(`(() => {
+        window.__ideskCloud.creds.${key}.email = ${JSON.stringify(email)};
+        window.__ideskCloud.creds.${key}.attempts.push(${JSON.stringify(email)});
+        window.__ideskCloudSave();
+        return true;
+      })()`);
+
+      const ready = await waitForValue(`(() => {
+        if (document.querySelector('#auth-screen').hidden) return null;
+        const tab = document.querySelector('[data-auth-tab="signup"]');
+        if (!tab || tab.hidden) return null;
+        return true;
+      })()`, 15000);
+      if (!ready) return { ok: false, error: 'schermata di registrazione non disponibile' };
+
+      await evaluate(`(() => {
+        document.querySelector('[data-auth-tab="signup"]').click();
+        document.querySelector('#auth-email').value = window.__ideskCloud.creds.${key}.email;
+        document.querySelector('#auth-password').value = window.__ideskCloud.creds.${key}.password;
+        document.querySelector('#auth-form').requestSubmit();
+        return true;
+      })()`);
+
+      const outcome = await waitForValue(`(() => {
+        if (!document.querySelector('#app').hidden && state.mode === 'cloud' && state.user) {
+          return { ok: state.user.email === window.__ideskCloud.creds.${key}.email };
+        }
+        const err = document.querySelector('#auth-error');
+        if (err && !err.hidden && err.textContent.trim()) {
+          return { ok: false, error: err.textContent.trim().slice(0, 160) };
+        }
+        return null;
+      })()`, 30000);
+      if (!outcome) return { ok: false, error: 'nessuna risposta da Supabase' };
+      if (outcome.ok) return { ok: true };
+
+      lastError = outcome.error || 'errore sconosciuto';
+      if (/troppi tentativi|collegarmi|password/i.test(lastError)) return { ok: false, error: lastError };
+      /* Dominio finto rifiutato da Supabase: si prova il successivo. */
+      await sleep(400);
+    }
+    return { ok: false, error: lastError || 'Supabase ha rifiutato le email finte' };
+  };
+
+  const logoutUser = async () => {
+    await evaluate(`(() => {
+      showView('dashboard');
+      document.querySelector('#btn-logout').click();
+      return true;
+    })()`);
+    const opened = await waitForValue(`!document.querySelector('#confirm-modal').hidden`, 5000);
+    if (!opened) return false;
+    await evaluate(`document.querySelector('#confirm-ok').click(); true`);
+    return !!(await waitForValue(`!document.querySelector('#auth-screen').hidden && state.mode === null`, 15000));
+  };
+
+  const loginUser = async (key) => {
+    await evaluate(`(() => {
+      document.querySelector('[data-auth-tab="login"]').click();
+      document.querySelector('#auth-email').value = window.__ideskCloud.creds.${key}.email;
+      document.querySelector('#auth-password').value = window.__ideskCloud.creds.${key}.password;
+      document.querySelector('#auth-form').requestSubmit();
+      return true;
+    })()`);
+    const outcome = await waitForValue(`(() => {
+      if (!document.querySelector('#app').hidden && state.mode === 'cloud' && state.user) {
+        return { ok: state.user.email === window.__ideskCloud.creds.${key}.email };
+      }
+      const err = document.querySelector('#auth-error');
+      if (err && !err.hidden && err.textContent.trim()) {
+        return { ok: false, error: err.textContent.trim().slice(0, 160) };
+      }
+      return null;
+    })()`, 30000);
+    if (!outcome) return { ok: false, error: 'nessuna risposta da Supabase' };
+    return outcome;
+  };
+
+  const createSampleData = async () => {
+    // Cliente
+    await evaluate(`document.querySelector('[data-action="new-client"]').click(); true`);
+    if (!(await waitForValue(`!document.querySelector('#client-modal').hidden`, 5000))) {
+      check('Parte cloud: cliente salvato nel database di prova', false, 'modulo cliente non aperto');
+      throw new Error('modulo cliente non aperto');
+    }
+    await evaluate(`(() => {
+      document.querySelector('#client-name').value = 'Cliente Prova Cloud A';
+      document.querySelector('#client-address').value = 'Via Prova 1';
+      document.querySelector('#client-notes').value = 'Dati inventati per il test automatico';
+      document.querySelector('#client-form').requestSubmit();
+      return true;
+    })()`);
+    const clientSaved = !!(await waitForValue(`state.clients.length === 1 &&
+      state.clients[0].name === 'Cliente Prova Cloud A' && state.clients[0].user_id === state.user.id`, 20000));
+    check('Parte cloud: cliente salvato nel database di prova', clientSaved);
+    if (!clientSaved) throw new Error('cliente non salvato nel database di prova');
+
+    // Preventivo: 2 x 100 + IVA 22% = 244
+    await evaluate(`document.querySelector('[data-action="new-quote"]').click(); true`);
+    if (!(await waitForValue(`!document.querySelector('#quote-modal').hidden`, 5000))) {
+      check('Parte cloud: preventivo salvato nel database di prova', false, 'modulo preventivo non aperto');
+      throw new Error('modulo preventivo non aperto');
+    }
+    await evaluate(`(() => {
+      const select = document.querySelector('#quote-client');
+      select.value = state.clients[0].id;
+      const row = document.querySelector('#quote-lines .line-row');
+      row.querySelector('.line-desc').value = 'Riparazione porta';
+      const qty = row.querySelector('.line-qty');
+      qty.value = '2';
+      qty.dispatchEvent(new Event('input', { bubbles: true }));
+      const price = row.querySelector('.line-price');
+      price.value = '100';
+      price.dispatchEvent(new Event('input', { bubbles: true }));
+      const vat = row.querySelector('.line-vat');
+      vat.value = '22';
+      vat.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector('#quote-form').requestSubmit();
+      return true;
+    })()`);
+    const quoteSaved = !!(await waitForValue(`state.quotes.length === 1 &&
+      Number(state.quotes[0].total) === 244 && state.quotes[0].client_id === state.clients[0].id`, 20000));
+    check('Parte cloud: preventivo salvato nel database di prova', quoteSaved);
+    if (!quoteSaved) throw new Error('preventivo non salvato nel database di prova');
+
+    // Lavoro
+    await evaluate(`document.querySelector('[data-action="new-job"]').click(); true`);
+    if (!(await waitForValue(`!document.querySelector('#job-modal').hidden`, 5000))) {
+      check('Parte cloud: lavoro salvato nel database di prova', false, 'modulo lavoro non aperto');
+      throw new Error('modulo lavoro non aperto');
+    }
+    await evaluate(`(() => {
+      document.querySelector('#job-title').value = 'Lavoro Prova Cloud A';
+      const select = document.querySelector('#job-client');
+      select.value = state.clients[0].id;
+      document.querySelector('#job-form').requestSubmit();
+      return true;
+    })()`);
+    const jobSaved = !!(await waitForValue(`state.jobs.length === 1 &&
+      state.jobs[0].title === 'Lavoro Prova Cloud A' && state.jobs[0].client_id === state.clients[0].id`, 20000));
+    check('Parte cloud: lavoro salvato nel database di prova', jobSaved);
+    if (!jobSaved) throw new Error('lavoro non salvato nel database di prova');
+
+    // Intervento collegato al lavoro
+    await evaluate(`showView('jobs'); true`);
+    await sleep(300);
+    const editOpened = await evaluate(`(() => {
+      const btn = document.querySelector('#jobs-list [data-action="edit-job"]');
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    if (!editOpened || !(await waitForValue(`!document.querySelector('#job-modal').hidden`, 5000))) {
+      check('Parte cloud: intervento salvato nel database di prova', false, 'modulo lavoro non aperto');
+      throw new Error('modulo lavoro non aperto');
+    }
+    await evaluate(`document.querySelector('#add-intervention-btn').click(); true`);
+    if (!(await waitForValue(`!document.querySelector('#intervention-modal').hidden &&
+      document.querySelector('#intervention-job').value === state.jobs[0].id`, 5000))) {
+      check('Parte cloud: intervento salvato nel database di prova', false, 'modulo intervento non aperto');
+      throw new Error('modulo intervento non aperto');
+    }
+    await evaluate(`(() => {
+      document.querySelector('#intervention-title').value = 'Sopralluogo Prova Cloud A';
+      document.querySelector('#intervention-date').value = todayISO();
+      document.querySelector('#intervention-time').value = '09:30';
+      document.querySelector('#intervention-form').requestSubmit();
+      return true;
+    })()`);
+    const interventionSaved = !!(await waitForValue(`state.interventions.length === 1 &&
+      state.interventions[0].title === 'Sopralluogo Prova Cloud A' &&
+      state.interventions[0].time === '09:30' && state.interventions[0].job_id === state.jobs[0].id`, 20000));
+    check('Parte cloud: intervento salvato nel database di prova', interventionSaved);
+    if (!interventionSaved) throw new Error('intervento non salvato nel database di prova');
+  };
+
+  const cleanupUsers = async () => evaluate(`(async () => {
+    const cloud = window.__ideskCloud;
+    const makeClient = () => window.supabase.createClient(cloud.url, cloud.key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+      }
+    });
+    const out = {};
+    for (const key of ['a', 'b']) {
+      const user = cloud.creds[key];
+      const problems = [];
+      for (const email of user.attempts) {
+        const client = makeClient();
+        try {
+          const signIn = await client.auth.signInWithPassword({ email, password: user.password });
+          if (!signIn.error) {
+            const deleted = await client.rpc('delete_my_account');
+            if (deleted.error) problems.push('cancellazione non riuscita');
+            try { await client.auth.signOut(); } catch (err) { /* niente */ }
+          } else {
+            const msg = String(signIn.error.message || '').toLowerCase();
+            if (!msg.includes('invalid login credentials')) problems.push('accesso non riuscito');
+          }
+        } catch (err) {
+          problems.push('errore di rete');
+        }
+        const checkClient = makeClient();
+        try {
+          const again = await checkClient.auth.signInWithPassword({ email, password: user.password });
+          if (again.data && again.data.session) {
+            problems.push('account ancora presente');
+            try { await checkClient.auth.signOut(); } catch (err) { /* niente */ }
+          } else {
+            const msg = String((again.error && again.error.message) || '').toLowerCase();
+            if (!msg.includes('invalid login credentials')) problems.push('verifica non riuscita');
+          }
+        } catch (err) {
+          problems.push('verifica di rete non riuscita');
+        }
+      }
+      out[key] = { attempts: user.attempts.length, problems };
+    }
+    return out;
+  })()`);
+
+  const injection = `(() => {
+    const initial = ${JSON.stringify({
+      url: config.url,
+      key: config.key,
+      creds: {
+        a: { password: creds.a.password },
+        b: { password: creds.b.password }
+      }
+    })};
+    /* Gli indirizzi gia' provati restano salvati anche dopo le ricariche,
+       cosi' alla fine la pulizia sa quali account eliminare. */
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('idesk_smoke_cloud_state') || 'null'); } catch (err) { saved = null; }
+    const cloud = {
+      url: initial.url,
+      key: initial.key,
+      creds: {
+        a: {
+          email: (saved && saved.a && saved.a.email) || '',
+          password: initial.creds.a.password,
+          attempts: (saved && saved.a && Array.isArray(saved.a.attempts)) ? saved.a.attempts : []
+        },
+        b: {
+          email: (saved && saved.b && saved.b.email) || '',
+          password: initial.creds.b.password,
+          attempts: (saved && saved.b && Array.isArray(saved.b.attempts)) ? saved.b.attempts : []
+        }
+      }
+    };
+    window.__ideskCloud = cloud;
+    window.__ideskCloudSave = () => {
+      try {
+        localStorage.setItem('idesk_smoke_cloud_state', JSON.stringify({
+          a: { email: cloud.creds.a.email, attempts: cloud.creds.a.attempts },
+          b: { email: cloud.creds.b.email, attempts: cloud.creds.b.attempts }
+        }));
+      } catch (err) { /* niente */ }
+    };
+    let current;
+    Object.defineProperty(window, 'IDESK_DEFAULTS', {
+      configurable: true,
+      enumerable: true,
+      get() { return current; },
+      set(value) {
+        current = Object.assign({}, value, { supabaseUrl: cloud.url, supabaseKey: cloud.key });
+      }
+    });
+  })();`;
+
+  let scriptId = null;
+  try {
+    const injected = await send('Page.addScriptToEvaluateOnNewDocument', { source: injection });
+    scriptId = injected.identifier;
+    await evaluate('localStorage.clear()');
+    await openPage('Page.reload', { ignoreCache: true });
+
+    const configCloud = await evaluate(`(() => {
+      const cfgNow = getConfig();
+      return {
+        url: !!cfgNow && cfgNow.url === window.__ideskCloud.url,
+        key: !!cfgNow && cfgNow.key === window.__ideskCloud.key,
+        real: !!cfgNow && cfgNow.url.includes('brnmxombgeaxcdtubfcr')
+      };
+    })()`);
+    check('Parte cloud: il browser usa il database di prova', configCloud.url && configCloud.key && !configCloud.real);
+    if (!(configCloud.url && configCloud.key && !configCloud.real)) {
+      throw new Error('sostituzione dei valori di prova non riuscita');
+    }
+
+    const regA = await registerUser('a');
+    check('Parte cloud: utente A registrato', regA.ok, regA.ok ? '' : regA.error);
+    if (!regA.ok) throw new Error('registrazione utente A non riuscita');
+
+    const loggedOutA = await logoutUser();
+    const loggedInA = loggedOutA ? await loginUser('a') : null;
+    const accessOk = !!(loggedOutA && loggedInA && loggedInA.ok);
+    check('Parte cloud: utente A esce e rientra con email e password', accessOk,
+      accessOk ? '' : (!loggedOutA ? 'uscita non riuscita' : (loggedInA && loggedInA.error) || 'accesso non riuscito'));
+    if (!accessOk) throw new Error('nuovo accesso utente A non riuscito');
+
+    await createSampleData();
+
+    await openPage('Page.reload', { ignoreCache: true });
+    const appReload = !!(await waitForValue(`!document.querySelector('#app').hidden &&
+      state.mode === 'cloud' && !!state.user`, 30000));
+    const reread = appReload ? await evaluate(`(() => {
+      const client = state.clients.find((c) => c.name === 'Cliente Prova Cloud A');
+      const quote = state.quotes.find((q) => Number(q.total) === 244);
+      const job = state.jobs.find((j) => j.title === 'Lavoro Prova Cloud A');
+      const interv = state.interventions.find((i) => i.title === 'Sopralluogo Prova Cloud A');
+      return {
+        app: !document.querySelector('#app').hidden && state.mode === 'cloud' && !!state.user,
+        client: !!client && client.user_id === state.user.id,
+        quote: !!quote && !!client && quote.client_id === client.id &&
+          Number(quote.subtotal) === 200 && Number(quote.vat_total) === 44,
+        job: !!job && !!client && job.client_id === client.id,
+        intervention: !!interv && !!job && interv.job_id === job.id && interv.time === '09:30'
+      };
+    })()`) : { app: false, client: false, quote: false, job: false, intervention: false };
+
+    check('Parte cloud: cliente riletto dopo ricarica', reread.app && reread.client);
+    check('Parte cloud: preventivo riletto dopo ricarica', reread.app && reread.quote);
+    check('Parte cloud: lavoro riletto dopo ricarica', reread.app && reread.job);
+    check('Parte cloud: intervento riletto dopo ricarica', reread.app && reread.intervention);
+    if (!(reread.app && reread.client && reread.quote && reread.job && reread.intervention)) {
+      throw new Error('dati non riletti dopo la ricarica');
+    }
+
+    const loggedOutAgain = await logoutUser();
+    if (!loggedOutAgain) throw new Error('uscita utente A prima dell utente B non riuscita');
+    const regB = await registerUser('b');
+    check('Parte cloud: utente B registrato', regB.ok, regB.ok ? '' : regB.error);
+    if (!regB.ok) throw new Error('registrazione utente B non riuscita');
+
+    const viewB = await waitForValue(`(() => {
+      if (document.querySelector('#app').hidden || state.mode !== 'cloud' || !state.user) return null;
+      if (state.user.email !== window.__ideskCloud.creds.b.email) return null;
+      return {
+        clients: state.clients.length,
+        quotes: state.quotes.length,
+        jobs: state.jobs.length,
+        interventions: state.interventions.length
+      };
+    })()`, 20000);
+    const directB = viewB ? await evaluate(`(async () => {
+      const tables = ['clients', 'quotes', 'jobs', 'interventions'];
+      const counts = {};
+      for (const table of tables) {
+        const { data, error } = await state.supa.from(table).select('id').limit(5);
+        counts[table] = error ? -1 : (Array.isArray(data) ? data.length : -1);
+      }
+      return counts;
+    })()`) : null;
+    const emptyForB = !!(viewB && directB &&
+      viewB.clients === 0 && viewB.quotes === 0 && viewB.jobs === 0 && viewB.interventions === 0 &&
+      directB.clients === 0 && directB.quotes === 0 && directB.jobs === 0 && directB.interventions === 0);
+    check("Parte cloud: l'utente B non vede i dati di A", emptyForB,
+      emptyForB ? '' : JSON.stringify({ stato: viewB, tabelle: directB }));
+  } catch (err) {
+    check('Parte cloud: esecuzione senza errori', false, redact(err && err.message ? err.message : String(err)));
+  } finally {
+    let cleanup = null;
+    try {
+      cleanup = await cleanupUsers();
+    } catch (err) {
+      cleanup = { error: redact(err && err.message ? err.message : String(err)) };
+    }
+    const cleanupError = cleanup && cleanup.error ? cleanup.error : '';
+    for (const key of ['a', 'b']) {
+      const label = key === 'a' ? 'A' : 'B';
+      const info = cleanup && cleanup[key] ? cleanup[key] : null;
+      const problems = info && Array.isArray(info.problems) ? [...new Set(info.problems)] : ['pulizia non eseguita'];
+      if (cleanupError && !problems.includes(cleanupError)) problems.push(cleanupError);
+      const ok = problems.length === 0;
+      const attempts = info ? info.attempts : 0;
+      check(`Parte cloud: nessun utente finto ${label} rimasto nel database di prova`, ok,
+        ok ? (attempts ? 'tentativi: ' + attempts : 'nessun account creato') : problems.join('; ').slice(0, 200));
+    }
+    if (scriptId) {
+      try { await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId }); } catch (err) { /* niente */ }
+    }
+    try { await evaluate('localStorage.clear()'); } catch (err) { /* niente */ }
+  }
 }
 
 async function run() {
@@ -2231,8 +2712,9 @@ let exitCode = 0;
 try {
   await connect();
   await run();
+  await cloudPart();
 } catch (err) {
-  console.error(`\nERRORE: ${err.message}`);
+  console.error(`\nERRORE: ${redact(err.message)}`);
   exitCode = 1;
 } finally {
   const failed = results.filter((result) => !result.passed);

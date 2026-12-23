@@ -2086,6 +2086,27 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 23 dicembre 2026 - Smoke test sul database di prova (0.1b)
+
+**Obiettivo:** passo 0.1b del piano: aggiungere allo smoke test una parte cloud che lavora solo sul database di prova, senza toccare il database vero.
+
+**Modifiche:**
+- `tests/smoke.mjs` - parte locale invariata (124 controlli); nuova parte cloud attivata solo se ci sono `IDESK_TEST_URL` e `IDESK_TEST_KEY`, altrimenti scrive «Parte cloud saltata». Controlli: sostituzione dei valori nel browser con `Page.addScriptToEvaluateOnNewDocument` prima di `js/config.js` (file non modificato); due utenti finti con email e password casuali mai stampate (domini riservati, con tentativi successivi se rifiutati); registrazione utente A, uscita e nuovo accesso; salvataggio e rilettura dopo ricarica di cliente, preventivo, lavoro e intervento; utente B registrato e controllo che non veda i dati di A; pulizia finale con `delete_my_account()` per entrambi anche se un controllo fallisce, con verifica che non possano più accedere. Il test rifiuta prima di ogni accesso configurazione incompleta, indirizzo del database vero (`brnmxombgeaxcdtubfcr`) e chiavi `service_role`; email, password e chiave sono oscurate nei messaggi.
+- `tests/README.md`, `docs/TESTING.md` - documentate le due variabili, la parte cloud e il totale dei controlli (124 in locale, 139 con cloud).
+
+**Test:**
+- `node --check tests/smoke.mjs` valido.
+- Smoke locale senza variabili: **124/124**, con messaggio «Parte cloud saltata: IDESK_TEST_URL e IDESK_TEST_KEY non sono impostate».
+- Parte cloud sul database di prova: **139/139** in tre esecuzioni consecutive verdi sul ramo temporaneo con i Secrets GitHub (le prime due di fila come richiesto, la terza con verifica diretta): 0 utenti finti e 0 clienti di prova rimasti nel database di prova. Ramo e cartella temporanei eliminati.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** ramo `db/0-1b-smoke-cloud` pubblicato con `sh tests/pubblica.sh` (controlli GitHub verdi, unione in `main`, sito verificato online).
+
+**Prossimo:** passo 0.1c (collegare la parte cloud ai controlli GitHub con i due Secrets e `concurrency`).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

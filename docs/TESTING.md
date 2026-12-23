@@ -172,8 +172,23 @@ node tests/smoke.mjs
 
 Variabili opzionali:
 
-- `IDESK_URL` — indirizzo dell'app (default `http://127.0.0.1:8765/`).
-- `IDESK_CDP` — indirizzo CDP (default `http://127.0.0.1:9222`).
+- `IDESK_URL` - indirizzo dell'app (default `http://127.0.0.1:8765/`).
+- `IDESK_CDP` - indirizzo CDP (default `http://127.0.0.1:9222`).
+- `IDESK_TEST_URL`, `IDESK_TEST_KEY` - indirizzo e chiave pubblica del
+  database di prova: attivano la parte cloud. Se mancano, il test locale
+  resta uguale e stampa `Parte cloud saltata`. Con una sola variabile, con
+  l'indirizzo del database vero o con una chiave `service_role` si ferma
+  con errore prima di ogni accesso.
+
+La parte cloud sostituisce indirizzo e chiave solo nel browser del test
+(`Page.addScriptToEvaluateOnNewDocument`, senza toccare `js/config.js`),
+crea due utenti finti con email e password casuali mai stampate, controlla
+registrazione, uscita e nuovo accesso, salva e rilegge dopo ricarica
+cliente, preventivo, lavoro e intervento, verifica che l'utente B non veda
+i dati di A e alla fine elimina entrambi gli utenti con
+`delete_my_account()` anche se un controllo fallisce. Se Supabase rifiuta
+un dominio finto prova i successivi domini riservati; non usa mai email
+vere.
 
 Il test:
 
@@ -234,11 +249,18 @@ Il test:
     separati e, a 360 px, riga nello schermo con pulsanti alti almeno 44 px.
 43. verifica che `js/config.js` contenga solo il database vero, senza
     indirizzi o chiavi di prova né la chiave `service_role`.
+44. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
+    prova usato dal browser; utente A registrato, uscita e nuovo accesso;
+    cliente, preventivo, lavoro e intervento salvati e riletti dopo la
+    ricarica; utente B registrato e senza i dati di A; nessun utente finto
+    rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 124 controlli. Gira anche in automatico su GitHub a ogni
-push/PR (job «Test automatico (Chrome)» in
-[`checks.yml`](../.github/workflows/checks.yml): server locale + Chrome
-headless sul runner, stesso comando `node tests/smoke.mjs`).
+Esce con codice 1 se un controllo fallisce. Totale attuale: 124 controlli
+in locale; con la parte cloud attiva sono 139. Senza le due variabili di
+prova stampa «Parte cloud saltata» e non la conta come superata. Gira
+anche in automatico su GitHub a ogni push/PR (job «Test automatico
+(Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server
+locale + Chrome headless sul runner, stesso comando `node tests/smoke.mjs`).
 
 ## 6. Test su GitHub Pages
 
