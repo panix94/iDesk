@@ -62,9 +62,8 @@ di AGENTS §7.
 3. **Un preventivo si trasforma in lavoro: importante, non va mai persa.**
    Oggi c'è già (`create-job-from-quote` in `js/actions.js`): crea il lavoro
    con cliente, appartamento e note del preventivo, una volta sola.
-   **Attenzione al passo 1.4 del piano:** mette ogni preventivo dentro un
-   lavoro e toglie `jobs.quote_id`, quindi così com'è scritto la farebbe
-   sparire. Prima di iniziare la Fase 1 va chiarito con l'utente come tenerla.
+   Un preventivo può esistere da solo; con il passo 1.4 del piano arriva il
+   pulsante ben visibile "Trasforma in lavoro".
 
 | Ordine | Cosa | Note |
 |---|---|---|

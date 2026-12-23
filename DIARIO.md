@@ -2375,6 +2375,22 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Piano: preventivi da soli e «Trasforma in lavoro»
+
+**Obiettivo:** «sì, cambia il piano così» (utente), cioè preventivi che possono esistere da soli e diventano lavoro quando si trasformano.
+
+**Modifiche:** `docs/PIANO-FUNZIONI.md` (decisioni, passo 1.4, fine Fase 1, tabella dati), `docs/DECISIONS.md` ADR-013, `HANDOFF.md` §2. Solo documenti: l'app non è cambiata.
+
+**Scelte tecniche:** `quotes.job_id` facoltativo; il lavoro nasce `Da programmare`; se manca l'immobile si chiede, perché un lavoro ne ha sempre uno.
+
+**Test:** smoke test non rieseguito in locale (solo documenti), gira su GitHub.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo questa voce.
+
+**Prossimo:** invariato, vedi `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -36,7 +36,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 
 | Tema | Decisione |
 |---|---|
-| Preventivi | **Sempre dentro un lavoro.** Il lavoro nasce come "Richiesta"; uno o più preventivi al suo interno |
+| Preventivi | **Possono esistere da soli**, per un cliente. Quando sono accettati, **"Trasforma in lavoro"** crea il lavoro collegato. Un lavoro può avere uno o più preventivi (deciso il 23 dicembre 2026) |
 | Prova locale | **Tolta**, sostituita da registrazione gratuita + "Carica dati di esempio" nel proprio account |
 | Acquisti su più lavori | **Riga per riga**: ogni riga della ricevuta ha la sua destinazione |
 | Squadra | **Solo l'artigiano** per ora; campo libero "chi" sugli interventi per il futuro |
@@ -246,13 +246,14 @@ lavoro = scegli cliente → immobile (o creane uno al volo) → titolo.
 | 1.1 | **Immobile completo** (tabella `apartments`, in app "Immobile"): tipo (`appartamento`, `negozio`, `ufficio`, `struttura`, `altro`), etichetta, indirizzo, piano, interno, note di accesso (citofono, chiavi, parcheggio), referente sul posto (nome, telefono) |
 | 1.2 | **Lavoro sempre su un immobile:** `jobs.apartment_id` obbligatorio; `client_id` ricavato dall'immobile e tenuto allineato da un trigger |
 | 1.3 | **Percorso del lavoro** (stati): `Richiesta` → `Preventivo inviato` → `Da programmare` → `In corso` → `Completato` → `Chiuso`, più `Annullato`. Passaggi automatici (preventivo inviato/accettato, primo intervento iniziato) fatti dall'app; l'artigiano può sempre correggere |
-| 1.4 | **Preventivi dentro il lavoro:** `quotes.job_id` obbligatorio, più preventivi per lavoro, uno solo `Accettato` (vincolo nel database). Si toglie `jobs.quote_id`. Nel lavoro: "Nuovo preventivo", "Duplica come variante" |
+| 1.4 | **Preventivo che si trasforma in lavoro:** `quotes.job_id` **facoltativo** (vuoto = preventivo da solo), prende il posto di `jobs.quote_id`: i collegamenti esistenti vanno conservati. Su un preventivo `Accettato` senza lavoro, pulsante **con la scritta** "Trasforma in lavoro" al posto della sola valigetta: crea **un solo** lavoro, in stato `Da programmare`, con cliente, immobile e note del preventivo; se manca l'immobile lo chiede prima. Dopo, il pulsante apre il lavoro e il collegamento non si cambia. Più preventivi per lavoro, uno solo `Accettato` (vincolo nel database). Nel lavoro: "Nuovo preventivo", "Duplica come variante" |
 | 1.5 | **Numeri dei preventivi dal database:** tabella `quote_counters` e funzione `next_quote_number()`; vincolo `unique (user_id, number)` (DT-11) |
 | 1.6 | **Schede e navigazione:** Cliente → Immobili → Lavori con "indietro" coerente; ricerca unica (cliente, immobile, lavoro, preventivo) |
 
 Ogni passo aggiorna backup/importazione (versione 3) e il generatore.
-**Finita quando:** nel database nessun lavoro senza immobile e nessun
-preventivo senza lavoro; smoke test sul percorso richiesta → preventivo
+**Finita quando:** nel database nessun lavoro senza immobile; un
+preventivo da solo si trasforma in lavoro una volta sola, senza perdere
+dati; smoke test su questo e sul percorso richiesta → preventivo
 → accettato → in corso → completato → chiuso.
 
 ---
@@ -328,7 +329,7 @@ italiane.
 | `clients` | `updated_at`, `is_sample` |
 | `apartments` (Immobili) | `kind`, `floor`, `unit`, `access_notes`, `onsite_name`, `onsite_phone`, `updated_at`, `is_sample` |
 | `jobs` | `apartment_id` obbligatorio, nuovi stati; via `quote_id`, `photos`, `work_date` |
-| `quotes` | `job_id` obbligatorio, `unique (user_id, number)`, `updated_at`; via `payments` |
+| `quotes` | `job_id` facoltativo, `unique (user_id, number)`, `updated_at`; via `payments` |
 | `interventions` | `start_time`, `end_time`, `all_day`, `assigned_to`; via `time` |
 | `media` (nuova) | `job_id`, `intervention_id`, `purchase_id`, `kind` (`foto`, `ricevuta`, `documento`), `storage_path`, `thumb_path`, `mime`, `size`, `width`, `height`, `phase`, `caption`, `taken_at` |
 | `purchases` (nuova) | `supplier`, `date`, `doc_number`, `method`, `subtotal`, `vat_total`, `total`, `notes` |

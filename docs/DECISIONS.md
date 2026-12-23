@@ -345,7 +345,9 @@ scorta o per lavori, con ricevuta; galleria foto; agenda curata.
 **Decisione**
 - Struttura Cliente → Immobile → Lavoro → (preventivi, interventi, foto,
   costi, pagamenti), piano a passi in [`PIANO-FUNZIONI.md`](PIANO-FUNZIONI.md).
-- Preventivi **sempre dentro un lavoro**; il lavoro nasce come "Richiesta".
+- Preventivi: **possono esistere da soli** e, accettati, si trasformano in
+  lavoro (deciso dall'utente il 23 dicembre 2026; prima era "sempre dentro
+  un lavoro").
 - **Prova locale tolta**, sostituita da "Carica dati di esempio" nell'account;
   i test automatici usano un progetto Supabase di prova separato.
 - Acquisti divisi **riga per riga** (magazzino, lavoro, spese generali).
