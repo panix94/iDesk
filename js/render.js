@@ -72,6 +72,18 @@ function setPageHeader(name) {
   if (calTools) calTools.hidden = name !== 'calendar';
 }
 
+function drawView(name) {
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'clients') renderClients();
+  if (name === 'client-detail') renderClientDetail();
+  if (name === 'quotes') renderQuotes();
+  if (name === 'jobs') renderJobs();
+  if (name === 'money') renderMoney();
+  if (name === 'warehouse') renderMaterials();
+  if (name === 'calendar') renderCalendar();
+  if (name === 'settings') { renderPriceItems(); renderSettingsInfo(); }
+}
+
 function showView(name, keepHistory) {
   if (!VIEW_TITLES[name]) name = 'dashboard';
   /* Ricorda da dove arrivi, così il tasto indietro può tornarci.
@@ -89,15 +101,8 @@ function showView(name, keepHistory) {
 
   setPageHeader(name);
 
-  if (name === 'dashboard') renderDashboard();
-  if (name === 'clients') renderClients();
-  if (name === 'client-detail') renderClientDetail();
-  if (name === 'quotes') renderQuotes();
-  if (name === 'jobs') renderJobs();
-  if (name === 'money') renderMoney();
-  if (name === 'warehouse') renderMaterials();
-  if (name === 'calendar') renderCalendar();
-  if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
+  drawView(name);
+  if (name === 'settings') fillSettingsForms();
 
   state.viewRenderedAt[name] = Date.now();
   window.scrollTo({ top: 0 });
@@ -117,6 +122,17 @@ function revealViewOnly(name, scrollY) {
   markActiveNav(name);
   setPageHeader(name);
   window.scrollTo(0, scrollY || 0);
+}
+
+/* Dopo un salvataggio: ridisegna solo la schermata visibile (PRE-1).
+   Le altre risultano "vecchie" e si ridisegnano quando si aprono, anche
+   col tasto indietro. I moduli delle Impostazioni non si toccano: potrebbero
+   contenere testo non ancora salvato. */
+function renderCurrentView() {
+  const now = Date.now();
+  state.dataMutatedAt = now;
+  drawView(state.view);
+  state.viewRenderedAt[state.view] = now;
 }
 
 function renderAll() {

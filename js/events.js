@@ -129,7 +129,7 @@ async function onDocumentChange(event) {
 
   try {
     await Store.updateJobStatus(id, select.value);
-    renderAll();
+    renderCurrentView();
     toast('Avanzamento aggiornato.', 'success');
   } catch (err) {
     console.error(err);

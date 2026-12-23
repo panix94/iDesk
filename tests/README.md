@@ -183,8 +183,11 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     backup JSON e CSV con il segno di esempio; eliminazione con conferma
     che lascia intatti i dati veri (anche collegati a un esempio);
     importazione che conserva `is_sample`.
-55. Nessun errore JavaScript.
-56. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+55. Passo 0.4: tante righe senza perdite, richieste contate, eliminazioni a
+    catena, errori simulati, tasto indietro, “Aggiorna i dati” e importazione
+    a gruppi.
+56. Nessun errore JavaScript.
+57. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

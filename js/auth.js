@@ -412,46 +412,29 @@ async function importBackupData(data) {
   const materialMap = new Map();
   const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0 };
 
-  for (const c of clients) {
-    const beforeIds = new Set(state.clients.map((x) => x.id));
+  /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
+  const insertAll = async (table, originals, toRecord, map) => {
+    const ids = await Store.insertRecords(table, originals.map((row) => ({ ...toRecord(row), is_sample: row.is_sample === true })));
+    if (map) originals.forEach((row, i) => map.set(row.id, ids[i]));
+    return ids.length;
+  };
+
+  counts.clients = await insertAll('clients', clients, (c) => {
     const importedPhones = (Array.isArray(c.phones) ? c.phones.map((p) => String(p || '').trim()).filter(Boolean) : []);
     if (!importedPhones.length && String(c.phone || '').trim()) importedPhones.push(String(c.phone).trim());
-    await Store.saveClient({
-      id: null,
+    return {
       name: String(c.name || '').trim() || 'Cliente importato',
-      phone: importedPhones[0] || '',
       phones: importedPhones,
-      email: String(c.email || '').trim(),
-      address: String(c.address || '').trim(),
-      notes: String(c.notes || '').trim(),
-      is_sample: c.is_sample === true
-    });
-    const created = state.clients.find((x) => !beforeIds.has(x.id));
-    if (created) { clientMap.set(c.id, created.id); counts.clients++; }
-  }
+      email: c.email,
+      address: String(c.address || ''),
+      notes: String(c.notes || '')
+    };
+  }, clientMap);
 
-  for (const a of apartments) {
-    const newClientId = clientMap.get(a.client_id);
-    if (!newClientId) continue;
-    const beforeIds = new Set(state.apartments.map((x) => x.id));
-    await Store.saveApartment({
-      id: null,
-      client_id: newClientId,
-      label: String(a.label || '').trim(),
-      address: String(a.address || '').trim(),
-      city: String(a.city || '').trim(),
-      postal_code: String(a.postal_code || '').trim(),
-      lat: a.lat, lng: a.lng,
-      verified: a.verified === true,
-      source: String(a.source || '').trim(),
-      notes: String(a.notes || '').trim(),
-      is_sample: a.is_sample === true
-    });
-    const created = state.apartments.find((x) => !beforeIds.has(x.id));
-    if (created) { apartmentMap.set(a.id, created.id); counts.apartments++; }
-  }
+  counts.apartments = await insertAll('apartments', apartments.filter((a) => clientMap.has(a.client_id)),
+    (a) => ({ ...a, client_id: clientMap.get(a.client_id) }), apartmentMap);
 
-  for (const q of quotes) {
+  counts.quotes = await insertAll('quotes', quotes, (q) => {
     const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
       description: String(l.description || '').trim(),
       qty: Math.max(0, Number(l.qty) || 0),
@@ -459,9 +442,7 @@ async function importBackupData(data) {
       vat: Math.min(100, Math.max(0, Number(l.vat) || 0))
     })).filter((l) => l.description || l.qty > 0 || l.price > 0);
     const totals = calculateTotals(lines);
-    const beforeIds = new Set(state.quotes.map((x) => x.id));
-    await Store.saveQuote({
-      id: null,
+    return {
       client_id: clientMap.get(q.client_id) || null,
       apartment_id: apartmentMap.get(q.apartment_id) || null,
       number: String(q.number || '').trim(),
@@ -471,93 +452,35 @@ async function importBackupData(data) {
       subtotal: totals.subtotal,
       vat_total: totals.vatTotal,
       total: totals.total,
-      payments: normalizePayments(q.payments),
-      notes: String(q.notes || '').trim(),
-      is_sample: q.is_sample === true
-    });
-    const created = state.quotes.find((x) => !beforeIds.has(x.id));
-    if (created) { quoteMap.set(q.id, created.id); counts.quotes++; }
-  }
+      payments: q.payments,
+      notes: String(q.notes || '').trim()
+    };
+  }, quoteMap);
 
-  for (const j of jobs) {
-    const beforeIds = new Set(state.jobs.map((x) => x.id));
-    await Store.saveJob({
-      id: null,
-      client_id: clientMap.get(j.client_id) || null,
-      apartment_id: apartmentMap.get(j.apartment_id) || null,
-      quote_id: quoteMap.get(j.quote_id) || null,
-      photos: normalizePhotos(j.photos),
-      work_date: String(j.work_date || '').slice(0, 10) || null,
-      title: String(j.title || '').trim() || 'Lavoro importato',
-      status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
-      notes: String(j.notes || '').trim(),
-      is_sample: j.is_sample === true
-    });
-    const created = state.jobs.find((x) => !beforeIds.has(x.id));
-    if (created) { jobMap.set(j.id, created.id); counts.jobs++; }
-  }
+  counts.jobs = await insertAll('jobs', jobs, (j) => ({
+    client_id: clientMap.get(j.client_id) || null,
+    apartment_id: apartmentMap.get(j.apartment_id) || null,
+    quote_id: quoteMap.get(j.quote_id) || null,
+    photos: j.photos,
+    work_date: String(j.work_date || '').slice(0, 10) || null,
+    title: String(j.title || '').trim() || 'Lavoro importato',
+    status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
+    notes: String(j.notes || '')
+  }), jobMap);
 
-  for (const i of interventions) {
-    const newJobId = jobMap.get(i.job_id);
-    if (!newJobId) continue;
-    await Store.insertInterventionRecord({
-      ...normalizeIntervention(i),
-      job_id: newJobId,
-      is_sample: i.is_sample === true
-    });
-    counts.interventions++;
-  }
+  counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
+    (i) => ({ ...i, job_id: jobMap.get(i.job_id) }));
 
-  for (const m of materials) {
-    const beforeIds = new Set(state.materials.map((x) => x.id));
-    await Store.saveMaterial({
-      id: null,
-      name: String(m.name || '').trim() || 'Materiale importato',
-      unit: String(m.unit || 'pz').trim() || 'pz',
-      quantity: Number(m.quantity) || 0,
-      unit_cost: Number(m.unit_cost) || 0,
-      supplier: String(m.supplier || '').trim(),
-      reorder_level: Number(m.reorder_level) || 0,
-      notes: String(m.notes || '').trim(),
-      is_sample: m.is_sample === true
-    });
-    const created = state.materials.find((x) => !beforeIds.has(x.id));
-    if (created) { materialMap.set(m.id, created.id); counts.materials++; }
-  }
+  counts.materials = await insertAll('materials', materials,
+    (m) => ({ ...m, name: String(m.name || '').trim() || 'Materiale importato' }), materialMap);
 
-  for (const mv of movements) {
-    const newMaterialId = materialMap.get(mv.material_id);
-    if (!newMaterialId) continue;
-    await Store.insertMovementRecord({
-      material_id: newMaterialId,
-      job_id: jobMap.get(mv.job_id) || null,
-      kind: mv.kind,
-      quantity: Number(mv.quantity) || 0,
-      unit_cost: Number(mv.unit_cost) || 0,
-      date: String(mv.date || '').slice(0, 10) || todayISO(),
-      supplier: String(mv.supplier || '').trim(),
-      notes: String(mv.notes || '').trim(),
-      is_sample: mv.is_sample === true
-    });
-    counts.movements++;
-  }
+  counts.movements = await insertAll('material_movements', movements.filter((mv) => materialMap.has(mv.material_id)),
+    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null }));
 
-  for (const e of entries) {
-    const normalized = normalizeEntry(e);
-    await Store.saveEntry({
-      ...normalized,
-      id: null,
-      job_id: jobMap.get(normalized.job_id) || null,
-      quote_id: quoteMap.get(normalized.quote_id) || null,
-      is_sample: e.is_sample === true
-    });
-    counts.entries++;
-  }
+  counts.entries = await insertAll('entries', entries,
+    (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null }));
 
-  for (const p of priceItems) {
-    await Store.savePriceItem({ ...normalizePriceItem(p), id: null, is_sample: p.is_sample === true });
-    counts.priceItems++;
-  }
+  counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
 
   if (data.profile && (data.profile.name || data.profile.vatNumber)) {
     await saveBusinessProfile(data.profile);

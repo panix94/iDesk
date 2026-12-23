@@ -2210,6 +2210,40 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 23 dicembre 2026 - Revisione del lavoro 0.4/0.5 e passo 0.4 rifatto
+
+**Obiettivo:** «controlla il lavoro fatto da altri agenti, revisiona e migliora, poi imposta lavoro futuro» (utente).
+
+**Contesto:** il ramo `feat/0-4-salvataggi-mirati` (richiesta GitHub n. 8) dichiarava 0.4 e 0.5 «online e verificati», ma non era mai stato pubblicato: i controlli GitHub erano rossi. Problemi trovati:
+- elenchi in memoria tagliati ai numeri dei dati di esempio (8 clienti, 12 preventivi, 9 lavori...): dal nono cliente in poi ne spariva uno dallo schermo;
+- `saveQuote` e `saveJob` non controllavano più l'errore del server: un salvataggio fallito sembrava riuscito;
+- dati di esempio in memoria con id diversi da quelli salvati nel database;
+- eliminazioni senza gli effetti a catena; tasto indietro con dati vecchi; query di controllo delle colonne ancora presenti;
+- due passi insieme, nessun test nuovo, `diff_store.txt` lasciato nel progetto, diario e handoff con codifica rovinata.
+
+Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `main`. Niente di quel ramo è stato riusato.
+
+**Modifiche:**
+- `js/store.js` - `putRows`/`dropRow` aggiornano solo la riga toccata, con gli stessi ordini di `loadAll()` e gli stessi effetti delle eliminazioni di `supabase/schema.sql`; `ROW_BUILDERS` usati da salvataggi e importazione; `writeRow`, `saveRow`, `deleteRow`, `insertRecords`. Tolti `insertInterventionRecord` e `insertMovementRecord`.
+- `js/auth.js` - importazione del backup a gruppi.
+- `js/render.js`, `js/actions.js`, `js/modals.js`, `js/events.js` - `renderCurrentView()` dopo i salvataggi; `renderAll()` resta per avvio, importazione, dati di esempio e aggiornamento.
+- `index.html` - pulsante «Aggiorna i dati» in Impostazioni → «I tuoi dati». Cache `idesk-v50`.
+- `tests/smoke.mjs` - 8 controlli nuovi; il database finto conta le richieste, simula errori e applica le eliminazioni a catena.
+
+**Scelte:** caricamento ed eliminazione dei dati di esempio usano ancora `loadAll()`: sono operazioni rare su tutte le tabelle.
+
+**Test:**
+- `node --check` valido sui JS toccati; smoke locale **146/146**, «Parte cloud saltata» in locale.
+- Test esistente adattato: il cambio di stato del lavoro ora apre prima la schermata Lavori, perché le schermate nascoste non si ridisegnano più (PRE-1). Il controllo è invariato.
+- Foto di Impostazioni nei tre temi a 1366, 390 e 360 px: pulsante alto 46 px, dentro lo schermo.
+- Tempo dell'importazione su rete vera (obiettivo < 15 s): non misurato; le richieste sono 9 per 113 righe.
+
+**Problemi:** difetto già presente online, trovato e non corretto qui: su telefono la pagina Impostazioni è più larga dello schermo nei temi Betulla (430 px su 390 e 431 su 360) e Noce (399 px); Metro è a posto. Le misure sono identiche prima e dopo questo passo. Le prove con `innerWidth` non lo vedono, perché il telefono rimpicciolisce la pagina: va confrontata la larghezza impostata. Se un'importazione si interrompe a metà, le righe già inserite restano (come prima): da valutare. DT-7 e DT-24 sono risolti ma ancora elencati in `docs/STANDARD.md` §10, file protetto.
+
+**Prossimo:** passo 0.5 (via il codice di ripiego).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

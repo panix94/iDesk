@@ -13,6 +13,22 @@
    ============================================================ */
 
 async function handleAction(action, id) {
+  if (action === 'refresh-data') {
+    const btn = $('#btn-refresh-data');
+    btn.disabled = true;
+    try {
+      await Store.loadAll();
+      renderAll();
+      toast('Dati aggiornati.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
+
   if (action === 'load-sample-data') {
     if (state.sampleBusy) return;
     if (sampleDataCount() > 0) {
@@ -126,7 +142,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteApartment(id);
-      renderAll();
+      renderCurrentView();
       toast('Appartamento eliminato.', 'success');
     } catch (err) {
       console.error(err);
@@ -169,7 +185,7 @@ async function handleAction(action, id) {
       await Store.deleteClient(id);
       if (state.selectedClientId === id) state.selectedClientId = null;
       if (state.openClientId === id) state.openClientId = null;
-      renderAll();
+      renderCurrentView();
       if (fromDetail) showView('clients', true);
       toast('Cliente eliminato.', 'success');
     } catch (err) {
@@ -215,7 +231,7 @@ async function handleAction(action, id) {
 
     try {
       await Store.saveQuote(copy);
-      renderAll();
+      renderCurrentView();
       toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
 
       const saved = state.quotes.find((q) => q.number === number && q.status === 'Bozza');
@@ -241,7 +257,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteQuote(id);
-      renderAll();
+      renderCurrentView();
       toast('Preventivo eliminato.', 'success');
     } catch (err) {
       console.error(err);
@@ -274,7 +290,7 @@ async function handleAction(action, id) {
 
     try {
       await Store.saveJob(copy);
-      renderAll();
+      renderCurrentView();
       toast('Lavoro duplicato: pronto da modificare.', 'success');
 
       const saved = state.jobs.find((j) => !before.has(j.id));
@@ -310,7 +326,7 @@ async function handleAction(action, id) {
     };
     try {
       await Store.saveJob(job);
-      renderAll();
+      renderCurrentView();
       toast('Lavoro creato dal preventivo.', 'success');
       const saved = jobFromQuote(quote.id);
       if (saved) openJobModal(saved);
@@ -345,7 +361,7 @@ async function handleAction(action, id) {
     payments.splice(Number(indexStr), 1);
     try {
       await Store.saveQuote({ ...quote, payments });
-      renderAll();
+      renderCurrentView();
       toast('Pagamento eliminato.', 'success');
       const updated = state.quotes.find((q) => q.id === quote.id);
       if (updated) openPaymentModal(updated);
@@ -388,7 +404,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteEntry(id);
-      renderAll();
+      renderCurrentView();
       toast('Registrazione eliminata.', 'success');
     } catch (err) {
       console.error(err);
@@ -419,7 +435,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteMaterial(id);
-      renderAll();
+      renderCurrentView();
       toast('Materiale eliminato.', 'success');
     } catch (err) {
       console.error(err);
@@ -456,7 +472,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deletePriceItem(id);
-      renderAll();
+      renderCurrentView();
       toast('Voce di listino eliminata.', 'success');
     } catch (err) {
       console.error(err);
@@ -486,7 +502,7 @@ async function handleAction(action, id) {
     const target = interventionNextStatus(intervention.status);
     try {
       await Store.saveIntervention({ ...intervention, status: target });
-      renderAll();
+      renderCurrentView();
       const jobIdEl = $('#job-id');
       if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
       toast(target === 'Completato' ? 'Intervento completato.' : (target === 'In corso' ? 'Intervento iniziato.' : 'Intervento riaperto.'), 'success');
@@ -509,7 +525,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteIntervention(id);
-      renderAll();
+      renderCurrentView();
       const jobIdEl = $('#job-id');
       if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
       toast('Intervento eliminato.', 'success');
@@ -545,7 +561,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteJob(id);
-      renderAll();
+      renderCurrentView();
       toast('Lavoro eliminato.', 'success');
     } catch (err) {
       console.error(err);

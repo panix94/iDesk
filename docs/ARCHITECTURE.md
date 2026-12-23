@@ -80,7 +80,8 @@ importarlo dopo l'accesso. L'app non usa più quei dati direttamente.
 - `state.supa` è il client Supabase; `state.user` è l'utente autenticato.
 - Le tabelle sono `clients`, `quotes`, `jobs` e le altre tabelle dell'app.
 - Ogni riga contiene `user_id`; le regole RLS impediscono di vedere quelle altrui.
-- Dopo ogni scrittura, `Store` ricarica tutto e il chiamante esegue `renderAll()`.
+- Dopo ogni scrittura, `Store` aggiorna in `state` solo la riga restituita dal
+  server (`putRows`, `dropRow`) e il chiamante esegue `renderCurrentView()`.
 
 ### Adapter `Store`
 
@@ -89,7 +90,8 @@ mai Supabase direttamente:
 
 | Metodo | Effetto |
 |---|---|
-| `loadAll()` | Carica clienti, preventivi e lavori in `state` |
+| `loadAll()` | Carica tutte le tabelle in `state` (avvio e «Aggiorna i dati») |
+| `insertRecords(table, records)` | Inserisce a gruppi (importazione backup) |
 | `saveClient(client)` | Crea o aggiorna un cliente |
 | `deleteClient(id)` | Elimina il cliente e scollega preventivi/lavori |
 | `saveQuote(quote)` | Crea o aggiorna un preventivo |
@@ -114,7 +116,9 @@ mai Supabase direttamente:
   mostrate/nascoste da `showView(name)`.
 - `showView` aggiorna il titolo, il menu attivo e chiama la funzione `render*`
   della sezione.
-- `renderAll()` ridisegna tutte le sezioni; viene chiamato dopo ogni modifica.
+- `renderCurrentView()` ridisegna solo la schermata visibile dopo un salvataggio;
+  le altre si ridisegnano quando si aprono. `renderAll()` ridisegna tutto e resta
+  per avvio, importazione, dati di esempio e «Aggiorna i dati».
 - Il DOM viene costruito con template string; i dati utente passano sempre da
   `esc()` per evitare HTML injection.
 - Gli eventi usano **delegazione** su `document`:

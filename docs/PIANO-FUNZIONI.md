@@ -60,7 +60,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.1c | Controlli GitHub con il database di prova | fatto (23 dicembre 2026) |
 | 0.2 | Togliere la Prova locale | fatto (23 dicembre 2026) |
 | 0.3 | "Carica dati di esempio" nell'account | fatto (23 dicembre 2026) |
-| 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | da fare |
+| 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | fatto (23 dicembre 2026) |
 | 0.5 | Via il codice di ripiego per colonne mancanti (DT-8) | da fare |
 | 0.6 | `updated_at` ovunque e avviso "modificato altrove" (DT-12) | da fare |
 | 0.7 | Archivio file (Supabase Storage) e tabella `media` | da fare |
