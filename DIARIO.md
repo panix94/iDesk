@@ -2131,6 +2131,34 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 23 dicembre 2026 - Prova locale tolta (0.2)
+
+**Obiettivo:** passo 0.2 del piano: togliere il pulsante “Prova locale” e la parte locale di ogni metodo di `Store`, lasciando solo Supabase; chi ha ancora dati di prova nel browser deve poterli scaricare dalla schermata di accesso e importare dopo l'accesso.
+
+**Modifiche:**
+- `js/store.js` - via tutti i rami locali; ogni metodo usa solo Supabase.
+- `js/utils.js` - `LS` senza chiavi di modalità/prova; aggiunti `readLegacyTrialData()` e `hasLegacyTrialData()` per leggere i vecchi dati solo ai fini dell'avviso; `getTrialInfo()` solo cloud.
+- `js/auth.js` - rimosso `enterLocal`; la schermata di accesso mostra l'avviso “Hai dati di prova su questo dispositivo: scaricali” con download del backup JSON v2 (senza cancellare i dati); `buildBackupJson()` condiviso con l'esportazione; eliminazione account solo cloud; messaggi e avvio senza modalità locale.
+- `js/render.js`, `js/events.js` - Impostazioni senza rami locali; listener del nuovo pulsante di scaricamento.
+- `index.html`, `css/style.css` - tolto il pulsante “Prova locale” e la pillola modalità; aggiunto il riquadro di avviso con pulsante e messaggio di backup scaricato; stile dell'avviso.
+- `service-worker.js` - cache portata a `idesk-v48`.
+- `tests/smoke.mjs` - client Supabase finto iniettato nel browser del test (dati in `localStorage`, stesso percorso cloud dell'app) per far girare i controlli esistenti senza rete; rimossa la vecchia Prova locale dal test; nuovi controlli: niente Prova locale nel login e nel codice, eliminazione account finto, avviso dei vecchi dati di prova, download del backup JSON v2 senza cancellare i dati, importazione dopo l'accesso, Impostazioni cloud aggiornate; la parte cloud vera resta separata e usa il database di prova.
+- `landing.html`, `privacy.html`, `aiuto.html`, `README.md`, `SECURITY.md`, `CHANGELOG.md`, `HANDOFF.md`, `docs/PIANO-FUNZIONI.md` (0.2 segnato fatto), `docs/TESTING.md`, `tests/README.md`, `docs/ARCHITECTURE.md`, `docs/CODE-MAP.md`, `docs/DATA-MODEL.md` - testi e documentazione aggiornati.
+
+**Test:**
+- `node --check` valido su `tests/smoke.mjs`, `js/utils.js`, `js/auth.js`, `js/store.js`, `js/render.js`, `js/events.js`, `service-worker.js`.
+- Smoke locale senza variabili: **132/132** controlli superati, compresi i nuovi controlli del passo 0.2, con «Parte cloud saltata».
+- Prova visiva della schermata di accesso con e senza avviso, nei tre temi (Betulla, Metro, Noce), a 1366×800, 360×740 e 390×844: nessun testo tagliato o scorrimento orizzontale; l'avviso è leggibile e il pulsante è grande.
+- CI sulla richiesta di pubblicazione e dopo l'unione su `main`: controlli cloud verdi (147/147); sito online verificato (cache `idesk-v48`).
+
+**Problemi:** nessuno. Nota: `docs/STANDARD.md` e `CONTRIBUTING.md` (file protetti) citano ancora la Prova locale (DAT-10/TST-3 e checklist): non sono stati toccati in 0.2; aggiornarli solo con approvazione dell'utente.
+
+**Pubblicazione:** ramo `feat/0-2-senza-prova-locale` pubblicato con `sh tests/pubblica.sh` (controlli GitHub verdi, unione in `main`, sito verificato online).
+
+**Prossimo:** passo 0.3 (dati di esempio nell'account).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

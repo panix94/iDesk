@@ -15,18 +15,17 @@ alla schermata Home del telefono o installare sul PC, come una vera app.
 - **Preventivi** — righe con descrizione, quantità, prezzo e IVA; totali calcolati da soli;
   stato Bozza/Inviato/Accettato/Rifiutato; stampa o salvataggio in PDF.
 - **Lavori svolti** — collegati al cliente, con stato di avanzamento e note.
-- **Prova locale** — per usare subito l'app senza creare un account; i dati restano
-  solo su quel dispositivo.
-- **Supabase** — per sincronizzare i dati tra PC e telefono, con accesso protetto
-  da email e password.
+- **Supabase** — per salvare e sincronizzare i dati tra PC e telefono, con accesso
+  protetto da email e password.
 
 ---
 
 ## Prova subito l'app
 
-Apri `index.html` nel browser (o pubblica la cartella, vedi sotto) e scegli
-**“Prova locale”**. Non serve altro: puoi inserire clienti, preventivi e lavori
-e provare tutte le funzioni. I dati della prova restano sul dispositivo.
+Apri `index.html` nel browser (o pubblica la cartella, vedi sotto) e crea un
+account dalla scheda **“Crea account”** (oppure accedi con la tua email e
+password). Puoi inserire clienti, preventivi e lavori e provare tutte le
+funzioni: i dati restano nel tuo account e si ritrovano su PC e telefono.
 
 ---
 

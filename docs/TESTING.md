@@ -40,7 +40,8 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] La schermata di login appare senza errori.
 - [ ] Non c'è l'avviso giallo “database non configurato”.
 - [ ] Non ci sono pulsanti o campi per cambiare Supabase.
-- [ ] “Prova locale” apre l'app.
+- [ ] Non c'è più “Prova locale”: si entra solo con un account.
+- [ ] Con dati della vecchia Prova locale nel browser, la schermata di accesso mostra “Hai dati di prova su questo dispositivo: scaricali” e il pulsante scarica un backup JSON senza cancellarli.
 - [ ] Le credenziali sbagliate mostrano un messaggio chiaro.
 - [ ] “Password dimenticata?” apre la finestra e invia il link via email.
 - [ ] Il link email permette di scegliere la nuova password.
@@ -59,13 +60,13 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] “Vedi scheda” apre la scheda cliente con i suoi preventivi e lavori.
 - [ ] La ricerca in Preventivi trova numero, cliente, stato e righe.
 - [ ] La ricerca in Lavori trova titolo, cliente e stato.
-- [ ] “Cancella i dati di prova” (locale) svuota i dati e torna al login.
-- [ ] “Elimina il mio account” (cloud, migrazione attiva) elimina account e dati.
+- [ ] Dopo l'accesso, il backup dei vecchi dati di prova si importa da Impostazioni → I tuoi dati.
+- [ ] “Elimina il mio account” elimina account e dati e torna al login.
 - [ ] La checklist “primi passi” si aggiorna e sparisce a passi completati.
 - [ ] La pagina Guida/Aiuto si apre e le istruzioni sono chiare.
 - [ ] Con `allowPublicSignup: false` la scheda “Crea account” sparisce.
 
-### Prova locale — clienti
+### Clienti (con account)
 
 - [ ] Creo un cliente con nome, telefono, indirizzo e note.
 - [ ] Il cliente appare nella lista.
@@ -80,7 +81,7 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Nel lavoro scelgo un appartamento: compare sulla scheda del lavoro.
 - [ ] Cambio cliente nel modulo: la tendina appartamenti si aggiorna.
 
-### Prova locale — preventivi
+### Preventivi (con account)
 
 - [ ] Creo un preventivo scegliendo il cliente.
 - [ ] Aggiungo una riga con quantità 2, prezzo 100, IVA 22%.
@@ -95,7 +96,7 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] “Duplica” crea una bozza copia con nuovo numero e la apre in modifica.
 - [ ] Dalla scheda cliente creo un preventivo già collegato a quel cliente.
 
-### Prova locale — lavori
+### Lavori (con account)
 
 - [ ] Creo un lavoro collegato a un cliente.
 - [ ] Cambio stato in “In corso” e poi “Completato”.
@@ -113,7 +114,7 @@ Segna ogni voce prima di considerare finita una modifica.
 
 ### Persistenza
 
-- [ ] Ricarico la pagina in Prova locale: i dati restano.
+- [ ] Ricarico la pagina dopo l'accesso: i dati restano.
 - [ ] Dopo “Esci” il login è pulito e la password è vuota.
 
 ### Telefono
@@ -190,10 +191,15 @@ i dati di A e alla fine elimina entrambi gli utenti con
 un dominio finto prova i successivi domini riservati; non usa mai email
 vere.
 
+I controlli principali usano un client Supabase finto iniettato nel browser del
+test: i dati restano nel `localStorage` del profilo di prova, ma l'app segue lo
+stesso percorso del cloud (accesso, `Store`, letture e scritture). Il client
+finto viene tolto prima della parte cloud vera.
+
 Il test:
 
-1. pulisce `localStorage`;
-2. entra in Prova locale;
+1. pulisce `localStorage` e installa il client Supabase finto;
+2. crea un account finto e apre l'app sul percorso cloud simulato;
 3. crea cliente, preventivo (2 × 100 + IVA 22%) e lavoro;
 4. verifica i totali (200 / 44 / 244);
 5. cambia stato al lavoro e accetta il preventivo;
@@ -202,7 +208,7 @@ Il test:
 8. salva i dati attività e verifica IVA predefinita e prefisso numeri;
 9. verifica che la stampa contenga i dati attività (nome, P.IVA e logo);
 10. verifica le pagine pubbliche (presentazione, Privacy, Termini);
-11. cancella i dati di prova e verifica il ritorno al login;
+11. elimina l'account finto, verifica il ritorno al login e i dati svuotati, poi prova l'avviso dei vecchi dati di prova: backup JSON scaricato senza cancellarli e importato dopo un nuovo accesso;
 12. apre la finestra di recupero password dal login;
 13. verifica checklist primi passi e modalità invito;
 14. duplica un preventivo e verifica la bozza copia;
@@ -258,8 +264,8 @@ Il test:
     ricarica; utente B registrato e senza i dati di A; nessun utente finto
     rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 125 controlli
-in locale; con la parte cloud attiva sono 140. Senza le due variabili di
+Esce con codice 1 se un controllo fallisce. Totale attuale: 132 controlli
+in locale; con la parte cloud attiva sono 147. Senza le due variabili di
 prova stampa «Parte cloud saltata» e non la conta come superata. Gira
 anche in automatico su GitHub a ogni push/PR (job «Test automatico
 (Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server
@@ -274,8 +280,7 @@ Dopo il push:
 
 1. Attendi che il build di GitHub Pages sia `built`.
 2. Apri il sito online.
-3. Ripeti almeno: login, Prova locale, creazione cliente, preventivo,
-   stampa, vista mobile.
+3. Ripeti almeno: login, creazione cliente, preventivo, stampa, vista mobile.
 4. Se hai cambiato il service worker, verifica che la cache sia la nuova.
 
 ## 7. Definition of Done
@@ -286,7 +291,7 @@ Una modifica è finita solo quando ha superato **tutto** il passo 5 di
 
 - [ ] `node --check` passa su tutti i file JS;
 - [ ] smoke test al 100%, **con un controllo nuovo** per questa modifica (TST-2);
-- [ ] funziona in Prova locale e in cloud (se tocca i dati);
+- [ ] funziona in cloud (PC e telefono), se tocca i dati;
 - [ ] foto controllate a 1366×800, 390×844 e 360×740 (se si vede) (TST-4);
 - [ ] provata con tanti dati se tocca liste, ricerche o riepilogo (TST-3);
 - [ ] documenti aggiornati secondo `CONTRIBUTING.md` §7;

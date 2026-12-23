@@ -1131,27 +1131,19 @@ function renderSettingsInfo() {
   const box = $('#connection-info');
   if (!box) return;
 
-  const isLocal = state.mode === 'local';
-  const modeLabel = isLocal ? 'Prova locale' : 'Supabase (online)';
-  const account = state.user && state.user.email ? state.user.email : (isLocal ? 'Nessun account (prova)' : '—');
-
-  let planLabel;
-  if (isLocal) {
-    planLabel = 'Prova locale (senza account)';
-  } else {
-    const trial = getTrialInfo();
-    planLabel = trial.daysTotal <= 0
-      ? 'Gratuito (nessuna scadenza)'
-      : (trial.expired
-        ? 'Prova gratuita terminata'
-        : 'Prova gratuita · ' + trial.daysLeft + ' giorni rimasti su ' + trial.daysTotal);
-  }
+  const account = state.user && state.user.email ? state.user.email : '—';
+  const trial = getTrialInfo();
+  const planLabel = trial.daysTotal <= 0
+    ? 'Gratuito (nessuna scadenza)'
+    : (trial.expired
+      ? 'Prova gratuita terminata'
+      : 'Prova gratuita · ' + trial.daysLeft + ' giorni rimasti su ' + trial.daysTotal);
 
   box.innerHTML =
-    '<div class="connection-line"><span>Modalità</span><strong>' + esc(modeLabel) + '</strong></div>' +
+    '<div class="connection-line"><span>Modalità</span><strong>Supabase (online)</strong></div>' +
     '<div class="connection-line"><span>Piano</span><strong>' + esc(planLabel) + '</strong></div>' +
     '<div class="connection-line"><span>Account</span><strong>' + esc(account) + '</strong></div>' +
-    '<div class="connection-line"><span>Dove sono i dati</span><strong>' + (isLocal ? 'Solo su questo dispositivo' : 'Sincronizzati online') + '</strong></div>' +
+    '<div class="connection-line"><span>Dove sono i dati</span><strong>Sincronizzati online</strong></div>' +
     '<div class="connection-line"><span>Database</span><strong>' + (getConfig() ? 'Collegato' : 'Non configurato') + '</strong></div>';
 }
 
@@ -1185,13 +1177,8 @@ function fillSettingsForms() {
   const delBtn = $('#btn-delete-account');
   const delDesc = $('#delete-account-desc');
   if (delBtn && delDesc) {
-    if (state.mode === 'local') {
-      delBtn.textContent = 'Cancella i dati di prova';
-      delDesc.textContent = 'Cancella clienti, preventivi e lavori di prova salvati su questo dispositivo. L’operazione è irreversibile.';
-    } else {
-      delBtn.textContent = 'Elimina il mio account';
-      delDesc.textContent = 'Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l’operazione è irreversibile.';
-    }
+    delBtn.textContent = 'Elimina il mio account';
+    delDesc.textContent = 'Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l’operazione è irreversibile.';
   }
 }
 

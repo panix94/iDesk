@@ -100,7 +100,9 @@ async function connect() {
     }
 
     if (message.method === 'Runtime.exceptionThrown') {
-      runtimeErrors.push(message.params.exceptionDetails.text || 'Eccezione');
+      const details = message.params.exceptionDetails || {};
+      const thrown = details.exception || {};
+      runtimeErrors.push(thrown.description || details.text || 'Eccezione');
     }
 
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
@@ -610,15 +612,290 @@ async function cloudPart() {
   }
 }
 
+/* Client Supabase finto per il test principale: i dati restano nel browser
+   (localStorage) e l'app usa lo stesso percorso cloud vero (accesso, Store,
+   letture e scritture). La parte cloud vera resta separata in cloudPart(). */
+let fakeSupabaseScriptId = null;
+
+function fakeSupabaseBootstrap() {
+  'use strict';
+  const KEY = 'idesk_fake_supabase_v1';
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions'];
+
+  const emptyDb = () => {
+    const tables = {};
+    TABLES.forEach((name) => { tables[name] = []; });
+    return { seq: 1, session: null, users: {}, tables };
+  };
+
+  const load = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const db = JSON.parse(raw);
+        if (db && typeof db === 'object' && db.users && db.tables) {
+          TABLES.forEach((name) => { if (!Array.isArray(db.tables[name])) db.tables[name] = []; });
+          if (!db.seq) db.seq = 1;
+          return db;
+        }
+      }
+    } catch (err) { /* dati non leggibili: parto da vuoto */ }
+    return emptyDb();
+  };
+
+  const save = (db) => {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) { /* niente */ }
+  };
+
+  const nextId = (db) => {
+    const n = db.seq++;
+    return '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+  };
+
+  const publicUser = (user) => (user
+    ? { id: user.id, email: user.email, user_metadata: JSON.parse(JSON.stringify(user.user_metadata || {})) }
+    : null);
+
+  const currentUser = (db) => (db.session && db.users[db.session] ? db.users[db.session] : null);
+
+  const makeClient = () => {
+    const auth = {
+      async getSession() {
+        const db = load();
+        const user = currentUser(db);
+        return {
+          data: { session: user ? { access_token: 'fake-token', user: publicUser(user) } : null },
+          error: null
+        };
+      },
+      async signInWithPassword({ email, password }) {
+        const db = load();
+        const key = String(email || '').trim().toLowerCase();
+        const user = db.users[key];
+        if (!user || user.password !== password) {
+          return { data: { user: null, session: null }, error: { message: 'Invalid login credentials' } };
+        }
+        db.session = key;
+        save(db);
+        return {
+          data: { user: publicUser(user), session: { access_token: 'fake-token', user: publicUser(user) } },
+          error: null
+        };
+      },
+      async signUp({ email, password }) {
+        const db = load();
+        const key = String(email || '').trim().toLowerCase();
+        if (db.users[key]) {
+          return { data: { user: null, session: null }, error: { message: 'User already registered' } };
+        }
+        const user = {
+          id: nextId(db),
+          email: key,
+          password,
+          user_metadata: {},
+          created_at: new Date().toISOString()
+        };
+        db.users[key] = user;
+        db.session = key;
+        save(db);
+        return {
+          data: { user: publicUser(user), session: { access_token: 'fake-token', user: publicUser(user) } },
+          error: null
+        };
+      },
+      async signOut() {
+        const db = load();
+        db.session = null;
+        save(db);
+        return { error: null };
+      },
+      async updateUser(attrs) {
+        const db = load();
+        const user = currentUser(db);
+        if (!user) return { data: { user: null }, error: { message: 'No session' } };
+        if (attrs && typeof attrs.password === 'string') {
+          if (attrs.password === user.password) {
+            return {
+              data: { user: null },
+              error: { message: 'New password should be different from the old password.', code: 'new_password_same_as_old' }
+            };
+          }
+          user.password = attrs.password;
+        }
+        if (attrs && attrs.data && typeof attrs.data === 'object') {
+          user.user_metadata = Object.assign({}, user.user_metadata || {}, attrs.data);
+        }
+        save(db);
+        return { data: { user: publicUser(user) }, error: null };
+      },
+      async resetPasswordForEmail() {
+        return { data: {}, error: null };
+      },
+      onAuthStateChange() {
+        return { data: { subscription: { unsubscribe() {} } } };
+      }
+    };
+
+    const rpc = async (name) => {
+      const db = load();
+      const user = currentUser(db);
+      if (!user) return { data: null, error: { message: 'Not authenticated' } };
+      if (name === 'delete_my_account') {
+        TABLES.forEach((table) => {
+          db.tables[table] = db.tables[table].filter((row) => row.user_id !== user.id);
+        });
+        delete db.users[db.session];
+        db.session = null;
+        save(db);
+        return { data: null, error: null };
+      }
+      return { data: null, error: { message: 'Funzione non trovata' } };
+    };
+
+    const from = (table) => {
+      if (!TABLES.includes(table)) throw new Error('Tabella sconosciuta: ' + table);
+      let op = null;
+      let payload = null;
+      let filters = [];
+      let orders = [];
+      let limitTo = null;
+      let selectCols = null;
+      let expectSingle = false;
+
+      const builder = {
+        select(cols) {
+          if (!op) op = 'select';
+          selectCols = cols || '*';
+          return builder;
+        },
+        insert(rows) {
+          op = 'insert';
+          payload = Array.isArray(rows) ? rows : [rows];
+          return builder;
+        },
+        update(values) { op = 'update'; payload = values; return builder; },
+        delete() { op = 'delete'; return builder; },
+        eq(col, val) { filters.push({ col, val }); return builder; },
+        order(col, opts) {
+          orders.push({ col, ascending: !(opts && opts.ascending === false) });
+          return builder;
+        },
+        limit(n) { limitTo = n; return builder; },
+        single() { expectSingle = true; return builder; },
+        then(resolve, reject) { return run().then(resolve, reject); },
+        catch(reject) { return run().catch(reject); },
+        finally(fn) { return run().finally(fn); }
+      };
+
+      const project = (row) => {
+        if (!selectCols || selectCols === '*') return row;
+        const out = {};
+        String(selectCols).split(',').map((c) => c.trim()).filter(Boolean).forEach((col) => {
+          if (col in row) out[col] = row[col];
+        });
+        return out;
+      };
+
+      const run = async () => {
+        const db = load();
+        const user = currentUser(db);
+        if (!user) return { data: null, error: { message: 'Not authenticated' } };
+        const rows = db.tables[table];
+        let resultData = null;
+
+        if (op === 'select') {
+          let list = rows.filter((row) => row.user_id === user.id);
+          filters.forEach(({ col, val }) => { list = list.filter((row) => row[col] === val); });
+          if (orders.length) {
+            list = list.slice().sort((a, b) => {
+              for (const order of orders) {
+                const av = a[order.col];
+                const bv = b[order.col];
+                if (av == null && bv == null) continue;
+                if (av == null) return 1;
+                if (bv == null) return -1;
+                const cmp = av < bv ? -1 : (av > bv ? 1 : 0);
+                if (cmp) return order.ascending ? cmp : -cmp;
+              }
+              return 0;
+            });
+          }
+          if (limitTo !== null) list = list.slice(0, limitTo);
+          resultData = list.map((row) => project(JSON.parse(JSON.stringify(row))));
+        } else if (op === 'insert') {
+          const created = [];
+          const now = new Date().toISOString();
+          payload.forEach((raw) => {
+            const row = Object.assign({}, raw);
+            if (!row.id) row.id = nextId(db);
+            if (!row.user_id) row.user_id = user.id;
+            if (!row.created_at) row.created_at = now;
+            rows.push(row);
+            created.push(row);
+          });
+          save(db);
+          resultData = created.map((row) => project(JSON.parse(JSON.stringify(row))));
+        } else if (op === 'update') {
+          rows.forEach((row, idx) => {
+            if (row.user_id !== user.id) return;
+            if (!filters.every(({ col, val }) => row[col] === val)) return;
+            rows[idx] = Object.assign({}, row, payload);
+          });
+          save(db);
+          resultData = null;
+        } else if (op === 'delete') {
+          db.tables[table] = rows.filter((row) => {
+            if (row.user_id !== user.id) return true;
+            return !filters.every(({ col, val }) => row[col] === val);
+          });
+          save(db);
+          resultData = null;
+        }
+
+        if (expectSingle) {
+          const one = Array.isArray(resultData) ? (resultData[0] || null) : resultData;
+          return { data: one, error: null };
+        }
+        return { data: resultData, error: null };
+      };
+
+      return builder;
+    };
+
+    return { auth, from, rpc };
+  };
+
+  const fake = { createClient: () => makeClient() };
+  Object.defineProperty(window, 'supabase', {
+    configurable: true,
+    enumerable: true,
+    get() { return fake; },
+    set() { /* resta il client finto: il test non chiama la rete */ }
+  });
+}
+
 async function run() {
   console.log(`iDesk smoke test\nApp: ${BASE_URL}\nCDP: ${CDP_URL}\n`);
 
-  await openPage('Page.navigate', { url: BASE_URL });
+  const injectedFake = await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: '(' + fakeSupabaseBootstrap.toString() + ')();'
+  });
+  fakeSupabaseScriptId = injectedFake.identifier;
+
+  /* La prima apertura non deve usare copie vecchie dei file in cache. */
+  await send('Network.enable');
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+  const startUrl = BASE_URL + (BASE_URL.includes('?') ? '&' : '?') + 'smoke=' + Date.now();
+  await openPage('Page.navigate', { url: startUrl });
+  await send('Network.setCacheDisabled', { cacheDisabled: false });
 
   const start = await evaluate(`({
     login: !document.querySelector('#auth-screen').hidden,
     notice: !document.querySelector('#auth-notice').hidden,
     setupButton: !!document.querySelector('#btn-open-setup'),
+    localButton: !!document.querySelector('#btn-local'),
+    backupNotice: !document.querySelector('#local-backup-notice').hidden,
+    loginText: document.querySelector('#auth-screen').textContent,
     config: typeof getConfig === 'function' ? getConfig() : null
   })`);
 
@@ -626,6 +903,25 @@ async function run() {
   check('Nessun avviso di database mancante', !start.notice);
   check('Nessun pulsante per cambiare database', !start.setupButton);
   check('Configurazione Supabase presente', !!(start.config && start.config.url));
+  check(
+    'Schermata di login senza Prova locale',
+    !start.localButton && !/Prova locale/i.test(start.loginText),
+    start.localButton ? 'pulsante ancora presente' : (/Prova locale/i.test(start.loginText) ? 'testo ancora presente' : '')
+  );
+  check('Nessun avviso dati di prova quando il browser è pulito', !start.backupNotice);
+
+  // Passo 0.2: nel codice dell'app non restano la modalità locale né i suoi dati.
+  const appSource = await evaluate(`(async () => {
+    const files = ['index.html', 'js/utils.js', 'js/store.js', 'js/auth.js', 'js/render.js', 'js/modals.js', 'js/actions.js', 'js/print.js', 'js/events.js'];
+    const parts = await Promise.all(files.map((name) => fetch(name, { cache: 'no-store' }).then((r) => r.text())));
+    return parts.join('\\n');
+  })()`);
+  const localLeftovers = appSource.match(/state\.mode\s*===\s*'local'|\blocalData\s*\(|\bsaveLocalData\s*\(|\benterLocal\s*\(|LS\.(mode|trial|local)\b|id=["']btn-local["']/g) || [];
+  check(
+    'Prova locale tolta dal codice: nessun ramo locale né dati in memoria',
+    localLeftovers.length === 0,
+    localLeftovers.slice(0, 5).join(', ')
+  );
 
   // Decisione 0.1: nel codice dell'app solo il database vero, nessun
   // indirizzo o chiave di prova e mai la chiave segreta service_role.
@@ -698,13 +994,22 @@ async function run() {
     inviteCheck.hiddenWhenClosed && inviteCheck.visibleWhenReopened
   );
 
-  // Parto da uno stato pulito
+  // Parto da uno stato pulito e creo un account sul client Supabase finto
   await evaluate('localStorage.clear()');
   await openPage('Page.reload', { ignoreCache: true });
 
-  await evaluate(`document.querySelector('#btn-local').click()`);
-  await sleep(900);
-  check('Prova locale aperta', await evaluate(`!document.querySelector('#app').hidden`));
+  await evaluate(`(() => {
+    document.querySelector('[data-auth-tab="signup"]').click();
+    document.querySelector('#auth-email').value = 'smoke@example.com';
+    document.querySelector('#auth-password').value = 'prova123';
+    document.querySelector('#auth-form').requestSubmit();
+    return true;
+  })()`);
+  const entered = await waitForValue(
+    `!document.querySelector('#app').hidden && state.mode === 'cloud' && !!state.user`,
+    10000
+  );
+  check('Account di prova apre l’app sul percorso cloud simulato', !!entered);
 
   const onboardingStart = await evaluate(`({
     visible: !document.querySelector('#onboarding-box').hidden,
@@ -2657,25 +2962,162 @@ async function run() {
     await evaluate(`localStorage.getItem('idesk_theme') === 'auto' && ['betulla', 'noce'].includes(document.documentElement.dataset.theme)`)
   );
 
-  // Cancellazione dei dati di prova (locale): torna al login e svuota i dati
+  // Impostazioni cloud: niente testo della vecchia modalità locale
   await evaluate(`showView('settings')`);
   await sleep(300);
+  const cloudSettings = await evaluate(`({
+    info: document.querySelector('#connection-info').textContent.replace(/\\s+/g, ' ').trim(),
+    label: document.querySelector('#btn-delete-account').textContent.trim(),
+    desc: document.querySelector('#delete-account-desc').textContent
+  })`);
+  check(
+    'Impostazioni cloud: niente modalità locale nel riepilogo',
+    cloudSettings.info.includes('Supabase (online)') &&
+      cloudSettings.info.includes('Sincronizzati online') &&
+      !/Prova locale/i.test(cloudSettings.info) &&
+      cloudSettings.label === 'Elimina il mio account' &&
+      !/di prova/i.test(cloudSettings.desc),
+    JSON.stringify(cloudSettings)
+  );
+
+  // Cancellazione account sul client finto: torna al login e svuota i dati
   await evaluate(`document.querySelector('#btn-delete-account').click()`);
   await sleep(400);
   await evaluate(`document.querySelector('#confirm-ok').click()`);
-  await sleep(600);
+  await waitForValue(`!document.querySelector('#auth-screen').hidden`, 5000);
 
-  const afterDelete = await evaluate(`({
-    auth: !document.querySelector('#auth-screen').hidden,
-    cleared: !localStorage.getItem('idesk_local_data')
-  })`);
+  const afterDelete = await evaluate(`(() => {
+    const raw = localStorage.getItem('idesk_fake_supabase_v1');
+    const db = raw ? JSON.parse(raw) : null;
+    const rows = db ? Object.keys(db.tables).reduce((n, t) => n + db.tables[t].length, 0) : -1;
+    return {
+      auth: !document.querySelector('#auth-screen').hidden,
+      cleared: !!db && !db.session && Object.keys(db.users).length === 0 && rows === 0
+    };
+  })()`);
 
-  check('Cancellazione dati di prova funziona', afterDelete.auth && afterDelete.cleared);
+  check('Eliminazione account: torna al login e svuota i dati dell’utente', afterDelete.auth && afterDelete.cleared);
 
   // Pulizia e ritorno al login
   await evaluate('localStorage.clear()');
   await openPage('Page.reload', { ignoreCache: true });
   check('Login pulito dopo il test', await evaluate(`!document.querySelector('#auth-screen').hidden`));
+
+  // Passo 0.2: chi ha ancora dati di prova nel browser vede l'avviso,
+  // scarica il backup JSON (senza cancellare nulla) e lo importa dopo l'accesso.
+  await evaluate(`(() => {
+    const legacy = {
+      clients: [{ id: 'legacy-c1', name: 'Cliente di prova locale', phone: '333 0000000', email: '', address: 'Via Vecchia 1', notes: '', created_at: new Date().toISOString() }],
+      quotes: [{ id: 'legacy-q1', client_id: 'legacy-c1', number: '1/2025', date: todayISO(), status: 'Bozza', lines: [{ description: 'Voce di prova', qty: 1, price: 50, vat: 22 }], subtotal: 50, vat_total: 11, total: 61, payments: [], notes: '' }],
+      jobs: [{ id: 'legacy-j1', client_id: 'legacy-c1', title: 'Lavoro di prova locale', status: 'Da iniziare', notes: '', photos: [], created_at: new Date().toISOString() }],
+      apartments: [], entries: [], materials: [], materialMovements: [], priceItems: [], interventions: []
+    };
+    localStorage.setItem('idesk_local_data', JSON.stringify(legacy));
+    return true;
+  })()`);
+  await openPage('Page.reload', { ignoreCache: true });
+
+  const legacyNotice = await evaluate(`({
+    visible: !document.querySelector('#local-backup-notice').hidden,
+    text: document.querySelector('#local-backup-notice').textContent.replace(/\\s+/g, ' ').trim(),
+    button: !!document.querySelector('#btn-download-local-backup'),
+    authVisible: !document.querySelector('#auth-screen').hidden
+  })`);
+  check(
+    'Dati di prova vecchi: avviso sul login con pulsante di scaricamento',
+    legacyNotice.visible && legacyNotice.authVisible && legacyNotice.button &&
+      legacyNotice.text.includes('Hai dati di prova su questo dispositivo: scaricali'),
+    legacyNotice.text.slice(0, 160)
+  );
+
+  const downloaded = await evaluate(`(async () => {
+    const captured = { name: '', text: '' };
+    const realCreate = URL.createObjectURL.bind(URL);
+    const realRevoke = URL.revokeObjectURL.bind(URL);
+    const realClick = HTMLAnchorElement.prototype.click;
+    let blob = null;
+    URL.createObjectURL = (value) => { blob = value; return realCreate(value); };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) { captured.name = this.download; return; }
+      return realClick.call(this);
+    };
+    try {
+      document.querySelector('#btn-download-local-backup').click();
+      captured.text = blob ? await blob.text() : '';
+    } finally {
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+      HTMLAnchorElement.prototype.click = realClick;
+    }
+    window.__legacyBackupText = captured.text;
+    let data = null;
+    try { data = JSON.parse(captured.text); } catch (err) { data = null; }
+    return {
+      name: captured.name,
+      done: !document.querySelector('#local-backup-done').hidden,
+      app: data && data.app,
+      version: data && data.version,
+      clients: data && Array.isArray(data.clients) ? data.clients.length : -1,
+      clientName: data && data.clients && data.clients[0] ? data.clients[0].name : '',
+      jobs: data && Array.isArray(data.jobs) ? data.jobs.length : -1,
+      quotes: data && Array.isArray(data.quotes) ? data.quotes.length : -1,
+      hasProfile: !!(data && data.profile && typeof data.profile === 'object'),
+      keys: data ? ['apartments', 'interventions', 'entries', 'materials', 'materialMovements', 'priceItems'].every((k) => Array.isArray(data[k])) : false,
+      stillStored: !!localStorage.getItem('idesk_local_data')
+    };
+  })()`);
+  check(
+    'Backup dei dati di prova scaricato in JSON v2, senza cancellare i dati',
+    downloaded.name.startsWith('idesk-backup-') && downloaded.name.endsWith('.json') &&
+      downloaded.done && downloaded.app === 'iDesk' && downloaded.version === 2 &&
+      downloaded.clients === 1 && downloaded.clientName === 'Cliente di prova locale' &&
+      downloaded.jobs === 1 && downloaded.quotes === 1 && downloaded.hasProfile && downloaded.keys && downloaded.stillStored,
+    JSON.stringify(downloaded)
+  );
+
+  await evaluate(`(() => {
+    document.querySelector('[data-auth-tab="signup"]').click();
+    document.querySelector('#auth-email').value = 'smoke@example.com';
+    document.querySelector('#auth-password').value = 'prova123';
+    document.querySelector('#auth-form').requestSubmit();
+    return true;
+  })()`);
+  const enteredAgain = await waitForValue(
+    `!document.querySelector('#app').hidden && state.mode === 'cloud' && !!state.user`,
+    10000
+  );
+
+  if (enteredAgain) {
+    await evaluate(`(() => {
+      const file = new File([window.__legacyBackupText || ''], 'backup-dati-prova.json', { type: 'application/json' });
+      const input = document.querySelector('#import-backup-file');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    const confirmAsked = await waitForValue(`!document.querySelector('#confirm-modal').hidden`, 5000);
+    if (confirmAsked) await evaluate(`document.querySelector('#confirm-ok').click(); true`);
+    const importedLegacy = await waitForValue(`(() => {
+      const client = state.clients.find((c) => c.name === 'Cliente di prova locale');
+      const job = state.jobs.find((j) => j.title === 'Lavoro di prova locale');
+      if (!client || !job) return null;
+      return { linked: job.client_id === client.id, legacyKept: !!localStorage.getItem('idesk_local_data') };
+    })()`, 15000);
+    check(
+      'Backup dei dati di prova importato dopo l’accesso',
+      !!(importedLegacy && importedLegacy.linked && importedLegacy.legacyKept),
+      JSON.stringify(importedLegacy || {})
+    );
+  } else {
+    check('Backup dei dati di prova importato dopo l’accesso', false, 'accesso non riuscito');
+  }
+
+  // Pulizia e ritorno al login per il recupero password
+  await evaluate('localStorage.clear()');
+  await openPage('Page.reload', { ignoreCache: true });
 
   // Recupero password: la finestra si apre dal login
   await evaluate(`document.querySelector('#btn-forgot').click()`);
@@ -2724,6 +3166,11 @@ async function run() {
   await evaluate(`state.supa = null; delete window.__pwSame;`);
 
   check('Nessun errore JavaScript', runtimeErrors.length === 0, runtimeErrors.join(' | ').slice(0, 300));
+
+  if (fakeSupabaseScriptId) {
+    try { await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: fakeSupabaseScriptId }); } catch (err) { /* niente */ }
+    fakeSupabaseScriptId = null;
+  }
 }
 
 let exitCode = 0;

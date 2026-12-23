@@ -73,18 +73,20 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 
 ## Parte cloud (database di prova)
 
-La parte cloud gira solo se sono impostate **entrambe** le variabili
-`IDESK_TEST_URL` e `IDESK_TEST_KEY`. Senza di esse il test fa tutti i
-controlli locali e poi scrive `Parte cloud saltata` (non la conta come
-superata). Se ne manca una, l'indirizzo punta al database vero
+I controlli principali usano un client Supabase finto iniettato nel browser:
+i dati restano nel `localStorage` del profilo di prova, ma l'app segue lo
+stesso percorso cloud (accesso, `Store`, letture e scritture). La parte cloud
+gira solo se sono impostate **entrambe** le variabili `IDESK_TEST_URL` e
+`IDESK_TEST_KEY`. Senza di esse il test fa tutti i controlli locali e poi
+scrive `Parte cloud saltata` (non la conta come superata). Se ne manca una, l'indirizzo punta al database vero
 (`brnmxombgeaxcdtubfcr`) o la chiave sembra `service_role`, il test si
 ferma con errore prima di qualsiasi accesso.
 
 Con le due variabili il test:
 
-- sostituisce indirizzo e chiave solo nel proprio browser con
-  `Page.addScriptToEvaluateOnNewDocument`, prima che `js/config.js` venga
-  letto (`js/config.js` non viene modificato);
+- toglie il client finto e sostituisce indirizzo e chiave solo nel proprio
+  browser con `Page.addScriptToEvaluateOnNewDocument`, prima che
+  `js/config.js` venga letto (`js/config.js` non viene modificato);
 - crea due utenti finti con email e password casuali, mai stampate; se
   Supabase rifiuta un dominio finto prova i successivi domini riservati
   (`example.com`, `example.org`, `example.net`, `idesk-prova.example`);
@@ -100,9 +102,9 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 
 ## Cosa controlla
 
-1. Login visibile, nessun avviso di database mancante.
+1. Login visibile, nessun avviso di database mancante e nessun pulsante “Prova locale”.
 2. Nessun pulsante per cambiare la configurazione Supabase.
-3. Prova locale funzionante.
+3. Account di prova sul client Supabase finto: apre l'app sul percorso cloud simulato.
 4. Creazione cliente.
 5. Creazione preventivo (2 × 100 + IVA 22%).
 6. Totali: subtotale 200, IVA 44, totale 244.
@@ -114,7 +116,7 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 12. Generazione del documento di stampa con dati attività e logo.
 13. Salvataggio dei dati attività (IVA predefinita e prefisso numeri).
 14. Pagine pubbliche raggiungibili (presentazione, Privacy, Termini).
-15. Cancellazione dei dati di prova e ritorno al login.
+15. Eliminazione dell'account finto con dati svuotati e ritorno al login.
 16. Checklist primi passi aggiornata (3 passi su 4).
 17. Modalità invito (scheda registrazione nascosta e riaperta).
 18. Duplicazione preventivo (bozza copia creata ed editor aperto).
@@ -171,8 +173,11 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 52. Controlli GitHub: il lavoro `smoke` riceve i due segreti del database
     di prova, `concurrency` mette i test in coda e su `main` la parte cloud
     saltata vale come errore.
-53. Nessun errore JavaScript.
-54. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+53. Passo 0.2: nessun pulsante “Prova locale” e nessun ramo locale nel codice;
+    avviso “Hai dati di prova su questo dispositivo: scaricali”, backup JSON
+    scaricato senza cancellare i dati e importato dopo l'accesso.
+54. Nessun errore JavaScript.
+55. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     cliente, preventivo, lavoro e intervento salvati e riletti dopo la
     ricarica; utente B registrato e senza i dati di A; entrambi gli utenti

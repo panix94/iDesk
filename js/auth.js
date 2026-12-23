@@ -32,12 +32,13 @@ function showAuth(notice = '') {
     el.innerHTML = notice;
     el.hidden = false;
   } else if (!getConfig()) {
-    el.innerHTML = 'Il database non è configurato. Contatta l’amministratore dell’app oppure usa la <strong>Prova locale</strong>.';
+    el.innerHTML = 'Il database non è configurato. Contatta l’amministratore dell’app.';
     el.hidden = false;
   } else {
     el.hidden = true;
   }
   hideAuthMessages();
+  refreshAuthBackupNotice();
   const pass = $('#auth-password');
   if (pass) pass.value = '';
   setAuthTab('login');
@@ -66,35 +67,8 @@ function authError(msg) {
 }
 
 /* ---------- Entrare nell'app ---------- */
-async function enterLocal(showMessage = true) {
-  state.mode = 'local';
-  state.user = null;
-  state.supa = null;
-  state.profile = loadBusinessProfile();
-  try {
-    if (!localStorage.getItem(LS.trial)) {
-      localStorage.setItem(LS.trial, new Date().toISOString());
-    }
-  } catch (e) { /* niente: la prova locale funziona comunque */ }
-  localStorage.setItem(LS.mode, 'local');
-
-  try {
-    await Store.loadAll();
-  } catch (err) {
-    console.error(err);
-  }
-
-  renderAll();
-  showScreen('app');
-  showView('dashboard');
-  updateModeUI();
-
-  if (showMessage) toast('Prova locale attiva: i dati restano su questo dispositivo.', 'success');
-}
-
 async function enterCloud() {
   state.mode = 'cloud';
-  localStorage.removeItem(LS.mode);
 
   const meta = state.user && state.user.user_metadata ? state.user.user_metadata : {};
   profileFromMeta(meta);
@@ -156,7 +130,6 @@ async function logout() {
     try { await state.supa.auth.signOut(); } catch (e) { /* niente: esco comunque */ }
   }
 
-  localStorage.removeItem(LS.mode);
   state.mode = null;
   state.user = null;
   state.clients = [];
@@ -181,7 +154,7 @@ async function handleAuthSubmit(event) {
   if (!state.supa) {
     const cfg = getConfig();
     if (!cfg) {
-      authError('Il collegamento al database non è configurato. Contatta l’amministratore oppure usa la Prova locale.');
+      authError('Il collegamento al database non è configurato. Contatta l’amministratore.');
       return;
     }
     if (!window.supabase) {
@@ -298,25 +271,54 @@ function toCsv(rows, headers) {
   return '\ufeff' + lines.join('\r\n');
 }
 
+function buildBackupJson(profile, data) {
+  const asArray = (value) => (Array.isArray(value) ? value : []);
+  return {
+    app: 'iDesk',
+    version: 2,
+    exported_at: new Date().toISOString(),
+    profile: profile || emptyBusinessProfile(),
+    clients: asArray(data && data.clients),
+    apartments: asArray(data && data.apartments),
+    quotes: asArray(data && data.quotes),
+    jobs: asArray(data && data.jobs),
+    interventions: asArray(data && data.interventions),
+    entries: asArray(data && data.entries),
+    materials: asArray(data && data.materials),
+    materialMovements: asArray(data && data.materialMovements),
+    priceItems: asArray(data && data.priceItems)
+  };
+}
+
+/* ---------- Avviso per i dati di prova rimasti nel browser ---------- */
+function refreshAuthBackupNotice() {
+  const box = $('#local-backup-notice');
+  if (!box) return;
+  const hasData = hasLegacyTrialData();
+  box.hidden = !hasData;
+  if (!hasData) {
+    const done = $('#local-backup-done');
+    if (done) done.hidden = true;
+  }
+}
+
+function downloadLegacyTrialBackup() {
+  const data = readLegacyTrialData();
+  if (!data || !hasLegacyTrialData()) {
+    refreshAuthBackupNotice();
+    return;
+  }
+  const backup = buildBackupJson(loadBusinessProfile(), data);
+  downloadFile('idesk-backup-' + todayISO() + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
+  const done = $('#local-backup-done');
+  if (done) done.hidden = false;
+}
+
 function exportData(kind) {
   const today = todayISO();
 
   if (kind === 'json') {
-    const backup = {
-      app: 'iDesk',
-      version: 2,
-      exported_at: new Date().toISOString(),
-      profile: state.profile || emptyBusinessProfile(),
-      clients: state.clients,
-      apartments: state.apartments,
-      quotes: state.quotes,
-      jobs: state.jobs,
-      interventions: state.interventions,
-      entries: state.entries,
-      materials: state.materials,
-      materialMovements: state.materialMovements,
-      priceItems: state.priceItems
-    };
+    const backup = buildBackupJson(state.profile || emptyBusinessProfile(), state);
     downloadFile('idesk-backup-' + today + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
     toast('Backup scaricato.', 'success');
     return;
@@ -719,38 +721,13 @@ async function handleResetPasswordSubmit(event) {
 
 /* ---------- Eliminare account e dati ---------- */
 async function deleteAccount() {
-  const isLocal = state.mode === 'local';
-
   const ok = await askConfirm({
-    title: isLocal ? 'Cancella i dati di prova?' : 'Eliminare account e dati?',
-    message: isLocal
-      ? 'Tutti i clienti, i preventivi e i lavori di prova salvati su questo dispositivo verranno cancellati. Operazione irreversibile.'
-      : 'Il tuo account e tutti i dati collegati (clienti, preventivi, lavori) verranno eliminati in modo irreversibile. Ti consigliamo prima di scaricare il backup da “I tuoi dati”. Continuare?',
-    confirmLabel: isLocal ? 'Cancella tutto' : 'Elimina tutto',
+    title: 'Eliminare account e dati?',
+    message: 'Il tuo account e tutti i dati collegati (clienti, preventivi, lavori) verranno eliminati in modo irreversibile. Ti consigliamo prima di scaricare il backup da “I tuoi dati”. Continuare?',
+    confirmLabel: 'Elimina tutto',
     danger: true
   });
   if (!ok) return;
-
-  if (isLocal) {
-    try {
-      localStorage.removeItem(LS.local);
-      localStorage.removeItem(LS.business);
-      localStorage.removeItem('idesk_business_name');
-      localStorage.removeItem(LS.mode);
-    } catch (e) { /* niente: ho comunque lo stato in memoria */ }
-
-    state.clients = [];
-    state.quotes = [];
-    state.jobs = [];
-  state.apartments = [];
-    state.profile = emptyBusinessProfile();
-    logoDraft = undefined;
-    state.mode = null;
-    state.user = null;
-    showAuth();
-    toast('Dati di prova cancellati.', 'success');
-    return;
-  }
 
   const supa = ensureSupaClient();
   if (!supa) {
@@ -787,25 +764,19 @@ async function deleteAccount() {
 
 /* ---------- Stato grafico della modalità ---------- */
 function updateModeUI() {
-  const isLocal = state.mode === 'local';
-  $('#mode-pill').hidden = !isLocal;
-  $('#side-mode').textContent = isLocal ? 'Dati su questo dispositivo' : 'Dati sincronizzati online';
+  $('#side-mode').textContent = 'Dati sincronizzati online';
 
-  const name = state.user && state.user.email ? state.user.email : 'Prova locale';
+  const name = state.user && state.user.email ? state.user.email : 'Account';
   $('#side-user-name').textContent = name;
   $('#side-user-name').title = name;
   $('#side-avatar').textContent = (name[0] || 'i').toUpperCase();
 
   const trialPill = $('#trial-pill');
   if (trialPill) {
-    if (isLocal) {
-      trialPill.hidden = true;
-    } else {
-      const trial = getTrialInfo();
-      trialPill.hidden = trial.daysTotal <= 0;
-      trialPill.textContent = trial.expired ? 'Prova terminata' : 'Prova: ' + trial.daysLeft + ' giorni';
-      trialPill.classList.toggle('warn', trial.expired || trial.daysLeft <= 3);
-    }
+    const trial = getTrialInfo();
+    trialPill.hidden = trial.daysTotal <= 0;
+    trialPill.textContent = trial.expired ? 'Prova terminata' : 'Prova: ' + trial.daysLeft + ' giorni';
+    trialPill.classList.toggle('warn', trial.expired || trial.daysLeft <= 3);
   }
 }
 
@@ -855,17 +826,11 @@ async function boot() {
   bindEvents();
   applySignupVisibility();
 
-  const localMode = localStorage.getItem(LS.mode) === 'local';
   const cfg = getConfig();
-
-  if (localMode) {
-    await enterLocal(false);
-    return;
-  }
 
   if (cfg) {
     if (!window.supabase) {
-      showAuth('La libreria Supabase non si è caricata. Controlla la connessione e ricarica la pagina, oppure usa la Prova locale.');
+      showAuth('La libreria Supabase non si è caricata. Controlla la connessione e ricarica la pagina.');
       return;
     }
 
