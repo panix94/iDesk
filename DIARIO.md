@@ -2235,3 +2235,9 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 **Prossimo:** il passo successivo concreto.
 ```
+
+| |   1 7   d i c e m b r e   2 0 2 6   |   * * P a s s o   0 . 4 :   s a l v a t a g g i   m i r a t i * *   |      |   * * I n   c o r s o * *  
+ 1 8   d i c e m b r e   2 0 2 6   |   * * P a s s o   0 . 5 :   p u l i z i a   f l a g   c o l o n n e * *   |      |   * * I n   c o r s o * *  
+ 1 8   d i c e m b r e   2 0 2 6   |   * * P a s s o   0 . 5 :   p u l i z i a   f l a g   c o l o n n e * *   |      |   * * F a t t o * *  
+ 1 8   d i c e m b r e   2 0 2 6   |   * * P a s s o   0 . 5 :   p u l i z i a   f l a g   c o l o n n e * *   |      |   * * F a t t o * *  
+ 

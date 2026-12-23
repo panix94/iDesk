@@ -1,4 +1,4 @@
-# Handoff — iDesk
+﻿# Handoff — iDesk
 
 > **Fotografia del progetto.** Si legge all'inizio di ogni sessione, dopo
 > [`AGENTS.md`](AGENTS.md). La storia è in [`DIARIO.md`](DIARIO.md); i
@@ -122,3 +122,8 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 - Nome e dominio definitivi ("iDesk" ricorda Apple e non dice "artigiano").
 - Prezzo definitivo, assistenza, budget (legale, dominio, piano Supabase).
 - Altre in [`PIANO-PRODOTTO.md`](PIANO-PRODOTTO.md) §13.
+|   * * F a s e   a t t u a l e * *   |   F a s e   0 ,   * * p a s s o   0 . 4 * *   ( [ p i a n o   � 4 ] ( d o c s / P I A N O - F U N Z I O N I . m d ) ) :   s a l v a t a g g i   m i r a t i ,   n i e n t e   r i c a r i c a   c o m p l e t a   ( D T - 7 ,   D T - 2 4 ) .   0 . 1 a - 0 . 3   f a t t i   ( d a t a b a s e   d i   p r o v a   s e p a r a t o   c o n   9   t a b e l l e   e   R L S   a t t i v a ;   s m o k e   c l o u d   v e r d e   i n   C I   s u l l a   r i c h i e s t a   e   s u   m a i n ,   c o n   p a r t e   c l o u d   o b b l i g a t o r i a   s u   m a i n   e   u n   t e s t   a l l a   v o l t a ;   d a t i   d i   e s e m p i o   e l i m i n a b i l i   s e n z a   t o c c a r e   q u e l l i   v e r i ) .   I   r a m i    a s c e - 0 - 1 - 5 ,   c o r r e z i o n i - r e v i s i o n e ,   c a l e n d a r i o - s p a z i o ,   c o n s e g n e - r i g i d e   e   g l i   a c c a n t o n a m e n t i   G i t   s o n o   s u p e r a t i :   n o n   u s a r l i 
+ 
+ 
+
+

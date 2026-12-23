@@ -136,6 +136,22 @@ function renderAll() {
   updateModeUI();
 }
 
+function renderCurrentView() {
+  const name = state.view;
+  const now = Date.now();
+  /* Ridisegna solo la vista corrente e aggiorna il timestamp */
+  state.viewRenderedAt[name] = now;
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'clients') renderClients();
+  if (name === 'client-detail') renderClientDetail();
+  if (name === 'quotes') renderQuotes();
+  if (name === 'jobs') renderJobs();
+  if (name === 'money') renderMoney();
+  if (name === 'warehouse') renderMaterials();
+  if (name === 'calendar') renderCalendar();
+  if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
+}
+
 function normalizeText(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }

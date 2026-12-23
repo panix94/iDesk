@@ -135,7 +135,7 @@ async function handleClientSubmit(event) {
   try {
     await Store.saveClient(client);
     closeModal($('#client-modal'));
-    renderAll();
+    renderCurrentView();
     toast(client.id ? 'Cliente aggiornato.' : 'Cliente aggiunto.', 'success');
   } catch (err) {
     console.error(err);
@@ -302,7 +302,7 @@ async function handleQuoteSubmit(event) {
   try {
     await Store.saveQuote(quote);
     closeModal($('#quote-modal'));
-    renderAll();
+    renderCurrentView();
     toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
   } catch (err) {
     console.error(err);
@@ -392,7 +392,7 @@ async function handlePaymentSubmit(event) {
   if (btn) btn.disabled = true;
   try {
     await Store.saveQuote({ ...quote, payments: [...normalizePayments(quote.payments), payment] });
-    renderAll();
+    renderCurrentView();
     toast('Pagamento registrato.', 'success');
 
     const updated = state.quotes.find((q) => q.id === quote.id);
@@ -521,7 +521,7 @@ async function handleJobSubmit(event) {
   try {
     await Store.saveJob(job);
     closeModal($('#job-modal'));
-    renderAll();
+    renderCurrentView();
     toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');
   } catch (err) {
     console.error(err);
@@ -600,7 +600,7 @@ async function handlePriceItemSubmit(event) {
   try {
     await Store.savePriceItem(item);
     closeModal($('#price-item-modal'));
-    renderAll();
+    renderCurrentView();
     toast(item.id ? 'Voce di listino aggiornata.' : 'Voce aggiunta al listino.', 'success');
   } catch (err) {
     console.error(err);
@@ -678,7 +678,7 @@ async function handleEntrySubmit(event) {
   try {
     await Store.saveEntry(entry);
     closeModal($('#entry-modal'));
-    renderAll();
+    renderCurrentView();
     toast(entry.id ? 'Registrazione aggiornata.' : 'Registrazione salvata.', 'success');
   } catch (err) {
     console.error(err);
@@ -743,7 +743,7 @@ async function handleMaterialSubmit(event) {
   try {
     await Store.saveMaterial(material);
     closeModal($('#material-modal'));
-    renderAll();
+    renderCurrentView();
     toast(material.id ? 'Materiale aggiornato.' : 'Materiale aggiunto al magazzino.', 'success');
   } catch (err) {
     console.error(err);
@@ -834,7 +834,7 @@ async function handleMovementSubmit(event) {
   try {
     await Store.saveMovement(movement);
     closeModal($('#movement-modal'));
-    renderAll();
+    renderCurrentView();
     toast(kind === 'acquisto' ? 'Acquisto registrato: giacenza aggiornata.' : (kind === 'uso' ? 'Utilizzo registrato.' : 'Rettifica registrata.'), 'success');
   } catch (err) {
     console.error(err);
@@ -939,7 +939,7 @@ async function handleInterventionSubmit(event) {
   try {
     await Store.saveIntervention(intervention);
     closeModal($('#intervention-modal'));
-    renderAll();
+    renderCurrentView();
     const jobIdEl = $('#job-id');
     if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
     toast(intervention.id ? 'Intervento aggiornato.' : 'Intervento programmato.', 'success');
@@ -1231,7 +1231,7 @@ async function handleApartmentSubmit(event) {
   try {
     await Store.saveApartment(apartment);
     closeModal($('#apartment-modal'));
-    renderAll();
+    renderCurrentView();
     toast(
       apartment.verified
         ? 'Appartamento salvato e verificato online.'

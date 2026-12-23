@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    iDesk — Collegamento dei comandi e avvio
    ------------------------------------------------------------
    Parte della vecchia js/app.js, divisa il 15 dicembre 2026
@@ -129,7 +129,7 @@ async function onDocumentChange(event) {
 
   try {
     await Store.updateJobStatus(id, select.value);
-    renderAll();
+renderCurrentView();
     toast('Avanzamento aggiornato.', 'success');
   } catch (err) {
     console.error(err);
@@ -397,6 +397,26 @@ function bindEvents() {
   $('#auth-form').addEventListener('submit', handleAuthSubmit);
   const localBackupBtn = $('#btn-download-local-backup');
   if (localBackupBtn) localBackupBtn.addEventListener('click', downloadLegacyTrialBackup);
+
+  const refreshDataBtn = $('#btn-refresh-data');
+  if (refreshDataBtn) {
+    refreshDataBtn.addEventListener('click', async () => {
+      if (refreshDataBtn.disabled) return;
+      refreshDataBtn.disabled = true;
+      refreshDataBtn.textContent = 'Aggiornamento…';
+      try {
+        await Store.loadAll();
+        renderAll();
+        toast('Dati aggiornati.', 'success');
+      } catch (err) {
+        console.error(err);
+        toast('Errore durante l\'aggiornamento: ' + (err.message || 'riprova'), 'error');
+      } finally {
+        refreshDataBtn.disabled = false;
+        refreshDataBtn.textContent = 'Aggiorna';
+      }
+    });
+  }
 
   $('#business-form').addEventListener('submit', async (event) => {
     event.preventDefault();
