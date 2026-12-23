@@ -16,7 +16,7 @@
 | `#view-jobs` | Lavori (filtri, elenco, nuovo lavoro) |
 | `#view-settings` | Nome attività, stato collegamento, installazione |
 | `.bottomnav` | Barra di navigazione mobile |
-| `#auth-screen` | Login / Crea account / Prova locale |
+| `#auth-screen` | Login / Crea account / avviso dati di prova da scaricare |
 
 Gli script sono caricati in quest'ordine:
 
@@ -43,14 +43,15 @@ Gli script sono caricati in quest'ordine:
 |---|---|---|
 | Aiuti | `$`, `$$`, `esc`, `eurFmt`, `fmtMoney`, `round2`, `numVal`, `uid`, `todayISO`, `fmtDate` | `esc` è obbligatorio per i dati utente |
 | Icone | `svgWrap`, `ICONS`, `hydrateIcons` | Icone inline, nessuna libreria |
-| Memoria locale | `LS`, `state` | Chiavi `idesk_mode`, `idesk_local_data`, `idesk_business_name` |
+| Memoria del dispositivo | `LS`, `state`, `LEGACY_TRIAL_KEY` | Chiavi `idesk_business_profile`, `idesk_printed`, `idesk_theme`; `idesk_local_data` solo per l'avviso |
 | Messaggi | `toast` | Notifiche in basso |
 | Errori | `friendlyAuthError`, `friendlyError` | Traducono gli errori in italiano semplice |
 | Config | `getConfig` | Legge solo `window.IDESK_DEFAULTS` |
-| Dati locali | `localData`, `saveLocalData` | JSON in localStorage |
-| Adapter dati | `Store.*` | Unico punto di accesso ai dati |
+| Dati di prova vecchi | `readLegacyTrialData`, `hasLegacyTrialData`, `downloadLegacyTrialBackup` | Avviso e backup JSON dalla schermata di accesso |
+| Adapter dati | `Store.*` | Unico punto di accesso ai dati (solo Supabase) |
 | Schermate | `showScreen`, `hideAuthMessages`, `showAuth`, `setAuthTab`, `authError` | Login e cambio schermata |
-| Ingresso | `enterLocal`, `enterCloud`, `loadAndRender` | Caricano i dati e mostrano l'app |
+| Ingresso | `enterCloud`, `loadAndRender` | Caricano i dati e mostrano l'app |
+| Backup | `buildBackupJson`, `exportData`, `importBackupData` | Backup JSON v2 e ripristino |
 | Uscita | `logout` | Sign out + reset stato |
 | Auth | `handleAuthSubmit` | Login e registrazione |
 | Attività | `saveBusinessName`, `updateModeUI` | Nome in stampa e badge modalità |
@@ -158,7 +159,7 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 5. Mostralo nella rubrica (`clientBookItem()`) e, se serve, nella scheda (`renderClientDetail()`).
 6. Nel database: `alter table public.clients add column ...;`
 7. Aggiorna `supabase/schema.sql` e `docs/DATA-MODEL.md`.
-8. Testa sia Prova locale sia cloud; aggiorna `CHANGELOG.md`.
+8. Testa in cloud (PC e telefono); aggiorna `CHANGELOG.md`.
 
 ### Aggiungere una sezione nuova
 
@@ -195,4 +196,4 @@ solo l'elemento cambiato, non si ricarica tutto (PRE-1).
 - Importi con `fmtMoney()`, date con `fmtDate()` (UI-1).
 - Database: migrazione + `schema.sql` + `DATA-MODEL.md` (DAT-6).
 - `CACHE_NAME` aumentato quando cambiano i file dell'app (PWA-1).
-- Prova locale e cloud, PC e telefono (TST-4, DAT-10).
+- Cloud, PC e telefono (TST-4).

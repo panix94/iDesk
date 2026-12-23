@@ -108,6 +108,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Prova locale tolta** (23 dicembre 2026): via il pulsante “Prova locale” e
+  la parte locale di ogni metodo di `Store`; l'app usa solo Supabase. Chi ha
+  ancora dati di prova nel browser vede nella schermata di accesso “Hai dati
+  di prova su questo dispositivo: scaricali”, scarica il backup JSON senza
+  cancellare nulla e lo importa dopo l'accesso. Cache `idesk-v48`. Smoke test
+  132/132 in locale sul client Supabase finto, 147/147 con la parte cloud.
 - **Controlli GitHub con il database di prova** (23 dicembre 2026): il
   lavoro `smoke` passa `IDESK_TEST_URL` e `IDESK_TEST_KEY` allo smoke test;
   su `main` la parte cloud saltata vale come errore; `concurrency` mette in

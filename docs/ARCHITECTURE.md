@@ -8,8 +8,7 @@ iDesk è una **Single Page Application statica** (PWA) per artigiani.
 Non usa framework, bundler o sistemi di build: bastano HTML, CSS e JavaScript.
 
 - **Logica in file classici per sezione:** otto file in `js/` caricati in ordine da `index.html`, nessun modulo ES né build (ADR-010).
-- **Due modalità dati:** Prova locale (`localStorage`) e cloud (Supabase).
-- **Backend:** Supabase (autenticazione + PostgreSQL + regole RLS).
+- **Dati nel cloud:** Supabase (autenticazione + PostgreSQL + regole RLS).
 - **Pubblicazione:** GitHub Pages, con percorsi relativi.
 
 ## 2. Vista d'insieme
@@ -24,9 +23,7 @@ index.html + css/style.css
   ├── js/*.js (8 file)    logica divisa per sezione (utils → events)
   │     ├── boot()        avvio
   │     ├── Auth          login / registrazione / sessione
-  │     ├── Store         adapter dei dati
-  │     │     ├── locale  → localStorage
-  │     │     └── cloud   → Supabase (PostgREST + RLS)
+  │     ├── Store         adapter dei dati → Supabase (PostgREST + RLS)
   │     ├── render*()     costruzione del DOM
   │     └── printQuote()  stampa / PDF
   ├── manifest.json       installazione PWA
@@ -62,42 +59,33 @@ La funzione `boot()` (definita in `js/auth.js`, chiamata alla fine di `js/events
 2. `registerServiceWorker()` — registra il service worker (solo su http/https).
 3. `setupInstallPrompt()` — prepara il pulsante “Installa iDesk”.
 4. `bindEvents()` — collega form, pulsanti e delegazione eventi.
-5. Se `localStorage['idesk_mode'] === 'local'` → `enterLocal(false)`.
-6. Altrimenti legge `getConfig()`:
+5. Legge `getConfig()`:
    - crea il client Supabase (`window.supabase.createClient`);
    - prova a recuperare la sessione con `auth.getSession()`;
    - se c'è un utente → `enterCloud()`;
    - altrimenti → `showAuth()`.
-7. Se la configurazione manca → schermata di login con avviso.
+6. Se la configurazione manca → schermata di login con avviso.
 
 > La configurazione **non** viene chiesta all'utente: arriva solo da `js/config.js`.
 
 ## 5. Modalità dati
 
-Lo stato globale `state.mode` vale `'local'` oppure `'cloud'`.
-
-### Prova locale
-
-- Dati in `localStorage['idesk_local_data']`, con forma:
-  ```json
-  { "clients": [], "quotes": [], "jobs": [] }
-  ```
-- Gli ID sono generati con `crypto.randomUUID()` (fallback manuale).
-- I timestamp sono stringhe ISO (`new Date().toISOString()`).
-- Non c'è autenticazione: i dati restano su quel browser/dispositivo.
+I dati sono solo nel cloud: dopo l'accesso `state.mode` vale `'cloud'`.
+La vecchia Prova locale è stata tolta: chi ha ancora dati di prova nel browser
+vede un avviso nella schermata di accesso, può scaricare un backup JSON e
+importarlo dopo l'accesso. L'app non usa più quei dati direttamente.
 
 ### Cloud
 
 - `state.supa` è il client Supabase; `state.user` è l'utente autenticato.
-- Le tabelle sono `clients`, `quotes`, `jobs`.
+- Le tabelle sono `clients`, `quotes`, `jobs` e le altre tabelle dell'app.
 - Ogni riga contiene `user_id`; le regole RLS impediscono di vedere quelle altrui.
 - Dopo ogni scrittura, `Store` ricarica tutto e il chiamante esegue `renderAll()`.
 
 ### Adapter `Store`
 
 Tutte le letture/scritture passano da `Store`. Il resto dell'app **non** chiama
-mai Supabase direttamente. Questo permette di avere due implementazioni
-(locale e cloud) con la stessa interfaccia:
+mai Supabase direttamente:
 
 | Metodo | Effetto |
 |---|---|
@@ -117,8 +105,7 @@ mai Supabase direttamente. Questo permette di avere due implementazioni
 - Se Supabase chiede la conferma email, l'app mostra un messaggio e invita a
   controllare la posta.
 - La sessione viene ripristinata da `getSession()` all'avvio.
-- Se `state.supa` è `null` (per esempio dopo la Prova locale), viene creato al
-  momento del login con `getConfig()`.
+- Se `state.supa` è `null`, viene creato al momento del login con `getConfig()`.
 - `logout()` esegue `signOut()`, svuota lo stato e torna al login.
 
 ## 7. Rendering e navigazione
@@ -193,7 +180,7 @@ Dettagli: [`SECURITY.md`](../SECURITY.md) e [`DATA-MODEL.md`](DATA-MODEL.md).
 
 - La logica è divisa in otto file classici per sezione; non ci sono moduli ES (scelta ADR-010, senza build).
 - Non c'è un router: ricaricando la pagina si torna al Riepilogo.
-- I dati della Prova locale **non** vengono migrati automaticamente al cloud.
+- I dati della vecchia Prova locale **non** vengono migrati automaticamente al cloud: si scaricano come backup dalla schermata di accesso e si importano dopo l'accesso.
 - La numerazione dei preventivi è lato client.
 - L'interfaccia è solo in italiano.
 - Non ci sono test automatici in CI (c'è un test smoke locale, vedi

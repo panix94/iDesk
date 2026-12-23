@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 23 dicembre 2026 |
-| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v47`): app invariata; passo 0.1c pubblicato. Passi R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
-| **Fase attuale** | Fase 0, **passo 0.2** ([piano §4](docs/PIANO-FUNZIONI.md)): togliere la Prova locale. 0.1a, 0.1b e 0.1c fatti (database di prova separato con 9 tabelle e RLS attiva; smoke cloud 140/140 verde in CI sulla richiesta e su `main`, con parte cloud obbligatoria su `main` e un test alla volta). I rami `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
+| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v48`): passo 0.2 pubblicato (Prova locale tolta). Passi 0.1a-0.1c fatti; R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
+| **Fase attuale** | Fase 0, **passo 0.3** ([piano §4](docs/PIANO-FUNZIONI.md)): “Carica dati di esempio” nell'account. 0.1a, 0.1b, 0.1c e 0.2 fatti (database di prova separato con 9 tabelle e RLS attiva; smoke cloud verde in CI sulla richiesta e su `main`, con parte cloud obbligatoria su `main` e un test alla volta). I rami `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 125/125 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»); parte cloud 140/140 verde in CI sulla richiesta e su `main`, con verifica finale 0 utenti finti rimasti sul database di prova; database vero invariato («up to date») |
+| **Ultimi test** | Smoke test 132/132 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»), con client Supabase finto nel browser; parte cloud verde in CI sulla richiesta e su `main` (147/147), con verifica finale 0 utenti finti rimasti sul database di prova; database vero invariato («up to date») |
 | **Chi lavora** | DeepSeek, Muse e altri: si esegue alla lettera [AGENTS.md §7](AGENTS.md). `tests/regole.mjs` controlla ogni commit |
 
 ---
@@ -40,8 +40,8 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Passo 0.2**, poi 0.3-0.8 uno per volta | Fase 0, fondamenta: 0.1a-0.1c fatti; prossimo: togliere la Prova locale ([piano §4](docs/PIANO-FUNZIONI.md)) |
-| Poi | Resto della **Fase 0** (0.2–0.8) | Via Prova locale, dati di esempio, salvataggi mirati, archivio file |
+| 1 | **Passo 0.3**, poi 0.4-0.8 uno per volta | Fase 0, fondamenta: 0.1a-0.2 fatti; prossimo: dati di esempio nell'account ([piano §4](docs/PIANO-FUNZIONI.md)) |
+| Poi | Resto della **Fase 0** (0.3–0.8) | Dati di esempio, salvataggi mirati, archivio file |
 | Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
 | 2 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta; a fine fase l'utente prova |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
@@ -72,7 +72,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 - Backup JSON v2 e CSV, importazione backup, eliminazione account.
 - **Oggi** mostra anche interventi in ritardo e prossimi; su PC i pulsanti
   "Nuovo preventivo / cliente / lavoro".
-- **Prova locale** senza account: ancora presente, verrà tolta (passo 0.2).
+- **Dati solo nel cloud** (Supabase): la vecchia Prova locale è tolta; chi ha ancora dati di prova nel browser può scaricare un backup JSON dalla schermata di accesso e importarlo dopo l'accesso.
 
 ## 4. Regole e difetti
 
@@ -94,7 +94,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261216120000_clienti_email_telefoni.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
-| Cache PWA | `idesk-v47` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v48` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |
 | Dati inventati | [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

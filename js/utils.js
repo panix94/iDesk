@@ -91,15 +91,13 @@ function hydrateIcons(root = document) {
   });
 }
 
-/* ---------- Memoria locale ---------- */
+/* ---------- Memoria del dispositivo ---------- */
 const LS = {
-  mode: 'idesk_mode',
-  local: 'idesk_local_data',
   business: 'idesk_business_profile',
-  trial: 'idesk_trial_started',
   printed: 'idesk_printed',
   theme: THEME_KEY        // letto e scritto da js/theme.js
 };
+const LEGACY_TRIAL_KEY = 'idesk_local_data';
 
 /* ---------- Voci del menu ----------
    La barra del telefono ha sempre Oggi, Clienti, + (azioni rapide),
@@ -117,7 +115,7 @@ const MENU_ITEMS = [
 ];
 
 const state = {
-  mode: null,          // 'local' oppure 'cloud'
+  mode: null,          // 'cloud' dopo l'accesso
   supa: null,          // collegamento a Supabase
   user: null,          // utente collegato
   profile: loadBusinessProfile(),
@@ -381,13 +379,7 @@ function getTrialInfo() {
     return { startedAt: null, daysTotal: 0, daysLeft: 0, expired: false, unlimited: true };
   }
 
-  let startedRaw = '';
-  if (state.mode === 'local') {
-    try { startedRaw = localStorage.getItem(LS.trial) || ''; } catch (e) { startedRaw = ''; }
-  } else {
-    startedRaw = state.trialStartedAt || '';
-  }
-
+  const startedRaw = state.trialStartedAt || '';
   const started = startedRaw ? Date.parse(startedRaw) : NaN;
   if (!Number.isFinite(started)) {
     return { startedAt: null, daysTotal, daysLeft: daysTotal, expired: false };
@@ -417,10 +409,13 @@ function applySignupVisibility() {
   return allowed;
 }
 
-/* ---------- Dati della prova locale ---------- */
-function localData() {
+/* ---------- Dati di prova rimasti sul dispositivo ----------
+   La Prova locale è stata tolta. Chi l'aveva usata può ancora
+   scaricare un backup JSON dalla schermata di accesso e importarlo
+   dopo l'accesso. I dati sul dispositivo non vengono cancellati. */
+function readLegacyTrialData() {
   try {
-    const raw = localStorage.getItem(LS.local);
+    const raw = localStorage.getItem(LEGACY_TRIAL_KEY);
     const d = raw ? JSON.parse(raw) : null;
     if (d && Array.isArray(d.clients) && Array.isArray(d.quotes) && Array.isArray(d.jobs)) {
       if (!Array.isArray(d.apartments)) d.apartments = [];
@@ -431,12 +426,15 @@ function localData() {
       if (!Array.isArray(d.interventions)) d.interventions = [];
       return d;
     }
-  } catch (e) { /* dati rovinati: riparto da zero */ }
-  return { clients: [], quotes: [], jobs: [], apartments: [], entries: [], materials: [], materialMovements: [], priceItems: [], interventions: [] };
+  } catch (e) { /* dati rovinati: nessun avviso */ }
+  return null;
 }
 
-function saveLocalData(d) {
-  localStorage.setItem(LS.local, JSON.stringify(d));
+function hasLegacyTrialData() {
+  const d = readLegacyTrialData();
+  if (!d) return false;
+  return ['clients', 'quotes', 'jobs', 'apartments', 'entries', 'materials', 'materialMovements', 'priceItems', 'interventions']
+    .some((key) => d[key].length > 0);
 }
 
 /* ---------- Appartamenti: aiuti condivisi ---------- */

@@ -395,7 +395,8 @@ function bindEvents() {
   });
 
   $('#auth-form').addEventListener('submit', handleAuthSubmit);
-  $('#btn-local').addEventListener('click', () => enterLocal(true));
+  const localBackupBtn = $('#btn-download-local-backup');
+  if (localBackupBtn) localBackupBtn.addEventListener('click', downloadLegacyTrialBackup);
 
   $('#business-form').addEventListener('submit', async (event) => {
     event.preventDefault();

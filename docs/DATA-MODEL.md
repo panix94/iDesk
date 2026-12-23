@@ -228,70 +228,17 @@ Conseguenze:
 - non può inserire righe con un `user_id` diverso;
 - la chiave pubblica può stare nel client: da sola non apre i dati.
 
-## 8. Dati della Prova locale
+## 8. Dati della vecchia Prova locale
 
-La modalità locale usa `localStorage['idesk_local_data']` con questa forma:
+La Prova locale è stata tolta nel passo 0.2. Su alcuni dispositivi può restare
+`localStorage['idesk_local_data']`, con gli stessi campi delle tabelle del
+database (`clients`, `apartments`, `quotes`, `jobs`, `interventions`,
+`entries`, `materials`, `materialMovements`, `priceItems`).
 
-```json
-{
-  "clients": [
-    {
-      "id": "uuid",
-      "name": "Mario Rossi",
-      "phone": "333 1234567",
-      "address": "Via Roma 1",
-      "notes": "",
-      "created_at": "2026-12-15T09:00:00.000Z"
-    }
-  ],
-  "quotes": [
-    {
-      "id": "uuid",
-      "client_id": "uuid",
-      "apartment_id": null,
-      "number": "1",
-      "date": "2026-12-15",
-      "status": "Bozza",
-      "lines": [{ "description": "Lavoro", "qty": 1, "price": 100, "vat": 22 }],
-      "subtotal": 100,
-      "vat_total": 22,
-      "total": 122,
-      "notes": "",
-      "created_at": "2026-12-15T09:05:00.000Z"
-    }
-  ],
-  "apartments": [
-    {
-      "id": "uuid",
-      "client_id": "uuid",
-      "label": "Casa Via Roma",
-      "address": "Via Roma 1",
-      "city": "Milano",
-      "postal_code": "20121",
-      "lat": 45.4642,
-      "lng": 9.19,
-      "verified": true,
-      "source": "online",
-      "notes": "",
-      "created_at": "2026-12-15T09:12:00.000Z"
-    }
-  ],
-  "jobs": [
-    {
-      "id": "uuid",
-      "client_id": "uuid",
-      "apartment_id": null,
-      "title": "Tapparella",
-      "status": "In corso",
-      "notes": "",
-      "created_at": "2026-12-15T09:10:00.000Z",
-      "updated_at": "2026-12-15T09:20:00.000Z"
-    }
-  ]
-}
-```
-
-I dati locali **non** vengono migrati automaticamente al cloud.
+L'app non usa più questi dati direttamente: nella schermata di accesso mostra
+l'avviso «Hai dati di prova su questo dispositivo: scaricali», scarica un
+backup JSON con lo stesso formato dell'esportazione e non cancella nulla. Dopo
+l'accesso il backup si importa da Impostazioni → I tuoi dati.
 
 ## 9. Modificare lo schema
 
@@ -304,7 +251,7 @@ installazione. Per modificare un database già esistente:
 4. Salva la migrazione in `supabase/migrations/` con nome
    `AAAAMMGG_descrizione.sql`.
 5. Aggiorna `docs/DATA-MODEL.md` e `CHANGELOG.md`.
-6. Testa sia la Prova locale sia il cloud.
+6. Testa in cloud (PC e telefono).
 
 > Attenzione: `create table if not exists` **non** aggiunge colonne a una tabella
 > già esistente. Le modifiche vanno sempre fatte con `alter table`.
@@ -315,8 +262,9 @@ installazione. Per modificare un database già esistente:
 - Per un export manuale si può usare **Database → Backups** oppure una query
   `select * from ...` da salvare.
 - Prima di una modifica distruttiva (drop/alter), fare un backup o esportare i dati.
-- I dati della Prova locale si esportano copiando `idesk_local_data` dal browser
-  (DevTools → Application → Local Storage).
+- I dati della vecchia Prova locale rimasti nel browser si scaricano come
+  backup JSON dalla schermata di accesso (avviso «Hai dati di prova su questo
+  dispositivo: scaricali»).
 
 ## 11. Collegamenti
 

@@ -14,7 +14,6 @@
 | **Chiave segreta** | `service_role` / token di gestione: **mai** nel repository, nel browser o in chat. Solo nei Secrets di GitHub Actions |
 | **Pagina** | Ogni testo dell'utente passa da `esc()` prima di entrare nella pagina |
 | **Funzioni del database** | `delete_my_account()` e future funzioni: `security definer` con controlli (SIC-4) |
-| **Prova locale** | Dati solo nel browser (`localStorage`), non cifrati, mai inviati al server |
 
 **Principio:** la vera barriera è il **database** (RLS e vincoli). I
 controlli nell'app servono a dare messaggi chiari, ma chiunque può
@@ -33,7 +32,7 @@ scavalcarli: ogni regola che conta deve esistere anche nel database.
 | Password deboli | Minimo 8 caratteri (SIC-10) | Da fare (oggi 6) |
 | Chiave segreta finita nel repository | Mai nel codice; rotazione immediata (§6) | Procedura pronta |
 | Perdita di dati (errore, cancellazione, guasto) | Conferme, esportazione JSON/CSV, backup Supabase | Backup automatici solo col piano Pro |
-| Furto del telefono con Prova locale | Avviso che i dati locali non sono cifrati | Documentato |
+| Furto del telefono con dati della vecchia Prova locale | I dati restano solo nel browser e si possono scaricare dalla schermata di accesso; l'account cloud è protetto da password | Documentato |
 
 ## 3. Regole per chi sviluppa
 
@@ -50,12 +49,12 @@ Valgono per ogni modifica (dettagli in `docs/STANDARD.md`):
 9. Lunghezze massime nell'app e nel database (SIC-9).
 10. Nessun dato personale nei `console.log` (SIC-11).
 
-## 4. Dati locali (Prova locale)
+## 4. Dati locali (vecchia Prova locale)
 
-- Salvati in `localStorage`, **non cifrati**: chi usa quel browser può leggerli.
-- Non vengono inviati a Supabase né migrati automaticamente al cloud.
-- Se diventano illeggibili, l'app deve avvisare e conservarne una copia,
-  mai ripartire da zero in silenzio (DAT-8; oggi non è così, DT-13).
+- La Prova locale è stata tolta nel passo 0.2; l'app non usa più quei dati.
+- Su alcuni dispositivi può restare `localStorage['idesk_local_data']`, **non cifrato**: chi usa quel browser può leggerlo.
+- Dalla schermata di accesso l'app avvisa e permette di scaricarlo come backup JSON senza cancellarlo; l'importazione nel proprio account avviene solo dopo l'accesso.
+- I dati locali non vengono inviati a Supabase né migrati automaticamente al cloud.
 
 ## 5. Segnalare un problema
 

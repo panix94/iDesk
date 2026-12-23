@@ -1184,6 +1184,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .auth-hint { font-size: .76rem; color: var(--muted); text-align: center; }
 .auth-forgot { text-align: center; margin: -6px 0 0; }
+.auth-backup-notice { display: flex; flex-direction: column; gap: 10px; }
+.auth-backup-notice p { margin: 0; }
+.auth-backup-done { font-weight: 700; }
 
 /* ---------- Finestre (modali) ---------- */
 .modal-backdrop {
