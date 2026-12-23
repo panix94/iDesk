@@ -83,6 +83,17 @@ jobs:
           done
           exit $esito
 
+      # Dati, soldi, accessi e database: serve la revisione (AGENTS.md §8).
+      # Anche qui si usa la copia del controllo già pubblicata.
+      - name: Lavori delicati revisionati
+        if: github.event_name == 'pull_request'
+        env:
+          PRIMA: ${{ github.event.pull_request.base.sha }}
+          DOPO: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git show "$PRIMA:tests/revisione.mjs" > /tmp/revisione.mjs 2>/dev/null || git show "$DOPO:tests/revisione.mjs" > /tmp/revisione.mjs
+          node /tmp/revisione.mjs "$PRIMA" "$DOPO"
+
   # Test completo dei flussi principali in Chrome headless, come in locale
   # (tests/smoke.mjs): parte a ogni push/PR insieme al controllo sintassi.
   smoke:

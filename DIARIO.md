@@ -2278,6 +2278,27 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Blocchi automatici per i lavori delicati
+
+**Obiettivo:** «io voglio che un agente economico da solo non riesca a fare danni cosi grandi come ha fatto ora» (utente).
+
+**Modifiche:**
+- `tests/revisione.mjs` (nuovo) - un lavoro che tocca file fuori dall'elenco dei sicuri (dati, soldi, accessi, database, regole, test modificati) si pubblica solo con la riga `Revisionato:` su quel preciso commit; se poi cambia ancora, serve una nuova revisione.
+- `tests/regole.mjs` - ferma anche controlli tolti o rinominati, file con caratteri rovinati e file di lavoro nella cartella principale.
+- `tests/pubblica.sh`, `.github/workflows/checks.yml` - applicano la revisione sul computer e su GitHub, con la copia del controllo già pubblicata.
+- `AGENTS.md` §7 e §8 - lavori sicuri e delicati, chi revisiona e come.
+- `tests/README.md` - corretto un carattere rovinato. `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** 19 casi in una copia separata, tutti come previsto; il ramo sbagliato di oggi viene fermato da tutti e due i controlli. Smoke locale **149/149**, «Parte cloud saltata» in locale.
+
+**Limiti:** gli agenti usano l'account GitHub dell'utente, quindi una riga `Revisionato:` falsa resta possibile: è vietata e visibile, non impedita. `main` su GitHub non è protetto: chi salta gli hook può scriverci direttamente. Da attivare con l'ok dell'utente.
+
+**Pubblicazione:** non ancora pubblicato (ramo `chore/blocchi-agenti`).
+
+**Prossimo:** protezione di `main`, poi larghezza di Impostazioni sul telefono (lavoro sicuro).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

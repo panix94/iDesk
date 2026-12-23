@@ -29,7 +29,8 @@ ordine, esattamente come sono scritti. Le decisioni sono già prese: non
 cambiarle e non aggiungere niente.
 
 Lavora in autonomia: non sono un programmatore, non chiedermi ok tecnici.
-Per i dubbi segui AGENTS §5. Dimmi in italiano semplice cosa stai per fare,
+Per i dubbi segui AGENTS §5.
+Se la pubblicazione si ferma "in attesa di revisione", non aggirarla: AGENTS §8. Dimmi in italiano semplice cosa stai per fare,
 poi fallo. Ogni passo: test al 100%, diario, handoff, commit e
 sh tests/pubblica.sh. Se un controllo è rosso, correggi il lavoro.
 Fermati a fine fase e dimmi cosa posso provare io. Chiudi con il resoconto
