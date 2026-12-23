@@ -114,15 +114,16 @@ Non serve compilare niente: sono solo file HTML, CSS e JavaScript.
 
 ```
 index.html            la pagina principale
-css/style.css         l'aspetto grafico (PC e telefono)
+css/                  l'aspetto grafico: struttura, temi, schermata Oggi, pagine pubbliche
+fonts/                i caratteri dei temi
 js/config.js          il collegamento predefinito a Supabase (chiave pubblica)
-js/app.js             la logica: clienti, preventivi, lavori, login, Supabase
+js/                   la logica divisa per sezione (vedi docs/CODE-MAP.md)
 manifest.json         le informazioni per installare l'app
 service-worker.js     fa funzionare l'app anche senza connessione
 icons/                le icone dell'app
 supabase/schema.sql   il codice SQL da incollare su Supabase
 docs/                 documentazione tecnica (architettura, codice, dati, test)
-tests/                test automatico dei flussi principali
+tests/                test automatico, controlli sulle regole e pubblicazione
 PIANO-PRODOTTO.md     strategia, offerta e tappe per vendere l'app
 CONTRIBUTING.md       come lavorare sul progetto e cosa aggiornare
 SECURITY.md           sicurezza, chiavi e checklist

@@ -173,11 +173,11 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 
 ### Aggiungere una sezione nuova
 
-1. Aggiungi il pulsante in `.side-nav` (`data-nav="nome"`) e la voce in `MENU_ITEMS` (`js/utils.js`): la barra in basso del telefono (3 voci scelte + Impostazioni sempre ultima) e la tendina "Altro" si costruiscono da lì con `renderBottomMenu()`; aggiungi anche la casella in Impostazioni → "Menu del telefono" (`index.html`).
-
-2. **Passo grafico 2** (17 dicembre 2026): barra a 5 voci con `+` centrale `.bottom-new`, azioni rapide `.quick-menu` sopra la barra, tendina `.bottom-sheet` che sale senza spostare la barra; nuovi stili in `css/style.css` (`bottomnav` 5 colonne, `bottom-new`, `bottom-sheet` posizionato assolututo sopra la barra, `quick-menu` pannello superiore); `js/events.js` nuovo `bindMoreAndQuick()`, `setMoreSheet()`, `setQuickMenu()` con trascinamento tendina; `js/render.js` nuova `renderBottomMenu()` con `BOTTOM_BAR_VIEWS`; `tests/smoke.mjs` aggiornati tutti i controlli phone; `aiuto.html` testi aggiornati; cache `idesk-v43`.
-
-3. Aggiungi il titolo in `VIEW_TITLES`.
+1. Aggiungi il pulsante in `.side-nav` (`data-nav="nome"`) e la voce in
+   `MENU_ITEMS` (`js/utils.js`). Sul telefono finisce da sola nella tendina
+   "Altro": la barra in basso (`BOTTOM_BAR_VIEWS` in `js/render.js`) resta
+   Oggi, Clienti, "+", Preventivi, Altro.
+2. Aggiungi il titolo in `VIEW_TITLES`.
 
 ### Aggiungere uno stato preventivo
 

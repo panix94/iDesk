@@ -25,7 +25,7 @@ In alternativa, apri direttamente `index.html`: alcune funzioni PWA
 ## 3. Controlli di sintassi
 
 ```bash
-node --check js/app.js
+for f in js/*.js; do node --check "$f"; done
 node --check js/config.js
 node --check service-worker.js
 node --check tests/smoke.mjs
@@ -219,7 +219,8 @@ Il test:
 19. verifica la ricerca indirizzi con i due motori (fetch simulato);
 20. verifica la duplicazione di un lavoro;
 21. simula uno schermo telefono (375px) e verifica i campi in una colonna;
-22. verifica il tema Rovere moderno unico (colori e titoli serif da `css/theme.css`), il logo Armadio (marchio, scheda Chrome, manifest), il menu telefono a 4 voci con Impostazioni sempre ultima, tendina e scelte dalle Impostazioni, le azioni rapide del pulsante “+” e il tasto indietro (chiude il modulo, poi torna alla schermata prima);
+    Impostazioni sta nello schermo a 390 e 360 px nei tre temi;
+22. verifica i tre temi (Betulla, Metro, Noce) e Automatico, il logo Armadio (marchio, scheda Chrome, manifest), la barra del telefono (Oggi, Clienti, “+”, Preventivi, Altro) con la tendina, le azioni rapide del “+” e il tasto indietro (chiude il modulo, poi torna alla schermata prima);
 23. verifica il recupero password: stessa password rifiutata con messaggio
     chiaro, password diversa accettata (Supabase simulato);
 24. verifica il disegno dell'icona euro nella dashboard;
@@ -279,8 +280,8 @@ Il test:
     ricarica; utente B registrato e senza i dati di A; nessun utente finto
     rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 149 controlli
-in locale; con la parte cloud attiva sono 166. Senza le due variabili di
+Esce con codice 1 se un controllo fallisce. Totale attuale: 150 controlli
+in locale; con la parte cloud attiva sono 167. Senza le due variabili di
 prova stampa «Parte cloud saltata» e non la conta come superata. Gira
 anche in automatico su GitHub a ogni push/PR (job «Test automatico
 (Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server

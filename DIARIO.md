@@ -2313,6 +2313,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Impostazioni sul telefono e documenti in ordine
+
+**Obiettivo:** «sistema la pagina Impostazioni troppo larga sul telefono e poi fai handoff che esco» e «ok sistema te tutto in modo da avere tutti i doc ordinati» (utente).
+
+**Modifiche:**
+- `css/style.css` - la riga "Scegli file" ha una larghezza fissa del browser e allargava la pagina: ora segue il riquadro. Cache `idesk-v52`.
+- `tests/smoke.mjs` - controllo nuovo: Impostazioni nello schermo nei tre temi a 390 e 360 px.
+- Documenti - tolte le informazioni superate da `README.md`, `docs/ARCHITECTURE.md`, `docs/CODE-MAP.md`, `docs/TESTING.md`, `tests/README.md`; segnate le decisioni superate in `docs/DECISIONS.md` (ADR-003 e ADR-007); `HANDOFF.md` accorciato.
+- Richiesta n. 8 chiusa su GitHub: sostituita dalla n. 9.
+
+**Test:** smoke locale **150/150**, «Parte cloud saltata» in locale. Margini misurati: 16 px a sinistra e a destra nei tre temi a 390 e 360 px. Nessun errore JavaScript.
+
+**Problemi trovati, non corretti:** Soldi e Magazzino escono dallo schermo a 360 px nei tre temi. DT-7, DT-8 e DT-24 sono risolti ma ancora elencati in `docs/STANDARD.md`, file protetto.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo questa voce; esito nella richiesta su GitHub.
+
+**Prossimo:** Soldi e Magazzino a 360 px (lavoro sicuro), poi 0.6a (delicato). Da confermare con l'utente: solo tema Metro durante lo sviluppo.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
