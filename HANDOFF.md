@@ -59,6 +59,11 @@ di AGENTS §7.
    Betulla e Noce restano nel codice ma non si rifiniscono: ci penserà
    l'utente più avanti. Vale al posto di "nei tre temi" di `AGENTS.md` e del
    piano. I controlli automatici sui temi già esistenti restano.
+3. **Un preventivo si trasforma in lavoro: importante, non va mai persa.**
+   Oggi c'è già (`create-job-from-quote` in `js/actions.js`): crea il lavoro
+   con cliente, appartamento e note del preventivo, una volta sola.
+   Un preventivo può esistere da solo; con il passo 1.4 del piano arriva il
+   pulsante ben visibile "Trasforma in lavoro".
 
 | Ordine | Cosa | Note |
 |---|---|---|
