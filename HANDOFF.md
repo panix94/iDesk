@@ -7,11 +7,11 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 22 dicembre 2026 |
-| **Stato** | Online e verificato il 22 dicembre 2026 (cache `idesk-v47`): app invariata; passo 0.1a pubblicato. Passi R.1–R.5, grafici 1–4, correzioni della home, calendario a tutta pagina |
-| **Fase attuale** | Fase 0, **passo 0.1b** ([piano §4](docs/PIANO-FUNZIONI.md)): smoke test anche sul database di prova. 0.1a fatto (database di prova separato, 9 tabelle con RLS attiva, flusso verde due volte di fila). I rami `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
+| **Ultimo aggiornamento** | 23 dicembre 2026 |
+| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v47`): app invariata; passo 0.1b pubblicato. Passi R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
+| **Fase attuale** | Fase 0, **passo 0.1c** ([piano §4](docs/PIANO-FUNZIONI.md)): collegare la parte cloud ai controlli di GitHub. 0.1a e 0.1b fatti (database di prova separato con 9 tabelle e RLS attiva; smoke cloud verde due volte di fila con 139/139 e nessun utente finto rimasto). I rami `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Smoke test 124/124 in locale (22 dicembre 2026); flusso migrazioni verde due volte di fila sul database di prova, database vero invariato («up to date») |
+| **Ultimi test** | Smoke test 124/124 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»); parte cloud 139/139 verde due volte di fila sul database di prova con verifica finale 0 utenti finti rimasti; database vero invariato («up to date») |
 | **Chi lavora** | DeepSeek, Muse e altri: si esegue alla lettera [AGENTS.md §7](AGENTS.md). `tests/regole.mjs` controlla ogni commit |
 
 ---
@@ -40,7 +40,7 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Passo 0.1b**, poi 0.1c, uno per volta | Il database di prova è pronto (0.1a fatto); accessi e segreti già su GitHub ([piano §4](docs/PIANO-FUNZIONI.md)) |
+| 1 | **Passo 0.1c**, poi 0.2-0.8 uno per volta | Parte cloud dello smoke test pronta e verde (0.1b fatto); manca passare i due Secrets nel flusso GitHub ([piano §4](docs/PIANO-FUNZIONI.md)) |
 | Poi | Resto della **Fase 0** (0.2–0.8) | Via Prova locale, dati di esempio, salvataggi mirati, archivio file |
 | Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
 | 2 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta; a fine fase l'utente prova |

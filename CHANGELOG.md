@@ -108,6 +108,14 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   applicati. Prima il backup si poteva solo scaricare.
 
 ### Changed
+- **Smoke test sul database di prova** (23 dicembre 2026): `tests/smoke.mjs`
+  aggiunge una parte cloud, attiva solo con `IDESK_TEST_URL` e
+  `IDESK_TEST_KEY`; senza variabili scrive «Parte cloud saltata». Usa due
+  utenti finti con email e password casuali mai stampate, salva e rilegge
+  dopo ricarica cliente, preventivo, lavoro e intervento, verifica che
+  l'utente B non veda i dati di A e cancella entrambi con
+  `delete_my_account()`. Configurazione incompleta, database vero e chiavi
+  `service_role` vengono rifiutati prima di ogni accesso.
 - **Database di prova prima di quello vero** (22 dicembre 2026): il flusso
   «Migrazioni Supabase» prepara e verifica schema, migrazioni e RLS su un
   progetto di prova separato e solo se tutto riesce applica al database

@@ -59,12 +59,41 @@ Lo stesso test gira anche in automatico su GitHub a ogni push/PR (job
 |---|---|---|
 | `IDESK_URL` | `http://127.0.0.1:8765/` | Indirizzo dell'app |
 | `IDESK_CDP` | `http://127.0.0.1:9222` | Indirizzo del debug Chrome |
+| `IDESK_TEST_URL` | (nessuna) | Indirizzo del database di prova |
+| `IDESK_TEST_KEY` | (nessuna) | Chiave pubblica del database di prova |
 
 Esempio:
 
 ```bash
 IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 ```
+
+## Parte cloud (database di prova)
+
+La parte cloud gira solo se sono impostate **entrambe** le variabili
+`IDESK_TEST_URL` e `IDESK_TEST_KEY`. Senza di esse il test fa tutti i
+controlli locali e poi scrive `Parte cloud saltata` (non la conta come
+superata). Se ne manca una, l'indirizzo punta al database vero
+(`brnmxombgeaxcdtubfcr`) o la chiave sembra `service_role`, il test si
+ferma con errore prima di qualsiasi accesso.
+
+Con le due variabili il test:
+
+- sostituisce indirizzo e chiave solo nel proprio browser con
+  `Page.addScriptToEvaluateOnNewDocument`, prima che `js/config.js` venga
+  letto (`js/config.js` non viene modificato);
+- crea due utenti finti con email e password casuali, mai stampate; se
+  Supabase rifiuta un dominio finto prova i successivi domini riservati
+  (`example.com`, `example.org`, `example.net`, `idesk-prova.example`);
+- controlla registrazione, uscita e nuovo accesso dell'utente A;
+- salva cliente, preventivo, lavoro e intervento e li rilegge dopo una
+  ricarica della pagina;
+- controlla che l'utente B non veda i dati di A;
+- alla fine elimina entrambi gli utenti con `delete_my_account()`, anche
+  se un controllo fallisce, e verifica che non possano pi� accedere.
+
+Le email, le password e la chiave non compaiono mai nei messaggi stampati.
+Non usare mai email vere: sono tutti indirizzi inventati.
 
 ## Cosa controlla
 
@@ -137,6 +166,11 @@ IDESK_URL=https://panix94.github.io/iDesk/ node tests/smoke.mjs
 51. Configurazione dell'app: solo il database vero, nessun indirizzo o
     chiave di prova in `js/config.js` e nessuna chiave `service_role`.
 52. Nessun errore JavaScript.
+53. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+    usa il database di prova; utente A registrato, uscita e nuovo accesso;
+    cliente, preventivo, lavoro e intervento salvati e riletti dopo la
+    ricarica; utente B registrato e senza i dati di A; entrambi gli utenti
+    finti eliminati con `delete_my_account()` e non pi� accessibili.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.
