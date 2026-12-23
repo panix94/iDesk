@@ -705,6 +705,24 @@ function fakeSupabaseBootstrap() {
     return '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
   };
 
+  /* Come i collegamenti di supabase/schema.sql: [tabella, colonna, effetto] */
+  const LINKS = {
+    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'null']],
+    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'null']],
+    quotes: [['jobs', 'quote_id', 'null'], ['entries', 'quote_id', 'null']],
+    jobs: [['interventions', 'job_id', 'cascade'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null']],
+    materials: [['material_movements', 'material_id', 'cascade']]
+  };
+  const removeRow = (db, table, id) => {
+    db.tables[table] = db.tables[table].filter((row) => row.id !== id);
+    (LINKS[table] || []).forEach(([child, col, effect]) => {
+      db.tables[child].filter((row) => row[col] === id).forEach((row) => {
+        if (effect === 'cascade') removeRow(db, child, row.id);
+        else row[col] = null;
+      });
+    });
+  };
+
   const publicUser = (user) => (user
     ? { id: user.id, email: user.email, user_metadata: JSON.parse(JSON.stringify(user.user_metadata || {})) }
     : null);
@@ -853,6 +871,12 @@ function fakeSupabaseBootstrap() {
         const db = load();
         const user = currentUser(db);
         if (!user) return { data: null, error: { message: 'Not authenticated' } };
+        /* Per i controlli: richieste contate e guasto simulato a comando */
+        (window.__fakeCalls = window.__fakeCalls || []).push(op + ' ' + table);
+        const fail = window.__fakeFail;
+        if (fail && fail.op === op && fail.table === table) {
+          return { data: null, error: { message: 'Failed to fetch' } };
+        }
         const rows = db.tables[table];
         let resultData = null;
 
@@ -889,24 +913,26 @@ function fakeSupabaseBootstrap() {
           save(db);
           resultData = created.map((row) => project(JSON.parse(JSON.stringify(row))));
         } else if (op === 'update') {
+          const touched = [];
           rows.forEach((row, idx) => {
             if (row.user_id !== user.id) return;
             if (!filters.every(({ col, val }) => row[col] === val)) return;
             rows[idx] = Object.assign({}, row, payload);
+            touched.push(rows[idx]);
           });
           save(db);
-          resultData = null;
+          resultData = selectCols ? touched.map((row) => project(JSON.parse(JSON.stringify(row)))) : null;
         } else if (op === 'delete') {
-          db.tables[table] = rows.filter((row) => {
-            if (row.user_id !== user.id) return true;
-            return !filters.every(({ col, val }) => row[col] === val);
-          });
+          const gone = rows.filter((row) => row.user_id === user.id &&
+            filters.every(({ col, val }) => row[col] === val));
+          gone.forEach((row) => removeRow(db, table, row.id));
           save(db);
-          resultData = null;
+          resultData = selectCols ? gone.map((row) => project(row)) : null;
         }
 
         if (expectSingle) {
           const one = Array.isArray(resultData) ? (resultData[0] || null) : resultData;
+          if (!one) return { data: null, error: { code: 'PGRST116', message: 'Cannot coerce the result to a single JSON object' } };
           return { data: one, error: null };
         }
         return { data: resultData, error: null };
@@ -1243,6 +1269,239 @@ async function run() {
     JSON.stringify(sampleReset)
   );
 
+  // Passo 0.4: salvataggi mirati (DT-7, DT-24). "same" confronta ciò che
+  // l'app ha in memoria con ciò che c'è davvero nel database.
+  await evaluate(`(() => {
+    window.__snap = () => JSON.stringify(SAMPLE_TABLE_KEYS.map((key) => state[key].slice()
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .map((row) => Object.keys(row).sort().map((k) => [k, row[k]]))));
+    window.__same = async () => {
+      const mine = window.__snap();
+      const names = state.clients.map((c) => c.name).join('|');
+      await Store.loadAll();
+      return mine === window.__snap() && names === state.clients.map((c) => c.name).join('|');
+    };
+    window.__count = async (fn) => {
+      window.__fakeCalls = [];
+      await fn();
+      return window.__fakeCalls.length;
+    };
+    return true;
+  })()`);
+
+  const manyRows = await evaluate(`(async () => {
+    const calls = [];
+    const add = async (fn) => { calls.push(await window.__count(fn)); };
+    const N = 30;
+    for (let n = 0; n < N; n++) {
+      const tag = String((n * 7) % N).padStart(2, '0');
+      await add(() => Store.saveClient({ name: 'Molti ' + tag, phones: ['333 00000' + tag] }));
+      const client = state.clients.find((c) => c.name === 'Molti ' + tag);
+      await add(() => Store.saveApartment({ client_id: client.id, label: 'Casa ' + tag, address: 'Via ' + tag }));
+      const apartment = state.apartments.find((a) => a.label === 'Casa ' + tag);
+      await add(() => Store.saveQuote({ client_id: client.id, apartment_id: apartment.id, number: 'M/' + tag, date: todayISO(), status: 'Bozza', lines: [], subtotal: 0, vat_total: 0, total: 0, payments: [], notes: '' }));
+      const quote = state.quotes.find((q) => q.number === 'M/' + tag);
+      await add(() => Store.saveJob({ client_id: client.id, apartment_id: apartment.id, quote_id: quote.id, title: 'Lavoro ' + tag, status: 'Completato', photos: [], notes: '' }));
+      const job = state.jobs.find((j) => j.title === 'Lavoro ' + tag);
+      await add(() => Store.saveIntervention({ job_id: job.id, title: '', date: todayISO(), status: 'Programmato' }));
+      await add(() => Store.saveEntry({ kind: 'spesa', amount: 10, date: todayISO(), description: 'Spesa ' + tag, job_id: job.id, quote_id: quote.id }));
+      await add(() => Store.saveMaterial({ name: 'Materiale ' + tag, quantity: 5, unit_cost: 1 }));
+      const material = state.materials.find((m) => m.name === 'Materiale ' + tag);
+      await add(() => Store.saveMovement({ material_id: material.id, job_id: job.id, kind: 'uso', quantity: 2 }));
+      await add(() => Store.savePriceItem({ description: 'Voce ' + tag, price: 5, vat: 22 }));
+    }
+    const sizes = SAMPLE_TABLE_KEYS.map((key) => state[key].length);
+    return {
+      sizes, maxCalls: Math.max(...calls),
+      reopened: state.jobs.every((j) => j.status === 'In corso'),
+      stock: state.materials.every((m) => Number(m.quantity) === 3),
+      same: await window.__same()
+    };
+  })()`);
+  check(
+    'Salvataggi mirati: 30 righe per tabella, nessuna sparisce dagli elenchi',
+    manyRows.sizes.length === 9 && manyRows.sizes.every((n) => n === 30) && manyRows.reopened && manyRows.stock && manyRows.same,
+    JSON.stringify(manyRows)
+  );
+  check('Salvataggi mirati: al massimo 2 richieste per salvataggio', manyRows.maxCalls <= 2, 'massimo ' + manyRows.maxCalls);
+
+  const editsAndDeletes = await evaluate(`(async () => {
+    const out = {};
+    const c = state.clients[3];
+    const editCalls = await window.__count(() => Store.saveClient({ ...c, name: 'Zeta rinominato' }));
+    out.renamed = state.clients.length === 30 && state.clients[29].name === 'Zeta rinominato';
+    const statusCalls = await window.__count(() => Store.updateJobStatus(state.jobs[0].id, 'Completato'));
+    out.edit = await window.__same();
+    const job = state.jobs[1];
+    const deleteCalls = await window.__count(() => Store.deleteJob(job.id));
+    out.jobEffects = !state.interventions.some((i) => i.job_id === job.id) && !state.entries.some((e) => e.job_id === job.id) &&
+      state.interventions.length === 29 && state.entries.length === 30 && state.materialMovements.length === 30;
+    out.job = await window.__same();
+    await Store.deleteQuote(state.quotes[2].id);
+    out.quote = await window.__same();
+    await Store.deleteMaterial(state.materials[2].id);
+    out.material = state.materialMovements.length === 29 && await window.__same();
+    await Store.deleteApartment(state.apartments[4].id);
+    out.apartment = await window.__same();
+    await Store.deleteClient(state.clients[5].id);
+    out.client = await window.__same();
+    await Store.deleteEntry(state.entries[0].id);
+    await Store.deletePriceItem(state.priceItems[0].id);
+    await Store.deleteIntervention(state.interventions[0].id);
+    out.others = await window.__same();
+    out.maxCalls = Math.max(editCalls, statusCalls, deleteCalls) <= 2;
+    return out;
+  })()`);
+  check(
+    'Modifiche ed eliminazioni: elenchi uguali al database, collegamenti compresi',
+    Object.values(editsAndDeletes).every((v) => v === true),
+    JSON.stringify(editsAndDeletes)
+  );
+
+  const failedSaves = await evaluate(`(async () => {
+    const before = window.__snap();
+    const wrong = [];
+    const attempt = async (table, op, fn) => {
+      window.__fakeFail = { table, op };
+      let refused = false;
+      try { await fn(); } catch (err) { refused = true; }
+      window.__fakeFail = null;
+      if (!refused || window.__snap() !== before) wrong.push(op + ' ' + table);
+    };
+    const q = state.quotes[0];
+    const j = state.jobs[0];
+    const m = state.materials[0];
+    await attempt('clients', 'insert', () => Store.saveClient({ name: 'Mai salvato' }));
+    await attempt('quotes', 'insert', () => Store.saveQuote({ ...q, id: null }));
+    await attempt('quotes', 'update', () => Store.saveQuote({ ...q, notes: 'mai' }));
+    await attempt('jobs', 'insert', () => Store.saveJob({ ...j, id: null }));
+    await attempt('jobs', 'update', () => Store.saveJob({ ...j, notes: 'mai' }));
+    await attempt('jobs', 'delete', () => Store.deleteJob(j.id));
+    await attempt('materials', 'update', () => Store.saveMovement({ material_id: m.id, kind: 'acquisto', quantity: 1, unit_cost: 1 }));
+    return { wrong, same: await window.__same() };
+  })()`);
+  check('Salvataggio non riuscito: errore segnalato e dati invariati',
+    failedSaves.wrong.length === 0 && failedSaves.same, JSON.stringify(failedSaves));
+
+  await evaluate(`showView('clients'); document.querySelector('#view-clients [data-action="new-client"]').click()`);
+  await sleep(250);
+  await evaluate(`(() => {
+    window.__consoleError = console.error;
+    console.error = () => {};
+    window.__fakeFail = { table: 'clients', op: 'insert' };
+    document.querySelector('#client-name').value = 'Scritto senza rete';
+    document.querySelector('#client-form').requestSubmit();
+    return true;
+  })()`);
+  await sleep(500);
+  const keptForm = await evaluate(`(() => {
+    const out = {
+      open: !document.querySelector('#client-modal').hidden,
+      name: document.querySelector('#client-name').value,
+      saved: state.clients.some((c) => c.name === 'Scritto senza rete')
+    };
+    window.__fakeFail = null;
+    console.error = window.__consoleError;
+    closeModal(document.querySelector('#client-modal'));
+    return out;
+  })()`);
+  check('Rete assente: il modulo resta aperto con i dati scritti',
+    keptForm.open && keptForm.name === 'Scritto senza rete' && !keptForm.saved, JSON.stringify(keptForm));
+
+  const backFresh = await evaluate(`(async () => {
+    showView('quotes');
+    await new Promise((r) => setTimeout(r, 20));
+    showView('clients');
+    await new Promise((r) => setTimeout(r, 20));
+    const quote = state.quotes.find((q) => clientById(q.client_id));
+    await Store.saveClient({ ...clientById(quote.client_id), name: 'Nome aggiornato' });
+    renderCurrentView();
+    const listed = document.querySelector('#clients-list').textContent.includes('Nome aggiornato');
+    handleBackButton();
+    return { listed, view: state.view, fresh: document.querySelector('#view-quotes').textContent.includes('Nome aggiornato') };
+  })()`);
+  check('Tasto indietro dopo un salvataggio: la schermata mostra i dati nuovi',
+    backFresh.listed && backFresh.view === 'quotes' && backFresh.fresh, JSON.stringify(backFresh));
+
+  await evaluate(`(() => {
+    showView('settings');
+    const db = JSON.parse(localStorage.getItem('idesk_fake_supabase_v1'));
+    db.tables.clients[0].name = 'Cambiato altrove';
+    localStorage.setItem('idesk_fake_supabase_v1', JSON.stringify(db));
+    document.querySelector('#btn-refresh-data').click();
+    return true;
+  })()`);
+  const refreshed = await waitForValue(`state.clients.some((c) => c.name === 'Cambiato altrove') &&
+    !document.querySelector('#btn-refresh-data').disabled`, 5000);
+  check('Pulsante “Aggiorna i dati”: arrivano le modifiche di un altro dispositivo', !!refreshed);
+
+  const bulkImport = await evaluate(`(async () => {
+    const wipe = async () => {
+      for (const c of state.clients.slice()) await Store.deleteClient(c.id);
+      for (const q of state.quotes.slice()) await Store.deleteQuote(q.id);
+      for (const j of state.jobs.slice()) await Store.deleteJob(j.id);
+      for (const e of state.entries.slice()) await Store.deleteEntry(e.id);
+      for (const m of state.materials.slice()) await Store.deleteMaterial(m.id);
+      for (const p of state.priceItems.slice()) await Store.deletePriceItem(p.id);
+    };
+    await wipe();
+    const emptied = SAMPLE_TABLE_KEYS.every((key) => state[key].length === 0);
+    const data = buildSampleData();
+    let counts = null;
+    const calls = await window.__count(async () => { counts = await importBackupData(data); });
+    const nameOf = (list, id) => (list.find((x) => x.id === id) || {}).name;
+    const linked = data.quotes.every((q) => {
+      const mine = state.quotes.find((x) => x.number === q.number);
+      return mine && nameOf(state.clients, mine.client_id) === nameOf(data.clients, q.client_id);
+    }) && state.interventions.every((i) => state.jobs.some((j) => j.id === i.job_id)) &&
+      state.materialMovements.every((mv) => state.materials.some((m) => m.id === mv.material_id));
+    const total = SAMPLE_TABLE_KEYS.reduce((sum, key) => sum + state[key].length, 0);
+    const counted = Object.values(counts).reduce((a, b) => a + b, 0);
+    const same = await window.__same();
+    await wipe();
+    showView('dashboard');
+    return { emptied, calls, total, counted, linked, same, empty: accountIsEmpty() };
+  })()`);
+  check(
+    'Importazione a gruppi: 113 righe collegate con una richiesta per tabella',
+    bulkImport.emptied && bulkImport.calls === 9 && bulkImport.total === 113 && bulkImport.counted === 113 &&
+      bulkImport.linked && bulkImport.same && bulkImport.empty,
+    JSON.stringify(bulkImport)
+  );
+
+  // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
+  const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
+    .map((name) => readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8')).join('\n');
+  const noFallback = await evaluate(`(async () => {
+    const calls = await window.__count(() => Store.loadAll());
+    window.__fakeFail = { table: 'jobs', op: 'insert' };
+    let refused = false;
+    const tries = await window.__count(async () => {
+      try { await Store.saveJob({ title: 'Mai salvato', status: 'Da iniziare', photos: [] }); } catch (err) { refused = true; }
+    });
+    window.__fakeFail = null;
+    return { calls, refused, tries };
+  })()`);
+  check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 9 && noFallback.refused && noFallback.tries === 1,
+    JSON.stringify(noFallback));
+
+  const loadFailure = await evaluate(`(async () => {
+    await Store.saveClient({ name: 'Resta visibile' });
+    await Store.savePriceItem({ description: 'Voce visibile', price: 1, vat: 22 });
+    const before = window.__snap();
+    window.__fakeFail = { table: 'interventions', op: 'select' };
+    let refused = false;
+    try { await Store.loadAll(); } catch (err) { refused = true; }
+    window.__fakeFail = null;
+    const kept = window.__snap() === before;
+    await Store.deleteClient(state.clients[0].id);
+    await Store.deletePriceItem(state.priceItems[0].id);
+    return { refused, kept, empty: accountIsEmpty() };
+  })()`);
+  check('Caricamento interrotto: errore segnalato e dati di prima ancora presenti',
+    loadFailure.refused && loadFailure.kept && loadFailure.empty, JSON.stringify(loadFailure));
+
   // Importi: il punto delle migliaia non deve mancare (DT-1, UI-1)
   const moneyFormat = await evaluate(`(() => {
     const clean = (s) => s.replace(/\\u00a0/g, ' ');
@@ -1343,6 +1602,8 @@ async function run() {
   })`);
   check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
 
+  // Come fa l'utente: lo stato si cambia dalla schermata Lavori aperta
+  await evaluate(`showView('jobs')`);
   await evaluate(`(() => {
     const select = document.querySelector('[data-job-status]');
     select.value = 'In corso';
@@ -1351,6 +1612,7 @@ async function run() {
   })()`);
   await sleep(900);
   check('Stato lavoro = In corso', (await evaluate('state.jobs[0].status')) === 'In corso');
+  await evaluate(`showView('dashboard')`);
 
   // Home Oggi prima dell'accettazione
   await evaluate(`showView('dashboard')`);

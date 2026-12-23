@@ -7,6 +7,13 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Avvio più leggero** (passo 0.5, DT-8): 9 richieste invece di 17; se il
+  caricamento si interrompe restano visibili i dati di prima.
+- **Aggiorna i dati** in Impostazioni → «I tuoi dati»: mostra le modifiche
+  fatte da un altro dispositivo (passo 0.4).
+- **Salvataggi più veloci** (passo 0.4, DT-7, DT-24): ogni salvataggio fa al
+  massimo 2 richieste invece di circa 17; l'importazione del backup inserisce
+  i dati a gruppi, una richiesta per tabella.
 - **Dati di esempio nell'account** (passo 0.3): pulsanti «Carica dati di
   esempio» ed «Elimina dati di esempio» in Impostazioni e, con account
   vuoto, nel riquadro «Per iniziare» di Oggi. Carica 113 righe inventate

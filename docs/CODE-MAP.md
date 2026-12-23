@@ -59,7 +59,8 @@ Gli script sono caricati in quest'ordine:
 | Attività | `saveBusinessName`, `updateModeUI` | Nome in stampa e badge modalità |
 | PWA | `setupInstallPrompt`, `registerServiceWorker` | Installazione e cache |
 | Avvio | `boot` | Chiamata in fondo al file |
-| Navigazione | `showView`, `renderAll` | Nessun router |
+| Navigazione | `showView`, `drawView`, `renderCurrentView`, `renderAll` | Nessun router; dopo un salvataggio si usa `renderCurrentView` |
+| Dati in memoria (`js/store.js`) | `TABLE_STATE`, `DELETE_EFFECTS`, `putRows`, `dropRow`, `ROW_BUILDERS` | Aggiornano solo la riga toccata, con ordini ed effetti delle eliminazioni uguali al database |
 | Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
 | Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `openInterventions`, `renderOtherInterventions`, `interventionAddress`, `todayAgendaItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, interventi in ritardo e prossimi, Da sollecitare compatto, Soldi del mese, Lavori aperti |
 | Rendering | `renderOnboarding`, `clientLinkParts`, `clientBookItem`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `renderSampleDataPanel`, `fillSettingsForms` | Costruiscono l'HTML; `clientLinkParts` conta preventivi/lavori collegati e dice se il cliente è eliminabile; `renderOnboarding` mostra l'invito ai dati di esempio se l'account è vuoto |
@@ -82,7 +83,9 @@ Gli script sono caricati in quest'ordine:
 
 | Metodo | Dati coinvolti |
 |---|---|
-| `loadAll()` | Tutti e tre gli archivi |
+| `loadAll()` | Tutte le tabelle (avvio e «Aggiorna i dati») |
+| `writeRow()`, `saveRow()`, `deleteRow()` | Aiuti comuni a tutti i `save*`/`delete*` |
+| `insertRecords()` | Inserimenti a gruppi per l'importazione del backup |
 | `saveClient()` | `clients` |
 | `deleteClient()` | `clients` + scollega `quotes`/`jobs` |
 | `saveQuote()` | `quotes` |
@@ -105,6 +108,7 @@ Gli script sono caricati in quest'ordine:
 | `new-job` / `edit-job` / `duplicate-job` / `delete-job` | Gestione lavoro |
 | `clear-client-search` | Azzera la ricerca clienti |
 | `clear-quote-filter` / `clear-job-filter` | Azzera i filtri |
+| `refresh-data` | Ricarica tutti i dati dal server (Impostazioni → I tuoi dati) |
 | `load-sample-data` | Carica i dati di esempio dopo conferma implicita (pulsante disabilitato se già presenti) |
 | `delete-sample-data` | Chiede conferma ed elimina i dati di esempio senza toccare i dati veri |
 
@@ -161,7 +165,7 @@ Dettagli completi: [`DATA-MODEL.md`](DATA-MODEL.md).
 1. Aggiungi il campo in `#client-modal` (`index.html`).
 2. Compila il campo in `openClientModal()`.
 3. Leggilo in `handleClientSubmit()`.
-4. Aggiungilo al `payload` di `Store.saveClient()`.
+4. Aggiungilo a `ROW_BUILDERS.clients` (`js/store.js`): vale per salvataggi e importazione.
 5. Mostralo nella rubrica (`clientBookItem()`) e, se serve, nella scheda (`renderClientDetail()`).
 6. Nel database: `alter table public.clients add column ...;`
 7. Aggiorna `supabase/schema.sql` e `docs/DATA-MODEL.md`.

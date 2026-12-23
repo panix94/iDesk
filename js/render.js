@@ -72,6 +72,18 @@ function setPageHeader(name) {
   if (calTools) calTools.hidden = name !== 'calendar';
 }
 
+function drawView(name) {
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'clients') renderClients();
+  if (name === 'client-detail') renderClientDetail();
+  if (name === 'quotes') renderQuotes();
+  if (name === 'jobs') renderJobs();
+  if (name === 'money') renderMoney();
+  if (name === 'warehouse') renderMaterials();
+  if (name === 'calendar') renderCalendar();
+  if (name === 'settings') { renderPriceItems(); renderSettingsInfo(); }
+}
+
 function showView(name, keepHistory) {
   if (!VIEW_TITLES[name]) name = 'dashboard';
   /* Ricorda da dove arrivi, così il tasto indietro può tornarci.
@@ -89,15 +101,8 @@ function showView(name, keepHistory) {
 
   setPageHeader(name);
 
-  if (name === 'dashboard') renderDashboard();
-  if (name === 'clients') renderClients();
-  if (name === 'client-detail') renderClientDetail();
-  if (name === 'quotes') renderQuotes();
-  if (name === 'jobs') renderJobs();
-  if (name === 'money') renderMoney();
-  if (name === 'warehouse') renderMaterials();
-  if (name === 'calendar') renderCalendar();
-  if (name === 'settings') { renderSettingsInfo(); fillSettingsForms(); }
+  drawView(name);
+  if (name === 'settings') fillSettingsForms();
 
   state.viewRenderedAt[name] = Date.now();
   window.scrollTo({ top: 0 });
@@ -117,6 +122,17 @@ function revealViewOnly(name, scrollY) {
   markActiveNav(name);
   setPageHeader(name);
   window.scrollTo(0, scrollY || 0);
+}
+
+/* Dopo un salvataggio: ridisegna solo la schermata visibile (PRE-1).
+   Le altre risultano "vecchie" e si ridisegnano quando si aprono, anche
+   col tasto indietro. I moduli delle Impostazioni non si toccano: potrebbero
+   contenere testo non ancora salvato. */
+function renderCurrentView() {
+  const now = Date.now();
+  state.dataMutatedAt = now;
+  drawView(state.view);
+  state.viewRenderedAt[state.view] = now;
 }
 
 function renderAll() {
@@ -530,12 +546,6 @@ function renderMaterials() {
   const movementsBox = $('#movements-list');
   if (!list) return;
 
-  if (state.materialsUnavailable) {
-    list.innerHTML = '<p class="mini-empty">Magazzino non ancora attivo sul server.<br>Ricarica più tardi.</p>';
-    if (movementsBox) movementsBox.innerHTML = '';
-    return;
-  }
-
   if (!state.materials.length) {
     list.innerHTML = '<p class="mini-empty">Magazzino vuoto.<br>Aggiungi il primo materiale.</p>';
   } else {
@@ -826,12 +836,7 @@ function renderClientDetail() {
     }).join('')
     : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
 
-  const apartmentsPanel = state.apartmentsUnavailable
-    ? '<section class="panel" style="margin-top:16px">' +
-        '<div class="panel-head"><h3>Appartamenti</h3></div>' +
-        '<p class="muted">Funzione non ancora attiva sul server: è un’attivazione gratuita da una sola volta (guida amministratore). Gli altri dati continuano a funzionare.</p>' +
-      '</section>'
-    : '<section class="panel" style="margin-top:16px">' +
+  const apartmentsPanel = '<section class="panel" style="margin-top:16px">' +
         '<div class="panel-head"><h3>Appartamenti (' + apartments.length + ')</h3>' +
         '<button type="button" class="btn small primary" data-action="new-apartment-for-client" data-id="' + esc(client.id) + '">Nuovo appartamento</button></div>' +
         apartmentRows +
@@ -980,10 +985,10 @@ function renderQuotes() {
         '<div class="quote-actions">' +
           (linkedJob
             ? '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(linkedJob.id) + '" aria-label="Apri il lavoro collegato" title="Lavoro collegato: aprilo">' + ICONS.briefcase + '</button>'
-            : (q.status === 'Accettato' && !state.quoteJobLinkUnavailable
+            : (q.status === 'Accettato'
               ? '<button type="button" class="icon-btn" data-action="create-job-from-quote" data-id="' + esc(q.id) + '" aria-label="Crea il lavoro dal preventivo" title="Crea il lavoro dal preventivo">' + ICONS.briefcase + '</button>'
               : '')) +
-          (q.status === 'Accettato' && remaining > 0 && !state.paymentsUnavailable
+          (q.status === 'Accettato' && remaining > 0
             ? '<button type="button" class="icon-btn" data-action="new-payment" data-id="' + esc(q.id) + '" aria-label="Registra un pagamento" title="Registra un pagamento">' + ICONS.euro + '</button>'
             : '') +
           (q.status === 'Inviato' && quoteWhatsAppHref(q)
@@ -1117,10 +1122,6 @@ function renderPriceItems() {
   const list = $('#price-items-list');
   if (!list) return;
 
-  if (state.priceItemsUnavailable) {
-    list.innerHTML = '<p class="mini-empty">Listino non ancora attivo sul server.<br>Ricarica più tardi.</p>';
-    return;
-  }
   if (!state.priceItems.length) {
     list.innerHTML = '<p class="mini-empty">Listino vuoto.<br>Aggiungi la prima voce con “Nuova voce”.</p>';
     return;

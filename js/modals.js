@@ -81,8 +81,6 @@ function renderClientPhoneRows(phones) {
   if (!box) return;
   const list = phones && phones.length ? phones : [''];
   box.innerHTML = list.map(clientPhoneRowHtml).join('');
-  const hint = $('#client-phones-hint');
-  if (hint) hint.hidden = !state.clientExtraUnavailable;
 }
 
 function readClientPhones() {
@@ -135,7 +133,7 @@ async function handleClientSubmit(event) {
   try {
     await Store.saveClient(client);
     closeModal($('#client-modal'));
-    renderAll();
+    renderCurrentView();
     toast(client.id ? 'Cliente aggiornato.' : 'Cliente aggiunto.', 'success');
   } catch (err) {
     console.error(err);
@@ -302,7 +300,7 @@ async function handleQuoteSubmit(event) {
   try {
     await Store.saveQuote(quote);
     closeModal($('#quote-modal'));
-    renderAll();
+    renderCurrentView();
     toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
   } catch (err) {
     console.error(err);
@@ -322,9 +320,7 @@ function renderPaymentList(quote) {
 
   const payments = normalizePayments(quote.payments);
   if (summary) {
-    summary.textContent = state.paymentsUnavailable
-      ? 'Pagamenti non ancora attivi sul server: ricarica più tardi.'
-      : 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
+    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
   }
   if (!payments.length) {
     box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
@@ -354,7 +350,7 @@ function openPaymentModal(quote) {
   const err = $('#payment-error');
   if (err) err.hidden = true;
   const submit = $('#payment-submit');
-  if (submit) submit.disabled = !!state.paymentsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('payment-modal');
 }
@@ -392,7 +388,7 @@ async function handlePaymentSubmit(event) {
   if (btn) btn.disabled = true;
   try {
     await Store.saveQuote({ ...quote, payments: [...normalizePayments(quote.payments), payment] });
-    renderAll();
+    renderCurrentView();
     toast('Pagamento registrato.', 'success');
 
     const updated = state.quotes.find((q) => q.id === quote.id);
@@ -521,7 +517,7 @@ async function handleJobSubmit(event) {
   try {
     await Store.saveJob(job);
     closeModal($('#job-modal'));
-    renderAll();
+    renderCurrentView();
     toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');
   } catch (err) {
     console.error(err);
@@ -537,12 +533,6 @@ let priceItemEditingId = null;
 function fillPriceItemSelect() {
   const sel = $('#quote-price-item');
   if (!sel) return;
-  if (state.priceItemsUnavailable) {
-    sel.innerHTML = '<option value="">Listino non attivo</option>';
-    sel.disabled = true;
-    return;
-  }
-  sel.disabled = false;
   if (!state.priceItems.length) {
     sel.innerHTML = '<option value="">Listino vuoto (aggiungi voci in Impostazioni)</option>';
     return;
@@ -569,7 +559,7 @@ function openPriceItemModal(item) {
   const err = $('#price-item-error');
   if (err) err.hidden = true;
   const submit = $('#price-item-submit');
-  if (submit) submit.disabled = !!state.priceItemsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('price-item-modal');
 }
@@ -600,7 +590,7 @@ async function handlePriceItemSubmit(event) {
   try {
     await Store.savePriceItem(item);
     closeModal($('#price-item-modal'));
-    renderAll();
+    renderCurrentView();
     toast(item.id ? 'Voce di listino aggiornata.' : 'Voce aggiunta al listino.', 'success');
   } catch (err) {
     console.error(err);
@@ -640,7 +630,7 @@ function openEntryModal(entry, presetKind) {
   const err = $('#entry-error');
   if (err) err.hidden = true;
   const submit = $('#entry-submit');
-  if (submit) submit.disabled = !!state.entriesUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('entry-modal');
 }
@@ -678,7 +668,7 @@ async function handleEntrySubmit(event) {
   try {
     await Store.saveEntry(entry);
     closeModal($('#entry-modal'));
-    renderAll();
+    renderCurrentView();
     toast(entry.id ? 'Registrazione aggiornata.' : 'Registrazione salvata.', 'success');
   } catch (err) {
     console.error(err);
@@ -709,7 +699,7 @@ function openMaterialModal(material) {
   const err = $('#material-error');
   if (err) err.hidden = true;
   const submit = $('#material-submit');
-  if (submit) submit.disabled = !!state.materialsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('material-modal');
 }
@@ -743,7 +733,7 @@ async function handleMaterialSubmit(event) {
   try {
     await Store.saveMaterial(material);
     closeModal($('#material-modal'));
-    renderAll();
+    renderCurrentView();
     toast(material.id ? 'Materiale aggiornato.' : 'Materiale aggiunto al magazzino.', 'success');
   } catch (err) {
     console.error(err);
@@ -788,7 +778,7 @@ function openMovementModal(kind, materialId) {
   const err = $('#movement-error');
   if (err) err.hidden = true;
   const submit = $('#movement-submit');
-  if (submit) submit.disabled = !!state.materialsUnavailable;
+  if (submit) submit.disabled = false;
 
   refreshMovementDefaults();
   openModal('movement-modal');
@@ -834,7 +824,7 @@ async function handleMovementSubmit(event) {
   try {
     await Store.saveMovement(movement);
     closeModal($('#movement-modal'));
-    renderAll();
+    renderCurrentView();
     toast(kind === 'acquisto' ? 'Acquisto registrato: giacenza aggiornata.' : (kind === 'uso' ? 'Utilizzo registrato.' : 'Rettifica registrata.'), 'success');
   } catch (err) {
     console.error(err);
@@ -900,7 +890,7 @@ function openInterventionModal(intervention, preset) {
   const err = $('#intervention-error');
   if (err) err.hidden = true;
   const submit = $('#intervention-submit');
-  if (submit) submit.disabled = !!state.interventionsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('intervention-modal');
 }
@@ -939,7 +929,7 @@ async function handleInterventionSubmit(event) {
   try {
     await Store.saveIntervention(intervention);
     closeModal($('#intervention-modal'));
-    renderAll();
+    renderCurrentView();
     const jobIdEl = $('#job-id');
     if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
     toast(intervention.id ? 'Intervento aggiornato.' : 'Intervento programmato.', 'success');
@@ -1220,10 +1210,6 @@ async function handleApartmentSubmit(event) {
     $('#apt-address').focus();
     return;
   }
-  if (state.mode === 'cloud' && state.apartmentsUnavailable) {
-    toast('Funzione appartamenti non ancora attiva sul server: nessun dato è stato salvato.', 'error');
-    return;
-  }
 
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
@@ -1231,7 +1217,7 @@ async function handleApartmentSubmit(event) {
   try {
     await Store.saveApartment(apartment);
     closeModal($('#apartment-modal'));
-    renderAll();
+    renderCurrentView();
     toast(
       apartment.verified
         ? 'Appartamento salvato e verificato online.'

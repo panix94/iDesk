@@ -60,11 +60,15 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.1c | Controlli GitHub con il database di prova | fatto (23 dicembre 2026) |
 | 0.2 | Togliere la Prova locale | fatto (23 dicembre 2026) |
 | 0.3 | "Carica dati di esempio" nell'account | fatto (23 dicembre 2026) |
-| 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | da fare |
-| 0.5 | Via il codice di ripiego per colonne mancanti (DT-8) | da fare |
-| 0.6 | `updated_at` ovunque e avviso "modificato altrove" (DT-12) | da fare |
-| 0.7 | Archivio file (Supabase Storage) e tabella `media` | da fare |
-| 0.8 | Libreria Supabase bloccata + Content-Security-Policy (DT-6, DT-15) | da fare |
+| 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | fatto (23 dicembre 2026) |
+| 0.5 | Via il codice di ripiego per colonne mancanti (DT-8) | fatto (23 dicembre 2026) |
+| 0.6a | `updated_at` su tutte le tabelle modificabili: solo database (DT-12) | da fare |
+| 0.6b | Avviso "modificato altrove" nei salvataggi (DT-12) | da fare |
+| 0.7a | Archivio file: bucket, regole di accesso e tabella `media` | da fare |
+| 0.7b | Funzioni comuni per ridurre, caricare e mostrare i file | da fare |
+| 0.8a | Libreria Supabase a versione bloccata e disponibile offline (DT-6) | da fare |
+| 0.8b | Content-Security-Policy (DT-15) | da fare |
+| 0.8c | Password minima di 8 caratteri (DT-15) | da fare |
 | **1** | Struttura cliente → immobile → lavoro → preventivi | da fare |
 | **2** | Interventi e agenda | da fare |
 | **3** | Foto e galleria | da fare |
@@ -212,6 +216,22 @@ entrambe, ottenere indirizzi temporanei firmati (`createSignedUrls`).
 `integrity` e in cache offline; `<meta http-equiv="Content-Security-Policy">`
 che ammette solo il sito, la CDN, Supabase e i servizi di ricerca indirizzi;
 password minima 8 caratteri.
+
+### Schede di lavoro per 0.6–0.8
+
+I passi sono divisi in pezzi piccoli (§11). Per ognuno: scrivere **prima** il
+test indicato, vederlo fallire, poi scrivere il codice finché passa.
+**Mai** usare nel codice numeri presi dai dati di esempio o dai test.
+
+| Passo | File da toccare | Cosa fare | Test che deve passare |
+|---|---|---|---|
+| 0.6a | nuova migrazione, `supabase/schema.sql`, `docs/DATA-MODEL.md`, `supabase/migrations/README.md` | Aggiungere `updated_at timestamptz not null default now()` a `clients`, `apartments`, `quotes`, `entries` (le altre tabelle modificabili ce l'hanno già). Una sola funzione trigger che mette `now()` a ogni modifica, collegata a tutte le tabelle con `updated_at` | Parte cloud: due modifiche di fila allo stesso cliente danno due `updated_at` diversi e crescenti |
+| 0.6b | `js/store.js`, `js/utils.js` (`friendlyError`), `tests/smoke.mjs` | In `writeRow` la modifica aggiunge `.eq('updated_at', …)` con il valore letto, **senza riformattarlo**. Nessuna riga (`PGRST116`) = messaggio "Modificato su un altro dispositivo: ricarica e riprova", modulo aperto. Togliere `updated_at` da `ROW_BUILDERS`: lo scrive il database. Vale anche per `updateJobStatus` e `saveMovement` | Riga cambiata nel database finto prima del salvataggio: messaggio giusto, modulo aperto, modifica dell'altro dispositivo intatta. Due salvataggi di fila dallo stesso dispositivo: riescono entrambi |
+| 0.7a | nuova migrazione, `supabase/schema.sql`, `docs/DATA-MODEL.md` | Bucket privato, regole su `storage.objects` e tabella `media` (§10) con RLS nella stessa migrazione | Parte cloud: l'utente B non legge, non elenca e non cancella il file di A |
+| 0.7b | nuovo `js/media.js`, `index.html`, `service-worker.js`, `js/store.js` | Ridurre (1600 px, JPEG 0,8), miniatura (320 px), caricare, indirizzi firmati. Le chiamate a Supabase restano in `Store` | Immagine 4000×3000: lato lungo 1600 e miniatura 320. Caricamento interrotto: nessuna riga in `media` |
+| 0.8a | `index.html`, `service-worker.js` | Versione esatta con `integrity` e `crossorigin`, file nella cache | Senza rete l'app si apre; nell'HTML non compare `@2` senza versione completa |
+| 0.8b | `index.html` e le altre pagine HTML | CSP come in §4 | Accesso, salvataggio, ricerca indirizzo, stampa e foto senza violazioni CSP in console |
+| 0.8c | `index.html`, `js/auth.js` | Minimo 8 caratteri per registrazione e nuova password; chi ha già una password più corta deve poter entrare | Registrazione con 7 caratteri rifiutata, con 8 accettata; accesso con password vecchia di 6 riuscito |
 
 ---
 
