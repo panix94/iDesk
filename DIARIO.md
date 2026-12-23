@@ -2270,6 +2270,8 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Test:** controlli GitHub verdi sulla richiesta n. 9, smoke **165/165** con la parte cloud sul database di prova e nessun utente finto rimasto.
 
+**Problemi:** dopo l'unione, su `main` sintassi e smoke test sono verdi (165/165), ma «Consegne rispettate» è rosso: la regola «un passo per volta» vede 0.4 e 0.5 nella stessa unione. I due passi sono in commit separati e ognuno rispetta le regole; pubblicarli insieme è stata una scelta dell'utente. La regola non è stata toccata e il controllo riparte da questa unione, quindi non blocca i passi successivi. D'ora in poi pubblicare un passo per volta.
+
 **Pubblicazione:** unione `88d785e`; sito in `idesk-v51`, file online uguali a quelli del progetto. Non provato a mano con un account vero.
 
 **Prossimo:** passo 0.6a; difetto della larghezza di Impostazioni sul telefono (HANDOFF §2).
