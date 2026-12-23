@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 23 dicembre 2026 |
-| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v49`): passo 0.3 pubblicato (dati di esempio nell'account con `is_sample`). Passi 0.1a-0.3 fatti; R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
-| **Fase attuale** | Fase 0. **0.4 e 0.5 pronti ma non pubblicati**: rami `feat/0-4-salvataggi-mirati-rifatto` e poi `feat/0-5-via-ripiego`, da pubblicare in quest'ordine con l'ok dell'utente. Dopo: **passo 0.6a** ([schede di lavoro, piano §4](docs/PIANO-FUNZIONI.md)). 0.1a-0.3 online (database di prova separato con 9 tabelle e RLS attiva; smoke cloud verde in CI sulla richiesta e su `main`, con parte cloud obbligatoria su `main` e un test alla volta; dati di esempio eliminabili senza toccare quelli veri). I rami `feat/0-4-salvataggi-mirati` (richiesta n. 8, con errori gravi: non unirla), `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
+| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v51`): passi 0.4 (salvataggi mirati) e 0.5 (via il codice di ripiego). Passi 0.1a-0.5 fatti; R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
+| **Fase attuale** | Fase 0, **passo 0.6a** ([schede di lavoro, piano §4](docs/PIANO-FUNZIONI.md)). 0.1a-0.5 fatti (database di prova separato con 9 tabelle e RLS attiva; smoke cloud verde in CI sulla richiesta e su `main`, con parte cloud obbligatoria su `main` e un test alla volta; dati di esempio eliminabili senza toccare quelli veri). I rami `feat/0-4-salvataggi-mirati` (richiesta n. 8, con errori gravi: non unirla), `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Passi 0.4 e 0.5: smoke test 148/148 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»), con client Supabase finto nel browser; parte cloud verde in CI per il passo 0.3 (155/155), con verifica finale 0 utenti finti rimasti sul database di prova; database vero allineato con la migrazione `20261223120000_dati_esempio.sql` |
+| **Ultimi test** | Passi 0.4 e 0.5: smoke test 148/148 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»), con client Supabase finto nel browser; parte cloud verde in CI per 0.4 e 0.5 (165/165), con verifica finale 0 utenti finti rimasti sul database di prova; database vero allineato con la migrazione `20261223120000_dati_esempio.sql` |
 | **Chi lavora** | DeepSeek, Muse e altri: si esegue alla lettera [AGENTS.md §7](AGENTS.md). `tests/regole.mjs` controlla ogni commit |
 
 ---
@@ -40,7 +40,7 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | Pubblicare **0.4** e poi **0.5**, poi 0.6a-0.8c uno per volta | Ogni passo ha la sua scheda con file, istruzioni e test ([piano §4](docs/PIANO-FUNZIONI.md)) |
+| 1 | **Passo 0.6a**, poi 0.6b-0.8c uno per volta | Ogni passo ha la sua scheda con file, istruzioni e test ([piano §4](docs/PIANO-FUNZIONI.md)) |
 | Poi | Resto della **Fase 0** (0.6a–0.8c) | `updated_at`, archivio file, libreria bloccata |
 | Difetto da correggere | Su telefono la pagina Impostazioni è più larga dello schermo nei temi Betulla e Noce (430 e 399 px su 390) | Piccolo lavoro a parte, solo grafica. Test: `document.documentElement.scrollWidth` non supera la larghezza **impostata** (390 e 360), nei tre temi |
 | Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
@@ -96,7 +96,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261223120000_dati_esempio.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
-| Cache PWA | `idesk-v51` in [`service-worker.js`](service-worker.js), online `idesk-v49`: aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v51` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

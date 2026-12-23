@@ -2264,6 +2264,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Pubblicati i passi 0.4 e 0.5
+
+**Obiettivo:** pubblicare 0.4 e 0.5 insieme, con l'ok dell'utente («puoi pubblicare anche tutto insieme»).
+
+**Test:** controlli GitHub verdi sulla richiesta n. 9, smoke **165/165** con la parte cloud sul database di prova e nessun utente finto rimasto.
+
+**Pubblicazione:** unione `88d785e`; sito in `idesk-v51`, file online uguali a quelli del progetto. Non provato a mano con un account vero.
+
+**Prossimo:** passo 0.6a; difetto della larghezza di Impostazioni sul telefono (HANDOFF §2).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
