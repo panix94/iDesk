@@ -51,7 +51,7 @@ Usare Supabase Auth (email/password) e PostgreSQL, con regole RLS
 ## ADR-003 — Doppia modalità: Prova locale e cloud
 
 - **Data:** 14 dicembre 2026
-- **Stato:** Accettata
+- **Stato:** Superata da ADR-013 (Prova locale tolta il 23 dicembre 2026)
 
 **Contesto**
 L'utente vuole provare l'app subito, senza creare un account, e capire le
@@ -138,7 +138,7 @@ La resa è controllata da `@media print` nel CSS.
 ## ADR-007 — Adapter `Store` per locale e cloud
 
 - **Data:** 14 dicembre 2026
-- **Stato:** Accettata
+- **Stato:** Accettata; dal 23 dicembre 2026 `Store` parla solo con il cloud (ADR-013)
 
 **Contesto**
 La UI non deve conoscere i dettagli di Supabase o di localStorage, e le due

@@ -8,11 +8,14 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 23 dicembre 2026 |
-| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v51`): passi 0.4 (salvataggi mirati) e 0.5 (via il codice di ripiego). Passi 0.1a-0.5 fatti; R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
-| **Fase attuale** | Fase 0, **passo 0.6a** ([schede di lavoro, piano §4](docs/PIANO-FUNZIONI.md)). 0.1a-0.5 fatti (database di prova separato con 9 tabelle e RLS attiva; smoke cloud verde in CI sulla richiesta e su `main`, con parte cloud obbligatoria su `main` e un test alla volta; dati di esempio eliminabili senza toccare quelli veri). I rami `feat/0-4-salvataggi-mirati` (richiesta n. 8, con errori gravi: non unirla), `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
+| **Sito online** | Versione `idesk-v52` |
+| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono |
+| **Fase attuale** | Fase 0, prossimo passo del piano **0.6a** ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
+| **In attesa di revisione** | Nessun lavoro |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | Passi 0.4 e 0.5: smoke test 148/148 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»), con client Supabase finto nel browser; parte cloud verde in CI per 0.4 e 0.5 (165/165), con verifica finale 0 utenti finti rimasti sul database di prova; database vero allineato con la migrazione `20261223120000_dati_esempio.sql` |
-| **Chi lavora** | DeepSeek, Muse e altri: si esegue alla lettera [AGENTS.md §7](AGENTS.md). `tests/regole.mjs` controlla ogni commit |
+| **Ultimi test** | 23 dicembre 2026: smoke 150/150 in locale; su GitHub gira anche la parte cloud |
+| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
+| **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
 ---
 
@@ -24,14 +27,14 @@ AGENTS.md (il §7 "Consegne vincolanti" vale alla lettera), HANDOFF.md,
 le ultime 2 voci di DIARIO.md, docs/STANDARD.md e docs/PIANO-FUNZIONI.md.
 Poi esegui: git config core.hooksPath .githooks
 
-Compito: i passi "da fare" in docs/PIANO-FUNZIONI.md §2, uno per volta e in
-ordine, esattamente come sono scritti. Le decisioni sono già prese: non
+Compito: prima i lavori sicuri in HANDOFF §2, poi i passi "da fare" in
+docs/PIANO-FUNZIONI.md §2, uno per volta e in ordine, esattamente come sono scritti. Le decisioni sono già prese: non
 cambiarle e non aggiungere niente.
 
 Lavora in autonomia: non sono un programmatore, non chiedermi ok tecnici.
 Per i dubbi segui AGENTS §5.
-Se la pubblicazione si ferma "in attesa di revisione", non aggirarla: AGENTS §8. Dimmi in italiano semplice cosa stai per fare,
-poi fallo. Ogni passo: test al 100%, diario, handoff, commit e
+Se la pubblicazione si ferma "in attesa di revisione", non aggirarla:
+AGENTS §8. Dimmi in italiano semplice cosa stai per fare, poi fallo. Ogni passo: test al 100%, diario, handoff, commit e
 sh tests/pubblica.sh. Se un controllo è rosso, correggi il lavoro.
 Fermati a fine fase e dimmi cosa posso provare io. Chiudi con il resoconto
 di AGENTS §7.
@@ -41,13 +44,12 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | Lavoro **sicuro**: larghezza di Impostazioni sul telefono (riga "Difetto da correggere") | Adatto a un modello economico |
-| 2 | **Passo 0.6a**, poi 0.6b-0.8c uno per volta | Ogni passo ha la sua scheda con file, istruzioni e test ([piano §4](docs/PIANO-FUNZIONI.md)). Sono **delicati**: aspettano la revisione ([AGENTS §8](AGENTS.md)) |
-| Poi | Resto della **Fase 0** (0.6a–0.8c) | `updated_at`, archivio file, libreria bloccata |
-| Difetto da correggere | Su telefono la pagina Impostazioni è più larga dello schermo nei temi Betulla e Noce (430 e 399 px su 390) | Piccolo lavoro a parte, solo grafica. Test: `document.documentElement.scrollWidth` non supera la larghezza **impostata** (390 e 360), nei tre temi |
-| Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
-| 3 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta; a fine fase l'utente prova |
-| Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
+| 1 | Soldi e Magazzino più larghi dello schermo a 360 px, nei tre temi (Soldi 367-376, Magazzino 379-388) | Lavoro **sicuro**, solo grafica. Test: come «Impostazioni dentro lo schermo» in `tests/smoke.mjs`, confrontando con la larghezza **impostata** |
+| 2 | Passi **0.6a**-0.8c, uno per volta | Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Quasi tutti **delicati**: meglio un modello forte |
+| 3 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
+| Alla prossima revisione | Togliere DT-7, DT-8 e DT-24 da `docs/STANDARD.md` §10: risolti con 0.4 e 0.5 | File protetto |
+| Da confermare | Solo tema Metro durante lo sviluppo, Betulla e Noce nascosti e rifiniti alla fine | L'utente preferirebbe Metro; **non farlo** finché non conferma. Fino ad allora si prova nei tre temi |
+| Da confermare | Idee di una bozza "0.9": durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro, calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
 
 ## 3. Cosa c'è oggi
@@ -96,11 +98,10 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Database | Supabase, progetto `brnmxombgeaxcdtubfcr`; collegamento in [`js/config.js`](js/config.js) (solo chiave pubblica) |
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
-| Lavori in attesa di revisione | Nessuno |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261223120000_dati_esempio.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
-| Cache PWA | `idesk-v51` in [`service-worker.js`](service-worker.js) (stessa versione online): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v52` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

@@ -7,7 +7,7 @@
 iDesk è una **Single Page Application statica** (PWA) per artigiani.
 Non usa framework, bundler o sistemi di build: bastano HTML, CSS e JavaScript.
 
-- **Logica in file classici per sezione:** otto file in `js/` caricati in ordine da `index.html`, nessun modulo ES né build (ADR-010).
+- **Logica in file classici per sezione:** i file in `js/` sono caricati in ordine da `index.html`, nessun modulo ES né build (ADR-010).
 - **Dati nel cloud:** Supabase (autenticazione + PostgreSQL + regole RLS).
 - **Pubblicazione:** GitHub Pages, con percorsi relativi.
 
@@ -20,7 +20,7 @@ Utente
 index.html + css/style.css
   │
   ├── js/config.js        URL + chiave pubblica Supabase (fissa)
-  ├── js/*.js (8 file)    logica divisa per sezione (utils → events)
+  ├── js/*.js             logica divisa per sezione (utils → events)
   │     ├── boot()        avvio
   │     ├── Auth          login / registrazione / sessione
   │     ├── Store         adapter dei dati → Supabase (PostgREST + RLS)
@@ -32,7 +32,7 @@ index.html + css/style.css
         ▼
 Supabase
   ├── Auth (email + password)
-  └── PostgreSQL: clients, quotes, jobs
+  └── PostgreSQL: 9 tabelle (vedi DATA-MODEL.md)
         └── RLS: ogni utente vede solo i propri dati
 ```
 

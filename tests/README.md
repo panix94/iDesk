@@ -128,8 +128,9 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 22. Appartamenti del cliente: salvataggio e verifica online con coordinate.
 23. Ricerca indirizzi con due motori (Nominatim + Photon uniti, senza doppioni).
 24. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
-25. Schermo telefono (375px): campi attività e righe preventivo in una colonna.
-26. Tema unico Rovere moderno e salvia (colori da `css/theme.css`, titoli serif), logo Armadio (marchio, scheda Chrome, manifest), menu telefono a 4 voci (Impostazioni sempre ultima) con tendina e scelte salvate, azioni rapide col pulsante “+”, tasto indietro (chiude il modulo, poi torna alla schermata prima).
+25. Schermo telefono (375px): campi attività e righe preventivo in una colonna;
+    Impostazioni sta nello schermo a 390 e 360 px nei tre temi.
+26. Aspetto e navigazione: i tre temi (Betulla, Metro, Noce) e Automatico, il logo Armadio (marchio, scheda Chrome, manifest), la barra del telefono (Oggi, Clienti, “+”, Preventivi, Altro) con la tendina, le azioni rapide del “+” e il tasto indietro (chiude il modulo, poi torna alla schermata prima).
 27. Pulizia finale e ritorno al login.
 28. Recupero password: stessa password rifiutata con messaggio chiaro,
     password diversa accettata (Supabase simulato).

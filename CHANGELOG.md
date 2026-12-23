@@ -204,6 +204,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Cache dell'app aggiornata (`idesk-v35`).
 
 ### Fixed
+- Impostazioni non esce più dallo schermo del telefono nei temi Betulla e
+  Noce (cache `idesk-v52`).
 - Home "Oggi", soldi: la percentuale confrontava gli incassi del mese con i
   preventivi accettati di sempre. Ora "Incassati questo mese" è separato e
   la barra mostra quanto è stato pagato dei preventivi accettati.
