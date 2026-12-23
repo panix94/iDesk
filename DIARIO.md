@@ -2299,6 +2299,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Blocchi online e protezione di `main`
+
+**Obiettivo:** «sì, pubblica i blocchi e attiva la protezione» (utente).
+
+**Modifiche:** su GitHub, ramo `main`: solo richieste con «Sintassi JavaScript», «Test automatico (Chrome)» e «Consegne rispettate» verdi e ramo aggiornato; vale anche per l'amministratore; vietati push diretto, push forzato e cancellazione. Nessuna approvazione di un'altra persona, perché l'account è uno solo.
+
+**Test:** impostazioni rilette da GitHub dopo l'attivazione. Controlli su `main` tutti verdi, smoke **166/166** con la parte cloud.
+
+**Pubblicazione:** blocchi uniti in `f25c8f1` (richiesta n. 10); app invariata, sito in `idesk-v51`.
+
+**Prossimo:** larghezza di Impostazioni sul telefono (lavoro sicuro), poi 0.6a (delicato).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
