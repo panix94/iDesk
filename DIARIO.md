@@ -2405,6 +2405,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Procedura degli stati confermata
+
+**Obiettivo:** «sì, va bene la procedura, compreso torna indietro» (utente).
+
+**Modifiche:** `HANDOFF.md` §2, decisione 4: i passaggi non sono più una proposta. Solo documenti.
+
+**Test:** smoke test non rieseguito in locale (solo documenti), gira su GitHub.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo questa voce.
+
+**Prossimo:** primo lavoro numerato in `HANDOFF.md` §2 (solo Metro nell'app).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

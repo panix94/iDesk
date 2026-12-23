@@ -68,7 +68,7 @@ di AGENTS §7.
    per lavori, interventi, preventivi e ogni stato futuro. Da togliere:
    `#quote-status`, `#job-status`, `#intervention-status` (`index.html`) e
    `data-job-status` nell'elenco lavori (`js/render.js`). Si fa nel passo 1.3.
-   **Proposta da confermare con l'utente prima di svilupparla:**
+   **Procedura confermata dall'utente:**
    - preventivo: `Bozza` → "Invia" → `Inviato` → "Accettato" o "Rifiutato";
    - intervento: `Programmato` → "Inizia" → `In corso` → "Completa" →
      `Completato`; oppure "Annulla intervento";
