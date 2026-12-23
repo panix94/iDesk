@@ -123,22 +123,11 @@ const state = {
   quotes: [],
   jobs: [],
   apartments: [],
-  apartmentsUnavailable: false,
-  apartmentLinksUnavailable: false,
-  quoteJobLinkUnavailable: false,
-  paymentsUnavailable: false,
-  jobPhotosUnavailable: false,
-  clientExtraUnavailable: false,
   entries: [],
   materials: [],
   materialMovements: [],
-  entriesUnavailable: false,
-  materialsUnavailable: false,
   priceItems: [],
-  priceItemsUnavailable: false,
-  jobWorkDateUnavailable: false,
   interventions: [],
-  interventionsUnavailable: false,
   calendarDate: todayISO(),
   calendarMode: 'month',
   moneySearch: '',
@@ -461,14 +450,6 @@ function fillApartmentSelect(selectEl, clientId, selectedId) {
   if (!selectEl) return;
   selectEl.innerHTML = '';
 
-  if (state.apartmentLinksUnavailable) {
-    selectEl.innerHTML = '<option value="">Collegamento non attivo (attivazione server)</option>';
-    selectEl.disabled = true;
-    return;
-  }
-
-  selectEl.disabled = false;
-
   if (!clientId) {
     selectEl.innerHTML = '<option value="">Prima scegli il cliente</option>';
     return;
@@ -493,20 +474,6 @@ function getSelectedApartmentId(clientId, apartmentSelectId) {
   const apartment = apartmentById(sel.value);
   if (!apartment || apartment.client_id !== clientId) return null;
   return apartment.id;
-}
-
-function isMissingApartmentIdError(err) {
-  if (!err) return false;
-  const msg = String(err.message || '').toLowerCase();
-  const code = String(err.code || '');
-  return code === 'PGRST204' || code === '42703' || msg.includes('apartment_id');
-}
-
-function isMissingColumnError(err, column) {
-  if (!err) return false;
-  const msg = String(err.message || '').toLowerCase();
-  const code = String(err.code || '');
-  return code === 'PGRST204' || code === '42703' || msg.includes(String(column).toLowerCase());
 }
 
 /* ---------- Pagamenti, collegamento preventivo-lavoro e foto ---------- */

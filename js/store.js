@@ -178,102 +178,15 @@ const Store = {
   async loadAll() {
     if (!state.supa) throw new Error('Supabase non collegato');
 
-    const [clients, apartmentsRes, quotes, jobs, entriesRes, materialsRes, movementsRes, priceItemsRes, interventionsRes] = await Promise.all([
-      state.supa.from('clients').select('*').order('name', { ascending: true }),
-      state.supa.from('apartments').select('*').order('created_at', { ascending: false }),
-      state.supa.from('quotes').select('*').order('date', { ascending: false }),
-      state.supa.from('jobs').select('*').order('created_at', { ascending: false }),
-      state.supa.from('entries').select('*').order('date', { ascending: false }),
-      state.supa.from('materials').select('*').order('name', { ascending: true }),
-      state.supa.from('material_movements').select('*').order('date', { ascending: false }),
-      state.supa.from('price_items').select('*').order('description', { ascending: true }),
-      state.supa.from('interventions').select('*').order('date', { ascending: true })
-    ]);
+    const tables = Object.entries(TABLE_STATE);
+    const results = await Promise.all(tables.map(([table, { order, asc }]) =>
+      state.supa.from(table).select('*').order(order, { ascending: asc })));
 
-    if (clients.error) throw clients.error;
-    if (quotes.error) throw quotes.error;
-    if (jobs.error) throw jobs.error;
-
-    state.clients = clients.data || [];
-    state.quotes = quotes.data || [];
-    state.jobs = jobs.data || [];
-
-    const isTableMissing = (error) => {
-      if (!error) return false;
-      const msg = String(error.message || '').toLowerCase();
-      const code = String(error.code || '');
-      return msg.includes('does not exist') || msg.includes('schema cache') ||
-        code === '42P01' || code === 'PGRST205';
-    };
-    if (entriesRes.error && !isTableMissing(entriesRes.error)) throw entriesRes.error;
-    state.entriesUnavailable = !!entriesRes.error;
-    state.entries = entriesRes.data || [];
-
-    if (materialsRes.error && !isTableMissing(materialsRes.error)) throw materialsRes.error;
-    if (movementsRes.error && !isTableMissing(movementsRes.error)) throw movementsRes.error;
-    state.materialsUnavailable = !!materialsRes.error || !!movementsRes.error;
-    state.materials = materialsRes.data || [];
-    state.materialMovements = movementsRes.data || [];
-
-    if (priceItemsRes.error && !isTableMissing(priceItemsRes.error)) throw priceItemsRes.error;
-    state.priceItemsUnavailable = !!priceItemsRes.error;
-    state.priceItems = priceItemsRes.data || [];
-
-    if (interventionsRes.error && !isTableMissing(interventionsRes.error)) throw interventionsRes.error;
-    state.interventionsUnavailable = !!interventionsRes.error;
-    state.interventions = interventionsRes.data || [];
-
-    if (apartmentsRes.error) {
-      const msg = String(apartmentsRes.error.message || '').toLowerCase();
-      const code = String(apartmentsRes.error.code || '');
-      const tableMissing = msg.includes('does not exist') ||
-        msg.includes('schema cache') ||
-        code === '42P01' || code === 'PGRST205';
-
-      if (!tableMissing) throw apartmentsRes.error;
-
-      state.apartmentsUnavailable = true;
-      state.apartments = [];
-    } else {
-      state.apartmentsUnavailable = false;
-      state.apartments = apartmentsRes.data || [];
-    }
-
-    try {
-      const [quoteLink, jobLink] = await Promise.all([
-        state.supa.from('quotes').select('apartment_id').limit(1),
-        state.supa.from('jobs').select('apartment_id').limit(1)
-      ]);
-      state.apartmentLinksUnavailable =
-        isMissingApartmentIdError(quoteLink.error) ||
-        isMissingApartmentIdError(jobLink.error);
-    } catch (e) {
-      state.apartmentLinksUnavailable = false;
-    }
-
-    try {
-      const [quotePay, jobQuote, jobPhotos, jobDate, clientMail, clientPhonesRes] = await Promise.all([
-        state.supa.from('quotes').select('payments').limit(1),
-        state.supa.from('jobs').select('quote_id').limit(1),
-        state.supa.from('jobs').select('photos').limit(1),
-        state.supa.from('jobs').select('work_date').limit(1),
-        state.supa.from('clients').select('email').limit(1),
-        state.supa.from('clients').select('phones').limit(1)
-      ]);
-      state.paymentsUnavailable = isMissingColumnError(quotePay.error, 'payments');
-      state.quoteJobLinkUnavailable = isMissingColumnError(jobQuote.error, 'quote_id');
-      state.jobPhotosUnavailable = isMissingColumnError(jobPhotos.error, 'photos');
-      state.jobWorkDateUnavailable = isMissingColumnError(jobDate.error, 'work_date');
-      state.clientExtraUnavailable =
-        isMissingColumnError(clientMail.error, 'email') ||
-        isMissingColumnError(clientPhonesRes.error, 'phones');
-    } catch (e) {
-      state.paymentsUnavailable = false;
-      state.quoteJobLinkUnavailable = false;
-      state.jobPhotosUnavailable = false;
-      state.jobWorkDateUnavailable = false;
-      state.clientExtraUnavailable = false;
-    }
+    /* Se manca anche una sola tabella non si tocca niente: meglio i dati di
+       prima che elenchi mescolati o vuoti (DAT-8). */
+    const failed = results.find((result) => result.error);
+    if (failed) throw failed.error;
+    tables.forEach(([, { key }], i) => { state[key] = results[i].data || []; });
   },
 
   /* Scrive una riga (nuova o esistente) e restituisce la risposta del server. */
@@ -318,24 +231,7 @@ const Store = {
     return rows.map((row) => row.id);
   },
 
-  async saveClient(client) {
-    const payload = ROW_BUILDERS.clients(client);
-    if (state.clientExtraUnavailable) {
-      delete payload.email;
-      delete payload.phones;
-    }
-
-    let { data, error } = await this.writeRow('clients', client, payload);
-    if (error && (isMissingColumnError(error, 'email') || isMissingColumnError(error, 'phones'))) {
-      /* Colonne non ancora attive sul server: salva senza, come gli altri extra */
-      state.clientExtraUnavailable = true;
-      delete payload.email;
-      delete payload.phones;
-      ({ data, error } = await this.writeRow('clients', client, payload));
-    }
-    if (error) throw error;
-    putRows('clients', [data]);
-  },
+  async saveClient(client) { await this.saveRow('clients', client); },
 
   async deleteClient(id) { await this.deleteRow('clients', id); },
 
@@ -343,59 +239,11 @@ const Store = {
 
   async deleteApartment(id) { await this.deleteRow('apartments', id); },
 
-  async saveQuote(quote) {
-    const payload = ROW_BUILDERS.quotes(quote);
-    if (state.apartmentLinksUnavailable) delete payload.apartment_id;
-    if (state.paymentsUnavailable) delete payload.payments;
-
-    let { data, error } = await this.writeRow('quotes', quote, payload);
-    if (error && isMissingApartmentIdError(error) && 'apartment_id' in payload) {
-      delete payload.apartment_id;
-      state.apartmentLinksUnavailable = true;
-      ({ data, error } = await this.writeRow('quotes', quote, payload));
-    }
-    if (error && isMissingColumnError(error, 'payments') && 'payments' in payload) {
-      delete payload.payments;
-      state.paymentsUnavailable = true;
-      ({ data, error } = await this.writeRow('quotes', quote, payload));
-    }
-    if (error) throw error;
-    putRows('quotes', [data]);
-  },
+  async saveQuote(quote) { await this.saveRow('quotes', quote); },
 
   async deleteQuote(id) { await this.deleteRow('quotes', id); },
 
-  async saveJob(job) {
-    const payload = ROW_BUILDERS.jobs(job);
-    if (state.apartmentLinksUnavailable) delete payload.apartment_id;
-    if (state.quoteJobLinkUnavailable) delete payload.quote_id;
-    if (state.jobPhotosUnavailable) delete payload.photos;
-    if (state.jobWorkDateUnavailable) delete payload.work_date;
-
-    let { data, error } = await this.writeRow('jobs', job, payload);
-    if (error && isMissingApartmentIdError(error) && 'apartment_id' in payload) {
-      delete payload.apartment_id;
-      state.apartmentLinksUnavailable = true;
-      ({ data, error } = await this.writeRow('jobs', job, payload));
-    }
-    if (error && isMissingColumnError(error, 'quote_id') && 'quote_id' in payload) {
-      delete payload.quote_id;
-      state.quoteJobLinkUnavailable = true;
-      ({ data, error } = await this.writeRow('jobs', job, payload));
-    }
-    if (error && isMissingColumnError(error, 'photos') && 'photos' in payload) {
-      delete payload.photos;
-      state.jobPhotosUnavailable = true;
-      ({ data, error } = await this.writeRow('jobs', job, payload));
-    }
-    if (error && isMissingColumnError(error, 'work_date') && 'work_date' in payload) {
-      delete payload.work_date;
-      state.jobWorkDateUnavailable = true;
-      ({ data, error } = await this.writeRow('jobs', job, payload));
-    }
-    if (error) throw error;
-    putRows('jobs', [data]);
-  },
+  async saveJob(job) { await this.saveRow('jobs', job); },
 
   async updateJobStatus(id, status) {
     const { data, error } = await this.writeRow('jobs', { id }, { status, updated_at: new Date().toISOString() });
@@ -405,17 +253,11 @@ const Store = {
 
   async deleteJob(id) { await this.deleteRow('jobs', id); },
 
-  async saveEntry(entry) {
-    if (state.entriesUnavailable) throw new Error('Soldi non ancora attivi sul server: ricarica più tardi.');
-    await this.saveRow('entries', entry);
-  },
+  async saveEntry(entry) { await this.saveRow('entries', entry); },
 
   async deleteEntry(id) { await this.deleteRow('entries', id); },
 
-  async saveMaterial(material) {
-    if (state.materialsUnavailable) throw new Error('Magazzino non ancora attivo sul server: ricarica più tardi.');
-    await this.saveRow('materials', material);
-  },
+  async saveMaterial(material) { await this.saveRow('materials', material); },
 
   async deleteMaterial(id) { await this.deleteRow('materials', id); },
 
@@ -444,7 +286,6 @@ const Store = {
       notes: String(movement.notes || '').trim().slice(0, 200)
     };
 
-    if (state.materialsUnavailable) throw new Error('Magazzino non ancora attivo sul server: ricarica più tardi.');
     const material = state.materials.find((m) => m.id === movement.material_id);
     if (!material) throw new Error('Materiale non trovato');
     const delta = kind === 'acquisto' ? quantity : (kind === 'uso' ? -quantity : quantity);
@@ -469,15 +310,11 @@ const Store = {
     putRows('materials', [updated]);
   },
 
-  async savePriceItem(item) {
-    if (state.priceItemsUnavailable) throw new Error('Listino non ancora attivo sul server: ricarica più tardi.');
-    await this.saveRow('price_items', item);
-  },
+  async savePriceItem(item) { await this.saveRow('price_items', item); },
 
   async deletePriceItem(id) { await this.deleteRow('price_items', id); },
 
   async saveIntervention(intervention) {
-    if (state.interventionsUnavailable) throw new Error('Interventi non ancora attivi sul server: ricarica più tardi.');
     if (!intervention.job_id) throw new Error('Scegli il lavoro a cui collegare l’intervento.');
     const job = state.jobs.find((j) => j.id === intervention.job_id);
     const title = String(intervention.title || '').trim() || (job && job.title) || '';
@@ -556,18 +393,8 @@ const Store = {
       ['price_items', data.priceItems.map((p) => base('priceItems', p))]
     ];
 
-    const unavailable = {
-      apartments: state.apartmentsUnavailable,
-      entries: state.entriesUnavailable,
-      materials: state.materialsUnavailable,
-      material_movements: state.materialsUnavailable,
-      price_items: state.priceItemsUnavailable,
-      interventions: state.interventionsUnavailable
-    };
-
     try {
       for (const [table, rows] of batches) {
-        if (unavailable[table]) continue;
         const { error } = await state.supa.from(table).insert(rows);
         if (error) throw error;
       }
@@ -576,7 +403,6 @@ const Store = {
          nessun dato vero viene toccato. */
       const cleanupOrder = ['material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
       for (const table of cleanupOrder) {
-        if (unavailable[table]) continue;
         try {
           await state.supa.from(table).delete().eq('user_id', userId).eq('is_sample', true);
         } catch (e) { /* proviamo comunque a pulire le altre tabelle */ }
@@ -595,14 +421,6 @@ const Store = {
   async deleteSampleData() {
     if (!state.supa || !state.user) throw new Error('Account non collegato.');
     const userId = state.user.id;
-    const unavailable = {
-      apartments: state.apartmentsUnavailable,
-      entries: state.entriesUnavailable,
-      materials: state.materialsUnavailable,
-      material_movements: state.materialsUnavailable,
-      price_items: state.priceItemsUnavailable,
-      interventions: state.interventionsUnavailable
-    };
     const realRows = (key) => (Array.isArray(state[key]) ? state[key] : []).filter((row) => row && row.is_sample !== true);
     const idsOf = (list, field) => new Set(list.map((row) => row && row[field]).filter(Boolean));
     const protectedIds = {
@@ -640,7 +458,6 @@ const Store = {
     };
     try {
       for (const table of order) {
-        if (unavailable[table]) continue;
         const protectedIdsForTable = protectedIds[table];
         const sampleRows = (state[stateKey[table]] || []).filter((row) => row && row.is_sample === true);
         if (!protectedIdsForTable.size) {

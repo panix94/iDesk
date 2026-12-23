@@ -2244,6 +2244,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Passo 0.5: via il codice di ripiego
+
+**Obiettivo:** togliere i tentativi per colonne mancanti (DT-8, DAT-7) e preparare i passi successivi.
+
+**Modifiche:**
+- `js/store.js` - `loadAll()` fa 9 richieste (prima 17) e cambia i dati in memoria solo se riescono tutte; un solo tentativo per salvataggio.
+- `js/utils.js`, `js/modals.js`, `js/render.js`, `js/actions.js`, `index.html` - tolti i flag `*Unavailable`, `isMissingColumnError`, `isMissingApartmentIdError` e i messaggi «non ancora attivo sul server». Cache `idesk-v51`.
+- `tests/smoke.mjs` - 2 controlli nuovi.
+- `docs/PIANO-FUNZIONI.md` - 0.6, 0.7 e 0.8 divisi in 7 pezzi piccoli con schede di lavoro (file, cosa fare, test).
+
+**Test:** `node --check` valido; smoke locale **148/148** in due esecuzioni complete, «Parte cloud saltata» in locale. Una prima esecuzione si era interrotta dopo 118 controlli superati (collegamento con Chrome caduto durante l'importazione): causa non trovata, non si è ripetuta. Lanciando due smoke test insieme sullo stesso PC spesso la pagina non si apre: eseguirli uno alla volta. Nessuna foto: niente di visibile è cambiato.
+
+**Problemi:** se si salva un intervento ma non riesce la riapertura del lavoro già completato, il modulo resta aperto e un secondo tentativo crea un doppione. Difetto già presente prima, da valutare. DT-8 è risolto ma ancora elencato in `docs/STANDARD.md` §10, file protetto.
+
+**Pubblicazione:** 0.4 e 0.5 **non pubblicati**: la pubblicazione richiede l'ok dell'utente. Rami `feat/0-4-salvataggi-mirati-rifatto` e `feat/0-5-via-ripiego` (il secondo contiene il primo).
+
+**Prossimo:** pubblicare 0.4 e poi 0.5, poi passo 0.6a.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

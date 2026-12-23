@@ -1469,6 +1469,39 @@ async function run() {
     JSON.stringify(bulkImport)
   );
 
+  // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
+  const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
+    .map((name) => readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8')).join('\n');
+  const noFallback = await evaluate(`(async () => {
+    const calls = await window.__count(() => Store.loadAll());
+    window.__fakeFail = { table: 'jobs', op: 'insert' };
+    let refused = false;
+    const tries = await window.__count(async () => {
+      try { await Store.saveJob({ title: 'Mai salvato', status: 'Da iniziare', photos: [] }); } catch (err) { refused = true; }
+    });
+    window.__fakeFail = null;
+    return { calls, refused, tries };
+  })()`);
+  check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 9 && noFallback.refused && noFallback.tries === 1,
+    JSON.stringify(noFallback));
+
+  const loadFailure = await evaluate(`(async () => {
+    await Store.saveClient({ name: 'Resta visibile' });
+    await Store.savePriceItem({ description: 'Voce visibile', price: 1, vat: 22 });
+    const before = window.__snap();
+    window.__fakeFail = { table: 'interventions', op: 'select' };
+    let refused = false;
+    try { await Store.loadAll(); } catch (err) { refused = true; }
+    window.__fakeFail = null;
+    const kept = window.__snap() === before;
+    await Store.deleteClient(state.clients[0].id);
+    await Store.deletePriceItem(state.priceItems[0].id);
+    return { refused, kept, empty: accountIsEmpty() };
+  })()`);
+  check('Caricamento interrotto: errore segnalato e dati di prima ancora presenti',
+    loadFailure.refused && loadFailure.kept && loadFailure.empty, JSON.stringify(loadFailure));
+
   // Importi: il punto delle migliaia non deve mancare (DT-1, UI-1)
   const moneyFormat = await evaluate(`(() => {
     const clean = (s) => s.replace(/\\u00a0/g, ' ');

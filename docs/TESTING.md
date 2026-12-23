@@ -270,15 +270,17 @@ Il test:
     richieste per salvataggio, elenchi uguali al database dopo modifiche ed
     eliminazioni, errore simulato con dati invariati e modulo aperto, tasto
     indietro con dati nuovi, «Aggiorna i dati», importazione a gruppi.
-47. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
+47. passo 0.5: nessun codice di ripiego, caricamento in 9 richieste, un solo
+    tentativo per salvataggio; caricamento interrotto con dati conservati.
+48. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
     prova usato dal browser; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati con `is_sample` ed eliminati senza residui;
     cliente, preventivo, lavoro e intervento salvati e riletti dopo la
     ricarica; utente B registrato e senza i dati di A; nessun utente finto
     rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 146 controlli
-in locale; con la parte cloud attiva sono 163. Senza le due variabili di
+Esce con codice 1 se un controllo fallisce. Totale attuale: 148 controlli
+in locale; con la parte cloud attiva sono 165. Senza le due variabili di
 prova stampa «Parte cloud saltata» e non la conta come superata. Gira
 anche in automatico su GitHub a ogni push/PR (job «Test automatico
 (Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server

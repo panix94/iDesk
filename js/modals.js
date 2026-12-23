@@ -81,8 +81,6 @@ function renderClientPhoneRows(phones) {
   if (!box) return;
   const list = phones && phones.length ? phones : [''];
   box.innerHTML = list.map(clientPhoneRowHtml).join('');
-  const hint = $('#client-phones-hint');
-  if (hint) hint.hidden = !state.clientExtraUnavailable;
 }
 
 function readClientPhones() {
@@ -322,9 +320,7 @@ function renderPaymentList(quote) {
 
   const payments = normalizePayments(quote.payments);
   if (summary) {
-    summary.textContent = state.paymentsUnavailable
-      ? 'Pagamenti non ancora attivi sul server: ricarica più tardi.'
-      : 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
+    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
   }
   if (!payments.length) {
     box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
@@ -354,7 +350,7 @@ function openPaymentModal(quote) {
   const err = $('#payment-error');
   if (err) err.hidden = true;
   const submit = $('#payment-submit');
-  if (submit) submit.disabled = !!state.paymentsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('payment-modal');
 }
@@ -537,12 +533,6 @@ let priceItemEditingId = null;
 function fillPriceItemSelect() {
   const sel = $('#quote-price-item');
   if (!sel) return;
-  if (state.priceItemsUnavailable) {
-    sel.innerHTML = '<option value="">Listino non attivo</option>';
-    sel.disabled = true;
-    return;
-  }
-  sel.disabled = false;
   if (!state.priceItems.length) {
     sel.innerHTML = '<option value="">Listino vuoto (aggiungi voci in Impostazioni)</option>';
     return;
@@ -569,7 +559,7 @@ function openPriceItemModal(item) {
   const err = $('#price-item-error');
   if (err) err.hidden = true;
   const submit = $('#price-item-submit');
-  if (submit) submit.disabled = !!state.priceItemsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('price-item-modal');
 }
@@ -640,7 +630,7 @@ function openEntryModal(entry, presetKind) {
   const err = $('#entry-error');
   if (err) err.hidden = true;
   const submit = $('#entry-submit');
-  if (submit) submit.disabled = !!state.entriesUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('entry-modal');
 }
@@ -709,7 +699,7 @@ function openMaterialModal(material) {
   const err = $('#material-error');
   if (err) err.hidden = true;
   const submit = $('#material-submit');
-  if (submit) submit.disabled = !!state.materialsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('material-modal');
 }
@@ -788,7 +778,7 @@ function openMovementModal(kind, materialId) {
   const err = $('#movement-error');
   if (err) err.hidden = true;
   const submit = $('#movement-submit');
-  if (submit) submit.disabled = !!state.materialsUnavailable;
+  if (submit) submit.disabled = false;
 
   refreshMovementDefaults();
   openModal('movement-modal');
@@ -900,7 +890,7 @@ function openInterventionModal(intervention, preset) {
   const err = $('#intervention-error');
   if (err) err.hidden = true;
   const submit = $('#intervention-submit');
-  if (submit) submit.disabled = !!state.interventionsUnavailable;
+  if (submit) submit.disabled = false;
 
   openModal('intervention-modal');
 }
@@ -1218,10 +1208,6 @@ async function handleApartmentSubmit(event) {
   if (!apartment.address.trim()) {
     toast('Scrivi l’indirizzo dell’appartamento (o cercalo online).', 'error');
     $('#apt-address').focus();
-    return;
-  }
-  if (state.mode === 'cloud' && state.apartmentsUnavailable) {
-    toast('Funzione appartamenti non ancora attiva sul server: nessun dato è stato salvato.', 'error');
     return;
   }
 

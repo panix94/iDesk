@@ -308,10 +308,6 @@ async function handleAction(action, id) {
 
     const linked = jobFromQuote(quote.id);
     if (linked) { openJobModal(linked); return; }
-    if (state.quoteJobLinkUnavailable) {
-      toast('Collegamento non ancora attivo sul server: ricarica più tardi.', 'error');
-      return;
-    }
 
     const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
     const job = {
