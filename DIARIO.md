@@ -2159,6 +2159,28 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 23 dicembre 2026 - Regole aggiornate: senza Prova locale
+
+**Obiettivo:** togliere dai documenti delle regole i riferimenti alla vecchia Prova locale, su richiesta dell'utente dopo il passo 0.2.
+
+**Modifiche:**
+- `AGENTS.md` - passo di verifica: «prova in cloud» al posto di «Prova locale e cloud».
+- `CONTRIBUTING.md` - setup locale senza «Prova locale»; verifica, checklist e controllo dopo il push solo cloud.
+- `docs/STANDARD.md` - DAT-10 ora «Dati solo in cloud» (Store usa solo Supabase, smoke sul percorso cloud); TST-3 e PUB-2 senza Prova locale; tolta la riga DT-13 (`localData`), non più esistente dopo il passo 0.2.
+
+**Test:**
+- `node tests/regole.mjs`: consegne rispettate.
+- Smoke test locale: **132/132** controlli superati, con «Parte cloud saltata» (nessuna modifica al codice dell'app).
+- CI sulla richiesta di pubblicazione e dopo l'unione su `main`: controlli cloud verdi (147/147); sito online verificato.
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** ramo `docs/regole-senza-prova-locale` pubblicato con `sh tests/pubblica.sh`; commit con riga `Approvato-dall-utente` perché tocca file protetti.
+
+**Prossimo:** passo 0.3 (dati di esempio nell'account).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

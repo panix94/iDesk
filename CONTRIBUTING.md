@@ -25,9 +25,9 @@ Non serve installare nulla per far funzionare l'app:
 python -m http.server 8765
 ```
 
-Poi apri http://127.0.0.1:8765/ e usa **“Prova locale”** per provare senza
-account. Per lo smoke test serve Node.js e Chrome: istruzioni in
-[`tests/README.md`](tests/README.md).
+Poi apri http://127.0.0.1:8765/ e accedi con un account (se non ne hai uno,
+crealo dalla scheda “Crea account”). Per lo smoke test serve Node.js e
+Chrome: istruzioni in [`tests/README.md`](tests/README.md).
 
 ## 3. Tipi di compito e come affrontarli
 
@@ -53,7 +53,7 @@ Un compito = un tipo. Se ti accorgi di un altro problema mentre lavori,
    `db/...`. Per piccole modifiche si può lavorare su `main`.
 4. **Modifica minima:** solo le righe necessarie.
 5. **Verifica:** sintassi, smoke test 100%, test nuovo, foto se si vede,
-   Prova locale + cloud se tocca i dati.
+   cloud (PC e telefono) se tocca i dati.
 6. **Autorevisione:** lista del §6 sul tuo `git diff`.
 7. **Documenti:** tabella del §7.
 8. **Commit** (§8). **Push** solo se richiesto; poi CI verde e sito verificato.
@@ -80,7 +80,7 @@ la modifica. Un "no" o un "non so" = torna a lavorarci.
 **Correttezza**
 - [ ] Ho riprodotto il problema (se è una correzione) e ora non si presenta più?
 - [ ] Ho provato il caso vuoto, il caso con dati sbagliati e il caso con tanti dati?
-- [ ] Funziona in Prova locale **e** in cloud (se tocca i dati)?
+- [ ] Funziona in cloud (PC e telefono), se tocca i dati?
 - [ ] Gli importi sono arrotondati con `round2()` e mostrati con `fmtMoney()`?
 
 **Sicurezza**
@@ -159,8 +159,8 @@ Un commit = una modifica completa e verificata. Se il messaggio richiede
   solo con CI verde (PUB-1).
 - Si pubblica solo con `sh tests/pubblica.sh` (AGENTS §7).
 - Migrazioni del database **prima** del codice che le usa (PUB-3).
-- Dopo il push: attendere Pages, aprire il sito e provare accesso, Prova
-  locale, un salvataggio, vista telefono (PUB-2).
+- Dopo il push: attendere Pages, aprire il sito e provare accesso, un
+  salvataggio, vista telefono (PUB-2).
 - **Se qualcosa si rompe online:** `git revert` del commit, nuovo
   `CACHE_NAME`, push, verifica. Poi si cerca la causa con calma (PUB-4).
 - Versioni **Semantic Versioning** `MAJOR.MINOR.PATCH`. Per una release:

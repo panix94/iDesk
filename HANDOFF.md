@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 23 dicembre 2026 |
-| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v48`): passo 0.2 pubblicato (Prova locale tolta). Passi 0.1a-0.1c fatti; R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
+| **Stato** | Online e verificato il 23 dicembre 2026 (cache `idesk-v48`): passo 0.2 pubblicato (Prova locale tolta) e documenti delle regole aggiornati. Passi 0.1a-0.1c fatti; R.1-R.5, grafici 1-4, correzioni della home, calendario a tutta pagina |
 | **Fase attuale** | Fase 0, **passo 0.3** ([piano §4](docs/PIANO-FUNZIONI.md)): “Carica dati di esempio” nell'account. 0.1a, 0.1b, 0.1c e 0.2 fatti (database di prova separato con 9 tabelle e RLS attiva; smoke cloud verde in CI sulla richiesta e su `main`, con parte cloud obbligatoria su `main` e un test alla volta). I rami `fasce-0-1-5`, `correzioni-revisione`, `calendario-spazio`, `consegne-rigide` e gli accantonamenti Git sono superati: non usarli |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | Smoke test 132/132 in locale senza variabili (23 dicembre 2026, «Parte cloud saltata»), con client Supabase finto nel browser; parte cloud verde in CI sulla richiesta e su `main` (147/147), con verifica finale 0 utenti finti rimasti sul database di prova; database vero invariato («up to date») |
