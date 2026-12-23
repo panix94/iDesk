@@ -44,7 +44,8 @@ di AGENTS §7.
 
 **Decisioni dell'utente (23 dicembre 2026), chiuse:**
 
-1. **Collegamenti fissi.** Si scelgono alla creazione e poi non si cambiano:
+1. **Collegamenti fissi, nessuna eccezione.** Si scelgono alla creazione e
+   poi non si cambiano (se è sbagliato, si elimina e si rifà):
    - un **lavoro** ha un cliente preciso: non si può cambiare cliente;
    - un **intervento** ha un lavoro preciso: non si può cambiare lavoro;
    - un **appartamento** ha un cliente preciso: non si può cambiare cliente.

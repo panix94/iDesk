@@ -2347,6 +2347,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Collegamenti fissi: conferma dell'utente
+
+**Obiettivo:** «ospite vuol dire cliente, nessuna eccezione» (utente).
+
+**Modifiche:** `HANDOFF.md` §2 - la regola dei collegamenti fissi vale senza eccezioni. Solo documenti.
+
+**Test:** smoke test non rieseguito in locale (solo documenti), gira su GitHub.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo questa voce.
+
+**Prossimo:** invariato, vedi `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
