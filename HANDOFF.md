@@ -59,6 +59,12 @@ di AGENTS §7.
    Betulla e Noce restano nel codice ma non si rifiniscono: ci penserà
    l'utente più avanti. Vale al posto di "nei tre temi" di `AGENTS.md` e del
    piano. I controlli automatici sui temi già esistenti restano.
+3. **Un preventivo si trasforma in lavoro: importante, non va mai persa.**
+   Oggi c'è già (`create-job-from-quote` in `js/actions.js`): crea il lavoro
+   con cliente, appartamento e note del preventivo, una volta sola.
+   **Attenzione al passo 1.4 del piano:** mette ogni preventivo dentro un
+   lavoro e toglie `jobs.quote_id`, quindi così com'è scritto la farebbe
+   sparire. Prima di iniziare la Fase 1 va chiarito con l'utente come tenerla.
 
 | Ordine | Cosa | Note |
 |---|---|---|

@@ -2361,6 +2361,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Decisione: preventivo che si trasforma in lavoro
+
+**Obiettivo:** «e scrivi anche che voglio trasformare preventivo in lavoro, dovrei averlo gia detto ma e importante» (utente).
+
+**Modifiche:** `HANDOFF.md` §2 - decisione 3. Solo documenti.
+
+**Test:** letto il codice: la funzione esiste già. Smoke test non rieseguito in locale (solo documenti), gira su GitHub.
+
+**Problemi:** il passo 1.4 del piano la farebbe sparire: da chiarire con l'utente prima della Fase 1. Piano non modificato.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo questa voce.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
