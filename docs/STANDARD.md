@@ -175,9 +175,9 @@ vanno in **Supabase Storage** (cartella per utente, protetta da policy),
 nella tabella si salva solo il percorso. Prima del caricamento si riducono
 a lato lungo ≤ 1600 px, JPEG/WebP qualità ~0,8, ≤ 300 KB.
 
-**DAT-10 — Prova locale e cloud si comportano uguale.** Ogni metodo di
-`Store` ha la parte locale e la parte cloud con le stesse regole e gli
-stessi messaggi d'errore. Lo smoke test copre entrambe dove possibile.
+**DAT-10 — Dati solo in cloud.** La vecchia Prova locale è stata tolta:
+`Store` usa solo Supabase e non esistono rami locali. Lo smoke test copre
+il percorso cloud (client Supabase finto nel browser e parte cloud reale).
 
 **DAT-11 — Backup sempre completo.** Ogni tabella o campo nuovo entra
 nell'esportazione JSON, nell'importazione e, se utile, nel CSV. Il test di
@@ -358,8 +358,8 @@ smoke test il controllo che lo avrebbe scoperto. Una funzione nuova aggiunge
 almeno: il caso normale, il caso vuoto, un caso sbagliato (dato non valido).
 
 **TST-3 — Prova con tanti dati.** Le modifiche a liste, ricerche, riepilogo
-o calendario si provano anche con i dati di riferimento del §0 (generati in
-Prova locale da uno script di test), controllando i tempi del §0.
+o calendario si provano anche con i dati di riferimento del §0 (generati da
+uno script di test), controllando i tempi del §0.
 
 **TST-4 — Prova visiva.** Ogni modifica che si vede si controlla con foto
 a 1366×800, 390×844 e 360×740, **in tutti e tre i temi** (almeno PC e
@@ -377,7 +377,7 @@ cambiato, scrivendolo nel diario.
 
 **PUB-1 —** Si pubblica solo con CI verde.
 **PUB-2 —** Dopo ogni push: attendere GitHub Pages, aprire il sito, provare
-accesso, Prova locale, un salvataggio e la vista telefono.
+accesso, un salvataggio e la vista telefono.
 **PUB-3 —** Le migrazioni del database si applicano **prima** di pubblicare
 il codice che le usa, tramite il flusso GitHub Actions
 ([`docs/ADMIN-SETUP.md`](ADMIN-SETUP.md)).
@@ -413,7 +413,6 @@ e si scrive nel diario. Non copiare questi schemi nel codice nuovo.
 | DT-10 | `Store.saveMovement` | Giacenza calcolata dal telefono in due passi: conti sbagliati con due dispositivi | DAT-3 | Media |
 | DT-11 | `quotes.number` | Nessun vincolo di unicità: numeri duplicabili | DAT-2 | Alta |
 | DT-12 | Tutte le tabelle | Nessun controllo di modifiche contemporanee (manca `updated_at` su clienti/preventivi) | DAT-4 | Media |
-| DT-13 | `js/utils.js` `localData` | Dati locali illeggibili → ripartenza da zero in silenzio, poi sovrascritti | DAT-8 | Alta |
 | DT-14 | Policy RLS | Non verificano che cliente/lavoro collegati siano dello stesso utente | SIC-3 | Bassa |
 | DT-15 | `index.html` | Manca la Content-Security-Policy; password minima 6 caratteri | SIC-12, SIC-10 | Media |
 | DT-16 | `js/render.js`, `js/modals.js` | Oltre 1.200 righe ciascuno; liste costruite con ricerche annidate | COD-1, PRE-4 | Bassa |
