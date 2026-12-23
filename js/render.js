@@ -304,6 +304,16 @@ function renderOnboarding() {
   }
 
   box.hidden = false;
+  const sampleInvite = accountIsEmpty()
+    ? '<div class="sample-invite" id="onboarding-sample">' +
+        '<h4>Prova con dati di esempio</h4>' +
+        '<p class="muted small">Carica clienti, preventivi, lavori e movimenti inventati per vedere iDesk in funzione. Sono segnati come esempio e puoi eliminarli quando vuoi.</p>' +
+        '<div class="btn-row">' +
+          '<button type="button" class="btn ghost" data-action="load-sample-data"' + (state.sampleBusy ? ' disabled' : '') + '>Carica dati di esempio</button>' +
+          '<button type="button" class="btn ghost danger" data-action="delete-sample-data" disabled>Elimina dati di esempio</button>' +
+        '</div>' +
+      '</div>'
+    : '';
   box.innerHTML =
     '<h3>Per iniziare in 4 passi</h3>' +
     '<p class="muted small">Manca poco: segna in ordine questi quattro punti e iDesk è pronto.</p>' +
@@ -314,7 +324,8 @@ function renderOnboarding() {
         '<span>' + esc(s.text) + '</span>' +
       '</li>'
     ).join('') +
-    '</ul>';
+    '</ul>' +
+    sampleInvite;
 }
 
 /* La home "Oggi" (dashboard, promemoria, soldi del mese, lavori aperti) è in js/home.js. */
@@ -1145,6 +1156,29 @@ function renderSettingsInfo() {
     '<div class="connection-line"><span>Account</span><strong>' + esc(account) + '</strong></div>' +
     '<div class="connection-line"><span>Dove sono i dati</span><strong>Sincronizzati online</strong></div>' +
     '<div class="connection-line"><span>Database</span><strong>' + (getConfig() ? 'Collegato' : 'Non configurato') + '</strong></div>';
+
+  renderSampleDataPanel();
+}
+
+function renderSampleDataPanel() {
+  const status = $('#sample-data-status');
+  const loadBtn = $('#btn-load-sample');
+  const deleteBtn = $('#btn-delete-sample');
+  if (!status && !loadBtn && !deleteBtn) return;
+
+  const summary = sampleDataSummary();
+  const hasSamples = summary.total > 0;
+  const busy = state.sampleBusy === true;
+
+  if (status) {
+    status.textContent = hasSamples
+      ? 'Dati di esempio presenti: ' + summary.clients + ' clienti, ' + summary.apartments + ' immobili, ' +
+        summary.quotes + ' preventivi, ' + summary.jobs + ' lavori e altro ancora.'
+      : 'Nessun dato di esempio nell’account.';
+    status.classList.toggle('has-data', hasSamples);
+  }
+  if (loadBtn) loadBtn.disabled = busy || hasSamples;
+  if (deleteBtn) deleteBtn.disabled = busy || !hasSamples;
 }
 
 function fillSettingsForms() {

@@ -184,12 +184,12 @@ Variabili opzionali:
 La parte cloud sostituisce indirizzo e chiave solo nel browser del test
 (`Page.addScriptToEvaluateOnNewDocument`, senza toccare `js/config.js`),
 crea due utenti finti con email e password casuali mai stampate, controlla
-registrazione, uscita e nuovo accesso, salva e rilegge dopo ricarica
-cliente, preventivo, lavoro e intervento, verifica che l'utente B non veda
-i dati di A e alla fine elimina entrambi gli utenti con
-`delete_my_account()` anche se un controllo fallisce. Se Supabase rifiuta
-un dominio finto prova i successivi domini riservati; non usa mai email
-vere.
+registrazione, uscita e nuovo accesso, carica e poi elimina i dati di
+esempio segnati con `is_sample`, salva e rilegge dopo ricarica cliente,
+preventivo, lavoro e intervento, verifica che l'utente B non veda i dati
+di A e alla fine elimina entrambi gli utenti con `delete_my_account()`
+anche se un controllo fallisce. Se Supabase rifiuta un dominio finto prova
+i successivi domini riservati; non usa mai email vere.
 
 I controlli principali usano un client Supabase finto iniettato nel browser del
 test: i dati restano nel `localStorage` del profilo di prova, ma l'app segue lo
@@ -258,14 +258,23 @@ Il test:
 44. controlla il flusso GitHub: il lavoro `smoke` riceve i due segreti del
     database di prova, `concurrency` mette i test in coda e su `main` la
     parte cloud saltata vale come errore.
-45. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
+45. passo 0.3 — dati di esempio: account vuoto con invito in Oggi e
+    pannello in Impostazioni; caricamento di 113 righe tutte con
+    `is_sample = true` e collegamenti risolti (8 clienti, 11 immobili,
+    12 preventivi, 9 lavori, 26 interventi, 13 soldi, 8 materiali,
+    18 movimenti, 8 voci listino); backup JSON e CSV con il segno di
+    esempio; eliminazione con conferma che lascia intatti i dati veri,
+    compreso un dato vero collegato a un esempio; importazione che
+    conserva `is_sample`.
+46. parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): database di
     prova usato dal browser; utente A registrato, uscita e nuovo accesso;
+    dati di esempio caricati con `is_sample` ed eliminati senza residui;
     cliente, preventivo, lavoro e intervento salvati e riletti dopo la
     ricarica; utente B registrato e senza i dati di A; nessun utente finto
     rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 132 controlli
-in locale; con la parte cloud attiva sono 147. Senza le due variabili di
+Esce con codice 1 se un controllo fallisce. Totale attuale: 138 controlli
+in locale; con la parte cloud attiva sono 155. Senza le due variabili di
 prova stampa «Parte cloud saltata» e non la conta come superata. Gira
 anche in automatico su GitHub a ogni push/PR (job «Test automatico
 (Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server

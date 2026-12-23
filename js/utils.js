@@ -159,7 +159,8 @@ const state = {
   selectedClientId: null,
   installPrompt: null,
   editingQuote: null,
-  trialStartedAt: null
+  trialStartedAt: null,
+  sampleBusy: false
 };
 
 /* ---------- Dati dell'attività ---------- */

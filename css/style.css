@@ -907,6 +907,17 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .onb-icon { font-weight: 800; color: var(--primary-ink); min-width: 20px; text-align: center; }
 .onboarding-list li.done .onb-icon { color: var(--green); }
 
+.sample-invite {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.sample-invite h4 { margin: 0 0 4px; font-size: .95rem; }
+.sample-invite p { margin: 0; }
+.sample-invite .btn-row { margin-top: 10px; }
+.sample-status { margin: 12px 0 0; font-size: .86rem; color: var(--muted); }
+.sample-status.has-data { color: var(--ink); font-weight: 600; }
+
 .panel.reminder-box {
   margin-bottom: 16px;
   padding: 14px 16px;

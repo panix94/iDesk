@@ -105,3 +105,4 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261215120600_data_intervento_listino.sql`](20261215120600_data_intervento_listino.sql) | Data intervento sui lavori e tabella `price_items` |
 | [`20261215120700_interventi_calendario.sql`](20261215120700_interventi_calendario.sql) | Tabella `interventions` (calendario) |
 | [`20261216120000_clienti_email_telefoni.sql`](20261216120000_clienti_email_telefoni.sql) | `clients.email` e `clients.phones` |
+| [`20261223120000_dati_esempio.sql`](20261223120000_dati_esempio.sql) | Colonna `is_sample` su tutte e 9 le tabelle (dati di esempio eliminabili) |

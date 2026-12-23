@@ -325,7 +325,11 @@ function exportData(kind) {
   }
 
   if (kind === 'clients') {
-    const rows = state.clients.map((c) => ({ ...c, telefoni: clientPhones(c).join(' | ') }));
+    const rows = state.clients.map((c) => ({
+      ...c,
+      telefoni: clientPhones(c).join(' | '),
+      di_esempio: c.is_sample === true ? 'Sì' : 'No'
+    }));
     const csv = toCsv(rows, [
       { key: 'name', label: 'Nome' },
       { key: 'phone', label: 'Telefono' },
@@ -333,7 +337,8 @@ function exportData(kind) {
       { key: 'email', label: 'Email' },
       { key: 'address', label: 'Indirizzo' },
       { key: 'notes', label: 'Note' },
-      { key: 'created_at', label: 'Creato il' }
+      { key: 'created_at', label: 'Creato il' },
+      { key: 'di_esempio', label: 'Di esempio' }
     ]);
     downloadFile('idesk-clienti-' + today + '.csv', csv, 'text/csv;charset=utf-8');
     toast('File clienti scaricato.', 'success');
@@ -346,7 +351,8 @@ function exportData(kind) {
       cliente: clientName(q.client_id),
       righe: (Array.isArray(q.lines) ? q.lines : [])
         .map((l) => [l.description || '', l.qty, l.price, l.vat].join(' x '))
-        .join(' | ')
+        .join(' | '),
+      di_esempio: q.is_sample === true ? 'Sì' : 'No'
     }));
     const csv = toCsv(rows, [
       { key: 'number', label: 'Numero' },
@@ -357,7 +363,8 @@ function exportData(kind) {
       { key: 'vat_total', label: 'IVA' },
       { key: 'total', label: 'Totale' },
       { key: 'notes', label: 'Note' },
-      { key: 'righe', label: 'Righe' }
+      { key: 'righe', label: 'Righe' },
+      { key: 'di_esempio', label: 'Di esempio' }
     ]);
     downloadFile('idesk-preventivi-' + today + '.csv', csv, 'text/csv;charset=utf-8');
     toast('File preventivi scaricato.', 'success');
@@ -365,14 +372,19 @@ function exportData(kind) {
   }
 
   if (kind === 'jobs') {
-    const rows = state.jobs.map((j) => ({ ...j, cliente: clientName(j.client_id) }));
+    const rows = state.jobs.map((j) => ({
+      ...j,
+      cliente: clientName(j.client_id),
+      di_esempio: j.is_sample === true ? 'Sì' : 'No'
+    }));
     const csv = toCsv(rows, [
       { key: 'title', label: 'Titolo' },
       { key: 'cliente', label: 'Cliente' },
       { key: 'status', label: 'Stato' },
       { key: 'notes', label: 'Note' },
       { key: 'created_at', label: 'Creato il' },
-      { key: 'updated_at', label: 'Aggiornato il' }
+      { key: 'updated_at', label: 'Aggiornato il' },
+      { key: 'di_esempio', label: 'Di esempio' }
     ]);
     downloadFile('idesk-lavori-' + today + '.csv', csv, 'text/csv;charset=utf-8');
     toast('File lavori scaricato.', 'success');
@@ -411,7 +423,8 @@ async function importBackupData(data) {
       phones: importedPhones,
       email: String(c.email || '').trim(),
       address: String(c.address || '').trim(),
-      notes: String(c.notes || '').trim()
+      notes: String(c.notes || '').trim(),
+      is_sample: c.is_sample === true
     });
     const created = state.clients.find((x) => !beforeIds.has(x.id));
     if (created) { clientMap.set(c.id, created.id); counts.clients++; }
@@ -431,7 +444,8 @@ async function importBackupData(data) {
       lat: a.lat, lng: a.lng,
       verified: a.verified === true,
       source: String(a.source || '').trim(),
-      notes: String(a.notes || '').trim()
+      notes: String(a.notes || '').trim(),
+      is_sample: a.is_sample === true
     });
     const created = state.apartments.find((x) => !beforeIds.has(x.id));
     if (created) { apartmentMap.set(a.id, created.id); counts.apartments++; }
@@ -458,7 +472,8 @@ async function importBackupData(data) {
       vat_total: totals.vatTotal,
       total: totals.total,
       payments: normalizePayments(q.payments),
-      notes: String(q.notes || '').trim()
+      notes: String(q.notes || '').trim(),
+      is_sample: q.is_sample === true
     });
     const created = state.quotes.find((x) => !beforeIds.has(x.id));
     if (created) { quoteMap.set(q.id, created.id); counts.quotes++; }
@@ -475,7 +490,8 @@ async function importBackupData(data) {
       work_date: String(j.work_date || '').slice(0, 10) || null,
       title: String(j.title || '').trim() || 'Lavoro importato',
       status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
-      notes: String(j.notes || '').trim()
+      notes: String(j.notes || '').trim(),
+      is_sample: j.is_sample === true
     });
     const created = state.jobs.find((x) => !beforeIds.has(x.id));
     if (created) { jobMap.set(j.id, created.id); counts.jobs++; }
@@ -486,7 +502,8 @@ async function importBackupData(data) {
     if (!newJobId) continue;
     await Store.insertInterventionRecord({
       ...normalizeIntervention(i),
-      job_id: newJobId
+      job_id: newJobId,
+      is_sample: i.is_sample === true
     });
     counts.interventions++;
   }
@@ -501,7 +518,8 @@ async function importBackupData(data) {
       unit_cost: Number(m.unit_cost) || 0,
       supplier: String(m.supplier || '').trim(),
       reorder_level: Number(m.reorder_level) || 0,
-      notes: String(m.notes || '').trim()
+      notes: String(m.notes || '').trim(),
+      is_sample: m.is_sample === true
     });
     const created = state.materials.find((x) => !beforeIds.has(x.id));
     if (created) { materialMap.set(m.id, created.id); counts.materials++; }
@@ -518,7 +536,8 @@ async function importBackupData(data) {
       unit_cost: Number(mv.unit_cost) || 0,
       date: String(mv.date || '').slice(0, 10) || todayISO(),
       supplier: String(mv.supplier || '').trim(),
-      notes: String(mv.notes || '').trim()
+      notes: String(mv.notes || '').trim(),
+      is_sample: mv.is_sample === true
     });
     counts.movements++;
   }
@@ -529,13 +548,14 @@ async function importBackupData(data) {
       ...normalized,
       id: null,
       job_id: jobMap.get(normalized.job_id) || null,
-      quote_id: quoteMap.get(normalized.quote_id) || null
+      quote_id: quoteMap.get(normalized.quote_id) || null,
+      is_sample: e.is_sample === true
     });
     counts.entries++;
   }
 
   for (const p of priceItems) {
-    await Store.savePriceItem({ ...normalizePriceItem(p), id: null });
+    await Store.savePriceItem({ ...normalizePriceItem(p), id: null, is_sample: p.is_sample === true });
     counts.priceItems++;
   }
 
