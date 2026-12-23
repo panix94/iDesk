@@ -27,7 +27,7 @@ AGENTS.md (il §7 "Consegne vincolanti" vale alla lettera), HANDOFF.md,
 le ultime 2 voci di DIARIO.md, docs/STANDARD.md e docs/PIANO-FUNZIONI.md.
 Poi esegui: git config core.hooksPath .githooks
 
-Compito: prima i lavori sicuri in HANDOFF §2, poi i passi "da fare" in
+Compito: prima i lavori numerati in HANDOFF §2, poi i passi "da fare" in
 docs/PIANO-FUNZIONI.md §2, uno per volta e in ordine, esattamente come sono scritti. Le decisioni sono già prese: non
 cambiarle e non aggiungere niente.
 
@@ -42,13 +42,31 @@ di AGENTS §7.
 
 ## 2. Prossimi passi
 
+**Decisioni dell'utente (23 dicembre 2026), chiuse:**
+
+1. **Collegamenti fissi.** Si scelgono alla creazione e poi non si cambiano:
+   - un **lavoro** ha un cliente preciso: non si può cambiare cliente;
+   - un **intervento** ha un lavoro preciso: non si può cambiare lavoro;
+   - un **appartamento** ha un cliente preciso: non si può cambiare cliente.
+
+   Nelle finestre di modifica il collegamento si legge ma non si cambia.
+   **Oggi non è ancora così:** in "Modifica lavoro" (`#job-client`) e
+   "Modifica intervento" (`#intervention-job`) la scelta è aperta;
+   l'appartamento non ha già una scelta del cliente. Vale anche per i passi
+   della Fase 1 e per il database.
+2. **Solo tema Metro.** Si sviluppa, si guarda e si fotografa solo Metro.
+   Betulla e Noce restano nel codice ma non si rifiniscono: ci penserà
+   l'utente più avanti. Vale al posto di "nei tre temi" di `AGENTS.md` e del
+   piano. I controlli automatici sui temi già esistenti restano.
+
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | Soldi e Magazzino più larghi dello schermo a 360 px, nei tre temi (Soldi 367-376, Magazzino 379-388) | Lavoro **sicuro**, solo grafica. Test: come «Impostazioni dentro lo schermo» in `tests/smoke.mjs`, confrontando con la larghezza **impostata** |
-| 2 | Passi **0.6a**-0.8c, uno per volta | Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Quasi tutti **delicati**: meglio un modello forte |
-| 3 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
-| Alla prossima revisione | Togliere DT-7, DT-8 e DT-24 da `docs/STANDARD.md` §10: risolti con 0.4 e 0.5 | File protetto |
-| Da confermare | Solo tema Metro durante lo sviluppo, Betulla e Noce nascosti e rifiniti alla fine | L'utente preferirebbe Metro; **non farlo** finché non conferma. Fino ad allora si prova nei tre temi |
+| 1 | **Solo Metro nell'app:** Metro per tutti, anche per chi aveva scelto altro; in Impostazioni non si vedono più gli altri temi né Automatico | `js/theme.js`, `index.html`. Tocca i controlli sui temi in `tests/smoke.mjs`: **delicato** |
+| 2 | **Collegamenti fissi** in lavoro e intervento (decisione 1), con un controllo nuovo per ciascuno | `js/modals.js`, `js/store.js`: **delicato** |
+| 3 | Soldi e Magazzino più larghi dello schermo a 360 px (in Metro: Soldi 367, Magazzino 379) | Lavoro **sicuro**, solo grafica. Test: come «Impostazioni dentro lo schermo» in `tests/smoke.mjs`, confrontando con la larghezza **impostata** |
+| 4 | Passi **0.6a**-0.8c, uno per volta | Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Quasi tutti **delicati**: meglio un modello forte |
+| 5 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
+| Alla prossima revisione | Togliere DT-7, DT-8 e DT-24 da `docs/STANDARD.md` §10 (risolti con 0.4 e 0.5); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
 | Da confermare | Idee di una bozza "0.9": durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro, calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
 

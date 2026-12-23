@@ -2333,6 +2333,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 23 dicembre 2026 - Decisioni: collegamenti fissi e solo tema Metro
+
+**Obiettivo:** «scrivi in handoff che un lavoro ha un ospite preciso e non posso cambiarlo e la stessa cosa per intervento che non posso cambiare lavoro. stessa cosa per appartamento» e «voglio portare avanti solo metro, gli altir temi ci pensero dopo» (utente).
+
+**Modifiche:** `HANDOFF.md` §2 - le due decisioni e i lavori che ne derivano. Solo documenti: l'app non è cambiata. "Ospite" è stato inteso come "cliente".
+
+**Test:** letto il codice: oggi lavoro e intervento permettono ancora di cambiare il collegamento; l'appartamento no. Smoke test non rieseguito in locale (solo documenti), gira su GitHub.
+
+**Pubblicazione:** la correzione di Impostazioni è online, `d3f1293` (richiesta n. 12), sito in `idesk-v52`. Questi documenti con `sh tests/pubblica.sh`.
+
+**Prossimo:** solo Metro nell'app e collegamenti fissi (delicati), poi Soldi e Magazzino a 360 px (sicuro).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
