@@ -41,11 +41,12 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Passo 0.6a**, poi 0.6b-0.8c uno per volta | Ogni passo ha la sua scheda con file, istruzioni e test ([piano §4](docs/PIANO-FUNZIONI.md)) |
+| 1 | Lavoro **sicuro**: larghezza di Impostazioni sul telefono (riga "Difetto da correggere") | Adatto a un modello economico |
+| 2 | **Passo 0.6a**, poi 0.6b-0.8c uno per volta | Ogni passo ha la sua scheda con file, istruzioni e test ([piano §4](docs/PIANO-FUNZIONI.md)). Sono **delicati**: aspettano la revisione ([AGENTS §8](AGENTS.md)) |
 | Poi | Resto della **Fase 0** (0.6a–0.8c) | `updated_at`, archivio file, libreria bloccata |
 | Difetto da correggere | Su telefono la pagina Impostazioni è più larga dello schermo nei temi Betulla e Noce (430 e 399 px su 390) | Piccolo lavoro a parte, solo grafica. Test: `document.documentElement.scrollWidth` non supera la larghezza **impostata** (390 e 360), nei tre temi |
 | Da confermare | Idee trovate in una bozza "0.9", non approvate: durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro; calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
-| 2 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta; a fine fase l'utente prova |
+| 3 | **Fasi 1–5**: struttura cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | Una fase per volta; a fine fase l'utente prova |
 | Già fatto dall'utente | Backup `idesk-situazioni-inventate.json` importato nel proprio account il 17 dicembre 2026 | Rigenerabile con `python tests/dati-esempio/genera.py file.json` |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
 
@@ -94,6 +95,8 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Repository | https://github.com/panix94/iDesk (pubblico) |
 | Database | Supabase, progetto `brnmxombgeaxcdtubfcr`; collegamento in [`js/config.js`](js/config.js) (solo chiave pubblica) |
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
+| Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
+| Lavori in attesa di revisione | Nessuno |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
 | Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261223120000_dati_esempio.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
