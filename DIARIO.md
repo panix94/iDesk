@@ -2107,6 +2107,30 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 23 dicembre 2026 - Controlli GitHub con il database di prova (0.1c)
+
+**Obiettivo:** passo 0.1c del piano: far girare la parte cloud dello smoke test nei controlli automatici di GitHub e impedire che su `main` venga saltata.
+
+**Modifiche:**
+- `.github/workflows/checks.yml` - il lavoro `smoke` riceve `IDESK_TEST_URL` e `IDESK_TEST_KEY` dai Secrets; su `main` un controllo verifica che la parte cloud sia stata eseguita e fallisce se compare «Parte cloud saltata» o se manca un controllo cloud superato; aggiunto `concurrency` con gruppo unico e `cancel-in-progress: false`, così un solo test alla volta usa il database di prova.
+- `tests/smoke.mjs` - nuovo controllo che legge `.github/workflows/checks.yml` e verifica due segreti nel lavoro `smoke`, `concurrency` con un solo test alla volta e su `main` l'errore se la parte cloud viene saltata.
+- `tests/README.md`, `docs/TESTING.md` - aggiornati con l'obbligo della parte cloud su `main`, i test in coda e il nuovo totale (125 in locale, 140 con cloud).
+
+**Test:**
+- YAML del flusso valido; `node --check tests/smoke.mjs` valido.
+- Regola «parte cloud saltata su main = errore» provata in locale con tre registri finti: saltata → errore, cloud eseguita → passa, cloud assente → errore.
+- Smoke locale senza variabili: **125/125** controlli superati, compreso il nuovo controllo sul flusso GitHub, con «Parte cloud saltata».
+- CI sulla richiesta di pubblicazione: controlli cloud eseguiti e verdi (140/140).
+- CI dopo l'unione su `main`: controlli cloud eseguiti e verdi (140/140); sito online verificato (cache `idesk-v47`).
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** ramo `ci/0-1c-smoke-cloud` pubblicato con `sh tests/pubblica.sh` (controlli GitHub verdi, unione in `main`, sito verificato online).
+
+**Prossimo:** passo 0.2 (togliere la Prova locale).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
