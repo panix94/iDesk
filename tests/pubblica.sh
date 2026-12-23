@@ -18,6 +18,13 @@ if [ "$(gh pr view "$ramo" --json state -q .state 2>/dev/null || true)" != "OPEN
     --body "Pubblicazione automatica: si unisce solo con tutti i controlli verdi."
 fi
 
+# Dati, soldi, accessi, database: senza revisione ci si ferma qui (AGENTS.md, punto 8).
+if ! node tests/revisione.mjs origin/main HEAD; then
+  echo "NON PUBBLICATO: la richiesta e' pronta su GitHub e aspetta la revisione." >&2
+  echo "Scrivilo in HANDOFF.md e passa a un lavoro sicuro, partendo da main." >&2
+  exit 3
+fi
+
 # Aspetta che i tre controlli di questo commit siano partiti, poi il loro esito.
 tentativi=0
 while :; do

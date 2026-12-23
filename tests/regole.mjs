@@ -43,6 +43,10 @@ const changed = changes.map((c) => c.path);
 const errors = [];
 const rule = (ok, message) => { if (!ok) errors.push(message); };
 
+/* Permesso dell'utente, dichiarato nel messaggio del commit. */
+const messages = git('log', '--format=%B', base + '..HEAD') + '\n' + (process.env.IDESK_MESSAGGIO || '');
+const approved = /^Approvato-dall-utente: \S.{9,}/m.test(messages);
+
 /* 1. Il diario si allunga, non si taglia: ogni voce vecchia resta. */
 const diaryBefore = before('DIARIO.md');
 const diaryNow = now('DIARIO.md') || '';
@@ -75,6 +79,13 @@ const checksBefore = countChecks(before('tests/smoke.mjs'));
 const checksNow = countChecks(now('tests/smoke.mjs'));
 rule(checksNow >= checksBefore, 'tests/smoke.mjs: controlli diminuiti da ' + checksBefore + ' a ' + checksNow + '.');
 
+/* 4b. Ogni controllo già esistente resta: toglierne uno e aggiungerne un
+       altro più facile lascerebbe uguale il numero. */
+const checkNames = (text) => [...String(text || '').matchAll(/\bcheck\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2]);
+const namesNow = new Set(checkNames(now('tests/smoke.mjs')));
+const lostChecks = [...new Set(checkNames(before('tests/smoke.mjs')))].filter((name) => !namesNow.has(name));
+rule(!lostChecks.length || approved, 'tests/smoke.mjs: controlli spariti o rinominati: ' + lostChecks.slice(0, 3).join(' / '));
+
 /* 5. Se cambia l'app, cambia la versione della cache. */
 const cacheName = (text) => (/CACHE_NAME = '([^']+)'/.exec(String(text || '')) || [])[1];
 const assets = changed.filter((p) => /^(css\/|js\/|fonts\/|icons\/|index\.html$|manifest\.json$)/.test(p));
@@ -96,12 +107,21 @@ rule(!oldMigrations.length, 'Migrazioni già esistenti modificate: ' + oldMigrat
 
 /* 8. Regole e controlli: si cambiano solo con il permesso dell'utente,
       dichiarato nel messaggio del commit, così resta visibile. */
-const guarded = changed.filter((p) => /^(AGENTS\.md|CONTRIBUTING\.md|docs\/STANDARD\.md|tests\/regole\.mjs|tests\/pubblica\.sh|\.githooks\/|\.github\/workflows\/)/.test(p));
+const guarded = changed.filter((p) => /^(AGENTS\.md|CONTRIBUTING\.md|docs\/STANDARD\.md|tests\/regole\.mjs|tests\/revisione\.mjs|tests\/pubblica\.sh|\.githooks\/|\.github\/workflows\/)/.test(p));
 if (guarded.length) {
-  const messages = git('log', '--format=%B', base + '..HEAD') + '\n' + (process.env.IDESK_MESSAGGIO || '');
-  rule(/^Approvato-dall-utente: \S.{9,}/m.test(messages),
+  rule(approved,
     'Cambiate regole o controlli (' + guarded.join(', ') + ') senza la riga "Approvato-dall-utente: <parole dell\'utente, o passo del piano che nomina quel file>" nel commit.');
 }
+
+/* 9. Testi rovinati: caratteri nulli o illeggibili (codifica sbagliata). */
+const broken = (text) => (String(text || '').match(/[\u0000\ufffd]/g) || []).length;
+const ruined = changes.filter((c) => c.status !== 'D' && /\.(md|js|mjs|html|css|json|sql|yml|py|sh|txt)$/i.test(c.path))
+  .map((c) => c.path).filter((path) => broken(now(path)) > broken(before(path)));
+rule(!ruined.length, 'File con caratteri rovinati (salvali in UTF-8, non con ">" o ">>" di PowerShell): ' + ruined.join(', '));
+
+/* 10. Niente file di lavoro lasciati nella cartella principale. */
+const strays = changes.filter((c) => c.status === 'A' && !c.path.includes('/')).map((c) => c.path);
+rule(!strays.length || approved, 'File nuovi nella cartella principale: ' + strays.join(', ') + '. Se sono file di lavoro, toglili.');
 
 if (errors.length) {
   console.error('CONSEGNE NON RISPETTATE (confronto con ' + base + '):');

@@ -1030,6 +1030,13 @@ async function run() {
       && cloudGate.includes('Parte cloud saltata')
       && cloudGate.includes('OK   Parte cloud:')
   );
+  const publishScript = readFileSync(new URL('./pubblica.sh', import.meta.url), 'utf8');
+  const reviewAt = publishScript.indexOf('if ! node tests/revisione.mjs origin/main HEAD; then');
+  check(
+    'Lavori delicati: revisione richiesta su GitHub e prima di pubblicare',
+    workflow.includes('node /tmp/revisione.mjs "$PRIMA" "$DOPO"') &&
+      reviewAt > 0 && reviewAt < publishScript.indexOf('gh pr merge')
+  );
 
   // Pagine pubbliche (presentazione, privacy, termini)
   const publicPages = await evaluate(`(async () => {

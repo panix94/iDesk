@@ -97,7 +97,7 @@ Con le due variabili il test:
   ricarica della pagina;
 - controlla che l'utente B non veda i dati di A;
 - alla fine elimina entrambi gli utenti con `delete_my_account()`, anche
-  se un controllo fallisce, e verifica che non possano pi� accedere.
+  se un controllo fallisce, e verifica che non possano più accedere.
 
 Le email, le password e la chiave non compaiono mai nei messaggi stampati.
 Non usare mai email vere: sono tutti indirizzi inventati.
@@ -188,8 +188,9 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     a gruppi.
 56. Passo 0.5: caricamento in 9 richieste, un solo tentativo per salvataggio,
     caricamento interrotto senza perdere i dati già mostrati.
-57. Nessun errore JavaScript.
-58. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+57. Lavori delicati: la revisione è richiesta su GitHub e prima di pubblicare.
+58. Nessun errore JavaScript.
+59. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

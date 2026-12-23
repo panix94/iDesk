@@ -184,10 +184,11 @@ Le decisioni le prende **l'utente**. Chi lavora le esegue **alla lettera**.
 6. **Niente copie di riserva** (`.bak`, `_backup`…) e niente lavoro
    lasciato negli accantonamenti Git: la storia sta nei commit.
 7. **Si pubblica a ogni passo finito, solo con `sh tests/pubblica.sh`**: va
-   online soltanto se tutti i controlli di GitHub sono verdi. Mai push
+   online soltanto se tutti i controlli di GitHub sono verdi e, per i lavori
+   delicati, dopo la revisione (§8). Mai push
    diretto su `main`, mai unire a mano una richiesta con controlli rossi.
 8. **Regole e controlli non si toccano** (`AGENTS.md`, `CONTRIBUTING.md`,
-   `docs/STANDARD.md`, `tests/regole.mjs`, `tests/pubblica.sh`,
+   `docs/STANDARD.md`, `tests/regole.mjs`, `tests/revisione.mjs`, `tests/pubblica.sh`,
    `.githooks/`, `.github/workflows/`), salvo richiesta dell'utente o passo
    del piano che nomina proprio quel file. Il commit riporta la riga
    `Approvato-dall-utente: <parole dell'utente, oppure "piano 0.1c">`.
@@ -203,6 +204,29 @@ GitHub. Una volta per ogni copia del progetto si attivano con:
 **Chiudi ogni sessione con questo resoconto:** richiesta · cosa ho fatto ·
 cosa non ho fatto · file toccati · ultima riga del test · dubbi per l'utente.
 
+## 8. Lavori sicuri e lavori delicati
+
+Lo decide `tests/revisione.mjs`, non chi lavora.
+
+- **Sicuri** (grafica, testi, documenti, schermate): vanno online da soli
+  con i controlli verdi.
+- **Delicati** (dati, soldi, accessi, database, regole, test modificati e
+  tutto ciò che non è nell'elenco dei file sicuri): `sh tests/pubblica.sh`
+  prepara la richiesta e si ferma con «IN ATTESA DI REVISIONE».
+
+**Se ti fermi lì, il lavoro è finito bene.** Scrivi in `HANDOFF.md` ramo e
+numero della richiesta, stato "in attesa di revisione" (**mai** "online"), e
+passa a un lavoro sicuro partendo da `main`. Se il passo successivo dipende
+da quello in attesa, fermati e dillo all'utente.
+
+**Chi revisiona:** solo un modello forte, quando l'utente glielo chiede in
+quella sessione. Chi ha scritto il codice in autonomia non si revisiona da
+solo. La revisione è: leggere tutto il diff, provare tanti dati (più dei
+dati di esempio), errori di rete ed eliminazioni, smoke test al 100%. Poi un
+commit con la riga
+`Revisionato: <commit controllato> - <modello> - <parole dell'utente>`.
+Scriverla senza che sia vero è una violazione grave.
+
 ---
 
 ## Promemoria rapido
@@ -215,4 +239,5 @@ cosa non ho fatto · file toccati · ultima riga del test · dubbi per l'utente.
 5. Una modifica piccola per volta, solo le righe necessarie.
 6. Sintassi + smoke test 100% + test nuovo + foto PC/telefono.
 7. Rileggo il mio `git diff` con la lista di controllo.
-8. Diario, handoff, commit. A ~300k di contesto: handoff e chat nuova.
+8. Lavoro delicato = si ferma e aspetta la revisione (§8).
+9. Diario, handoff, commit. A ~300k di contesto: handoff e chat nuova.

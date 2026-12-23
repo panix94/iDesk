@@ -279,8 +279,8 @@ Il test:
     ricarica; utente B registrato e senza i dati di A; nessun utente finto
     rimasto nel database di prova (`delete_my_account()`).
 
-Esce con codice 1 se un controllo fallisce. Totale attuale: 148 controlli
-in locale; con la parte cloud attiva sono 165. Senza le due variabili di
+Esce con codice 1 se un controllo fallisce. Totale attuale: 149 controlli
+in locale; con la parte cloud attiva sono 166. Senza le due variabili di
 prova stampa «Parte cloud saltata» e non la conta come superata. Gira
 anche in automatico su GitHub a ogni push/PR (job «Test automatico
 (Chrome)» in [`checks.yml`](../.github/workflows/checks.yml): server
