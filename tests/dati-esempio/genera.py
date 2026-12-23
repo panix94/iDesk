@@ -4,6 +4,7 @@
 # Crea un file JSON da importare con Impostazioni -> Importa backup:
 # 8 clienti, 11 immobili, 12 preventivi, 9 lavori, 26 interventi,
 # 9 foto disegnate, magazzino, spese/entrate, listino.
+# Tutte le righe hanno is_sample = true (dati di esempio).
 # Le date sono relative a oggi (interventi passati, di oggi e futuri).
 # Non contiene i dati dell'attivita' (non sostituisce quelli dell'utente).
 #
@@ -257,6 +258,11 @@ priceItems = [
     dict(description="Verniciatura all'acqua (al m²)", price=28, vat=22, notes=""),
 ]
 for k, p in enumerate(priceItems): p.update(id=f"p{k+1}")
+
+# Tutte le righe sono di esempio: l'app le elimina senza toccare quelle vere.
+for collezione in (clients, apartments, quotes, jobs, I, entries, materials, movements, priceItems):
+    for riga in collezione:
+        riga["is_sample"] = True
 
 backup = dict(app="iDesk", version=2, exported_at=f"{d(0)}T12:00:00Z",
               clients=clients, apartments=apartments, quotes=quotes, jobs=jobs, interventions=I,

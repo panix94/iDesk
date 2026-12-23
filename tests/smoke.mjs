@@ -527,6 +527,59 @@ async function cloudPart() {
       accessOk ? '' : (!loggedOutA ? 'uscita non riuscita' : (loggedInA && loggedInA.error) || 'accesso non riuscito'));
     if (!accessOk) throw new Error('nuovo accesso utente A non riuscito');
 
+    // Passo 0.3 in cloud: carica e poi elimina i dati di esempio
+    await evaluate(`showView('settings')`);
+    await sleep(400);
+    await evaluate(`document.querySelector('#btn-load-sample').click()`);
+    const sampleCloudLoaded = !!(await waitForValue(`state.sampleBusy === false && sampleDataCount() === 113`, 40000));
+    const sampleCloudCounts = sampleCloudLoaded ? await evaluate(`({
+      clients: state.clients.filter((c) => c.is_sample === true).length,
+      apartments: state.apartments.filter((a) => a.is_sample === true).length,
+      quotes: state.quotes.filter((q) => q.is_sample === true).length,
+      jobs: state.jobs.filter((j) => j.is_sample === true).length,
+      interventions: state.interventions.filter((i) => i.is_sample === true).length,
+      entries: state.entries.filter((e) => e.is_sample === true).length,
+      materials: state.materials.filter((m) => m.is_sample === true).length,
+      movements: state.materialMovements.filter((mv) => mv.is_sample === true).length,
+      prices: state.priceItems.filter((p) => p.is_sample === true).length,
+      all: SAMPLE_TABLE_KEYS.every((key) => state[key].length > 0 && state[key].every((r) => r.is_sample === true))
+    })`) : null;
+    const sampleCloudOk = !!(sampleCloudCounts && sampleCloudCounts.clients === 8 &&
+      sampleCloudCounts.apartments === 11 && sampleCloudCounts.quotes === 12 && sampleCloudCounts.jobs === 9 &&
+      sampleCloudCounts.interventions === 26 && sampleCloudCounts.entries === 13 && sampleCloudCounts.materials === 8 &&
+      sampleCloudCounts.movements === 18 && sampleCloudCounts.prices === 8 && sampleCloudCounts.all);
+    check('Parte cloud: dati di esempio caricati con is_sample', sampleCloudOk,
+      sampleCloudCounts ? JSON.stringify(sampleCloudCounts) : 'caricamento non riuscito');
+    if (!sampleCloudOk) throw new Error('dati di esempio non caricati nel database di prova');
+
+    await evaluate(`showView('settings')`);
+    await sleep(300);
+    const deleteBtnReady = await evaluate(`(() => {
+      const btn = document.querySelector('#btn-delete-sample');
+      if (!btn || btn.disabled) return false;
+      btn.click();
+      return true;
+    })()`);
+    const confirmOpen = deleteBtnReady ? !!(await waitForValue(`!document.querySelector('#confirm-modal').hidden`, 5000)) : false;
+    if (confirmOpen) await evaluate(`document.querySelector('#confirm-ok').click()`);
+    const sampleCloudDeleted = confirmOpen && !!(await waitForValue(`state.sampleBusy === false && sampleDataCount() === 0 &&
+      state.clients.length === 0 && state.quotes.length === 0 && state.jobs.length === 0`, 40000));
+    const directAfterDelete = sampleCloudDeleted ? await evaluate(`(async () => {
+      const tables = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'entries', 'materials', 'material_movements', 'price_items'];
+      let total = 0;
+      for (const table of tables) {
+        const { data, error } = await state.supa.from(table).select('id').limit(1);
+        if (error) return -1;
+        total += Array.isArray(data) ? data.length : 0;
+      }
+      return total;
+    })()`) : -2;
+    check('Parte cloud: dati di esempio eliminati senza residui', sampleCloudDeleted && directAfterDelete === 0,
+      'righe residue: ' + directAfterDelete);
+    if (!(sampleCloudDeleted && directAfterDelete === 0)) throw new Error('dati di esempio non eliminati dal database di prova');
+    await evaluate(`showView('dashboard')`);
+    await sleep(200);
+
     await createSampleData();
 
     await openPage('Page.reload', { ignoreCache: true });
@@ -1019,6 +1072,175 @@ async function run() {
   check(
     'Checklist primi passi visibile (4 passi)',
     onboardingStart.visible && onboardingStart.steps === 4
+  );
+
+  // Passo 0.3: dati di esempio nell'account
+  const sampleStart = await evaluate(`({
+    invite: !!document.querySelector('#onboarding-sample'),
+    onboardingButtons: document.querySelectorAll('#onboarding-sample [data-action="load-sample-data"], #onboarding-sample [data-action="delete-sample-data"]').length
+  })`);
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  const samplePanelEmpty = await evaluate(`({
+    panel: !!document.querySelector('#sample-data-panel'),
+    status: document.querySelector('#sample-data-status').textContent,
+    loadDisabled: document.querySelector('#btn-load-sample').disabled,
+    deleteDisabled: document.querySelector('#btn-delete-sample').disabled
+  })`);
+  check(
+    'Account vuoto: invito dati di esempio in Oggi e in Impostazioni',
+    sampleStart.invite && sampleStart.onboardingButtons === 2 &&
+      samplePanelEmpty.panel && /Nessun dato di esempio/.test(samplePanelEmpty.status) &&
+      !samplePanelEmpty.loadDisabled && samplePanelEmpty.deleteDisabled,
+    JSON.stringify({ sampleStart, samplePanelEmpty })
+  );
+
+  await evaluate(`document.querySelector('#btn-load-sample').click()`);
+  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 113`, 30000);
+  await sleep(200);
+  const sampleLoaded = await evaluate(`(() => {
+    const job = state.jobs.find((j) => j.quote_id);
+    const quote = job && state.quotes.find((q) => q.id === job.quote_id);
+    const client = quote && state.clients.find((c) => c.id === quote.client_id);
+    return {
+      total: sampleDataCount(),
+      counts: {
+        clients: state.clients.filter((r) => r.is_sample === true).length,
+        apartments: state.apartments.filter((r) => r.is_sample === true).length,
+        quotes: state.quotes.filter((r) => r.is_sample === true).length,
+        jobs: state.jobs.filter((r) => r.is_sample === true).length,
+        interventions: state.interventions.filter((r) => r.is_sample === true).length,
+        entries: state.entries.filter((r) => r.is_sample === true).length,
+        materials: state.materials.filter((r) => r.is_sample === true).length,
+        materialMovements: state.materialMovements.filter((r) => r.is_sample === true).length,
+        priceItems: state.priceItems.filter((r) => r.is_sample === true).length
+      },
+      allSample: SAMPLE_TABLE_KEYS.every((key) => Array.isArray(state[key]) && state[key].length > 0 && state[key].every((r) => r.is_sample === true)),
+      linksOk: !!(job && job.is_sample && quote && quote.is_sample && client && client.is_sample) &&
+        state.quotes.every((q) => state.clients.some((c) => c.id === q.client_id) && state.apartments.some((a) => a.id === q.apartment_id)) &&
+        state.jobs.every((j) => state.clients.some((c) => c.id === j.client_id)) &&
+        state.interventions.every((i) => state.jobs.some((j) => j.id === i.job_id)) &&
+        state.materialMovements.every((mv) => state.materials.some((m) => m.id === mv.material_id)),
+      status: document.querySelector('#sample-data-status').textContent,
+      loadDisabled: document.querySelector('#btn-load-sample').disabled,
+      deleteDisabled: document.querySelector('#btn-delete-sample').disabled,
+      onboardingInviteGone: !document.querySelector('#onboarding-sample')
+    };
+  })()`);
+  const expectedSampleCounts = { clients: 8, apartments: 11, quotes: 12, jobs: 9, interventions: 26, entries: 13, materials: 8, materialMovements: 18, priceItems: 8 };
+  check(
+    'Carica dati di esempio: 113 righe segnate come esempio e ben collegate',
+    sampleLoaded.total === 113 && sampleLoaded.allSample &&
+      Object.keys(expectedSampleCounts).every((key) => sampleLoaded.counts[key] === expectedSampleCounts[key]) &&
+      sampleLoaded.linksOk && sampleLoaded.loadDisabled && !sampleLoaded.deleteDisabled &&
+      sampleLoaded.onboardingInviteGone && /Dati di esempio presenti/.test(sampleLoaded.status),
+    JSON.stringify(sampleLoaded)
+  );
+
+  const sampleExports = await evaluate(`(() => {
+    const saved = [];
+    const previous = downloadFile;
+    downloadFile = (name, content) => { saved.push({ name: String(name), content: String(content) }); };
+    try {
+      exportData('json');
+      exportData('clients');
+      exportData('quotes');
+      exportData('jobs');
+    } finally {
+      downloadFile = previous;
+    }
+    const jsonFile = saved.find((f) => f.name.endsWith('.json'));
+    const backup = jsonFile ? JSON.parse(jsonFile.content) : {};
+    const keys = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'entries', 'materials', 'materialMovements', 'priceItems'];
+    const jsonOk = keys.every((key) => Array.isArray(backup[key]) && backup[key].length > 0 && backup[key].every((r) => r.is_sample === true));
+    const csvOk = [['idesk-clienti-'], ['idesk-preventivi-'], ['idesk-lavori-']].every(([prefix]) => {
+      const file = saved.find((f) => f.name.startsWith(prefix));
+      if (!file) return false;
+      const lines = file.content.replace(/^\\ufeff/, '').split(/\\r?\\n/).filter(Boolean);
+      return /;"Di esempio"$/.test(lines[0]) && lines.length > 1 && lines.slice(1).every((line) => /;"Sì"$/.test(line));
+    });
+    return { count: saved.length, jsonOk, csvOk };
+  })()`);
+  check(
+    'Backup JSON e CSV riportano il segno di esempio',
+    sampleExports.count === 4 && sampleExports.jsonOk && sampleExports.csvOk,
+    JSON.stringify(sampleExports)
+  );
+
+  const linkedSafety = await evaluate(`(async () => {
+    const sampleClient = state.clients.find((c) => c.name === 'Giulia Conti' && c.is_sample === true);
+    await Store.saveApartment({ client_id: sampleClient.id, label: 'Immobile vero', address: 'Via Vera 1', city: 'Milano', postal_code: '20100', lat: null, lng: null, verified: false, source: '', notes: '' });
+    const realApt = state.apartments.find((a) => a.label === 'Immobile vero');
+    const remaining = await Store.deleteSampleData();
+    const clientStill = state.clients.some((c) => c.id === sampleClient.id && c.is_sample === true);
+    const aptStill = state.apartments.some((a) => a.id === realApt.id && a.is_sample !== true && a.client_id === sampleClient.id);
+    const samplesLeft = state.quotes.filter((r) => r.is_sample === true).length + state.jobs.filter((r) => r.is_sample === true).length + state.apartments.filter((r) => r.is_sample === true).length;
+    await Store.deleteApartment(realApt.id);
+    const remainingAfter = await Store.deleteSampleData();
+    return { remaining, clientStill, aptStill, samplesLeft, remainingAfter, total: sampleDataCount() };
+  })()`);
+  check(
+    'Elimina esempi: un dato vero collegato resta e non viene cancellato',
+    linkedSafety.remaining === 1 && linkedSafety.clientStill && linkedSafety.aptStill &&
+      linkedSafety.samplesLeft === 0 && linkedSafety.remainingAfter === 0 && linkedSafety.total === 0,
+    JSON.stringify(linkedSafety)
+  );
+
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#btn-load-sample').click()`);
+  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 113`, 30000);
+  await evaluate(`(async () => {
+    await Store.saveClient({ name: 'Cliente vero', phones: ['333 000 1111'], email: '', address: 'Via Reale 1', notes: 'Dato vero' });
+    return true;
+  })()`);
+  await evaluate(`showView('settings')`);
+  await sleep(300);
+  const beforeSampleDelete = await evaluate(`({
+    samples: sampleDataCount(),
+    real: state.clients.filter((c) => c.name === 'Cliente vero' && c.is_sample !== true).length,
+    loadDisabled: document.querySelector('#btn-load-sample').disabled,
+    deleteDisabled: document.querySelector('#btn-delete-sample').disabled
+  })`);
+  await evaluate(`document.querySelector('#btn-delete-sample').click()`);
+  await waitForValue(`!document.querySelector('#confirm-modal').hidden`, 5000);
+  await evaluate(`document.querySelector('#confirm-ok').click()`);
+  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 0`, 30000);
+  await sleep(200);
+  const afterSampleDelete = await evaluate(`({
+    samples: sampleDataCount(),
+    real: state.clients.filter((c) => c.name === 'Cliente vero' && c.is_sample !== true).length,
+    totalClients: state.clients.length,
+    status: document.querySelector('#sample-data-status').textContent,
+    loadDisabled: document.querySelector('#btn-load-sample').disabled,
+    deleteDisabled: document.querySelector('#btn-delete-sample').disabled
+  })`);
+  check(
+    'Elimina dati di esempio con conferma: i dati veri restano',
+    beforeSampleDelete.samples === 113 && beforeSampleDelete.real === 1 &&
+      beforeSampleDelete.loadDisabled && !beforeSampleDelete.deleteDisabled &&
+      afterSampleDelete.samples === 0 && afterSampleDelete.real === 1 && afterSampleDelete.totalClients === 1 &&
+      /Nessun dato di esempio/.test(afterSampleDelete.status) &&
+      !afterSampleDelete.loadDisabled && afterSampleDelete.deleteDisabled,
+    JSON.stringify({ beforeSampleDelete, afterSampleDelete })
+  );
+
+  await evaluate(`(async () => {
+    const real = state.clients.find((c) => c.name === 'Cliente vero');
+    if (real) await Store.deleteClient(real.id);
+    showView('dashboard');
+    return true;
+  })()`);
+  await sleep(200);
+  const sampleReset = await evaluate(`({
+    empty: accountIsEmpty(),
+    invite: !!document.querySelector('#onboarding-sample'),
+    steps: document.querySelectorAll('#onboarding-box .onboarding-list li').length
+  })`);
+  check(
+    'Dopo l’eliminazione degli esempi l’account torna vuoto',
+    sampleReset.empty && sampleReset.invite && sampleReset.steps === 4,
+    JSON.stringify(sampleReset)
   );
 
   // Importi: il punto delle migliaia non deve mancare (DT-1, UI-1)
@@ -2561,7 +2783,7 @@ async function run() {
       materials: [{ id: 'old-m1', name: 'Materiale importato', unit: 'pz', quantity: 10, unit_cost: 2, supplier: '', reorder_level: 0, notes: '' }],
       materialMovements: [{ id: 'old-mv1', material_id: 'old-m1', job_id: 'old-j1', kind: 'uso', quantity: 2, unit_cost: 2, date: todayISO(), supplier: '', notes: '' }],
       entries: [{ id: 'old-e1', kind: 'spesa', amount: 15, date: todayISO(), category: 'Varie', description: 'Spesa importata', contact_name: '', method: 'Carta', job_id: 'old-j1', quote_id: null, notes: '' }],
-      priceItems: [{ id: 'old-p1', description: 'Voce importata listino', price: 30, vat: 22, notes: '' }]
+      priceItems: [{ id: 'old-p1', description: 'Voce importata listino', price: 30, vat: 22, notes: '', is_sample: true }]
     };
     const file = new File([JSON.stringify(data)], 'backup.json', { type: 'application/json' });
     const input = document.querySelector('#import-backup-file');
@@ -2590,14 +2812,15 @@ async function run() {
       interventions: state.interventions.filter((i) => i.title === 'Sopralluogo importato').length,
       materials: state.materials.filter((m) => m.name === 'Materiale importato').length,
       entries: state.entries.filter((e) => e.description === 'Spesa importata').length,
-      prices: state.priceItems.filter((p) => p.description === 'Voce importata listino').length
+      prices: state.priceItems.filter((p) => p.description === 'Voce importata listino').length,
+      samplePreserved: (state.priceItems.find((p) => p.description === 'Voce importata listino') || {}).is_sample === true && (state.clients.find((c) => c.name === 'Cliente Importato') || {}).is_sample === false
     };
   })()`);
 
   check(
     'Backup importato con collegamenti rimappati',
     imported.clients === 1 && imported.linked && imported.interventions === 1 &&
-      imported.materials === 1 && imported.entries === 1 && imported.prices === 1,
+      imported.materials === 1 && imported.entries === 1 && imported.prices === 1 && imported.samplePreserved,
     JSON.stringify(imported)
   );
 

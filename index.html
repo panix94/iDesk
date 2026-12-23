@@ -488,6 +488,16 @@
               </div>
             </section>
 
+            <section class="panel" id="sample-data-panel">
+              <h3>Dati di esempio</h3>
+              <p class="muted small">Prova iDesk con clienti, preventivi, lavori e movimenti inventati. Sono segnati come esempio e si eliminano senza toccare i tuoi dati veri.</p>
+              <p class="sample-status" id="sample-data-status" aria-live="polite"></p>
+              <div class="btn-row">
+                <button type="button" class="btn ghost" id="btn-load-sample" data-action="load-sample-data">Carica dati di esempio</button>
+                <button type="button" class="btn ghost danger" id="btn-delete-sample" data-action="delete-sample-data">Elimina dati di esempio</button>
+              </div>
+            </section>
+
             <section class="panel">
               <h3>Privacy e documenti</h3>
               <p class="muted small">Le regole su dati personali e uso del servizio.</p>
@@ -1218,6 +1228,7 @@
   <script src="js/config.js"></script>
   <!-- Logica divisa per sezione (ADR-010): l'ordine conta, utils per primo -->
   <script src="js/utils.js"></script>
+  <script src="js/esempio.js"></script>
   <script src="js/store.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/render.js"></script>

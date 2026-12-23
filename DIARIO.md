@@ -2181,6 +2181,35 @@ online risponde con `idesk-v36`, `js/theme.js` e caratteri raggiungibili.
 
 ---
 
+## 23 dicembre 2026 - Dati di esempio nell'account (0.3)
+
+**Obiettivo:** passo 0.3 del piano: caricare nell'account dei dati di esempio inventati (senza foto disegnate) ed eliminarli senza toccare i dati veri, da Impostazioni o dal riquadro «Per iniziare» di Oggi quando l'account è vuoto.
+
+**Modifiche:**
+- `supabase/migrations/20261223120000_dati_esempio.sql` - nuova migrazione: colonna `is_sample boolean not null default false` su tutte e 9 le tabelle; `supabase/schema.sql` aggiornato; `supabase/migrations/README.md` con la riga nuova.
+- `js/esempio.js` - nuova libreria con la stessa logica di `tests/dati-esempio/genera.py` riscritta in JavaScript (date relative a oggi, id temporanei, `is_sample: true`, niente foto); `tests/dati-esempio/genera.py` aggiornato con `is_sample = True`.
+- `js/store.js` - `loadSampleData()` inserisce 113 righe a gruppi con id generati in JS per i collegamenti; in caso di errore toglie solo le righe di esempio; `deleteSampleData()` elimina solo le righe `is_sample = true` dai figli verso i padri e lascia le righe di esempio collegate a dati veri, restituendo quante ne restano. I metodi di salvataggio preservano `is_sample` sugli inserimenti.
+- `js/auth.js` - backup JSON v2, importazione (`is_sample` conservato) e CSV di clienti/preventivi/lavori con colonna «Di esempio» (Sì/No).
+- `js/render.js`, `js/actions.js`, `js/utils.js`, `index.html`, `css/style.css` - pannello «Dati di esempio» in Impostazioni con stato e pulsanti Carica/Elimina (con conferma prima di eliminare), invito nel riquadro «Per iniziare» di Oggi con account vuoto, stato `sampleBusy`; script `js/esempio.js` caricato prima di `js/store.js`.
+- `service-worker.js` - cache portata a `idesk-v49` e aggiunto `js/esempio.js`.
+- `tests/smoke.mjs`, `docs/TESTING.md`, `tests/README.md` - nuovi controlli locali 0.3 (invito e pannello, 113 righe con `is_sample`, backup JSON/CSV col segno di esempio, eliminazione con conferma e protezione dei dati veri collegati, importazione con `is_sample`) e due controlli cloud (carica con `is_sample` sul database di prova, elimina senza residui).
+- `docs/DATA-MODEL.md`, `docs/CODE-MAP.md`, `CHANGELOG.md`, `HANDOFF.md`, `docs/PIANO-FUNZIONI.md` (0.3 segnato fatto), `docs/TESTING.md`, `tests/README.md` - documentazione aggiornata.
+
+**Test:**
+- `node --check` valido su tutti i JS toccati; `py_compile` valido su `tests/dati-esempio/genera.py`.
+- Confronto dati JS (`js/esempio.js`) e Python (`genera.py`): stessi conteggi e contenuti (8 clienti, 11 immobili, 12 preventivi, 9 lavori, 26 interventi, 13 movimenti di soldi, 8 materiali, 18 movimenti di magazzino, 8 voci listino; 113 righe totali).
+- Smoke locale senza variabili: **138/138** controlli superati, con «Parte cloud saltata».
+- Prova visiva a 1366×800, 360×740 e 390×844 nei tre temi (Betulla, Metro, Noce) di Oggi con l'invito e di Impostazioni con il pannello vuoto e caricato: nessun testo tagliato o scorrimento orizzontale, pulsanti grandi (almeno 46 px di altezza), nessun errore JavaScript.
+- CI sulla richiesta di pubblicazione e dopo l'unione su `main`: controlli cloud verdi (155/155); migrazione applicata prima al database di prova e poi al vero tramite flusso GitHub Actions; sito online verificato (cache `idesk-v49`).
+
+**Problemi:** nessuno.
+
+**Pubblicazione:** ramo `feat/0-3-dati-esempio` pubblicato con `sh tests/pubblica.sh` (controlli GitHub verdi, unione in `main`, sito verificato online).
+
+**Prossimo:** passo 0.4 (salvataggi mirati, senza ricaricare tutto).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -91,6 +91,8 @@ Con le due variabili il test:
   Supabase rifiuta un dominio finto prova i successivi domini riservati
   (`example.com`, `example.org`, `example.net`, `idesk-prova.example`);
 - controlla registrazione, uscita e nuovo accesso dell'utente A;
+- carica i dati di esempio con `is_sample`, verifica i conteggi e li
+  elimina senza residui sul database di prova;
 - salva cliente, preventivo, lavoro e intervento e li rilegge dopo una
   ricarica della pagina;
 - controlla che l'utente B non veda i dati di A;
@@ -176,12 +178,18 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 53. Passo 0.2: nessun pulsante “Prova locale” e nessun ramo locale nel codice;
     avviso “Hai dati di prova su questo dispositivo: scaricali”, backup JSON
     scaricato senza cancellare i dati e importato dopo l'accesso.
-54. Nessun errore JavaScript.
-55. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+54. Passo 0.3: invito dati di esempio in Oggi e pannello in Impostazioni;
+    caricamento di 113 righe con `is_sample = true` e collegamenti;
+    backup JSON e CSV con il segno di esempio; eliminazione con conferma
+    che lascia intatti i dati veri (anche collegati a un esempio);
+    importazione che conserva `is_sample`.
+55. Nessun errore JavaScript.
+56. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
-    cliente, preventivo, lavoro e intervento salvati e riletti dopo la
-    ricarica; utente B registrato e senza i dati di A; entrambi gli utenti
-    finti eliminati con `delete_my_account()` e non pi� accessibili.
+    dati di esempio caricati ed eliminati senza residui; cliente,
+    preventivo, lavoro e intervento salvati e riletti dopo la ricarica;
+    utente B registrato e senza i dati di A; entrambi gli utenti finti
+    eliminati con `delete_my_account()` e non più accessibili.
 
 Il test usa e poi cancella `localStorage`: **usa un profilo Chrome dedicato**,
 non il tuo profilo personale.

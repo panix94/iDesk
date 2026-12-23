@@ -16,6 +16,7 @@ create table if not exists public.clients (
   email text default '',
   address text default '',
   notes text default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -35,6 +36,7 @@ create table if not exists public.apartments (
   verified boolean not null default false,
   source text default '',
   notes text default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -56,6 +58,7 @@ create table if not exists public.quotes (
   total numeric(12,2) not null default 0,
   payments jsonb not null default '[]'::jsonb,
   notes text default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -74,6 +77,7 @@ create table if not exists public.jobs (
   photos jsonb not null default '[]'::jsonb,
   work_date date,
   notes text default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -95,6 +99,7 @@ create table if not exists public.entries (
   job_id uuid references public.jobs(id) on delete set null,
   quote_id uuid references public.quotes(id) on delete set null,
   notes text not null default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -111,6 +116,7 @@ create table if not exists public.materials (
   supplier text not null default '',
   reorder_level numeric(12,2) not null default 0 check (reorder_level >= 0),
   notes text not null default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -127,6 +133,7 @@ create table if not exists public.material_movements (
   date date not null default current_date,
   supplier text not null default '',
   notes text not null default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -141,6 +148,7 @@ create table if not exists public.interventions (
   status text not null default 'Programmato'
     check (status in ('Programmato', 'In corso', 'Completato', 'Annullato')),
   notes text not null default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -153,6 +161,7 @@ create table if not exists public.price_items (
   price numeric(12,2) not null default 0 check (price >= 0),
   vat numeric(5,2) not null default 22,
   notes text not null default '',
+  is_sample boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

@@ -7,6 +7,16 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Dati di esempio nell'account** (passo 0.3): pulsanti «Carica dati di
+  esempio» ed «Elimina dati di esempio» in Impostazioni e, con account
+  vuoto, nel riquadro «Per iniziare» di Oggi. Carica 113 righe inventate
+  (8 clienti, 11 immobili, 12 preventivi, 9 lavori, 26 interventi,
+  movimenti di soldi e magazzino, listino) con date relative a oggi,
+  tutte con `is_sample = true`; l'eliminazione chiede conferma, toglie
+  solo le righe di esempio e lascia intatti i dati veri (anche se
+  collegati a un esempio). Migrazione
+  `20261223120000_dati_esempio.sql` (colonna `is_sample` su tutte e 9 le
+  tabelle); backup JSON, importazione e CSV riportano il segno di esempio.
 - **Aspetto a scelta** in Impostazioni: tre temi (Betulla, Metro, Noce
   scuro) più Automatico, che segue la modalità chiara/scura del
   dispositivo. Caratteri inclusi nell'app, funzionano anche offline.

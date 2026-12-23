@@ -37,6 +37,7 @@ auth.users (Supabase)
 | `phone` | `text` | default `''` | Telefono |
 | `address` | `text` | default `''` | Indirizzo |
 | `notes` | `text` | default `''` | Note libere |
+| `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 
 ### Appartamenti di un cliente (`apartments`)
@@ -58,6 +59,7 @@ il 15 dicembre 2026 (migrazione
 | `verified` | `boolean` | NOT NULL, default `false` | True se scelto dai risultati online |
 | `source` | `text` | default `''` | `online` oppure `manual` |
 | `notes` | `text` | default `''` | Note libere |
+| `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 
 La verifica online usa due motori gratuiti sugli stessi dati
@@ -90,6 +92,7 @@ mostra solo gli appartamenti del cliente scelto.
 | `total` | `numeric(12,2)` | NOT NULL, default `0` | Totale |
 | `payments` | `jsonb` | NOT NULL, default `'[]'` | Pagamenti (acconti/saldo), vedi sotto |
 | `notes` | `text` | default `''` | Note |
+| `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 
 ### Stati preventivo
@@ -149,6 +152,7 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `photos` | `jsonb` | NOT NULL, default `'[]'` | Foto ridotte `[{data_url, caption, created_at}]` (massimo 6 dall'app) |
 | `work_date` | `date` | NULL | Data (prevista) di intervento; alimenta il pannello omonimo del Riepilogo |
 | `notes` | `text` | default `''` | Note |
+| `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL, default `now()` | Aggiornato dall'app |
 
@@ -190,6 +194,22 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   (`Programmato`/`In corso`/`Completato`/`Annullato`, check), `notes`.
   Un lavoro completato che riapre un intervento torna da solo
   `In corso` (gestito dall'app in `Store.saveIntervention`).
+
+### Dati di esempio (`is_sample`)
+
+Dal passo 0.3 tutte e 9 le tabelle (`clients`, `apartments`, `quotes`,
+`jobs`, `entries`, `materials`, `material_movements`, `price_items`,
+`interventions`) hanno la colonna `is_sample boolean not null default false`
+(migrazione [`20261223120000_dati_esempio.sql`](../supabase/migrations/20261223120000_dati_esempio.sql)).
+Le righe caricate da Impostazioni → Dati di esempio o dal riquadro in Oggi
+hanno `is_sample = true`; quelle create o importate normalmente restano
+`false`. L'app elimina solo le righe con `is_sample = true`, partendo dai
+figli verso i padri; se una riga di esempio è collegata a un dato vero
+(es. un immobile vero aggiunto a un cliente di esempio) resta e viene
+segnalata, per non toccare nulla di vero. I dati vengono da
+`js/esempio.js`, stessa logica di `tests/dati-esempio/genera.py` (senza le
+foto disegnate), con date relative a oggi. Backup JSON, importazione e CSV
+(clienti, preventivi, lavori) riportano il segno di esempio.
 
 ## 6. Indici
 
@@ -265,6 +285,9 @@ installazione. Per modificare un database già esistente:
 - I dati della vecchia Prova locale rimasti nel browser si scaricano come
   backup JSON dalla schermata di accesso (avviso «Hai dati di prova su questo
   dispositivo: scaricali»).
+- Il backup JSON contiene anche `is_sample` per ogni riga; il CSV di clienti,
+  preventivi e lavori ha la colonna «Di esempio» (Sì/No). L'importazione
+  conserva `is_sample` sui dati importati.
 
 ## 11. Collegamenti
 

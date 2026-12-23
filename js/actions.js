@@ -13,6 +13,59 @@
    ============================================================ */
 
 async function handleAction(action, id) {
+  if (action === 'load-sample-data') {
+    if (state.sampleBusy) return;
+    if (sampleDataCount() > 0) {
+      toast('I dati di esempio sono già presenti.', 'info');
+      return;
+    }
+    state.sampleBusy = true;
+    renderAll();
+    try {
+      await Store.loadSampleData();
+      toast('Dati di esempio caricati: 8 clienti, 12 preventivi, 9 lavori e altro ancora.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Caricamento dei dati di esempio non riuscito. ' + friendlyError(err), 'error');
+    } finally {
+      state.sampleBusy = false;
+      renderAll();
+    }
+    return;
+  }
+
+  if (action === 'delete-sample-data') {
+    if (state.sampleBusy) return;
+    if (sampleDataCount() === 0) {
+      toast('Non ci sono dati di esempio da eliminare.', 'info');
+      return;
+    }
+    const ok = await askConfirm({
+      title: 'Eliminare i dati di esempio?',
+      message: 'Verranno eliminati solo i clienti, i preventivi, i lavori e gli altri dati segnati come esempio. I tuoi dati veri restano. Continuare?',
+      confirmLabel: 'Elimina esempi',
+      danger: true
+    });
+    if (!ok) return;
+    state.sampleBusy = true;
+    renderAll();
+    try {
+      const remaining = await Store.deleteSampleData();
+      if (remaining > 0) {
+        toast('Eliminati i dati di esempio non collegati ai tuoi dati. Ne restano ' + remaining + ' collegati a dati veri, che non sono stati toccati.', 'info');
+      } else {
+        toast('Dati di esempio eliminati.', 'success');
+      }
+    } catch (err) {
+      console.error(err);
+      toast('Eliminazione dei dati di esempio non riuscita. ' + friendlyError(err), 'error');
+    } finally {
+      state.sampleBusy = false;
+      renderAll();
+    }
+    return;
+  }
+
   if (action === 'new-client') { openClientModal(null); return; }
 
   if (action === 'toggle-client') {
