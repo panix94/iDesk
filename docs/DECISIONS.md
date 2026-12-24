@@ -309,6 +309,8 @@ lavoro di qualità.
   al posto della pietra calda, menu laterale grafite (variabili `--side-*`),
   un solo carattere (Hanken Grotesk), giallo solo per azione principale e
   voce attiva, `--info` per gli stati neutri.
+- **Logo:** il 24 dicembre 2026 l'utente ha scelto «Anta» fra quattro
+  proposte (Banco, Metro, Anta, Squadra). Il nome dei file in `icons/` non cambia.
 - **Stato:** Accettata (scelta dell'utente sulle prove grafiche; sostituisce
   il "tema unico Rovere moderno e salvia" di ADR-010, di cui resta la regola
   "tutti i colori in `css/theme.css`")

@@ -80,10 +80,11 @@ Ramo `feat/nuovo-aspetto`, **non online**, solo su questo PC: Metro rifatto su r
 dell'utente. Prima deve vederlo e dire di sì; poi `sh tests/pubblica.sh`, che
 chiederà la revisione (cambiano i valori attesi di 3 controlli sui colori,
 `manifest.json` e il tasto indietro in `js/events.js`). Tocca `css/`, `index.html`, `js/render.js`, `js/home.js`:
-i rami qui sotto vanno poi allineati a `main`, cache compresa (`idesk-v57`).
+i rami qui sotto vanno poi allineati a `main`, cache compresa (`idesk-v58`).
 Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
-Proposte di logo, home, preventivo, lavoro e agenda mostrate all'utente:
-**nessuna ancora scelta**, non applicarle finché non decide.
+Logo nuovo scelto dall'utente: **Anta** (`icons/`). Proposte per home,
+preventivo, lavoro e agenda mostrate: **nessuna ancora scelta**, non
+applicarle finché non decide.
 
 ### Lavori a metà (24 dicembre 2026)
 

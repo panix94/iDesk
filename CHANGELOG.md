@@ -16,6 +16,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Stampa protetta**: con modifiche non salvate l'app chiede prima di
   salvare, così non esce un preventivo vecchio.
 - **Menu "Altro"**: si chiude toccando fuori o scorrendo.
+- **Logo nuovo, «Anta»**: due ante, una che si apre, in giallo, bianco e
+  grafite; anche icona dell'app e della scheda del browser.
 - **Tocco più delicato**: via il rettangolo azzurro del telefono.
 - **Tasto indietro corretto**: premuto più volte di fila non esce più
   dall'app e non la ricarica (compariva il logo di avvio).
