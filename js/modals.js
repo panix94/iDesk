@@ -1060,9 +1060,13 @@ function openInterventionModal(intervention, preset) {
   openModal('intervention-modal');
 }
 
-/* Con "Tutto il giorno" le ore non servono e non si salvano */
+/* Con "Tutto il giorno" le ore non servono e non si salvano. Vanno anche
+   disattivate: un'ora scritta a metà e nascosta bloccherebbe Salva in silenzio */
 function syncInterventionAllDay() {
-  $('#intervention-hours').hidden = $('#intervention-all-day').checked;
+  const allDay = $('#intervention-all-day').checked;
+  $('#intervention-hours').hidden = allDay;
+  $('#intervention-time').disabled = allDay;
+  $('#intervention-end').disabled = allDay;
 }
 
 async function handleInterventionSubmit(event) {

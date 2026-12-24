@@ -4503,9 +4503,13 @@ async function run() {
     const before = modalValues(modal);
     q('#intervention-all-day').click();
     say(q('#intervention-hours').hidden && modalValues(modal) !== before, 'tutto il giorno non nasconde le ore');
+    say(q('#intervention-time').disabled && q('#intervention-end').disabled, 'ore nascoste ma attive: possono bloccare Salva');
     await submit();
     say(saved[1].all_day && saved[1].start_time === null && saved[1].end_time === null, 'tutto il giorno: ' + JSON.stringify(saved[1]));
     Store.saveIntervention = realSave;
+    openInterventionModal(null, { jobId: 'oj' });
+    say(!q('#intervention-time').disabled && !q('#intervention-hours').hidden, 'ore spente in un intervento nuovo');
+    closeModal(modal);
     const old = normalizeIntervention({ time: '10:30' });
     say(old.start_time === '10:30' && old.end_time === null, 'backup vecchio: ' + JSON.stringify(old));
 
@@ -4517,6 +4521,9 @@ async function run() {
     const at = (id) => q('.cal-hours [data-id="' + id + '"]').getBoundingClientRect();
     const hour = q('.cal-hours').offsetHeight / Number(getComputedStyle(q('.cal-hours')).getPropertyValue('--span'));
     say(Math.abs(at('lunga').height - 4 * hour) < 6 && Math.abs(at('dopo').height - hour) < 6 && Math.abs(at('dentro').height - hour / 2) < 6, 'altezze');
+    const short = q('.cal-hours [data-id="dentro"]');
+    say(getComputedStyle(short.querySelector('small')).display === 'none' && short.querySelector('b').offsetHeight >= 15 &&
+      short.querySelector('b').getBoundingClientRect().bottom <= at('dentro').bottom, 'attività breve illeggibile');
     say(at('dentro').left > at('lunga').right - 2 && at('dopo').left < at('dentro').left && at('dopo').top >= at('lunga').bottom, 'posizioni');
     say(q('.cal-week-day.today .cal-week-top').textContent.includes('Att tutto'), 'tutto il giorno in alto');
     showView('dashboard');

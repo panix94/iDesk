@@ -70,7 +70,7 @@
   }
   .cal-hours .cal-extra { display: none; }
   .cal-hours .cal-short { padding-top: 0; padding-bottom: 0; }
-  .cal-hours .cal-short small { display: none; }
+  .cal-hours .cal-ev.cal-short small { display: none; }
   .cal-hours .cal-ev b, .cal-hours .cal-ev small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 959px) {

@@ -2876,7 +2876,9 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Scelte:** l'ora di fine resta facoltativa. Un intervento che passa la mezzanotte non si può scrivere: se ne fanno due.
 
-**Test:** controllo nuovo verde; foto guardate a 1366 e 360 px. Il giro completo si riporta prima di pubblicare. Va online solo dopo la migrazione 2.1a.
+**Revisione** di `8930918` (agente distinto da chi ha scritto): da correggere. Corretti: un'ora scritta a metà e poi «Tutto il giorno» bloccava Salva senza dire perché; in settimana le attività sotto i 45 minuti non si leggevano. Resta, raro: con più di tre attività insieme il «+N» può nasconderne una di un'altra ora (si vede aprendo il giorno).
+
+**Test:** controllo nuovo verde, esteso ai due difetti; foto guardate a 1366 e 360 px. Smoke locale 185/185 prima di queste due correzioni; il giro completo si ripete prima di pubblicare. Va online solo dopo la migrazione 2.1a.
 
 ---
 
