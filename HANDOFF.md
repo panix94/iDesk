@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | Versione `idesk-v58` |
-| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, 0.8a-0.8c, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
-| **Fase attuale** | Fase 0, prossimo passo del piano **0.6a** ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
-| **In attesa di revisione** | Nessun lavoro |
+| **Sito online** | Versione `idesk-v55` |
+| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
+| **Fase attuale** | Fase 0, si riparte dai **lavori a metà** del §2 ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
+| **Pronti ma non online** | 0.6b, 0.8a, 0.8c, 0.8b: rami **solo su questo PC**, vedi §2 «Lavori a metà» |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 23 dicembre 2026: smoke 150/150 in locale; su GitHub gira anche la parte cloud |
+| **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -74,12 +74,99 @@ di AGENTS §7.
      completa, il saldo lo chiude;
    - errore di tocco: "Torna indietro" di un solo passaggio, con conferma.
 
+### Nuovo aspetto e schermate nuove
+
+- Ramo `feat/nuovo-aspetto` (cache `idesk-v59`, codice in `bed6757`): **non
+  online**. L'utente ha approvato («ok vai avanti e pubblica quando è pronto»)
+  e un revisore distinto ha dato il via su `bed6757`, **a condizione che lo
+  smoke sia al 100%**. L'ultimo giro si è interrotto a 133 controlli nella
+  prova «Tasto indietro: chiude il modulo…» (dettagli nel diario).
+  **Da fare:** capire se è la prova o l'app (`addBackSteps`, `dropBackSteps` in
+  `js/events.js`); smoke al 100% più di una volta; se il codice cambia, nuova
+  revisione; altrimenti commit `chore: revisione superata` con la riga
+  `Revisionato:` su `bed6757` e `sh tests/pubblica.sh`. I rami qui sotto vanno
+  poi allineati a `main`, cache compresa.
+- Ramo `feat/schermate-nuove` (`8949ba8`, solo su questo PC, **non online**):
+  Oggi, scheda preventivo, scheda lavoro, agenda a ore e Cerca, scelti
+  dall'utente il 24 dicembre 2026. Codice finito, smoke locale 162/162, foto
+  guardate. **Da fare:** unirci `main` (conflitti probabili in `js/modals.js`,
+  `js/events.js`, `tests/smoke.mjs`, cache da portare a `idesk-v60`), rifare lo
+  smoke, voce nel diario, revisione (AGENTS §8), pubblicare.
+- Sul computer più smoke insieme rallentano molto: due alla volta, ognuno con
+  un profilo Chrome **nuovo**; un profilo già collegato fallisce al login.
+  Il 24 dicembre erano rimasti aperti 17 Chrome di prova: può aver influito
+  sull'interruzione qui sopra, ma non è dimostrato. Chiuderli a ogni giro.
+- Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
+- **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
+  e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
+  1. pubblicare i due rami qui sopra;
+  2. lavori a metà: 0.8a, 0.8c, 0.8b, poi 0.6b (senza rete, modifiche da due
+     dispositivi);
+  3. moduli da leggere e modificare, calendari, inserimento degli orari, con
+     ora di inizio e di **fine** degli interventi (passo 2.1);
+  4. archivio privato dei file (0.7a, 0.7b), poi galleria foto (Fase 3);
+  5. rubrica e scheda cliente (Fase 1), numeri dei preventivi dal database;
+  6. fornitori, scontrini e **fatture ricevute** con salvataggio tutto o
+     niente, magazzino, pagamenti in tabella propria, conti del lavoro (Fase 4);
+  7. velocità con molti dati (caricare un po' alla volta) e prova di ripristino
+     dei backup.
+- **Fatture: per ora solo quelle ricevute dai fornitori**; iDesk non ne emette.
+- Il piano Supabase a pagamento **non** è approvato: prima dire il prezzo.
+
+### Lavori a metà (24 dicembre 2026)
+
+Nessuno di questi è online. Si riprende dal ramo, non si riscrive da capo.
+Sono tutti **delicati** (AGENTS §8): dopo le correzioni serve la revisione.
+
+| Ramo | Stato |
+|---|---|
+| `feat/0-6b-modificato-altrove` (`8d8ead9`) | Smoke 159/159. Revisione: **da correggere**, punto A |
+| `feat/0-8a-libreria-bloccata` (`d23d038`) | Smoke 156/156. Revisione: **da correggere**, punti B e C |
+| `feat/0-8c-password-8` (parte da 0.8a) | Smoke 158/158. **Non revisionato** |
+| `feat/0-8b-pagina-protetta` (parte da 0.8c) | Smoke 159/159. **Non revisionato** |
+
+**A. Correggere 0.6b.** `writeRow` (`js/store.js`) confronta la data
+`updated_at` presente in memoria al salvataggio, non quella di quando si è
+aperta la finestra. Se i dati si ricaricano a finestra aperta, si sovrascrive
+ancora in silenzio. Due casi riprodotti: "Aggiorna i dati" con finestra
+aperta; `reopenJob` mentre è aperta la finestra del lavoro (si perdono nota e
+foto messe dal telefono). Correzione consigliata dal revisore: ricordare
+`updated_at` all'apertura, metterlo nel record e usarlo in `writeRow`; vale
+per cliente, appartamento, preventivo, lavoro, movimento di soldi, materiale,
+voce di listino e intervento. Dopo un `reopenJob` riuscito la data ricordata
+della finestra del lavoro va aggiornata, altrimenti esce un falso avviso, ma
+solo se la riga non era cambiata altrove. Due controlli nuovi, uno per caso.
+
+**B. Correggere 0.8a, il più grave.** Ora l'app si apre senza rete, ma chi è
+già entrato la vede **vuota**, come se avesse perso tutto, e il prossimo
+numero di preventivo riparte da 001. Causa: `enterCloud` (`js/auth.js`)
+disegna l'app anche se il primo `Store.loadAll()` fallisce. Correzione
+consigliata: in quel caso non mostrare l'app, ma un avviso fisso ("Sei
+offline: i tuoi dati sono al sicuro online") con il pulsante "Riprova".
+Controllo nuovo: sessione attiva e caricamento fallito.
+
+**C. 0.8a, minore.** Nel `service-worker.js` salvare la libreria con
+`new Request(LIBRARY, { integrity })`, così una copia rovinata non si installa.
+
+**Ordine di pubblicazione**
+
+1. 0.8a corretto, poi 0.8c, poi 0.8b: una richiesta per passo. Dopo aver
+   corretto 0.8a si uniscono le correzioni nei due rami successivi.
+2. 0.6b corretto. La migrazione 0.6a che gli serve è già applicata al
+   database di prova e a quello vero (24 dicembre 2026).
+
+I rami 0.6 e 0.8 usano gli stessi numeri di cache e toccano gli stessi
+documenti: chi arriva secondo unisce `main`, tiene la parte `LIBRARY` del
+service worker, alza `CACHE_NAME` e conserva tutte le voci del diario.
+
 | Ordine | Cosa | Note |
 |---|---|---|
-| 4 | Passi **0.6a**-0.8c, uno per volta | Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Quasi tutti **delicati**: meglio un modello forte |
-| 5 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
+| 1 | Lavori a metà qui sopra: B e C, poi A | Le correzioni può scriverle qualsiasi modello; la revisione la fa un modello forte che non le ha scritte |
+| 2 | Passi **0.7a** e **0.7b** (archivio foto) | Non iniziati. Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Delicati, con migrazione |
+| 3 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
 | Alla prossima revisione | Togliere DT-7, DT-8, DT-24 e DT-25 da `docs/STANDARD.md` §10 (risolti); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
 | Da confermare | Idee di una bozza "0.9": durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro, calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
+| Annotazioni dei revisori | Il passo 1.2 prevede un trigger su `jobs.client_id`: attenzione a `pg_trigger_depth()` in `set_updated_at()` (0.6a). Il cliente di un preventivo si può cambiare anche dopo averne creato il lavoro: i due possono non coincidere. Il campo «Ora» (`type="time"`) non ha lo stile comune (`css/style.css`) | Fatti osservati, nessun lavoro deciso |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
 
 ## 3. Cosa c'è oggi
@@ -129,9 +216,9 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261223120000_dati_esempio.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261224100000_updated_at.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
-| Cache PWA | `idesk-v52` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v55` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

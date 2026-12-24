@@ -95,6 +95,8 @@ Con le due variabili il test:
   elimina senza residui sul database di prova;
 - salva cliente, preventivo, lavoro e intervento e li rilegge dopo una
   ricarica della pagina;
+- controlla che ogni modifica aggiorni `updated_at` e che un'eliminazione
+  collegata non lo cambi;
 - controlla che l'utente B non veda i dati di A;
 - alla fine elimina entrambi gli utenti con `delete_my_account()`, anche
   se un controllo fallisce, e verifica che non possano più accedere.
@@ -194,13 +196,22 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     dell'intervento e il cliente dell'appartamento non cambiano mai.
 59. Righe di Soldi, Magazzino, Listino e finestra del lavoro dentro lo schermo
     a 360, 390 e 1366 px, con nome e dettaglio staccati.
-60. Passo 0.8a: libreria Supabase a versione esatta, integra e salvata per
-    l'uso senza rete.
-61. Passo 0.8c: password nuove di almeno 8 caratteri; una vecchia di 6 entra.
-62. Passo 0.8b: script e indirizzi estranei bloccati; nessun blocco inatteso
+60. Nuovo aspetto a 1366, 1024, 390 e 360 px: un titolo solo, niente
+    menu "…" nelle righe, Salva sempre in vista, nomi lunghi e importi grandi dentro lo schermo.
+61. Tasto indietro vero del browser, sei volte di fila senza toccare la
+    pagina: chiude il modulo, ripercorre le schermate, non ricarica l'app.
+62. Tasto indietro dopo 50 schermate visitate.
+63. Schede: la riga si apre ovunque con tocchi veri, azioni dentro, X e Salva
+    in vista anche in fondo, niente stampa con modifiche non salvate.
+64. Tocco: nessun rettangolo azzurro. Menu "Altro": si chiude toccando fuori
+    o scorrendo.
+65. Passo 0.8a: libreria Supabase a versione esatta, integra e salvata per
+    l'uso senza rete; senza dati caricati un avviso con “Riprova”, mai l'app vuota.
+66. Passo 0.8c: password nuove di almeno 8 caratteri; una vecchia di 6 entra.
+67. Passo 0.8b: script e indirizzi estranei bloccati; nessun blocco inatteso
     durante il test.
-63. Nessun errore JavaScript.
-64. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+68. Nessun errore JavaScript.
+69. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

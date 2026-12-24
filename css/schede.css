@@ -1,0 +1,77 @@
+/* ============================================================
+   iDesk — Schede da leggere, ricerca e agenda a ore
+   ============================================================ */
+
+/* ---------- Scheda da leggere dentro la finestra ---------- */
+.modal-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.modal-head h2 small { display: block; margin-top: 2px; font-size: .86rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.modal form:not(.reading) > .modal-view, .modal form:not(.reading) > .view-actions { display: none; }
+.modal form.reading > :not(.modal-view, .modal-tools, .view-actions) { display: none; }
+.modal-view { display: grid; gap: 14px; }
+.modal-view:empty { display: none; }
+.reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); border-bottom: 0; padding-bottom: 0; }
+.reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
+.view-actions .btn { min-height: 48px; }
+.view-actions .btn.primary { flex: 1 1 0; }
+
+.view-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.view-card h3 { margin: 0 0 8px; font-size: 1rem; }
+.view-total-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: .92rem; }
+.view-total { margin: 8px 0 0; font-family: var(--font-display); font-size: 2.1rem; font-weight: var(--head-weight); letter-spacing: var(--head-track); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.view-paid { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-weight: 600; font-size: .92rem; }
+.view-paid.done { color: var(--green); }
+.view-paid svg { width: 18px; height: 18px; flex: none; }
+.view-row { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.view-row > div { min-width: 0; }
+.view-name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.view-value { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.view-text { margin: 0; color: var(--ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.view-status { margin: 0 0 4px; }
+.view-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.view-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); display: block; }
+
+.view-steps { list-style: none; margin: 0 0 10px; padding: 0; }
+.view-steps li { display: flex; align-items: center; gap: 12px; }
+.step-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; }
+.step-dot svg { width: 14px; height: 14px; stroke-width: 3; }
+.done > .step-dot { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.now > .step-dot { background: var(--primary); border-color: var(--primary); }
+.step-open { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.step-open .row-sub { flex: none; max-width: 45%; text-align: right; }
+.now .view-name { font-weight: 700; }
+
+/* ---------- Cerca ---------- */
+#search-modal .modal { min-height: min(520px, 80dvh); }
+#search-text { width: 100%; }
+#search-results { padding: 14px 0 20px; }
+#search-results h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--muted); }
+#search-results h3:first-child { margin-top: 0; }
+.search-hit { display: block; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; }
+.search-hit:hover { background: var(--gray-soft); }
+.search-hit > span { display: block; }
+
+/* ---------- Agenda della settimana a ore (schermi grandi) ---------- */
+.cal-gutter { display: none; }
+.cal-week .cal-ev small { display: block; font-size: .92em; font-weight: 500; }
+@media (min-width: 960px) {
+  .cal-week { --hour: 54px; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto; min-height: 0; }
+  .cal-gutter { display: block; grid-column: 1; grid-row: 1 / 3; background: var(--surface); position: relative; }
+  .cal-gutter span { position: absolute; right: 8px; bottom: calc((var(--end) - var(--at)) * var(--hour) - .6em); font-size: .78rem; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cal-week-day { display: grid; grid-row: 1 / 3; grid-template-rows: subgrid; row-gap: 0; padding: 0; }
+  .cal-week-top { padding: 6px; display: grid; gap: 4px; align-content: start; border-bottom: 1px solid var(--line); min-width: 0; }
+  .cal-week-head { text-align: center; }
+  .cal-hours { position: relative; height: calc(var(--span) * var(--hour)); background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
+  .cal-hours .cal-ev {
+    position: absolute; top: calc(var(--at) * var(--hour) + 2px); height: calc(var(--hour) - 4px); min-height: 0;
+    left: calc(100% / var(--lanes) * var(--lane) + 2px); width: calc(100% / var(--lanes) - 4px);
+    padding: 4px 7px; overflow: hidden; white-space: normal;
+  }
+  .cal-hours .cal-extra { display: none; }
+  .cal-hours .cal-ev b, .cal-hours .cal-ev small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 959px) {
+  .cal-week-top, .cal-hours { display: grid; gap: 4px; }
+  .cal-hours:empty { display: none; }
+  .cal-new { display: none; }
+  .cal-ev.cal-more { display: none; }
+}
