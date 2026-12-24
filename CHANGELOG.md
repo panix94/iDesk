@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **L'app si apre anche senza rete** (passo 0.8a, DT-6): la libreria
+  Supabase ha una versione fissa, controllata e salvata sul dispositivo.
 - **Righe più leggibili** in Soldi, Magazzino, Listino e nella finestra del
   lavoro: nome sopra, dettaglio sotto, niente fuori dallo schermo.
 - **Collegamenti fissi**: il cliente di un lavoro e il lavoro di un

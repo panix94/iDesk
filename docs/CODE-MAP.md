@@ -24,7 +24,7 @@ Gli script sono caricati in quest'ordine:
 <!-- nel <head>, prima dei CSS: -->
 <script src="js/theme.js"></script>
 <!-- in fondo al <body>: -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="…" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/esempio.js"></script>

@@ -1599,6 +1599,29 @@ async function run() {
     JSON.stringify(bulkImport)
   );
 
+  // Passo 0.8a: libreria Supabase a versione esatta e disponibile offline (DT-6)
+  const library = await evaluate(`(async () => {
+    const page = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text());
+    const tag = document.querySelector('script[src^="https://"]');
+    const wait = new Promise((resolve) => setTimeout(() => resolve(null), 15000));
+    const registration = await Promise.race([navigator.serviceWorker.ready, wait]);
+    const cached = await caches.match(tag.src);
+    const bytes = cached ? await cached.arrayBuffer() : new ArrayBuffer(0);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', bytes));
+    return {
+      external: [...page.matchAll(/<script[^>]+src="(https?:[^"]+)"/g)].map((m) => m[1]),
+      exact: /supabase-js@\\d+\\.\\d+\\.\\d+\\//.test(tag.src),
+      crossorigin: tag.crossOrigin === 'anonymous',
+      worker: !!registration,
+      size: bytes.byteLength,
+      intact: tag.integrity === 'sha384-' + btoa(String.fromCharCode(...hash))
+    };
+  })()`);
+  check('Libreria Supabase: versione esatta, integrità e copia per aprire l’app senza rete',
+    library.external.length === 1 && library.exact && library.crossorigin && library.worker &&
+      library.size > 100000 && library.intact,
+    JSON.stringify(library));
+
   // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
   const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
     .map((name) => readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8')).join('\n');

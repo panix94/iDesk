@@ -1218,7 +1218,11 @@
   <!-- ================= MESSAGGI ================= -->
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Versione esatta con controllo di integrità (SIC-7). Cambiandola va
+       cambiato anche l'indirizzo in service-worker.js. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+          integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+          crossorigin="anonymous"></script>
   <script src="js/config.js"></script>
   <!-- Logica divisa per sezione (ADR-010): l'ordine conta, utils per primo -->
   <script src="js/utils.js"></script>

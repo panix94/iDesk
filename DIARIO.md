@@ -2479,6 +2479,25 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8a: libreria Supabase bloccata e offline
+
+**Obiettivo:** nessuno può cambiare da fuori il codice dell'app, e l'app si apre anche senza rete (DT-6, SIC-7, PWA-2).
+
+**Modifiche:**
+- `index.html` - Supabase `2.121.0` esatta, con `integrity` e `crossorigin`. È la stessa versione che il sito usava già oggi con `@2`.
+- `service-worker.js` - la libreria è nella copia salvata e si usa per prima. Cache `idesk-v56`.
+- `tests/smoke.mjs` - un controllo nuovo: versione esatta, copia presente e integra.
+
+**Scelte:** file `supabase.js` e non `supabase.min.js`: il secondo è generato dalla CDN, che sconsiglia di usarlo con `integrity`. L'impronta coincide con quella del pacchetto ufficiale npm. I passi 0.8 si fanno prima di 0.7 perché 0.6a aspetta la migrazione del database (vedi `HANDOFF.md`) e 0.8 non ne dipende.
+
+**Test:** `node --check` valido; smoke locale **155/155**, «Parte cloud saltata» in locale. Prova vera: server spento e internet bloccato, la schermata di accesso si apre con la libreria caricata.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** passi 0.8c e 0.8b.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
