@@ -2412,6 +2412,39 @@ async function run() {
       [noData.back, noData.end].every((v) => v.app && !v.notice) && noData.same,
     JSON.stringify(noData));
 
+  // Sessione scaduta: Riprova ricarica la pagina, perché la libreria vera non
+  // ritenta il rinnovo per un minuto. Senza rete invece risponde subito.
+  const expiredNotice = await evaluate(`(async () => {
+    const { auth } = state.supa;
+    const real = auth.getSession;
+    const user = state.user;
+    const seen = () => !document.querySelector('#load-failed').hidden;
+    let asked = 0;
+    state.user = null;
+    auth.getSession = async () => { asked += 1; return { data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Bad Gateway' } }; };
+    await openSession();
+    const gateway = seen() && document.querySelector('#btn-load-logout').hidden;
+    localStorage.setItem('sb-prova-auth-token', '{}');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    showScreen('splash');
+    await openSession();
+    const instant = seen() && asked === 1;
+    window.__primaDiRiprova = true;
+    await retryLoad();
+    const stays = seen() && asked === 1 && window.__primaDiRiprova;
+    delete navigator.onLine;
+    localStorage.removeItem('sb-prova-auth-token');
+    auth.getSession = real;
+    return { gateway, instant, stays, user: !!user };
+  })()`);
+  await evaluate(`document.querySelector('#btn-load-retry').click()`);
+  const reloaded = await waitForValue(`!window.__primaDiRiprova && typeof state === 'object' && !!state.user &&
+    !document.querySelector('#app').hidden`, 20000);
+  await sleep(500);
+  check('Sessione scaduta senza rete: avviso subito, e Riprova a rete tornata fa rientrare',
+    expiredNotice.gateway && expiredNotice.instant && expiredNotice.stays && !!reloaded,
+    JSON.stringify({ ...expiredNotice, reloaded }));
+
   // Dati attività (profilo professionale)
   await evaluate(`showView('settings')`);
   await sleep(300);
