@@ -2089,6 +2089,7 @@ async function run() {
   const noData = await evaluate(`(async () => {
     const seen = (sel) => { const el = document.querySelector(sel); return !!el && el.offsetParent !== null; };
     const look = () => ({ app: seen('#app'), notice: seen('#load-failed'), out: seen('#btn-load-logout'),
+      big: document.querySelector('#btn-load-retry').offsetHeight >= 44,
       title: document.querySelector('#load-failed-title').textContent });
     const before = state.quotes.length;
     const realError = console.error;
@@ -2116,7 +2117,7 @@ async function run() {
     console.error = realError;
     return { first, again, back, expired, end: look(), same: before > 0 && state.quotes.length === before };
   })()`);
-  const offlineNotice = (v) => !v.app && v.notice && !v.out && v.title.startsWith('Sei offline');
+  const offlineNotice = (v) => !v.app && v.notice && v.big && !v.out && v.title.startsWith('Sei offline');
   check('Senza rete: avviso fisso con Riprova, mai l’app vuota; tornata la rete ci sono tutti i dati',
     [noData.first, noData.again, noData.expired].every(offlineNotice) &&
       [noData.back, noData.end].every((v) => v.app && !v.notice) && noData.same,
