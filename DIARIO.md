@@ -2856,7 +2856,9 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Scelte:** il passo è diviso in tre come lo 0.6: database (2.1a), app (2.1b), rimozione della vecchia colonna (2.1c). Le colonne non si tolgono finché l'app pubblicata le usa. La sessione ha preso questo passo prima dello 0.7 secondo l'ordine approvato dall'utente in HANDOFF §2.
 
-**Test:** migrazione applicata due volte in un Postgres locale (PGlite) e provata come app vecchia e nuova: 15 controlli su 15; schema completo provato allo stesso modo. Un controllo nuovo nella parte cloud dello smoke. Il database di prova la riceve prima di quello vero dal flusso GitHub.
+**Test:** migrazione applicata due volte in un Postgres locale (PGlite) e provata come app vecchia e nuova: 15 controlli su 15; schema completo provato allo stesso modo. Un controllo nuovo nella parte cloud dello smoke.
+
+**Revisione** di `a5e9dd5` (agente distinto da chi ha scritto): via libera; aggiunto, in una seconda migrazione (`20261224180100`), il rifiuto dell'inizio «24:00», che l'app leggerebbe come vuoto. Il database di prova la riceve prima di quello vero dal flusso GitHub.
 
 ---
 

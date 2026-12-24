@@ -162,6 +162,7 @@ create table if not exists public.interventions (
   constraint interventions_orari_check check (
     (end_time is null or (start_time is not null and end_time > start_time))
     and (not all_day or start_time is null)
+    and start_time < '24:00'
   ),
   constraint interventions_assigned_to_check check (char_length(assigned_to) <= 80)
 );

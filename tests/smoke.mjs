@@ -659,7 +659,7 @@ async function cloudPart() {
       const moved = await change({ time: '13:00' });
       const whole = await change({ start_time: null, end_time: null, all_day: true });
       const bad = [await refused({ start_time: '10:00', end_time: '09:00' }), await refused({ end_time: '09:00' }),
-        await refused({ start_time: '10:00', all_day: true })];
+        await refused({ start_time: '10:00', all_day: true }), await refused({ start_time: '24:00' })];
       await step(table().delete().eq('title', 'Prova orari'));
       return {
         old: old.start_time, next: [next.time, next.end_time, next.assigned_to].join(' '),
