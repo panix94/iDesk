@@ -91,11 +91,11 @@ di AGENTS §7.
   dall'utente il 24 dicembre 2026. Codice finito, smoke locale 162/162, foto
   guardate. **Da fare:** unirci `main` (conflitti probabili in `js/modals.js`,
   `js/events.js`, `tests/smoke.mjs`, cache da portare a `idesk-v60`), rifare lo
-  smoke, voce nel diario, revisione (AGENTS §8), pubblicare. Il ramo è aperto
-  anche in una cartella temporanea: se Git rifiuta di usarlo, `git worktree list`
-  e poi `git worktree remove` di quella cartella (è tutto nel commit).
+  smoke, voce nel diario, revisione (AGENTS §8), pubblicare.
 - Sul computer più smoke insieme rallentano molto: due alla volta, ognuno con
   un profilo Chrome **nuovo**; un profilo già collegato fallisce al login.
+  Il 24 dicembre erano rimasti aperti 17 Chrome di prova: può aver influito
+  sull'interruzione qui sopra, ma non è dimostrato. Chiuderli a ogni giro.
 - Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
 - **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
   e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
