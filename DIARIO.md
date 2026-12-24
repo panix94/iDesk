@@ -2975,6 +2975,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.4: sposta e ripeti un intervento
+
+**Obiettivo:** spostare un intervento trascinandolo su PC o con «Sposta»; «Ripeti nei giorni…» ne crea altri sullo stesso lavoro.
+
+**Modifiche:**
+- `index.html`, `js/modals.js`, `js/actions.js` - pulsanti «Sposta» e «Ripeti» nella scheda dell'intervento e finestra con data e ora. La durata resta la stessa; oltre la mezzanotte si ferma con un messaggio; l'avviso di sovrapposizione non blocca.
+- `js/events.js` - trascinamento con il mouse in settimana, giorno e mese, a passi di un quarto d'ora. Esc annulla.
+- `js/store.js` - `repeatIntervention`: tutte le copie in una richiesta sola, quindi nascono tutte o nessuna. Al massimo 30 giorni per volta.
+- `tests/smoke.mjs` - due controlli nuovi.
+
+**Scelte:** tolta una prova rimasta a metà, che in Oggi faceva aprire «Sposta» toccando un intervento in ritardo al posto della scheda: il piano non la prevede.
+
+**Test:** smoke locale 193/193, «Parte cloud saltata» in locale. Foto guardate a 360 e 1366 px. Non provato sul database di prova.
+
+**Pubblicazione:** niente online in questa sessione. Il primo ramo (2.1a) non è partito: il sistema di permessi ha bloccato il commit con la riga `Revisionato:`. 0.8d, 2.2, 2.3 e 2.4 aspettano la revisione.
+
+**Prossimo:** pubblicare la fila in `HANDOFF.md` §2, poi 2.6.
+
+---
+
 ## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la seconda revisione
 
 **Revisione** di `1c257fe` (agente distinto da chi ha scritto): da correggere. Corretti:
@@ -2988,6 +3008,16 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Test:** smoke locale 189/189, «Parte cloud saltata» in locale; ripetuta la prova in Chrome con il service worker vero, due finestre e senza rete.
 
 ---
+
+## 24 dicembre 2026 - Passo 2.4: correzioni dopo la revisione
+
+**Revisione** di `79d84e5` (agente distinto da chi ha scritto): 2.2 e 2.3 via libera; 2.4 da correggere. Corretti:
+- `js/events.js` - se i dati cambiano mentre si tiene premuto il mouse, il trascinamento si annulla con un avviso: prima riscriveva la copia vecchia e cancellava la modifica nuova.
+- `js/events.js` - sotto i 960 px, dove la settimana è un elenco, trascinare cambia solo il giorno e non più l'ora. I minuti di partenza restano (09:10 non diventa 09:15), un clic un po' mosso non sposta, dopo Esc non si apre niente.
+- `js/modals.js` - «Sposta» controlla l'anno e l'ora vuota; con la rete lenta un errore si vede anche a finestra chiusa e non si chiude la finestra di un altro intervento.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Resta:** con sei interventi insieme, sul telefono si leggono due lettere del titolo; un intervento dalle 23:30 senza fine mostra una riga «24:00» in più; in settimana su PC il «+N» può nascondere un'attività lunga; senza rete alcuni messaggi sono in inglese («Failed to fetch», già presente prima).
 
 ## 25 dicembre 2026 - Passo 0.7a: archivio privato di foto e documenti, solo database
 

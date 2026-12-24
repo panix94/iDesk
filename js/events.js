@@ -433,6 +433,122 @@ function bindBackButton() {
   });
 }
 
+/* ---------- Trascinare un intervento nell'agenda (solo con il mouse) ----------
+   In settimana e nel giorno cambia anche l'ora, a passi di un quarto d'ora;
+   nel mese e in "Tutto il giorno" solo il giorno. Esc annulla. */
+function bindAgendaDrag() {
+  let drag = null;
+
+  const release = () => {
+    drag.box.classList.remove('dragging');
+    drag.box.style.transform = '';
+    if (drag.label) drag.label.remove();
+  };
+  const stop = () => {
+    if (!drag) return;
+    release();
+    drag = null;
+  };
+
+  /* Il clic che segue il rilascio aprirebbe l'intervento o il giorno */
+  const ignoreClick = () => {
+    const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+  };
+
+  /* Dove cadrebbe adesso: giorno e, se ha un'ora, nuovo inizio */
+  const target = (event) => {
+    const under = document.elementsFromPoint(event.clientX, event.clientY);
+    const column = under.map((el) => el.closest('#calendar-grid [data-cal-day], .cal-day-hours')).find(Boolean);
+    if (!column) return null;
+    const date = column.dataset.calDay || String(state.calendarDate).slice(0, 10);
+    const start = interventionStart(drag.item);
+    const hours = column.querySelector('.cal-hours');
+    /* Sotto i 960 px la settimana è un elenco senza ore: cambia solo il giorno */
+    if (!start || !hours || getComputedStyle(hours).position !== 'relative') return movedIntervention(drag.item, date, start);
+    const box = hours.getBoundingClientRect();
+    const span = Number(hours.style.getPropertyValue('--span'));
+    const before = interventionSpan(drag.item).at;
+    const now = (event.clientY - drag.grab - box.top) / box.height * span + drag.first;
+    /* A passi di un quarto d'ora dall'ora di prima: le 09:10 non diventano 09:15 */
+    const minutes = Math.min(23 * 60 + 59, Math.max(0, Math.round(before * 60) + Math.round((now - before) * 4) * 15));
+    return movedIntervention(drag.item, date, String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0'));
+  };
+
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const opener = event.target.closest('#calendar-grid [data-action="edit-intervention"]');
+    const item = opener && state.interventions.find((i) => i.id === opener.dataset.id);
+    if (!item) return;
+    const box = opener.closest('.cal-day-row') || opener;
+    const gutter = $('#calendar-grid .cal-gutter span');
+    drag = { item, box, x: event.clientX, y: event.clientY, grab: event.clientY - box.getBoundingClientRect().top,
+      first: gutter ? Number(gutter.style.getPropertyValue('--at')) - 1 : 0, label: null };
+  });
+
+  document.addEventListener('pointermove', (event) => {
+    if (!drag || drag.cancelled) return;
+    /* Rilasciato fuori dalla finestra, o agenda ridisegnata nel frattempo */
+    if (!(event.buttons & 1) || !drag.box.isConnected) { stop(); return; }
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.label) {
+      if (Math.hypot(dx, dy) < 10) return;
+      drag.label = document.createElement('div');
+      drag.label.className = 'drag-label';
+      document.body.appendChild(drag.label);
+      drag.box.classList.add('dragging');
+    }
+    drag.box.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    const moved = target(event);
+    drag.label.textContent = moved ? fmtWeekday(moved.date) + (moved.start_time ? ', ' + interventionHours(moved) : '') : 'Qui non si può';
+    drag.label.style.left = Math.min(event.clientX + 14, window.innerWidth - 230) + 'px';
+    drag.label.style.top = (event.clientY + 18) + 'px';
+  });
+
+  document.addEventListener('pointerup', async (event) => {
+    if (!drag) return;
+    if (!drag.label) { drag = null; return; }
+    ignoreClick();
+    if (drag.cancelled) { drag = null; return; }
+    const { item, box } = drag;
+    /* I dati sono cambiati a mouse premuto: spostando la copia vecchia si
+       cancellerebbe la modifica nuova senza avviso (DAT-4) */
+    const current = state.interventions.find((i) => i.id === item.id);
+    if (!box.isConnected || !current || current.updated_at !== item.updated_at) {
+      stop();
+      toast('L’agenda si è appena aggiornata: riprova a spostarlo.', 'info');
+      return;
+    }
+    const moved = target(event);
+    stop();
+    if (!moved || (moved.date === String(item.date).slice(0, 10) && (moved.start_time || '') === interventionStart(item))) return;
+    state.savingInterventions = state.savingInterventions || new Set();
+    if (state.savingInterventions.has(item.id)) { toast('Sto ancora salvando questo intervento.', 'info'); return; }
+    state.savingInterventions.add(item.id);
+    try {
+      await Store.saveIntervention(moved);
+      const over = interventionOverlaps({ ...moved, date: moved.date });
+      toast(movedText(moved) + (over.length ? ' Si accavalla con ' + (over[0].title || 'un altro intervento') + '.' : ''), 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    } finally {
+      state.savingInterventions.delete(item.id);
+      refreshInterventions();
+    }
+  });
+
+  document.addEventListener('pointercancel', stop);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !drag) return;
+    if (!drag.label) { drag = null; return; }
+    release();
+    drag.cancelled = true;
+  });
+}
+
 function bindEvents() {
   document.addEventListener('click', pressRipple, true);
   bindMoreAndQuick();
@@ -634,6 +750,17 @@ function bindEvents() {
   $('#intervention-form').addEventListener('submit', handleInterventionSubmit);
   $('#intervention-all-day').addEventListener('change', syncInterventionAllDay);
   $('#intervention-form').addEventListener('change', renderInterventionOverlap);
+  $('#move-form').addEventListener('submit', handleMoveSubmit);
+  $('#move-form').addEventListener('change', renderMoveModal);
+  $('#move-add').addEventListener('click', addRepeatDay);
+  $('#move-days').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove-day]');
+    if (!button) return;
+    repeatDates = repeatDates.filter((day) => day !== button.dataset.removeDay);
+    renderMoveModal();
+    $('#move-date').focus();
+  });
+  bindAgendaDrag();
 
   const moneySearch = $('#money-search');
   if (moneySearch) {
