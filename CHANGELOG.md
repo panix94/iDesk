@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Data dell'ultima modifica** scritta dal database su tutte le righe
+  modificabili (passo 0.6a). Migrazione `20261224100000_updated_at.sql`.
 - **Righe più leggibili** in Soldi, Magazzino, Listino e nella finestra del
   lavoro: nome sopra, dettaglio sotto, niente fuori dallo schermo.
 - **Collegamenti fissi**: il cliente di un lavoro e il lavoro di un

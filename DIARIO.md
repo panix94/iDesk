@@ -2476,6 +2476,25 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.6a: ultima modifica scritta dal database
+
+**Obiettivo:** preparare l'avviso «modificato altrove» (DT-12): ogni riga modificabile ha la data dell'ultima modifica, messa dal database.
+
+**Modifiche:**
+- `supabase/migrations/20261224100000_updated_at.sql` - `updated_at` su `clients`, `apartments`, `quotes`, `entries`; una sola funzione `set_updated_at()` collegata alle 8 tabelle modificabili. Solo aggiunte: nessun dato cancellato.
+- `supabase/schema.sql`, `docs/DATA-MODEL.md`, `supabase/migrations/README.md` - allineati.
+- `tests/smoke.mjs` - 2 controlli nella parte cloud.
+
+**Scelte:** quando si elimina un cliente, il database svuota da solo il collegamento nei suoi preventivi e lavori. Queste modifiche automatiche non cambiano `updated_at`, altrimenti il salvataggio dopo darebbe un falso avviso.
+
+**Test:** migrazione provata su un PostgreSQL temporaneo fuori dal progetto: database esistente con dati (applicata due volte) e installazione nuova, tutto come previsto. L'app non cambia.
+
+**Pubblicazione:** dopo la revisione: prima il database di prova, poi quello vero (flusso «Migrazioni Supabase»), poi `sh tests/pubblica.sh`.
+
+**Prossimo:** passo 0.6b.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
