@@ -647,6 +647,29 @@ async function cloudPart() {
     check('Parte cloud: ogni modifica aggiorna updated_at, scritto dal database', stamps.growing, JSON.stringify(stamps));
     check("Parte cloud: un'eliminazione collegata non cambia updated_at", stamps.unlinked && stamps.untouched, JSON.stringify(stamps));
 
+    // Passo 2.1a: orari veri; la vecchia ora scritta come testo resta uguale
+    const hours = await evaluate(`(async () => {
+      const table = () => state.supa.from('interventions');
+      const step = async (query) => { const { data, error } = await query; if (error) throw error; return data; };
+      const base = { job_id: state.jobs[0].id, user_id: state.user.id, title: 'Prova orari', date: todayISO() };
+      const refused = async (row) => !!(await table().insert({ ...base, ...row })).error;
+      const old = await step(table().insert({ ...base, time: '08:15' }).select().single());
+      const change = (row) => step(table().update(row).eq('id', old.id).select().single());
+      const next = await change({ start_time: '10:00', end_time: '12:30', assigned_to: 'Luca' });
+      const moved = await change({ time: '13:00' });
+      const whole = await change({ start_time: null, end_time: null, all_day: true });
+      const bad = [await refused({ start_time: '10:00', end_time: '09:00' }), await refused({ end_time: '09:00' }),
+        await refused({ start_time: '10:00', all_day: true })];
+      await step(table().delete().eq('title', 'Prova orari'));
+      return {
+        old: old.start_time, next: [next.time, next.end_time, next.assigned_to].join(' '),
+        moved: [moved.start_time, moved.end_time].join(' '), whole: whole.all_day && whole.time === '', bad
+      };
+    })()`);
+    check('Parte cloud: orari veri degli interventi, uguali alla vecchia ora e senza valori impossibili',
+      hours.old === '08:15:00' && hours.next === '10:00 12:30:00 Luca' && hours.moved === '13:00:00 ' && hours.whole && hours.bad.every(Boolean),
+      JSON.stringify(hours));
+
     const loggedOutAgain = await logoutUser();
     if (!loggedOutAgain) throw new Error('uscita utente A prima dell utente B non riuscita');
     const regB = await registerUser('b');

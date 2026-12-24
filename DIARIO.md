@@ -2843,6 +2843,19 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.1a: orari veri, solo database
+
+**Obiettivo:** ora di inizio e di fine degli interventi, tutto il giorno e a chi è assegnato (piano, Fase 2).
+
+**Modifiche:**
+- `supabase/migrations/20261224180000_orari_interventi.sql` e `supabase/schema.sql` - quattro colonne nuove con vincoli; riempimento dalle ore già scritte senza toccare `updated_at`; un trigger tiene uguali `time` e `start_time`, così l'app pubblicata continua a funzionare.
+
+**Scelte:** il passo è diviso in tre come lo 0.6: database (2.1a), app (2.1b), rimozione della vecchia colonna (2.1c). Le colonne non si tolgono finché l'app pubblicata le usa. La sessione ha preso questo passo prima dello 0.7 secondo l'ordine approvato dall'utente in HANDOFF §2.
+
+**Test:** migrazione applicata due volte in un Postgres locale (PGlite) e provata come app vecchia e nuova: 15 controlli su 15; schema completo provato allo stesso modo. Un controllo nuovo nella parte cloud dello smoke. Il database di prova la riceve prima di quello vero dal flusso GitHub.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
