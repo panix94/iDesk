@@ -4378,6 +4378,52 @@ async function run() {
   })()`);
   check('Eliminazione lenta: non chiude la scheda aperta nel frattempo', lateDelete === 'true,true,true', lateDelete);
 
+  // Salva premuto mentre le foto si preparano: le aspetta, senza perderne
+  const photoWait = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const real = { resize: resizePhotoFile, save: Store.saveJob, render: renderCurrentView };
+    const modal = document.querySelector('#job-modal');
+    const form = document.querySelector('#job-form');
+    const file = () => new File(['x'], 'x.png', { type: 'image/png' });
+    const saves = [];
+    const out = {};
+    resizePhotoFile = async () => { await wait(150); return 'data:image/png;base64,iVBORw0KGgo='; };
+    Store.saveJob = async (job) => { saves.push({ photos: job.photos.length, notes: job.notes }); };
+    renderCurrentView = () => {};
+    const submit = () => handleJobSubmit({ preventDefault() {}, target: form });
+    openJobModal(null);
+    document.querySelector('#job-title').value = 'Prova';
+    addJobPhotos([file(), file()]);
+    addJobPhotos([file()]);
+    const saving = submit();
+    out.busy = form.querySelector('button[type="submit"]').disabled && saves.length === 0;
+    document.querySelector('#job-notes').value = 'scritta nell’attesa';
+    await saving;
+    out.saved = JSON.stringify(saves);
+    out.closed = modal.hidden && !form.querySelector('button[type="submit"]').disabled;
+    // Finestra chiusa nell'attesa: niente salvataggio
+    openJobModal(null);
+    document.querySelector('#job-title').value = 'Prova';
+    addJobPhotos([file()]);
+    const dropped = submit();
+    closeModal(modal);
+    modal.hidden = true;
+    await dropped;
+    out.dropped = saves.length === 1 && document.body.textContent.includes('Lavoro non salvato: hai chiuso');
+    // Due scelte di fila oltre il limite: mai più di 6
+    openJobModal(null);
+    await Promise.all([addJobPhotos([file(), file(), file(), file()]), addJobPhotos([file(), file(), file(), file()])]);
+    out.limit = jobPhotoStaging.length === MAX_JOB_PHOTOS;
+    closeModal(modal);
+    resizePhotoFile = real.resize;
+    Store.saveJob = real.save;
+    renderCurrentView = real.render;
+    return out;
+  })()`);
+  check('Foto lente: Salva le aspetta e le salva tutte',
+    photoWait.busy && photoWait.closed && photoWait.dropped && photoWait.limit &&
+      photoWait.saved === JSON.stringify([{ photos: 3, notes: 'scritta nell’attesa' }]), JSON.stringify(photoWait));
+
   // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
   const tapColors = await evaluate(`(async () => {
     const bad = new Set();

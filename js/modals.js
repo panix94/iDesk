@@ -515,7 +515,20 @@ function renderJobPhotoStaging() {
   ).join('');
 }
 
+/* Foto ancora in preparazione: Salva le aspetta, altrimenti si perderebbero */
+let jobPhotosWork = null;
+
 async function addJobPhotos(files) {
+  const work = Promise.all([jobPhotosWork, prepareJobPhotos(files)]);
+  jobPhotosWork = work;
+  try {
+    await work;
+  } finally {
+    if (jobPhotosWork === work) jobPhotosWork = null;
+  }
+}
+
+async function prepareJobPhotos(files) {
   const list = Array.from(files || []).filter((f) => f && String(f.type || '').startsWith('image/'));
   if (!list.length) {
     toast('Scegli una o più immagini.', 'error');
@@ -534,6 +547,11 @@ async function addJobPhotos(files) {
       if (staging !== jobPhotoStaging) {
         toast('Foto non aggiunta: hai aperto un altro lavoro prima che fosse pronta.', 'error');
         return;
+      }
+      /* Con due scelte di fila il posto può essere finito nel frattempo */
+      if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
+        toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
+        break;
       }
       jobPhotoStaging.push({ data_url: dataUrl, caption: '', created_at: new Date().toISOString() });
     } catch (err) {
@@ -608,6 +626,22 @@ function syncOpenJobStatus(job) {
 
 async function handleJobSubmit(event) {
   event.preventDefault();
+  const btn = event.target.querySelector('button[type="submit"]');
+
+  if (jobPhotosWork) {
+    const staging = jobPhotoStaging;
+    toast('Preparo le foto, poi salvo…');
+    btn.disabled = true;
+    try {
+      while (jobPhotosWork) await jobPhotosWork;
+    } finally {
+      btn.disabled = false;
+    }
+    if (staging !== jobPhotoStaging || $('#job-modal').hidden) {
+      toast('Lavoro non salvato: hai chiuso la finestra prima che le foto fossero pronte.', 'error');
+      return;
+    }
+  }
 
   const existingJob = $('#job-id').value
     ? state.jobs.find((j) => j.id === $('#job-id').value)
@@ -629,7 +663,6 @@ async function handleJobSubmit(event) {
     return;
   }
 
-  const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
 
   try {
