@@ -365,9 +365,18 @@ async function handleAction(action, id) {
     });
     if (!ok) return;
 
-    payments.splice(Number(indexStr), 1);
+    /* Durante la conferma può essere arrivato un altro pagamento: si parte dai
+       dati di adesso, e se l'elenco non è più quello mostrato ci si ferma */
+    const current = state.quotes.find((q) => q.id === quoteId);
+    const fresh = normalizePayments(current && current.payments);
+    if (!current || JSON.stringify(fresh) !== JSON.stringify(payments)) {
+      if (current) renderPaymentList(current);
+      toast('Nel frattempo i pagamenti sono cambiati: controlla l’elenco e riprova.', 'error');
+      return;
+    }
+    fresh.splice(Number(indexStr), 1);
     try {
-      await Store.saveQuote({ ...quote, payments });
+      await Store.saveQuote({ ...current, payments: fresh });
       renderCurrentView();
       toast('Pagamento eliminato.', 'success');
       const updated = state.quotes.find((q) => q.id === quote.id);
@@ -509,6 +518,10 @@ async function handleAction(action, id) {
   if (action === 'toggle-intervention') {
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
+    /* Doppio tocco: il secondo aspetta, altrimenti sembrerebbe una modifica altrove */
+    state.savingInterventions = state.savingInterventions || new Set();
+    if (state.savingInterventions.has(id)) return;
+    state.savingInterventions.add(id);
     const target = interventionNextStatus(intervention.status);
     try {
       await Store.saveIntervention({ ...intervention, status: target });
@@ -519,6 +532,8 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      state.savingInterventions.delete(id);
     }
     return;
   }

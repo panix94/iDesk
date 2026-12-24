@@ -139,6 +139,7 @@ function readClientPhones() {
 }
 
 function openClientModal(client) {
+  rememberOpened(client);
   const form = $('#client-form');
   form.reset();
   $('#client-id').value = client ? client.id : '';
@@ -180,7 +181,7 @@ async function handleClientSubmit(event) {
   btn.disabled = true;
 
   try {
-    await Store.saveClient(client);
+    await Store.saveClient({ ...client, fromWindow: true });
     closeModal($('#client-modal'));
     renderCurrentView();
     toast(client.id ? 'Cliente aggiornato.' : 'Cliente aggiunto.', 'success');
@@ -284,6 +285,7 @@ function recalcQuoteTotals() {
 }
 
 function openQuoteModal(quote) {
+  rememberOpened(quote);
   const form = $('#quote-form');
   form.reset();
 
@@ -357,7 +359,7 @@ async function handleQuoteSubmit(event) {
   btn.disabled = true;
 
   try {
-    await Store.saveQuote(quote);
+    await Store.saveQuote({ ...quote, fromWindow: true });
     closeModal($('#quote-modal'));
     renderCurrentView();
     toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
@@ -534,6 +536,7 @@ function setLinkLocked(selectId, locked) {
 }
 
 function openJobModal(job) {
+  rememberOpened(job);
   const form = $('#job-form');
   form.reset();
 
@@ -544,6 +547,8 @@ function openJobModal(job) {
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   setLinkLocked('job-client', !!job);
   fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
+  /* Cliente fisso: qui "Prima scegli il cliente" non si potrebbe seguire */
+  if (job && !job.client_id) $('#job-apartment').options[0].textContent = 'Nessun cliente collegato';
   renderJobInterventions(job ? job.id : '');
   jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
   renderJobPhotoStaging();
@@ -592,7 +597,7 @@ async function handleJobSubmit(event) {
   btn.disabled = true;
 
   try {
-    await Store.saveJob(job);
+    await Store.saveJob({ ...job, fromWindow: true });
     closeModal($('#job-modal'));
     renderCurrentView();
     toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');
@@ -622,6 +627,7 @@ function fillPriceItemSelect() {
 }
 
 function openPriceItemModal(item) {
+  rememberOpened(item);
   priceItemEditingId = item ? item.id : null;
   const normalized = item ? normalizePriceItem(item) : null;
 
@@ -666,7 +672,7 @@ async function handlePriceItemSubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await Store.savePriceItem(item);
+    await Store.savePriceItem({ ...item, fromWindow: true });
     closeModal($('#price-item-modal'));
     renderCurrentView();
     toast(item.id ? 'Voce di listino aggiornata.' : 'Voce aggiunta al listino.', 'success');
@@ -689,6 +695,7 @@ function storeErrorText(err) {
 }
 
 function openEntryModal(entry, presetKind) {
+  rememberOpened(entry);
   entryEditingId = entry ? entry.id : null;
   const normalized = entry ? normalizeEntry(entry) : null;
 
@@ -745,7 +752,7 @@ async function handleEntrySubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await Store.saveEntry(entry);
+    await Store.saveEntry({ ...entry, fromWindow: true });
     closeModal($('#entry-modal'));
     renderCurrentView();
     toast(entry.id ? 'Registrazione aggiornata.' : 'Registrazione salvata.', 'success');
@@ -762,6 +769,7 @@ async function handleEntrySubmit(event) {
 let materialEditingId = null;
 
 function openMaterialModal(material) {
+  rememberOpened(material);
   materialEditingId = material ? material.id : null;
 
   const title = $('#material-modal-title');
@@ -814,7 +822,7 @@ async function handleMaterialSubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await Store.saveMaterial(material);
+    await Store.saveMaterial({ ...material, fromWindow: true });
     closeModal($('#material-modal'));
     renderCurrentView();
     toast(material.id ? 'Materiale aggiornato.' : 'Materiale aggiunto al magazzino.', 'success');
@@ -953,6 +961,7 @@ function renderJobInterventions(jobId) {
 }
 
 function openInterventionModal(intervention, preset) {
+  rememberOpened(intervention);
   interventionEditingId = intervention ? intervention.id : null;
   const normalized = intervention ? normalizeIntervention(intervention) : null;
   const presetJobId = intervention ? intervention.job_id : ((preset && preset.jobId) || '');
@@ -1010,7 +1019,7 @@ async function handleInterventionSubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await Store.saveIntervention(intervention);
+    await Store.saveIntervention({ ...intervention, fromWindow: true });
     closeModal($('#intervention-modal'));
     renderCurrentView();
     const jobIdEl = $('#job-id');
@@ -1067,6 +1076,7 @@ function markApartmentManual() {
 }
 
 function openApartmentModal(apartment, presetClientId) {
+  rememberOpened(apartment);
   const form = $('#apartment-form');
   if (!form) return;
   form.reset();
@@ -1299,7 +1309,7 @@ async function handleApartmentSubmit(event) {
   if (btn) btn.disabled = true;
 
   try {
-    await Store.saveApartment(apartment);
+    await Store.saveApartment({ ...apartment, fromWindow: true });
     closeModal($('#apartment-modal'));
     renderCurrentView();
     toast(

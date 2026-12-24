@@ -63,7 +63,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.4 | Salvataggi mirati, niente ricarica completa (DT-7, DT-24) | fatto (23 dicembre 2026) |
 | 0.5 | Via il codice di ripiego per colonne mancanti (DT-8) | fatto (23 dicembre 2026) |
 | 0.6a | `updated_at` su tutte le tabelle modificabili: solo database (DT-12) | fatto (24 dicembre 2026) |
-| 0.6b | Avviso "modificato altrove" nei salvataggi (DT-12) | da fare |
+| 0.6b | Avviso "modificato altrove" nei salvataggi (DT-12) | fatto (24 dicembre 2026) |
 | 0.7a | Archivio file: bucket, regole di accesso e tabella `media` | da fare |
 | 0.7b | Funzioni comuni per ridurre, caricare e mostrare i file | da fare |
 | 0.8a | Libreria Supabase a versione bloccata e disponibile offline (DT-6) | fatto (24 dicembre 2026) |

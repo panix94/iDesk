@@ -327,7 +327,17 @@ function friendlyAuthError(err) {
   return 'Non sono riuscito a completare l’operazione. Controlla i dati e riprova.';
 }
 
+/* La riga è cambiata (o sparita) dopo che questo dispositivo l'ha letta:
+   non si sovrascrive (DAT-4). Lanciato da Store.writeRow(). */
+const CONFLICT_CODE = 'modificato-altrove';
+function conflictError() {
+  const err = new Error('Modificato su un altro dispositivo: ricarica e riprova');
+  err.code = CONFLICT_CODE;
+  return err;
+}
+
 function friendlyError(err) {
+  if (err && err.code === CONFLICT_CODE) return err.message;
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
   if (msg.includes('relation') && msg.includes('does not exist')) {
     return 'Le tabelle non esistono ancora su Supabase. Incolla il codice SQL fornito nell’SQL Editor.';

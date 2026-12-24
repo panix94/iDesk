@@ -2678,6 +2678,41 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Test:** smoke locale **158/158**, «Parte cloud saltata» in locale. Foto guardate a 390 e 360 px, solo Metro. Non provato spegnendo davvero la rete di un telefono.
 
+---
+
+## 24 dicembre 2026 - Passo 0.6b: avviso «modificato altrove»
+
+**Obiettivo:** due dispositivi che cambiano la stessa riga non si sovrascrivono più in silenzio (DT-12, DAT-4).
+
+**Modifiche:**
+- `js/store.js` - ogni modifica vale solo se nel database la riga è ancora quella letta (`updated_at` rimandato senza riformattarlo). Vale anche per lo stato del lavoro e i movimenti di magazzino. L'app non scrive più `updated_at`.
+- `js/utils.js` - messaggio «Modificato su un altro dispositivo: ricarica e riprova»; il modulo resta aperto. Compare anche se il cliente o il lavoro collegato è stato eliminato altrove.
+- `js/store.js` - la riapertura del lavoro completato avviene prima di salvare l'intervento e tocca solo lo stato. Risolve anche il doppione di intervento segnalato il 23 dicembre.
+- `js/actions.js` - un doppio tocco su «Inizia/Completa» non dà un falso avviso.
+- `js/modals.js` - in un lavoro senza cliente il campo appartamento dice «Nessun cliente collegato» (rilievo della revisione sui collegamenti fissi). Cache `idesk-v56`.
+- `tests/smoke.mjs` - 5 controlli nuovi in locale e 1 nella parte cloud; il database finto scrive `updated_at` come quello vero.
+
+**Test:** `node --check` valido; smoke locale **159/159**, «Parte cloud saltata» in locale.
+
+**Limite noto:** se si aggiunge un intervento con la finestra di un lavoro «Completato» aperta, il lavoro si riapre ma la finestra mostra ancora «Completato»: salvandola torna completato. Era già così; si risolve nel passo 1.3, che toglie quell'elenco.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** passo 0.7a.
+
+---
+
+## 24 dicembre 2026 - Passo 0.6b: correzioni della revisione
+
+**Obiettivo:** punto A di `HANDOFF.md` §2: con una finestra aperta e i dati ricaricati sotto, si sovrascriveva ancora in silenzio.
+
+**Modifiche:**
+- `js/store.js` - `openedRows` ricorda `updated_at` di quando la finestra si è aperta; un salvataggio dalla finestra (`fromWindow`) usa quella data. Una scrittura di questo stesso dispositivo la aggiorna solo se partiva dalla stessa versione, così non escono falsi avvisi. `reopenJob` prova prima sulla versione letta.
+- `js/modals.js` - le otto finestre (cliente, appartamento, preventivo, lavoro, soldi, materiale, listino, intervento) ricordano e usano quella data.
+- `tests/smoke.mjs` - due controlli nuovi: finestra aperta e dati ricaricati, per tutte e otto; lavoro riaperto con la sua finestra aperta.
+
+**Test:** smoke locale **161/161**, «Parte cloud saltata» in locale.
+
 **Pubblicazione:** nessuna, serve la revisione (AGENTS §8).
 
 ---
@@ -2731,6 +2766,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
 
 **Prossimo:** migrazione 0.6a, poi 0.6b e 0.7.
+
+---
+
+## 24 dicembre 2026 - Passo 0.6b: pagamenti con rete lenta
+
+**Revisione** di `9bed672` (agente distinto da chi ha scritto): da correggere. Un pagamento registrato mentre se ne eliminava un altro poteva sparire senza avviso: difetto già presente prima, anche online.
+
+**Modifiche:**
+- `js/actions.js` - dopo la conferma l'eliminazione riparte dai pagamenti di quel momento; se l'elenco è cambiato si ferma e avvisa. Tocchi alternati su due interventi con rete lenta non danno più un falso «Modificato su un altro dispositivo».
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** smoke locale **180/180**, «Parte cloud saltata» in locale.
+
+**Da segnare a parte (minori):** l'avviso di conflitto si ripete finché non si aggiornano i dati; se la risposta si perde dopo un salvataggio riuscito, riprovando l'avviso dà la colpa a un altro dispositivo; un intervento rifiutato riapre comunque il lavoro; il magazzino con risposta persa è DT-10; eliminare un preventivo cambiato altrove non lo dice.
 
 ---
 
