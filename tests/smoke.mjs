@@ -701,6 +701,45 @@ async function cloudPart() {
       directB.clients === 0 && directB.quotes === 0 && directB.jobs === 0 && directB.interventions === 0);
     check("Parte cloud: l'utente B non vede i dati di A", emptyForB,
       emptyForB ? '' : JSON.stringify({ stato: viewB, tabelle: directB }));
+
+    // Passo 0.7a: archivio privato. A carica un file, B non lo legge, non lo
+    // elenca e non lo cancella; alla fine A lo toglie.
+    const files = await evaluate(`(async () => {
+      const cloud = window.__ideskCloud;
+      const clientA = window.supabase.createClient(cloud.url, cloud.key, { auth: {
+        persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
+        storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } } });
+      const signed = await clientA.auth.signInWithPassword({ email: cloud.creds.a.email, password: cloud.creds.a.password });
+      if (signed.error) return { accesso: false };
+      const idA = signed.data.user.id;
+      const path = idA + '/jobs/prova/foto.png';
+      const boxA = clientA.storage.from('idesk-files');
+      const boxB = state.supa.storage.from('idesk-files');
+      const image = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+      const row = { storage_path: path, mime: 'image/png', size: 4 };
+      const out = {};
+      try {
+        out.carica = !(await boxA.upload(path, image)).error;
+        out.elenca = !(await clientA.from('media').insert({ ...row, user_id: idA })).error;
+        out.apre = !!(await boxA.download(path)).data;
+        out.bNonApre = !(await boxB.download(path)).data;
+        out.bNonFirma = !((await boxB.createSignedUrl(path, 60)).data || {}).signedUrl;
+        out.bNonElenca = ((await boxB.list(idA + '/jobs/prova')).data || []).length === 0;
+        await boxB.remove([path]);
+        out.bNonCancella = !!(await boxA.download(path)).data;
+        out.bNonCarica = !!(await boxB.upload(idA + '/jobs/prova/altro.png', image)).error;
+        out.bNonVedeRighe = ((await state.supa.from('media').select('id')).data || [0]).length === 0;
+        out.bNonScrive = !!(await state.supa.from('media').insert({ ...row, storage_path: path + '2', user_id: idA })).error;
+        out.pubblicoChiuso = !(await fetch(boxA.getPublicUrl(path).data.publicUrl)).ok;
+        out.tipoVietato = !!(await boxA.upload(idA + '/jobs/prova/pagina.html', new Blob(['x'], { type: 'text/html' }))).error;
+      } finally {
+        out.pulito = !(await boxA.remove([path])).error;
+        await clientA.auth.signOut();
+      }
+      return out;
+    })()`);
+    check("Parte cloud: archivio privato, l'utente B non legge, non elenca e non cancella il file di A",
+      Object.keys(files).length === 13 && Object.values(files).every(Boolean), JSON.stringify(files));
   } catch (err) {
     check('Parte cloud: esecuzione senza errori', false, redact(err && err.message ? err.message : String(err)));
   } finally {
