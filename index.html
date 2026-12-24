@@ -2,6 +2,9 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
+  <!-- Cosa può caricare e contattare la pagina (SIC-12). Un servizio esterno
+       nuovo va aggiunto qui, apposta. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://brnmxombgeaxcdtubfcr.supabase.co; font-src 'self'; connect-src 'self' https://brnmxombgeaxcdtubfcr.supabase.co wss://brnmxombgeaxcdtubfcr.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F3F4F6">
   <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">

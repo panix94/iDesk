@@ -209,8 +209,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     l'uso senza rete; senza dati caricati un avviso con “Riprova”, mai l'app vuota.
     Con la sessione scaduta Riprova ricarica la pagina e fa rientrare.
 66. Passo 0.8c: password nuove di almeno 8 caratteri; una vecchia di 6 entra.
-67. Nessun errore JavaScript.
-68. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+67. Passo 0.8b: script e indirizzi estranei bloccati; nessun blocco inatteso
+    durante il test.
+68. Nessun errore JavaScript.
+69. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;
