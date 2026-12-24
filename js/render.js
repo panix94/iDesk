@@ -407,46 +407,48 @@ function shiftCalendarDate(dateStr, mode, dir) {
   return isoFromDate(target);
 }
 
-function calendarDayListHtml(dateStr) {
-  const list = interventionsByDate().get(dateStr) || [];
-  if (!list.length) return '<p class="mini-empty">Nessun intervento in questo giorno.</p>';
-  return list.map((i) => {
-    const job = jobById(i.job_id);
-    const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
-    return '<div class="payment-row cal-day-row">' +
-      '<button type="button" class="m-main cal-open" data-action="edit-intervention" data-id="' + esc(i.id) + '"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
-      '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></button>' +
-      '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
-      '<span class="card-tools">' +
-        '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-        (job ? '<button type="button" class="link-btn" data-action="edit-job" data-id="' + esc(job.id) + '">Lavoro</button>' : '') +
-      '</span>' +
-    '</div>';
-  }).join('');
+/* Cliente, immobile e indirizzo di un intervento, su una riga */
+function interventionPlaceText(i) {
+  const { job, address, where } = interventionPlace(i);
+  const label = job ? apartmentName(job.apartment_id) : '';
+  return label && !where.includes(label) ? [clientName(job.client_id), label, address].filter(Boolean).join(', ') : where;
+}
+
+/* Un intervento nella vista Giorno, in elenco o dentro la sua fascia oraria */
+function calendarDayRow(i, cls, style) {
+  const job = jobById(i.job_id);
+  const meta = [interventionHours(i), i.status === 'Programmato' ? '' : i.status, interventionPlaceText(i),
+    job && job.title !== i.title ? job.title : '', i.assigned_to ? 'Assegnato a ' + i.assigned_to : '', i.notes];
+  return '<div class="payment-row cal-day-row ' + cls + '"' + (style || '') + '>' +
+    '<button type="button" class="m-main cal-open" data-action="edit-intervention" data-id="' + esc(i.id) + '"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
+    '<span class="m-meta">' + esc(meta.filter(Boolean).join(' · ')) + '</span></button>' +
+    '<span class="card-tools">' +
+      '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
+      (job ? '<button type="button" class="link-btn" data-action="edit-job" data-id="' + esc(job.id) + '">Lavoro</button>' : '') +
+    '</span>' +
+  '</div>';
 }
 
 /* Un'attività è alta quanto dura; senza ora di fine occupa un'ora. Mai meno di
    mezz'ora, altrimenti non si legge. Quelle che si sovrappongono si affiancano,
-   al massimo in tre. */
+   in settimana al massimo in tre, nel giorno tutte. */
 const WEEK_LANES = 3;
 
-function weekLanes(events) {
-  const hour = (text) => Number(text.slice(0, 2)) + Number(text.slice(3, 5)) / 60;
+function weekLanes(events, max = WEEK_LANES) {
   const placed = [];
   let group = [];
   let groupEnd = -1;
   const close = () => {
     const lanes = Math.max(0, ...group.map((p) => p.lane + 1));
-    group.forEach((p) => { p.lanes = Math.min(lanes, WEEK_LANES); });
-    const tooMany = lanes > WEEK_LANES ? group.filter((p) => p.lane >= WEEK_LANES - 1) : [];
-    tooMany.forEach((p) => { p.lane = WEEK_LANES - 1; p.hidden = true; });
-    if (tooMany.length) placed.push({ at: tooMany[0].at, len: 1, lane: WEEK_LANES - 1, lanes: WEEK_LANES, more: tooMany.length });
+    group.forEach((p) => { p.lanes = Math.min(lanes, max); });
+    const tooMany = lanes > max ? group.filter((p) => p.lane >= max - 1) : [];
+    tooMany.forEach((p) => { p.lane = max - 1; p.hidden = true; });
+    if (tooMany.length) placed.push({ at: tooMany[0].at, len: 1, lane: max - 1, lanes: max, more: tooMany.length });
     group = [];
   };
   events.forEach((item) => {
-    const at = hour(interventionStart(item));
-    const end = hourText(item.end_time);
-    const len = end ? Math.max(0.5, hour(end) - at) : 1;
+    const { at, end } = interventionSpan(item);
+    const len = Math.max(0.5, end - at);
     if (at >= groupEnd) close();
     const busy = group.filter((p) => p.at + p.len > at).map((p) => p.lane);
     let lane = 0;
@@ -459,6 +461,24 @@ function weekLanes(events) {
   close();
   return placed;
 }
+
+/* Colonna con le ore a sinistra, uguale in settimana e nel giorno */
+function calendarGutterHtml(start, end) {
+  return '<div class="cal-gutter" style="--end:' + end + '">' + Array.from({ length: end - start - 1 }, (_, n) =>
+    '<span style="--at:' + (start + n + 1) + '">' + String(start + n + 1).padStart(2, '0') + ':00</span>').join('') + '</div>';
+}
+
+/* Dalle 7 alle 20, di più solo se serve */
+function calendarHours(spots) {
+  return {
+    start: Math.floor(Math.min(7, ...spots.map((p) => p.at))),
+    end: Math.ceil(Math.max(20, ...spots.map((p) => p.at + p.len)))
+  };
+}
+
+const spotStyle = (p, start) => ' style="--at:' + (p.at - start) + ';--len:' + p.len + ';--lane:' + p.lane + ';--lanes:' + p.lanes + '"';
+
+let calendarDayShown = '';
 
 function renderCalendar() {
   const grid = $('#calendar-grid');
@@ -533,21 +553,20 @@ function renderCalendar() {
       const timed = evts.filter((i) => interventionStart(i));
       return { iso: isoFromDate(d), label: labels[idx] + ' ' + d.getDate(), free: evts.filter((i) => !timed.includes(i)), spots: weekLanes(timed) };
     });
-    const hours = days.flatMap((d) => d.spots.map((p) => p.at));
-    const start = Math.floor(Math.min(7, ...hours));
-    const end = Math.ceil(Math.max(20, ...days.flatMap((d) => d.spots.map((p) => p.at + p.len))));
+    const { start, end } = calendarHours(days.flatMap((d) => d.spots));
     const spotHtml = (p, iso) => {
-      const pos = 'style="--at:' + (p.at - start) + ';--len:' + p.len + ';--lane:' + p.lane + ';--lanes:' + p.lanes + '"';
-      if (p.more) return '<button type="button" class="cal-ev cal-more" ' + pos + ' data-cal-day="' + iso + '" aria-label="Altri ' + p.more + ', apri il giorno">+' + p.more + '</button>';
+      const pos = spotStyle(p, start);
+      if (p.more) return '<button type="button" class="cal-ev cal-more"' + pos + ' data-cal-day="' + iso + '" aria-label="Altri ' + p.more + ', apri il giorno">+' + p.more + '</button>';
       const job = jobById(p.item.job_id);
-      const sub = interventionHours(p.item) + (job ? ', ' + clientName(job.client_id) : '');
+      const hours = interventionHours(p.item);
+      const sub = hours + (job ? ', ' + clientName(job.client_id) : '');
+      const { address } = interventionPlace(p.item);
       const title = p.item.title || 'Intervento';
-      return '<button type="button" class="cal-ev ' + evClass(p.item) + (p.hidden ? ' cal-extra' : '') + (p.len < 0.75 ? ' cal-short' : '') + '" ' + pos + ' data-action="edit-intervention" data-id="' + esc(p.item.id) + '" title="' + esc(title + ', ' + sub + (p.item.assigned_to ? ', assegnato a ' + p.item.assigned_to : '')) + '">' +
-        '<b>' + esc(title) + '</b> <small>' + esc(sub) + '</small></button>';
+      return '<button type="button" class="cal-ev ' + evClass(p.item) + (p.hidden ? ' cal-extra' : '') + (p.len < 0.75 ? ' cal-short' : '') + '"' + pos + ' data-action="edit-intervention" data-id="' + esc(p.item.id) + '" title="' + esc(title + ', ' + hours + ', ' + interventionPlaceText(p.item) + (p.item.assigned_to ? ', assegnato a ' + p.item.assigned_to : '')) + '">' +
+        '<b>' + esc(title) + '</b> <small>' + esc(sub) + '</small>' + (address && p.len >= 1.5 ? ' <small>' + esc(address) + '</small>' : '') + '</button>';
     };
     grid.className = 'cal-week';
-    grid.innerHTML = '<div class="cal-gutter" style="--end:' + end + '">' + Array.from({ length: end - start - 1 }, (_, n) =>
-      '<span style="--at:' + (start + n + 1) + '">' + String(start + n + 1).padStart(2, '0') + ':00</span>').join('') + '</div>' +
+    grid.innerHTML = calendarGutterHtml(start, end) +
       days.map((d) => '<div class="cal-week-day' + (d.iso === today ? ' today' : '') + '" data-cal-day="' + d.iso + '">' +
         '<div class="cal-week-top"><button type="button" class="cal-week-head" data-cal-day="' + d.iso + '" aria-label="Apri il giorno ' + esc(fmtDate(d.iso)) + '">' + d.label + '</button>' +
           d.free.map(evButton).join('') + '</div>' +
@@ -560,10 +579,22 @@ function renderCalendar() {
       titleEl.textContent = line.charAt(0).toUpperCase() + line.slice(1);
     }
     grid.className = 'cal-one-day';
-    grid.innerHTML = calendarDayListHtml(shown) +
+    const evts = byDate.get(shown) || [];
+    const timed = evts.filter((i) => interventionStart(i));
+    const spots = weekLanes(timed, Infinity);
+    const { start, end } = calendarHours(spots);
+    grid.innerHTML = (evts.length ? '' : '<p class="mini-empty">Nessun intervento in questo giorno.</p>') +
+      evts.filter((i) => !timed.includes(i)).map((i) => calendarDayRow(i, 'cal-free ' + evClass(i))).join('') +
+      (spots.length ? '<div class="cal-day-hours">' + calendarGutterHtml(start, end) +
+        '<div class="cal-hours" style="--span:' + (end - start) + '">' + spots.map((p) => calendarDayRow(p.item,
+          evClass(p.item) + (p.len < 1 ? ' cal-short' : '') + (p.lanes > 1 ? ' cal-half' : ''), spotStyle(p, start))).join('') + '</div></div>' : '') +
       '<button type="button" class="btn ghost" data-action="new-intervention-day" data-id="' + esc(shown) + '">' + ICONS.plus + ' Nuovo intervento</button>';
+    /* Appena apro un giorno porto in vista il primo intervento, se è più in basso */
+    const first = calendarDayShown !== shown && !grid.closest('[hidden]') && grid.querySelector('.cal-hours > *');
+    if (first && first.getBoundingClientRect().bottom > window.innerHeight - 90) first.scrollIntoView({ block: 'center' });
+    calendarDayShown = shown;
   }
-
+  if (mode !== 'day') calendarDayShown = '';
 }
 
 /* ---------- Soldi e magazzino ---------- */

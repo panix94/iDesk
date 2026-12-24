@@ -630,6 +630,15 @@ function interventionStart(i) {
   return hourText(i.start_time === undefined ? i.time : i.start_time);
 }
 
+/* Inizio e fine in ore con i decimali (9.5 = 09:30); senza fine dura un'ora.
+   null se non ha un'ora di inizio. */
+function interventionSpan(i) {
+  const hour = (text) => Number(text.slice(0, 2)) + Number(text.slice(3, 5)) / 60;
+  const start = interventionStart(i);
+  const end = hourText(i.end_time);
+  return start ? { at: hour(start), end: end ? hour(end) : hour(start) + 1 } : null;
+}
+
 /* Come si legge l'orario: "09:00–12:30", "09:00", "Tutto il giorno" o "" */
 function interventionHours(i) {
   if (i.all_day) return 'Tutto il giorno';

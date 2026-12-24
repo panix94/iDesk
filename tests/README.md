@@ -222,8 +222,9 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     fermati; in agenda ogni attività è alta quanto dura.
 73. Passo 0.8d: apertura dalla copia salvata anche se internet non risponde;
     la versione nuova si annuncia e parte solo con “Aggiorna”.
-74. Nessun errore JavaScript.
-75. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+74. Passo 2.2: agenda del giorno a ore su PC e telefono; pallini nel mese.
+75. Nessun errore JavaScript.
+76. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

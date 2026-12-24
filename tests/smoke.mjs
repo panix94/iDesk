@@ -1953,6 +1953,52 @@ async function run() {
       library.size > 100000 && library.intact,
     JSON.stringify(library));
 
+  // Passo 2.2: giorno a ore anche sul telefono, pallini nel mese
+  const dayHours = await (async () => {
+    const run = (width) => evaluate(`(() => {
+      const bad = [];
+      const keep = ['clients', 'apartments', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+      const q = (s) => document.querySelector(s);
+      const mk = (id, start_time, end_time, status) => ({ id, job_id: 'gj', title: 'Att ' + id, date: todayISO(), start_time, end_time, all_day: !start_time, assigned_to: '', status: status || 'Programmato', notes: '' });
+      state.clients = [{ id: 'gc', name: 'Rossi <b>x</b>' }];
+      state.apartments = [{ id: 'ga', client_id: 'gc', label: 'Scala B', address: 'Via Prova 1', city: 'Monza' }];
+      state.jobs = [{ id: 'gj', title: 'Cucina', client_id: 'gc', apartment_id: 'ga', status: 'In corso', photos: [] }];
+      state.interventions = [mk('lunga', '08:00', '12:00'), mk('mezz', '14:00', '14:30'), mk('fatta', '17:00', null, 'Completato'), mk('tutto', null, null),
+        ...[1, 2, 3, 4].map((n) => mk('insieme' + n, '15:00', '16:00'))];
+      state.calendarDate = todayISO(); state.calendarMode = 'day'; showView('calendar');
+      const box = (id) => q('.cal-day-row:has([data-id="' + id + '"])');
+      const at = (id) => box(id).getBoundingClientRect();
+      const hours = q('.cal-hours').getBoundingClientRect();
+      const hour = hours.height / 13;
+      if (Math.abs(at('lunga').top - hours.top - hour) > 4 || Math.abs(at('lunga').height - 4 * hour) > 6) bad.push('posizione');
+      if (['Rossi <b>x</b>', 'Scala B', 'Via Prova 1', '08:00–12:00'].some((s) => !box('lunga').textContent.includes(s))) bad.push('testo: ' + box('lunga').textContent);
+      if (at('tutto').bottom > hours.top) bad.push('tutto il giorno non in alto');
+      if ([1, 2, 3].some((n) => at('insieme' + n).right > at('insieme' + (n + 1)).left + 1) || at('insieme4').right > hours.right + 1) bad.push('insieme non affiancati');
+      const name = box('mezz').querySelector('.m-name').getBoundingClientRect(), start = box('mezz').querySelector('[data-action="toggle-intervention"]').getBoundingClientRect();
+      if (name.height < 15 || name.bottom > at('mezz').bottom + 1 || start.bottom > at('mezz').bottom + 1 || start.height < (${width} < 960 ? 44 : 30)) bad.push('mezz’ora: ' + [name.height, start.height, at('mezz').height]);
+      if (document.documentElement.scrollWidth > ${width}) bad.push('esce di lato');
+      state.calendarMode = 'month'; renderCalendar();
+      const dot = q('.cal-day.today .cal-ev'), size = dot.getBoundingClientRect();
+      const color = (s) => getComputedStyle(q('.cal-day.today ' + s)).backgroundColor;
+      if (color('.cal-ev.done') === getComputedStyle(dot).backgroundColor) bad.push('stesso colore');
+      if (${width} < 960) {
+        if (size.width > 12 || size.height > 12) bad.push('pallino: ' + size.width);
+        document.elementFromPoint(size.left + 5, size.top + 5).click();
+        if (state.calendarMode !== 'day' || !q('#intervention-modal').hidden) bad.push('il pallino non apre il giorno');
+      }
+      keep.forEach(([k, v]) => { state[k] = v; });
+      showView('dashboard');
+      return bad.join(' | ');
+    })()`);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+    const pc = await run(1366);
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+    const phone = await run(360);
+    await send('Emulation.clearDeviceMetricsOverride');
+    return pc + phone && 'PC ' + pc + ' TEL ' + phone;
+  })();
+  check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

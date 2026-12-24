@@ -7,6 +7,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Agenda del giorno a ore** (passo 2.2), anche sul telefono: ogni intervento al
+  suo posto con cliente, immobile e indirizzo. Nel mese, sul telefono, un pallino
+  colorato per intervento.
 - **Apertura veloce** (passo 0.8d): iDesk si apre subito dalla copia salvata,
   anche con poco segnale. La versione nuova si scarica da sola e compare
   "Nuova versione disponibile, Aggiorna".

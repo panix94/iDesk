@@ -2896,6 +2896,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.2: agenda del giorno a ore
+
+**Obiettivo:** giorno e settimana a blocchi orari (7-20), mese con pallini colorati, ogni blocco con cliente, immobile e indirizzo.
+
+**Modifiche:**
+- `js/render.js`, `css/schede.css` - la vista Giorno mette ogni intervento nella sua fascia, anche sul telefono; aprendo un giorno si vede subito il primo. In settimana compare anche l'indirizzo dove c'è posto. Nel mese, sul telefono, un pallino per intervento: si tocca il giorno per aprirlo.
+- `js/utils.js` - `interventionSpan`: inizio e fine in ore, usato dall'agenda.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** sul telefono, quando due interventi sono affiancati, i pulsanti Inizia e Lavoro non ci stanno: si tocca l'intervento e si cambia lo stato da lì. Colori come nel resto dell'agenda: blu programmato, giallo in corso, verde completato, rosso in ritardo.
+
+**Test:** controllo nuovo a 1366 e 360 px; foto guardate. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
