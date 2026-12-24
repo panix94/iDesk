@@ -2206,6 +2206,83 @@ async function run() {
   check('Ripeti crea tutte le copie insieme o nessuna; trascinare funziona anche nel giorno e nel mese',
     copies === '' && dragRest === '2031-05-05,11:15,13:15 / 2031-05-14,11:15,13:15', copies + ' ' + dragRest);
 
+  // Passo 2.4: dati cambiati a mouse premuto, settimana senza ore, Esc e finestra chiusa
+  const mouseAt = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const placeOf = (sel) => evaluate(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 12, bottom: r.bottom }; })()`);
+  const movedNow = () => evaluate(`window.__moved.splice(0).map((m) => [m.date, m.start_time, m.end_time].join()).join(' / ') + (document.querySelector('#intervention-modal').hidden ? '' : ' scheda aperta') + ' ' + state.calendarMode`);
+  await evaluate(`(() => {
+    window.__edgeKeep = ['clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    window.__edgeReal = Store.saveIntervention;
+    window.__moved = [];
+    Store.saveIntervention = async (i) => { window.__moved.push({ ...normalizeIntervention(i), id: i.id }); };
+    state.clients = []; state.jobs = [{ id: 'ej', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+    state.interventions = [{ id: 'e1', job_id: 'ej', title: 'Posa', date: '2031-05-05', start_time: '14:10', end_time: '15:10', all_day: false, assigned_to: '', status: 'Programmato', notes: '', updated_at: 'uno' }];
+    state.calendarDate = '2031-05-05'; state.calendarMode = 'week';
+  })()`);
+  const edge = {};
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`showView('calendar')`);
+  let edgeFrom = await placeOf('#calendar-grid [data-id="e1"]');
+  let edgeTo = await placeOf('.cal-week-day[data-cal-day="2031-05-07"]');
+  await mouseAt('mousePressed', edgeFrom.x, edgeFrom.y);
+  await mouseAt('mouseMoved', edgeTo.x, edgeFrom.y + 3);
+  await evaluate(`state.interventions = state.interventions.map((i) => ({ ...i, status: 'In corso', updated_at: 'due' }))`);
+  await mouseAt('mouseReleased', edgeTo.x, edgeFrom.y + 3);
+  await sleep(100);
+  edge.changed = await movedNow();
+  await evaluate(`renderCalendar()`);
+  await dragTo(edgeFrom, edgeTo.x, edgeFrom.y + 2);
+  edge.minutes = await movedNow();
+  await mouseAt('mousePressed', edgeFrom.x, edgeFrom.y);
+  await mouseAt('mouseMoved', edgeFrom.x + 5, edgeFrom.y + 30);
+  await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await mouseAt('mouseReleased', edgeFrom.x + 5, edgeFrom.y + 30);
+  await sleep(100);
+  edge.escape = await movedNow();
+  await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`showView('calendar')`);
+  edgeFrom = await placeOf('#calendar-grid [data-id="e1"]');
+  edgeTo = await placeOf('.cal-week-day[data-cal-day="2031-05-07"]');
+  await dragTo(edgeFrom, edgeTo.x, edgeTo.bottom - 4);
+  edge.list = await movedNow();
+  edge.form = await evaluate(`(async () => {
+    const bad = [];
+    const q = (s) => document.querySelector(s);
+    const submit = () => handleMoveSubmit({ preventDefault() {} });
+    openMoveModal(state.interventions[0]);
+    q('#move-date').value = '0031-05-05'; await submit();
+    if (!q('#move-error').textContent.includes('anno')) bad.push('anno');
+    q('#move-date').value = '2031-05-06'; q('#move-time').value = ''; await submit();
+    if (!q('#move-error').textContent.includes('inizio') || window.__moved.length) bad.push('ora vuota');
+    let fail;
+    Store.saveIntervention = () => new Promise((ok, no) => { fail = no; });
+    q('#move-time').value = '10:00';
+    const work = submit();
+    closeModal(q('#move-modal'));
+    const realError = console.error;
+    console.error = () => {};
+    fail(new Error('Rete assente di prova')); await work;
+    console.error = realError;
+    if (!q('#toasts').textContent.includes('Rete assente di prova')) bad.push('errore nascosto');
+    let done;
+    Store.saveIntervention = () => new Promise((ok) => { done = ok; });
+    openMoveModal(state.interventions[0]);
+    const slow = submit();
+    closeModal(q('#move-modal'));
+    openMoveModal(state.interventions[0], true);
+    done(); await slow;
+    if (q('#move-modal').hidden) bad.push('chiusa un’altra finestra');
+    closeModal(q('#move-modal'));
+    Store.saveIntervention = window.__edgeReal;
+    window.__edgeKeep.forEach(([k, v]) => { state[k] = v; });
+    showView('dashboard');
+    return bad.join(', ');
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Trascinando non si perde una modifica appena arrivata e non si inventa un’ora; Esc annulla',
+    edge.changed === ' week' && edge.minutes === '2031-05-07,14:10,15:10 week' && edge.escape === ' week' &&
+      edge.list === '2031-05-07,14:10,15:10 week' && edge.form === '', JSON.stringify(edge));
+
   // Passo 2.6: file .ics per un intervento e per la settimana
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
   const phoneCalendar = await evaluate(`(() => {
@@ -2381,6 +2458,96 @@ async function run() {
   })()`).catch((err) => 'pagina ricaricata: ' + err.message);
   const stillThere = await evaluate(`window.__swReload || 'ricaricata'`);
   check('Aggiorna aspetta la fine dei salvataggi e non chiude una finestra aperta', updateSafe === '' && stillThere === 'resta', updateSafe + ' / ' + stillThere);
+
+  // Passo 0.8d: Aggiorna si può premere a ogni larghezza e non butta i Dati attività;
+  // l'avviso di una versione già pronta non aspetta lo scaricamento successivo
+  const updateReach = await (async () => {
+    const bad = [];
+    for (const [width, height] of [[360, 740], [820, 1180], [958, 900], [1366, 800]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 960 });
+      const seen = await evaluate(`(() => {
+        const app = document.querySelector('#app'), auth = document.querySelector('#auth-screen');
+        const keep = [app.hidden, auth.hidden, state.view];
+        app.hidden = false; auth.hidden = true;
+        const banner = document.querySelector('#update-banner');
+        banner.hidden = false;
+        showView('settings');
+        window.scrollTo(0, 99999);
+        const b = document.querySelector('#btn-update').getBoundingClientRect();
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const last = document.querySelector('#btn-delete-account').getBoundingClientRect();
+        const out = [];
+        if (!hit || !hit.closest('#btn-update')) out.push('Aggiorna coperto');
+        if (last.bottom > banner.getBoundingClientRect().top) out.push('ultimo pulsante coperto');
+        banner.hidden = true;
+        showView(keep[2] || 'dashboard'); app.hidden = keep[0]; auth.hidden = keep[1];
+        return out.join(', ');
+      })()`);
+      if (seen) bad.push(width + ' ' + seen);
+    }
+    await send('Emulation.clearDeviceMetricsOverride');
+    const rest = await evaluate(`(async () => {
+      const bad = [];
+      const banner = document.querySelector('#update-banner'), original = document.querySelector('#btn-update');
+      const button = original.cloneNode(true);
+      original.replaceWith(button);
+      const sw = navigator.serviceWorker;
+      const keep = [state.supa, state.mode, state.profile, localStorage.getItem('idesk_business_profile')];
+      const sent = [];
+      const registration = { scope: new URL('./', location.href).href, installing: null, waiting: { postMessage: (m) => sent.push(m) }, addEventListener() {} };
+      Object.defineProperty(sw, 'controller', { configurable: true, value: {} });
+      sw.getRegistration = async () => registration;
+      sw.register = () => new Promise(() => {});
+      sw.addEventListener = () => {};
+      startServiceWorker();
+      await new Promise((r) => setTimeout(r, 50));
+      if (banner.hidden) bad.push('avviso fermo finché scarica');
+      const outer = document.querySelector('#app'), wasHidden = outer.hidden;
+      outer.hidden = false;
+      showView('settings');
+      if (businessUnsaved()) bad.push('modulo appena aperto già modificato');
+      const name = document.querySelector('#business-name'), before = name.value;
+      name.value = 'Nome non salvato';
+      button.click();
+      if (sent.length) bad.push('dati attività persi');
+      name.value = before;
+      let answer;
+      state.mode = 'cloud';
+      state.supa = { auth: { updateUser: () => new Promise((r) => { answer = r; }) } };
+      const saving = saveBusinessProfile(state.profile || {});
+      button.click();
+      if (sent.length) bad.push('Aggiorna durante il salvataggio dei dati attività');
+      answer({ error: null });
+      await saving;
+      const phone = document.querySelector('#business-phone'), kept = JSON.stringify(state.profile);
+      phone.value = '02 555';
+      for (const reply of [async () => ({ error: new Error('no') }), async () => { throw new Error('rete'); }]) {
+        state.supa = { auth: { updateUser: reply } };
+        const failed = await saveBusinessProfile({ ...state.profile, phone: '02 555' }).then(() => false, () => true);
+        if (!failed || JSON.stringify(state.profile) !== kept || phone.value !== '02 555' || Store.isWriting()) bad.push('salvataggio fallito dato per buono');
+      }
+      const app = document.querySelector('#app'), shown = app.hidden;
+      app.hidden = false;
+      button.click();
+      if (sent.length) bad.push('dati attività persi dopo un errore');
+      app.hidden = true;
+      if (businessUnsaved()) bad.push('fuori dall’app Aggiorna resta fermo');
+      app.hidden = shown;
+      phone.value = (state.profile || {}).phone || '';
+      button.click();
+      if (sent.join() !== 'aggiorna') bad.push('Aggiorna non parte');
+      outer.hidden = wasHidden;
+      ['controller', 'getRegistration', 'register', 'addEventListener'].forEach((k) => { delete sw[k]; });
+      [state.supa, state.mode, state.profile] = keep;
+      if (keep[3] === null) localStorage.removeItem('idesk_business_profile'); else localStorage.setItem('idesk_business_profile', keep[3]);
+      button.replaceWith(original);
+      banner.hidden = true;
+      showView('dashboard');
+      return bad.join(' | ');
+    })()`);
+    return [...bad, rest].filter(Boolean).join(' | ');
+  })();
+  check('Aggiorna si preme a ogni larghezza e non butta i dati dell’attività', updateReach === '', updateReach);
 
   // Passo 0.8d: i file salvati per l'uso senza rete cambiano solo con una versione
   // nuova, comprese le pagine pubbliche: altrimenti resterebbe la copia vecchia (PWA-1)

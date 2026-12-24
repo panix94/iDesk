@@ -439,12 +439,22 @@ function bindBackButton() {
 function bindAgendaDrag() {
   let drag = null;
 
-  const stop = () => {
-    if (!drag) return;
+  const release = () => {
     drag.box.classList.remove('dragging');
     drag.box.style.transform = '';
     if (drag.label) drag.label.remove();
+  };
+  const stop = () => {
+    if (!drag) return;
+    release();
     drag = null;
+  };
+
+  /* Il clic che segue il rilascio aprirebbe l'intervento o il giorno */
+  const ignoreClick = () => {
+    const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', swallow, true), 0);
   };
 
   /* Dove cadrebbe adesso: giorno e, se ha un'ora, nuovo inizio */
@@ -455,12 +465,15 @@ function bindAgendaDrag() {
     const date = column.dataset.calDay || String(state.calendarDate).slice(0, 10);
     const start = interventionStart(drag.item);
     const hours = column.querySelector('.cal-hours');
-    if (!start || !hours) return movedIntervention(drag.item, date, start);
+    /* Sotto i 960 px la settimana è un elenco senza ore: cambia solo il giorno */
+    if (!start || !hours || getComputedStyle(hours).position !== 'relative') return movedIntervention(drag.item, date, start);
     const box = hours.getBoundingClientRect();
     const span = Number(hours.style.getPropertyValue('--span'));
-    const quarter = Math.round(((event.clientY - drag.grab - box.top) / box.height * span + drag.first) * 4);
-    const at = Math.min(95, Math.max(0, quarter));
-    return movedIntervention(drag.item, date, String(Math.floor(at / 4)).padStart(2, '0') + ':' + String((at % 4) * 15).padStart(2, '0'));
+    const before = interventionSpan(drag.item).at;
+    const now = (event.clientY - drag.grab - box.top) / box.height * span + drag.first;
+    /* A passi di un quarto d'ora dall'ora di prima: le 09:10 non diventano 09:15 */
+    const minutes = Math.min(23 * 60 + 59, Math.max(0, Math.round(before * 60) + Math.round((now - before) * 4) * 15));
+    return movedIntervention(drag.item, date, String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0'));
   };
 
   document.addEventListener('pointerdown', (event) => {
@@ -475,13 +488,13 @@ function bindAgendaDrag() {
   });
 
   document.addEventListener('pointermove', (event) => {
-    if (!drag) return;
+    if (!drag || drag.cancelled) return;
     /* Rilasciato fuori dalla finestra, o agenda ridisegnata nel frattempo */
     if (!(event.buttons & 1) || !drag.box.isConnected) { stop(); return; }
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (!drag.label) {
-      if (Math.hypot(dx, dy) < 6) return;
+      if (Math.hypot(dx, dy) < 10) return;
       drag.label = document.createElement('div');
       drag.label.className = 'drag-label';
       document.body.appendChild(drag.label);
@@ -497,16 +510,22 @@ function bindAgendaDrag() {
   document.addEventListener('pointerup', async (event) => {
     if (!drag) return;
     if (!drag.label) { drag = null; return; }
-    const { item } = drag;
+    ignoreClick();
+    if (drag.cancelled) { drag = null; return; }
+    const { item, box } = drag;
+    /* I dati sono cambiati a mouse premuto: spostando la copia vecchia si
+       cancellerebbe la modifica nuova senza avviso (DAT-4) */
+    const current = state.interventions.find((i) => i.id === item.id);
+    if (!box.isConnected || !current || current.updated_at !== item.updated_at) {
+      stop();
+      toast('L’agenda si è appena aggiornata: riprova a spostarlo.', 'info');
+      return;
+    }
     const moved = target(event);
     stop();
-    /* Il clic che segue il rilascio aprirebbe l'intervento o il giorno */
-    const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
-    window.addEventListener('click', swallow, { capture: true, once: true });
-    setTimeout(() => window.removeEventListener('click', swallow, true), 0);
     if (!moved || (moved.date === String(item.date).slice(0, 10) && (moved.start_time || '') === interventionStart(item))) return;
     state.savingInterventions = state.savingInterventions || new Set();
-    if (state.savingInterventions.has(item.id)) return;
+    if (state.savingInterventions.has(item.id)) { toast('Sto ancora salvando questo intervento.', 'info'); return; }
     state.savingInterventions.add(item.id);
     try {
       await Store.saveIntervention(moved);
@@ -522,7 +541,12 @@ function bindAgendaDrag() {
   });
 
   document.addEventListener('pointercancel', stop);
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') stop(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !drag) return;
+    if (!drag.label) { drag = null; return; }
+    release();
+    drag.cancelled = true;
+  });
 }
 
 function bindEvents() {

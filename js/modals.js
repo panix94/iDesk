@@ -1157,12 +1157,14 @@ async function handleInterventionSubmit(event) {
 /* ---------- Sposta e Ripeti un intervento ---------- */
 let movingId = null;
 let repeatDates = null; // null = Sposta, elenco = Ripeti
+let moveOpening = 0; // cambia a ogni apertura della finestra
 
 const REPEAT_MAX = 30;
 
 function openMoveModal(intervention, repeat) {
   rememberOpened(intervention);
   movingId = intervention.id;
+  moveOpening += 1;
   repeatDates = repeat ? [] : null;
   const start = interventionStart(intervention);
   const hours = interventionHours(intervention);
@@ -1241,23 +1243,28 @@ async function handleMoveSubmit(event) {
     if ($('#move-date').value && !addRepeatDay()) return;
     if (!repeatDates.length) { moveError('Aggiungi almeno un giorno.'); return; }
   } else if (!$('#move-date').value) { moveError('Scrivi la nuova data.'); return; }
+  else if ($('#move-date').value < '2000-01-01') { moveError('Controlla l’anno.'); return; }
+  else if (interventionStart(item) && !item.all_day && !$('#move-time').value) { moveError('Scrivi il nuovo inizio.'); return; }
   const moved = repeatDates ? null : movedIntervention(item, $('#move-date').value, $('#move-time').value);
   if (!repeatDates && !moved) { moveError('Così finirebbe dopo mezzanotte: scegli un’ora prima.'); return; }
 
   const count = repeatDates ? repeatDates.length : 0;
   const button = $('#move-submit');
+  /* Con la rete lenta la finestra può essere stata chiusa, o riaperta per un altro */
+  const opening = moveOpening;
+  const stillHere = () => opening === moveOpening && !$('#move-modal').hidden;
   button.disabled = true;
   try {
     if (count) await Store.repeatIntervention(item, repeatDates);
     else await Store.saveIntervention({ ...moved, fromWindow: true });
-    closeModal($('#move-modal'));
+    if (stillHere()) closeModal($('#move-modal'));
     refreshInterventions();
     toast(count ? (count === 1 ? '1 intervento creato.' : count + ' interventi creati.') : movedText(moved), 'success');
   } catch (err) {
     console.error(err);
-    moveError(storeErrorText(err));
+    if (stillHere()) moveError(storeErrorText(err)); else toast(storeErrorText(err), 'error');
   } finally {
-    button.disabled = false;
+    if (opening === moveOpening) button.disabled = false;
   }
 }
 

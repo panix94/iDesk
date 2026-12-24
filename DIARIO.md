@@ -3010,6 +3010,47 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la seconda revisione
+
+**Revisione** di `1c257fe` (agente distinto da chi ha scritto): da correggere. Corretti:
+- `css/schede.css` - fra 769 e 959 px la barra in basso copriva «Aggiorna». Con l'avviso aperto c'è più spazio in fondo alla pagina, così gli ultimi pulsanti restano scoperti.
+- `js/auth.js`, `js/store.js` - «Aggiorna» aspetta anche il salvataggio dei Dati attività e non butta un modulo compilato e non salvato: prima chiede di salvarlo.
+- `js/auth.js` - l'avviso di una versione già pronta compare anche se lo scaricamento della successiva è fermo.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Resta, già presente prima:** nei 10 minuti dopo una visita il browser può dare ancora i file vecchi, e l'avviso arriva più tardi.
+
+**Test:** smoke locale 189/189, «Parte cloud saltata» in locale; ripetuta la prova in Chrome con il service worker vero, due finestre e senza rete.
+
+---
+
+## 24 dicembre 2026 - Passo 2.4: correzioni dopo la revisione
+
+**Revisione** di `79d84e5` (agente distinto da chi ha scritto): 2.2 e 2.3 via libera; 2.4 da correggere. Corretti:
+- `js/events.js` - se i dati cambiano mentre si tiene premuto il mouse, il trascinamento si annulla con un avviso: prima riscriveva la copia vecchia e cancellava la modifica nuova.
+- `js/events.js` - sotto i 960 px, dove la settimana è un elenco, trascinare cambia solo il giorno e non più l'ora. I minuti di partenza restano (09:10 non diventa 09:15), un clic un po' mosso non sposta, dopo Esc non si apre niente.
+- `js/modals.js` - «Sposta» controlla l'anno e l'ora vuota; con la rete lenta un errore si vede anche a finestra chiusa e non si chiude la finestra di un altro intervento.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Resta:** con sei interventi insieme, sul telefono si leggono due lettere del titolo; un intervento dalle 23:30 senza fine mostra una riga «24:00» in più; in settimana su PC il «+N» può nascondere un'attività lunga; senza rete alcuni messaggi sono in inglese («Failed to fetch», già presente prima).
+
+---
+
+## 24 dicembre 2026 - Aggiornamento dell'app: due difetti minori
+
+**Obiettivo:** i due difetti minori trovati nella seconda revisione di 0.8d (via libera su `46902c5`).
+
+**Modifiche:**
+- `js/auth.js` - se il salvataggio dei Dati attività fallisce, iDesk non li considera più salvati: «Aggiorna» non butta ciò che è scritto.
+- `js/auth.js` - dalla schermata di accesso «Aggiorna» non resta più fermo per un modulo che non si vede.
+- `tests/smoke.mjs` - controllo di «Aggiorna» allargato ai due casi.
+
+**Nota:** queste righe stanno nel commit di unione del ramo 2.6.
+
+**Test:** smoke locale 196/196, «Parte cloud saltata» in locale.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
