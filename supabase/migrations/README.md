@@ -107,3 +107,5 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261216120000_clienti_email_telefoni.sql`](20261216120000_clienti_email_telefoni.sql) | `clients.email` e `clients.phones` |
 | [`20261223120000_dati_esempio.sql`](20261223120000_dati_esempio.sql) | Colonna `is_sample` su tutte e 9 le tabelle (dati di esempio eliminabili) |
 | [`20261224100000_updated_at.sql`](20261224100000_updated_at.sql) | `updated_at` su `clients`, `apartments`, `quotes`, `entries` e trigger che lo aggiorna su tutte le tabelle modificabili |
+| [`20261224180000_orari_interventi.sql`](20261224180000_orari_interventi.sql) | `interventions`: `start_time`, `end_time`, `all_day`, `assigned_to`; trigger che tiene uguale la vecchia `time` |
+| [`20261224180100_orario_inizio_valido.sql`](20261224180100_orario_inizio_valido.sql) | `interventions`: l'inizio non può essere 24:00 |

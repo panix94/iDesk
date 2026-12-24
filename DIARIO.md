@@ -2847,6 +2847,39 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.1a: orari veri, solo database
+
+**Obiettivo:** ora di inizio e di fine degli interventi, tutto il giorno e a chi è assegnato (piano, Fase 2).
+
+**Modifiche:**
+- `supabase/migrations/20261224180000_orari_interventi.sql` e `supabase/schema.sql` - quattro colonne nuove con vincoli; riempimento dalle ore già scritte senza toccare `updated_at`; un trigger tiene uguali `time` e `start_time`, così l'app pubblicata continua a funzionare.
+
+**Scelte:** il passo è diviso in tre come lo 0.6: database (2.1a), app (2.1b), rimozione della vecchia colonna (2.1c). Le colonne non si tolgono finché l'app pubblicata le usa. La sessione ha preso questo passo prima dello 0.7 secondo l'ordine approvato dall'utente in HANDOFF §2.
+
+**Test:** migrazione applicata due volte in un Postgres locale (PGlite) e provata come app vecchia e nuova: 15 controlli su 15; schema completo provato allo stesso modo. Un controllo nuovo nella parte cloud dello smoke.
+
+**Revisione** di `a5e9dd5` (agente distinto da chi ha scritto): via libera; aggiunto, in una seconda migrazione (`20261224180100`), il rifiuto dell'inizio «24:00», che l'app leggerebbe come vuoto. Il database di prova la riceve prima di quello vero dal flusso GitHub.
+
+---
+
+## 24 dicembre 2026 - Consegna di fine sessione (sera)
+
+**Obiettivo:** pubblicare i lavori pronti e continuare il programma; sessione chiusa perché l'utente spegne il PC.
+
+**Pubblicati oggi, uno per volta, con controlli verdi e revisione di un agente distinto da chi ha scritto:** nuovo aspetto e schermate, 0.8a, 0.8c, 0.8b, 0.6b, correzioni a schede e doppi tocchi (v82), Salva che aspetta le foto (v85). Per ultime le pagine pubbliche (v87): il sito risponde e le cinque pagine si aprono; per la v87 non è stata fatta la prova completa di apertura nel browser, saltata per lo spegnimento.
+
+**Database:** migrazioni `20261224180000` e `20261224180100` (orari degli interventi) applicate con il flusso GitHub, prima al database di prova e poi al vero: entrambe riuscite.
+
+**Test in locale:** 185/185 su 2.1b, 186/186 su 0.8d, 188/188 su 2.2-2.3. Il controllo nuovo di 2.4 è **rosso**: lavoro a metà.
+
+**Problemi:**
+- Dopo la pubblicazione della v78 il sito, una volta, non si è aperto in 25 secondi. Non si è più ripetuto. Causa probabile, non dimostrata: l'app aspettava internet per ogni file (con un server lento di 4 secondi impiega 20 secondi). Lo risolve il passo 0.8d, non ancora online.
+- Le revisioni di 0.8d e di 2.2-2.3 sono **incomplete** e hanno trovato difetti: elenco in `HANDOFF.md` §2.
+
+**Prossimi passi:** la fila di rami in `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

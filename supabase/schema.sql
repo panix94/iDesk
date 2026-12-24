@@ -154,7 +154,17 @@ create table if not exists public.interventions (
   notes text not null default '',
   is_sample boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  start_time time,
+  end_time time,
+  all_day boolean not null default false,
+  assigned_to text not null default '',
+  constraint interventions_orari_check check (
+    (end_time is null or (start_time is not null and end_time > start_time))
+    and (not all_day or start_time is null)
+    and start_time < '24:00'
+  ),
+  constraint interventions_assigned_to_check check (char_length(assigned_to) <= 80)
 );
 
 -- Listino prezzi riutilizzabile nei preventivi
@@ -248,6 +258,46 @@ create trigger price_items_set_updated_at before update on public.price_items
 drop trigger if exists interventions_set_updated_at on public.interventions;
 create trigger interventions_set_updated_at before update on public.interventions
   for each row execute function public.set_updated_at();
+
+-- Interventi: la vecchia colonna time resta uguale a start_time (fino al 2.1c)
+-- Vale per chi scrive ancora time (app vecchia, copia aperta da ieri) e per
+-- chi scrive start_time: i due non possono raccontare ore diverse.
+create or replace function public.sync_intervention_time()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  from_text boolean;
+begin
+  if tg_op = 'INSERT' then
+    from_text := new.start_time is null and new.time <> '' and not new.all_day;
+  else
+    from_text := new.time is distinct from old.time
+      and new.start_time is not distinct from old.start_time;
+  end if;
+
+  if from_text then
+    if new.time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+      new.start_time := new.time::time;
+      new.all_day := false;
+    else
+      new.start_time := null;
+    end if;
+    -- L'app vecchia non conosce la fine: se non torna più, si toglie
+    if new.start_time is null or new.end_time <= new.start_time then
+      new.end_time := null;
+    end if;
+  end if;
+
+  new.time := coalesce(to_char(new.start_time, 'HH24:MI'), '');
+  return new;
+end;
+$$;
+
+drop trigger if exists interventions_sync_time on public.interventions;
+create trigger interventions_sync_time before insert or update on public.interventions
+  for each row execute function public.sync_intervention_time();
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)

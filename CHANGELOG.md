@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Orari veri degli interventi, solo database** (passo 2.1a): inizio, fine,
+  tutto il giorno, assegnato. Nell'app non si vede ancora niente.
 - **Pagine pubbliche con il nuovo aspetto** (presentazione, aiuto, privacy,
   termini): stessi colori dell'app e schermate vere al posto dei riquadri.
 - **Foto del lavoro**: Salva aspetta le foto ancora in preparazione; prima si

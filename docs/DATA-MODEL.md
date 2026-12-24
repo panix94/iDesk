@@ -197,6 +197,10 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   (`Programmato`/`In corso`/`Completato`/`Annullato`, check), `notes`.
   Un lavoro completato che riapre un intervento torna da solo
   `In corso` (gestito dall'app in `Store.saveIntervention`).
+  Dal passo 2.1a: `start_time` e `end_time` (tipo `time`, facoltative; la
+  fine vuole l'inizio e viene dopo), `all_day` (senza ore), `assigned_to`
+  (testo libero, max 80). La vecchia `time` è tenuta uguale a `start_time`
+  dal trigger `sync_intervention_time()` e si toglie nel passo 2.1c.
 
 ### Ultima modifica (`updated_at`)
 
