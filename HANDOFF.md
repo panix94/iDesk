@@ -11,9 +11,9 @@
 | **Sito online** | `idesk-v87` (pubblicata e raggiungibile il 24 dicembre 2026; le quattro aperture di prova sulla v87 non sono state fatte) |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | 2.1a e 2.1b (via libera), 0.8d, 2.2 e 2.3 (da correggere), 2.4 (a metà) |
+| **Pronti ma non online** | 2.1a e 2.1b (via libera); 0.8d, 2.2, 2.3 e 2.4 finiti, **in attesa di revisione** |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 24 dicembre 2026, in locale: 185/185 su 2.1b (`1035dcc`), 186/186 su 0.8d (`8632967`), 188/188 su 2.2-2.3 (`59fb0e8`) |
+| **Ultimi test** | 24 dicembre 2026, in locale: 193/193 sul ramo `feat/2-4-sposta-e-ripeti`, che contiene tutta la fila |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -79,47 +79,27 @@ di AGENTS §7.
 **Fila dei rami** (24 dicembre 2026, sera). Tutti su GitHub. Ogni ramo contiene
 quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 
-| Ramo | Sha | Cache | Stato |
-|---|---|---|---|
-| `feat/2-1a-orari-database` | `2365444` | v87 | **Via libera.** Migrazioni già applicate al database di prova e al vero. Da pubblicare |
-| `feat/2-1b-orari-app` | `1035dcc` | v89 | **Via libera**, smoke 185/185. Da pubblicare |
-| `feat/0-8d-apertura-veloce` | `8632967` | v90 | Revisione incompleta, **da correggere** (sotto) |
-| `feat/2-2-agenda-a-ore` | `59fb0e8` | v92 | Passi 2.2 e 2.3. Revisione incompleta, **da correggere** (sotto) |
-| `feat/2-4-sposta-e-ripeti` | `bb33f0d` | v93 | **A metà**, controllo nuovo rosso (sotto) |
+| Ramo | Cache | Stato |
+|---|---|---|
+| `feat/2-1a-orari-database` | v87 | **Via libera** su `2365444`; dopo, solo unione di `main` e documenti. Migrazioni già applicate |
+| `feat/2-1b-orari-app` | v89 | **Via libera** su `1035dcc`; dopo, solo unioni e documenti |
+| `feat/0-8d-apertura-veloce` | v94 | Corretto, **in attesa di revisione** |
+| `feat/2-2-agenda-a-ore` | v96 | Passi 2.2 e 2.3 corretti, **in attesa di revisione** |
+| `feat/2-4-sposta-e-ripeti` | v98 | Finito, **in attesa di revisione** |
 
 Prima di ogni pubblicazione si unisce `main` nel ramo. La riga `Revisionato:`
-vale solo per gli sha con il via libera qui sopra: parole dell'utente
-«quando sono verdi pubblica tutto», «nessun artigiano lo usa ancora, vai avanti».
+vale solo per i commit con il via libera qui sopra. Il 24 dicembre il sistema
+di permessi di Claude Code ha bloccato la pubblicazione di 2.1a: serve l'ok
+dell'utente in sessione. Niente è stato pubblicato dopo la v87.
 
-**0.8d, da correggere** (`service-worker.js`, `js/auth.js`):
-1. `activate` cancella anche la copia di una versione **più nuova** che si sta
-   scaricando: cancellare solo quelle con numero più basso. Con controllo nuovo.
-2. Le pagine pubbliche ora si aprono dalla copia salvata: se cambiano senza
-   aumentare `CACHE_NAME` restano vecchie. `checks.yml` è protetto: mettere il
-   controllo nello smoke o chiedere all'utente.
-3. Da provare: avviso perso se lo scaricamento è già partito quando la pagina si
-   apre (seguire subito `registration.installing`); Aggiorna durante
-   l'importazione di un backup o un salvataggio; ricarica in ritardo.
-4. Mai provati: due finestre insieme, `#access_token`, pagine pubbliche, CSP e
-   integrità con il nuovo service worker.
+**Da guardare nella revisione** (difetti e prove nelle ultime voci del diario):
+- 0.8d: `watchUpdates` in `js/auth.js`, `Store.isWriting` in `js/store.js`,
+  `activate` in `service-worker.js`.
+- 2.2 e 2.3: mese e settimana, mai provati da un revisore; sul telefono, con
+  quattro o più interventi insieme, i titoli sono molto accorciati.
+- 2.4: `bindAgendaDrag`, `Store.repeatIntervention`; mai provato sul database di prova.
 
-**2.2 e 2.3, da correggere** (`js/render.js`, `css/schede.css`):
-1. PC, vista Giorno: con 3-4 interventi insieme il titolo sparisce (0 px a
-   960 px). Nascondere i pulsanti da 3 affiancati in su anche su PC.
-2. Entrando in Agenda da un'altra schermata non si scorre al primo intervento:
-   `showView` riporta la pagina in cima dopo il disegno.
-3. Da provare per primo: un clic vero su «Inizia» nel giorno ha lasciato lo stato
-   «Programmato» nella prova del revisore; può essere il suo script.
-4. Minori: molti affiancati sul telefono; sotto l'ora, su PC, niente orario nel
-   riquadro. Mai provati dal revisore: mese, settimana e quasi tutto il 2.3.
-
-**2.4, come riprendere:** scritti `openMoveModal`, `handleMoveSubmit` (`js/modals.js`),
-`bindAgendaDrag` (`js/events.js`), `movedIntervention` (`js/utils.js`),
-`Store.repeatIntervention`. Il controllo si ferma su «manca Sposta nella scheda»:
-al modulo dell'intervento in `index.html` manca `<div class="modal-tools" hidden></div>`,
-come negli altri moduli. Poi: far passare il controllo, provare il
-trascinamento, foto, documenti, riga del piano. Dopo: 2.6 (`.ics`) e 2.1c, solo
-quando 2.1b è online da un po'.
+Dopo la fila: 2.6 (`.ics`) e 2.1c, solo quando 2.1b è online da un po'.
 
 - Se `git worktree list` mostra cartelle che non esistono più: `git worktree prune`.
 - Sul computer al massimo due smoke insieme, ognuno con un profilo Chrome

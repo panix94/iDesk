@@ -2163,6 +2163,49 @@ async function run() {
       dragged.moved === 'a,2031-05-07,10:30,13:00,false / c,2031-05-06,,,true',
     moveForm + ' ' + cancelled + ' ' + JSON.stringify(dragged));
 
+  // Passo 2.4: le copie nascono insieme con una richiesta sola; trascinare nel giorno e nel mese
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 1100, deviceScaleFactor: 1, mobile: false });
+  const copies = await evaluate(`(async () => {
+    const bad = [];
+    window.__copyKeep = ['supa', 'user', 'clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    window.__copyReal = Store.saveIntervention;
+    const calls = [];
+    let fail = null;
+    state.user = { id: 'utente' };
+    state.supa = { from: (table) => ({ insert: (rows) => { calls.push([table, rows]); return { select: async () => (fail ? { data: null, error: fail } : { data: rows.map((r, n) => ({ ...r, id: 'n' + calls.length + n })), error: null }) }; } }) };
+    const base = { id: 'o', job_id: 'cj', title: 'Posa', date: '2031-05-05', start_time: '09:00', end_time: '11:00', all_day: false, assigned_to: 'Luca', status: 'Completato', notes: 'chiavi', is_sample: true, updated_at: 'x' };
+    state.clients = []; state.jobs = [{ id: 'cj', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+    state.interventions = [base];
+    await Store.repeatIntervention(base, ['2031-05-12', '2031-05-19']);
+    const rows = calls.length === 1 ? calls[0][1] : [];
+    if (calls.length !== 1 || calls[0][0] !== 'interventions' || rows.length !== 2) bad.push('richieste: ' + calls.length);
+    if (rows.some((r) => r.id || r.updated_at || r.status !== 'Programmato' || r.job_id !== 'cj' || r.user_id !== 'utente' || r.is_sample !== true || r.assigned_to !== 'Luca' || r.notes !== 'chiavi' || !String(r.start_time).startsWith('09:00') || !String(r.end_time).startsWith('11:00'))) bad.push('copie: ' + JSON.stringify(rows));
+    if (rows.map((r) => r.date).join() !== '2031-05-12,2031-05-19' || state.interventions.length !== 3 || state.interventions.find((i) => i.id === 'o').status !== 'Completato') bad.push('elenco: ' + state.interventions.length);
+    fail = new Error('rete');
+    const refused = await Store.repeatIntervention(base, ['2031-05-26']).then(() => false, () => true);
+    if (!refused || state.interventions.length !== 3 || Store.isWriting()) bad.push('errore di rete');
+    window.__moved = [];
+    Store.saveIntervention = async (i) => { const row = { ...normalizeIntervention(i), id: i.id }; window.__moved.push(row); state.interventions = state.interventions.map((x) => (x.id === i.id ? { ...x, ...row } : x)); };
+    state.interventions = [{ ...base, status: 'Programmato' }];
+    state.calendarDate = '2031-05-05'; state.calendarMode = 'day'; showView('calendar');
+    return bad.join(' | ');
+  })()`);
+  const dayFrom = await evaluate(`(() => { const r = document.querySelector('.cal-day-row [data-id="o"]').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 12, hour: document.querySelector('.cal-hours').getBoundingClientRect().height / 13 }; })()`);
+  await dragTo(dayFrom, dayFrom.x, dayFrom.y + 2.25 * dayFrom.hour);
+  await evaluate(`state.calendarMode = 'month'; renderCalendar()`);
+  const monthFrom = await evaluate(`(() => { const r = document.querySelector('#calendar-grid [data-id="o"]').getBoundingClientRect(); const c = document.querySelector('#calendar-grid [data-cal-day="2031-05-14"]').getBoundingClientRect(); return { x: r.left + 12, y: r.top + r.height / 2, tx: c.left + c.width / 2, ty: c.top + c.height / 2 }; })()`);
+  await dragTo(monthFrom, monthFrom.tx, monthFrom.ty);
+  const dragRest = await evaluate(`(() => {
+    const out = window.__moved.map((m) => [m.date, m.start_time, m.end_time].join()).join(' / ') + (state.calendarMode === 'month' && document.querySelector('#intervention-modal').hidden ? '' : ' aperto altro');
+    Store.saveIntervention = window.__copyReal;
+    window.__copyKeep.forEach(([k, v]) => { state[k] = v; });
+    showView('dashboard');
+    return out;
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Ripeti crea tutte le copie insieme o nessuna; trascinare funziona anche nel giorno e nel mese',
+    copies === '' && dragRest === '2031-05-05,11:15,13:15 / 2031-05-14,11:15,13:15', copies + ' ' + dragRest);
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

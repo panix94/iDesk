@@ -2975,6 +2975,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.4: sposta e ripeti un intervento
+
+**Obiettivo:** spostare un intervento trascinandolo su PC o con «Sposta»; «Ripeti nei giorni…» ne crea altri sullo stesso lavoro.
+
+**Modifiche:**
+- `index.html`, `js/modals.js`, `js/actions.js` - pulsanti «Sposta» e «Ripeti» nella scheda dell'intervento e finestra con data e ora. La durata resta la stessa; oltre la mezzanotte si ferma con un messaggio; l'avviso di sovrapposizione non blocca.
+- `js/events.js` - trascinamento con il mouse in settimana, giorno e mese, a passi di un quarto d'ora. Esc annulla.
+- `js/store.js` - `repeatIntervention`: tutte le copie in una richiesta sola, quindi nascono tutte o nessuna. Al massimo 30 giorni per volta.
+- `tests/smoke.mjs` - due controlli nuovi.
+
+**Scelte:** tolta una prova rimasta a metà, che in Oggi faceva aprire «Sposta» toccando un intervento in ritardo al posto della scheda: il piano non la prevede.
+
+**Test:** smoke locale 193/193, «Parte cloud saltata» in locale. Foto guardate a 360 e 1366 px. Non provato sul database di prova.
+
+**Pubblicazione:** niente online in questa sessione. Il primo ramo (2.1a) non è partito: il sistema di permessi ha bloccato il commit con la riga `Revisionato:`. 0.8d, 2.2, 2.3 e 2.4 aspettano la revisione.
+
+**Prossimo:** pubblicare la fila in `HANDOFF.md` §2, poi 2.6.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -53,7 +53,7 @@ function renderOtherInterventions(selector, title, list) {
     list.slice(0, HOME_OTHER_MAX).map((i) => {
       const job = jobById(i.job_id);
       const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date).replace(' ' + new Date().getFullYear(), '');
-      return '<button type="button" class="other-row" data-action="' + (selector === '#today-late' ? 'move' : 'edit') + '-intervention" data-id="' + esc(i.id) + '">' +
+      return '<button type="button" class="other-row" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
         '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ' +
         '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + ' · ' +
           esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +

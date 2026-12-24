@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Sposta e ripeti un intervento** (passo 2.4): su PC trascinandolo nell'agenda,
+  ovunque con "Sposta"; "Ripeti" crea lo stesso intervento in altri giorni.
 - **Avviso di sovrapposizione** (passo 2.3): mentre scegli data e ore, iDesk dice
   con quali interventi si accavalla. Puoi salvare lo stesso.
 - **Agenda del giorno a ore** (passo 2.2), anche sul telefono: ogni intervento al
