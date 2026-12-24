@@ -118,8 +118,7 @@ const ROW_BUILDERS = {
       work_date: job.work_date || null,
       title: job.title.trim(),
       status: job.status,
-      notes: (job.notes || '').trim(),
-      updated_at: new Date().toISOString()
+      notes: (job.notes || '').trim()
     };
   },
 
@@ -137,8 +136,7 @@ const ROW_BUILDERS = {
       unit_cost: round2(Math.max(0, Number(material.unit_cost) || 0)),
       supplier: String(material.supplier || '').trim().slice(0, 120),
       reorder_level: round2(Math.max(0, Number(material.reorder_level) || 0)),
-      notes: String(material.notes || '').trim().slice(0, 200),
-      updated_at: new Date().toISOString()
+      notes: String(material.notes || '').trim().slice(0, 200)
     };
     if (!payload.name) throw new Error('Scrivi il nome del materiale.');
     return payload;
@@ -158,13 +156,13 @@ const ROW_BUILDERS = {
   },
 
   price_items(item) {
-    const payload = { ...normalizePriceItem(item), updated_at: new Date().toISOString() };
+    const payload = normalizePriceItem(item);
     if (!payload.description) throw new Error('Scrivi la descrizione della voce di listino.');
     return payload;
   },
 
   interventions(intervention) {
-    return { ...normalizeIntervention(intervention), updated_at: new Date().toISOString() };
+    return normalizeIntervention(intervention);
   }
 };
 
@@ -193,13 +191,22 @@ const Store = {
     tables.forEach(([, { key }], i) => { state[key] = results[i].data || []; });
   },
 
-  /* Scrive una riga (nuova o esistente) e restituisce la risposta del server. */
-  writeRow(table, record, payload) {
+  /* Scrive una riga (nuova o esistente) e restituisce la risposta del server.
+     Una modifica vale solo se nel database la riga è ancora quella letta:
+     updated_at lo scrive il database e si rimanda così com'è, senza
+     riformattarlo (una data riscritta perderebbe i microsecondi). */
+  async writeRow(table, record, payload) {
     const query = state.supa.from(table);
-    return (record.id
-      ? query.update(payload).eq('id', record.id)
+    const known = record.id && state[TABLE_STATE[table].key].find((row) => row.id === record.id);
+    if (record.id && !known) throw conflictError();
+    const result = await (known
+      ? query.update(payload).eq('id', known.id).eq('updated_at', known.updated_at)
       : query.insert({ ...payload, is_sample: record.is_sample === true, user_id: state.user.id })
     ).select().single();
+    /* PGRST116 = nessuna riga aggiornata; 23503 = il cliente o il lavoro
+       collegato è stato eliminato da un altro dispositivo */
+    if (result.error && ['PGRST116', '23503'].includes(result.error.code)) throw conflictError();
+    return result;
   },
 
   async saveRow(table, record) {
@@ -252,9 +259,18 @@ const Store = {
   async saveJob(job) { await this.saveRow('jobs', job); },
 
   async updateJobStatus(id, status) {
-    const { data, error } = await this.writeRow('jobs', { id }, { status, updated_at: new Date().toISOString() });
+    const { data, error } = await this.writeRow('jobs', { id }, { status });
     if (error) throw error;
     putRows('jobs', [data]);
+  },
+
+  /* Riapre un lavoro completato. Non è una modifica scritta dall'utente:
+     tocca solo lo stato e lascia le modifiche fatte da altri dispositivi. */
+  async reopenJob(id) {
+    const { data, error } = await state.supa.from('jobs').update({ status: 'In corso' })
+      .eq('id', id).eq('status', 'Completato').select().single();
+    if (error && error.code !== 'PGRST116') throw error;
+    if (data) putRows('jobs', [data]);
   },
 
   async deleteJob(id) { await this.deleteRow('jobs', id); },
@@ -280,7 +296,6 @@ const Store = {
       throw new Error('Per registrare un utilizzo scegli il lavoro.');
     }
 
-    const now = new Date().toISOString();
     const unitCost = round2(Math.max(0, Number(movement.unit_cost) || 0));
     const payload = {
       job_id: movement.job_id || null,
@@ -304,12 +319,16 @@ const Store = {
       .select().single();
     if (insError) throw insError;
 
-    const materialUpdate = { quantity: newQty, updated_at: now };
+    const materialUpdate = { quantity: newQty };
     if (kind === 'acquisto') materialUpdate.unit_cost = unitCost;
-    const { data: updated, error: updError } = await this.writeRow('materials', material, materialUpdate);
-    if (updError) {
+    let updated;
+    try {
+      const { data, error } = await this.writeRow('materials', material, materialUpdate);
+      if (error) throw error;
+      updated = data;
+    } catch (err) {
       await state.supa.from('material_movements').delete().eq('id', inserted.id);
-      throw updError;
+      throw err;
     }
 
     putRows('material_movements', [inserted]);
@@ -324,13 +343,14 @@ const Store = {
     if (!intervention.job_id) throw new Error('Scegli il lavoro a cui collegare l’intervento.');
     const job = state.jobs.find((j) => j.id === intervention.job_id);
     const title = String(intervention.title || '').trim() || (job && job.title) || '';
-    await this.saveRow('interventions', { ...intervention, title });
 
-    /* Un intervento ancora da fare riapre il lavoro già completato */
+    /* Un intervento ancora da fare riapre il lavoro già completato. Prima il
+       lavoro: se la rete cade a metà, riprovando non nasce un doppione. */
     const { status } = normalizeIntervention(intervention);
     if (status !== 'Completato' && status !== 'Annullato' && job && job.status === 'Completato') {
-      await this.updateJobStatus(job.id, 'In corso');
+      await this.reopenJob(job.id);
     }
+    await this.saveRow('interventions', { ...intervention, title });
   },
 
   async deleteIntervention(id) { await this.deleteRow('interventions', id); },

@@ -2495,6 +2495,28 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.6b: avviso «modificato altrove»
+
+**Obiettivo:** due dispositivi che cambiano la stessa riga non si sovrascrivono più in silenzio (DT-12, DAT-4).
+
+**Modifiche:**
+- `js/store.js` - ogni modifica vale solo se nel database la riga è ancora quella letta (`updated_at` rimandato senza riformattarlo). Vale anche per lo stato del lavoro e i movimenti di magazzino. L'app non scrive più `updated_at`.
+- `js/utils.js` - messaggio «Modificato su un altro dispositivo: ricarica e riprova»; il modulo resta aperto. Compare anche se il cliente o il lavoro collegato è stato eliminato altrove.
+- `js/store.js` - la riapertura del lavoro completato avviene prima di salvare l'intervento e tocca solo lo stato. Risolve anche il doppione di intervento segnalato il 23 dicembre.
+- `js/actions.js` - un doppio tocco su «Inizia/Completa» non dà un falso avviso.
+- `js/modals.js` - in un lavoro senza cliente il campo appartamento dice «Nessun cliente collegato» (rilievo della revisione sui collegamenti fissi). Cache `idesk-v56`.
+- `tests/smoke.mjs` - 5 controlli nuovi in locale e 1 nella parte cloud; il database finto scrive `updated_at` come quello vero.
+
+**Test:** `node --check` valido; smoke locale **159/159**, «Parte cloud saltata» in locale.
+
+**Limite noto:** se si aggiunge un intervento con la finestra di un lavoro «Completato» aperta, il lavoro si riapre ma la finestra mostra ancora «Completato»: salvandola torna completato. Era già così; si risolve nel passo 1.3, che toglie quell'elenco.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** passo 0.7a.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

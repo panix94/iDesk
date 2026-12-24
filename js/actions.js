@@ -495,6 +495,9 @@ async function handleAction(action, id) {
   if (action === 'toggle-intervention') {
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
+    /* Doppio tocco: il secondo aspetta, altrimenti sembrerebbe una modifica altrove */
+    if (state.savingInterventionId === id) return;
+    state.savingInterventionId = id;
     const target = interventionNextStatus(intervention.status);
     try {
       await Store.saveIntervention({ ...intervention, status: target });
@@ -505,6 +508,8 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      state.savingInterventionId = null;
     }
     return;
   }

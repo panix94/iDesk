@@ -629,6 +629,18 @@ async function cloudPart() {
         untouched: orphan.updated_at === quote.updated_at
       };
     })()`);
+    const altrove = await evaluate(`(async () => {
+      const id = state.clients.find((c) => c.name === 'Cliente Prova Cloud A').id;
+      const mine = () => state.clients.find((c) => c.id === id);
+      const attempt = async (notes) => { try { await Store.saveClient({ ...mine(), notes }); return ''; } catch (err) { return friendlyError(err); } };
+      const stale = await attempt('Sovrascritta');
+      const { data } = await state.supa.from('clients').select('notes').eq('id', id).single();
+      await Store.loadAll();
+      return { stale, kept: data.notes === 'Seconda modifica', one: await attempt('Uno'), two: await attempt('Due'), notes: mine().notes };
+    })()`);
+    check('Parte cloud: modificato altrove non si sovrascrive, due salvataggi di fila riescono',
+      /Modificato su un altro dispositivo/.test(altrove.stale) && altrove.kept && altrove.one === '' && altrove.two === '' && altrove.notes === 'Due',
+      JSON.stringify(altrove));
     check('Parte cloud: ogni modifica aggiorna updated_at, scritto dal database', stamps.growing, JSON.stringify(stamps));
     check("Parte cloud: un'eliminazione collegata non cambia updated_at", stamps.unlinked && stamps.untouched, JSON.stringify(stamps));
 
@@ -722,6 +734,14 @@ function fakeSupabaseBootstrap() {
 
   const save = (db) => {
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) { /* niente */ }
+  };
+
+  /* Come il trigger set_updated_at(): l'ora la scrive il database, con i
+     microsecondi e sempre crescente. L'app non deve riformattarla. */
+  const NO_STAMP = ['material_movements'];
+  const stamp = (db) => {
+    db.clock = Math.max(Date.now(), (db.clock || 0) + 1);
+    return new Date(db.clock).toISOString().replace('Z', '456+00:00');
   };
 
   const nextId = (db) => {
@@ -899,7 +919,7 @@ function fakeSupabaseBootstrap() {
         (window.__fakeCalls = window.__fakeCalls || []).push(op + ' ' + table);
         const fail = window.__fakeFail;
         if (fail && fail.op === op && fail.table === table) {
-          return { data: null, error: { message: 'Failed to fetch' } };
+          return { data: null, error: fail.error || { message: 'Failed to fetch' } };
         }
         const rows = db.tables[table];
         let resultData = null;
@@ -931,6 +951,7 @@ function fakeSupabaseBootstrap() {
             if (!row.id) row.id = nextId(db);
             if (!row.user_id) row.user_id = user.id;
             if (!row.created_at) row.created_at = now;
+            if (!row.updated_at && !NO_STAMP.includes(table)) row.updated_at = stamp(db);
             rows.push(row);
             created.push(row);
           });
@@ -942,6 +963,7 @@ function fakeSupabaseBootstrap() {
             if (row.user_id !== user.id) return;
             if (!filters.every(({ col, val }) => row[col] === val)) return;
             rows[idx] = Object.assign({}, row, payload);
+            if (!NO_STAMP.includes(table)) rows[idx].updated_at = stamp(db);
             touched.push(rows[idx]);
           });
           save(db);
@@ -1588,6 +1610,114 @@ async function run() {
   const refreshed = await waitForValue(`state.clients.some((c) => c.name === 'Cambiato altrove') &&
     !document.querySelector('#btn-refresh-data').disabled`, 5000);
   check('Pulsante “Aggiorna i dati”: arrivano le modifiche di un altro dispositivo', !!refreshed);
+
+  // Passo 0.6b: nessuna sovrascrittura silenziosa tra dispositivi (DT-12, DAT-4)
+  await evaluate(`(() => {
+    window.__elsewhere = (table, id, change) => {
+      const db = JSON.parse(localStorage.getItem('idesk_fake_supabase_v1'));
+      const row = db.tables[table].find((r) => r.id === id);
+      db.clock = Math.max(Date.now(), (db.clock || 0) + 1);
+      Object.assign(row, change, { updated_at: new Date(db.clock).toISOString().replace('Z', '789+00:00') });
+      localStorage.setItem('idesk_fake_supabase_v1', JSON.stringify(db));
+    };
+    window.__inDb = (table, id) => JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables[table].find((r) => r.id === id);
+    window.__try = async (fn) => { try { await fn(); return ''; } catch (err) { return friendlyError(err); } };
+    return true;
+  })()`);
+  const conflictText = 'Modificato su un altro dispositivo: ricarica e riprova';
+
+  const conflictForm = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const client = state.clients[1];
+    openClientModal(client);
+    window.__elsewhere('clients', client.id, { notes: 'Nota dal telefono' });
+    document.querySelector('#toasts').innerHTML = '';
+    const consoleError = console.error;
+    console.error = () => {}; // rifiuto previsto, non un errore del test
+    document.querySelector('#client-name').value = 'Nome dal PC';
+    document.querySelector('#client-form').requestSubmit();
+    await wait(500);
+    console.error = consoleError;
+    const row = window.__inDb('clients', client.id);
+    const out = {
+      message: document.querySelector('#toasts').textContent,
+      open: !document.querySelector('#client-modal').hidden,
+      typed: document.querySelector('#client-name').value,
+      kept: row.notes === 'Nota dal telefono' && row.name === client.name
+    };
+    closeModal(document.querySelector('#client-modal'));
+    await Store.loadAll();
+    const fresh = state.clients.find((c) => c.id === client.id);
+    out.retry = await window.__try(() => Store.saveClient({ ...fresh, name: 'Nome dal PC' }));
+    out.again = await window.__try(() => Store.saveClient({ ...fresh, name: 'Nome dal PC, due' }));
+    const last = window.__inDb('clients', client.id);
+    out.both = last.name === 'Nome dal PC, due' && last.notes === 'Nota dal telefono';
+    return out;
+  })()`);
+  check('Modificato altrove: messaggio chiaro, modulo aperto, niente sovrascritto',
+    conflictForm.message === conflictText && conflictForm.open && conflictForm.typed === 'Nome dal PC' && conflictForm.kept,
+    JSON.stringify(conflictForm));
+  check('Due salvataggi di fila dallo stesso dispositivo riescono',
+    conflictForm.retry === '' && conflictForm.again === '' && conflictForm.both, JSON.stringify(conflictForm));
+
+  const conflictAll = await evaluate(`(async () => {
+    const saves = {
+      clients: 'saveClient', apartments: 'saveApartment', quotes: 'saveQuote', jobs: 'saveJob', entries: 'saveEntry',
+      materials: 'saveMaterial', price_items: 'savePriceItem', interventions: 'saveIntervention'
+    };
+    const bad = [];
+    for (const [table, method] of Object.entries(saves)) {
+      const row = state[TABLE_STATE[table].key][0];
+      window.__elsewhere(table, row.id, { notes: 'Altrove ' + table });
+      const before = JSON.stringify(window.__inDb(table, row.id));
+      const message = await window.__try(() => Store[method]({ ...row, notes: 'Mia' }));
+      if (message !== ${JSON.stringify(conflictText)}) bad.push(table + ': ' + message);
+      if (JSON.stringify(window.__inDb(table, row.id)) !== before) bad.push(table + ' sovrascritta');
+    }
+    const status = await window.__try(() => Store.updateJobStatus(state.jobs[0].id, 'Completato'));
+    if (status !== ${JSON.stringify(conflictText)}) bad.push('stato lavoro: ' + status);
+    const moves = JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.material_movements.length;
+    const move = await window.__try(() => Store.saveMovement({ material_id: state.materials[0].id, kind: 'acquisto', quantity: 1, unit_cost: 1 }));
+    if (move !== ${JSON.stringify(conflictText)}) bad.push('movimento: ' + move);
+    if (JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.material_movements.length !== moves) bad.push('movimento rimasto');
+    const gone = await window.__try(() => Store.saveClient({ id: 'eliminato-altrove', name: 'X' }));
+    if (gone !== ${JSON.stringify(conflictText)}) bad.push('riga sparita: ' + gone);
+    window.__fakeFail = { table: 'quotes', op: 'insert', error: { code: '23503', message: 'insert or update on table "quotes" violates foreign key constraint' } };
+    const orphan = await window.__try(() => Store.saveQuote({ number: 'X', client_id: 'eliminato-altrove', date: todayISO(), status: 'Bozza', lines: [] }));
+    window.__fakeFail = null;
+    if (orphan !== ${JSON.stringify(conflictText)}) bad.push('collegamento sparito: ' + orphan);
+    await Store.loadAll();
+    return bad;
+  })()`);
+  check('Modificato altrove: vale per tutte le tabelle, stato del lavoro e movimenti',
+    conflictAll.length === 0, conflictAll.join(' | '));
+
+  const reopened = await evaluate(`(async () => {
+    const job = state.jobs[0];
+    await Store.updateJobStatus(job.id, 'Completato');
+    const count = () => JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.interventions.filter((i) => i.job_id === job.id).length;
+    const start = count();
+    const visit = { job_id: job.id, title: 'Ritorno', date: todayISO(), status: 'Programmato' };
+    window.__fakeFail = { table: 'jobs', op: 'update' };
+    const failed = await window.__try(() => Store.saveIntervention(visit));
+    window.__fakeFail = null;
+    const afterFail = count() - start;
+    window.__elsewhere('jobs', job.id, { notes: 'Nota dal telefono' });
+    const ok = await window.__try(() => Store.saveIntervention(visit));
+    const row = window.__inDb('jobs', job.id);
+    return { failed: !!failed, afterFail, ok, added: count() - start, status: row.status, notes: row.notes, same: await window.__same() };
+  })()`);
+  check('Riapertura del lavoro: nessun intervento doppio e modifiche altrui intatte',
+    reopened.failed && reopened.afterFail === 0 && reopened.ok === '' && reopened.added === 1 &&
+      reopened.status === 'In corso' && reopened.notes === 'Nota dal telefono' && reopened.same,
+    JSON.stringify(reopened));
+
+  const quoteAfterDelete = await evaluate(`(async () => {
+    const quote = state.quotes.find((q) => clientById(q.client_id));
+    await Store.deleteClient(quote.client_id);
+    return window.__try(() => Store.saveQuote({ ...state.quotes.find((q) => q.id === quote.id), notes: 'Dopo' }));
+  })()`);
+  check('Dopo aver eliminato un cliente i suoi preventivi si salvano ancora', quoteAfterDelete === '', quoteAfterDelete);
 
   const bulkImport = await evaluate(`(async () => {
     const wipe = async () => {

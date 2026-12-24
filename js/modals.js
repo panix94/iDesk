@@ -485,6 +485,8 @@ function openJobModal(job) {
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   setLinkLocked('job-client', !!job);
   fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
+  /* Cliente fisso: qui "Prima scegli il cliente" non si potrebbe seguire */
+  if (job && !job.client_id) $('#job-apartment').options[0].textContent = 'Nessun cliente collegato';
   renderJobInterventions(job ? job.id : '');
   jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
   renderJobPhotoStaging();

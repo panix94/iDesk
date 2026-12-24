@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Avviso «modificato su un altro dispositivo»** (passo 0.6b, DT-12): un
+  salvataggio non sovrascrive più le modifiche fatte altrove.
 - **Data dell'ultima modifica** scritta dal database su tutte le righe
   modificabili (passo 0.6a). Migrazione `20261224100000_updated_at.sql`.
 - **Righe più leggibili** in Soldi, Magazzino, Listino e nella finestra del

@@ -84,7 +84,7 @@ Gli script sono caricati in quest'ordine:
 | Metodo | Dati coinvolti |
 |---|---|
 | `loadAll()` | Tutte le tabelle (avvio e «Aggiorna i dati») |
-| `writeRow()`, `saveRow()`, `deleteRow()` | Aiuti comuni a tutti i `save*`/`delete*` |
+| `writeRow()`, `saveRow()`, `deleteRow()` | Aiuti comuni a tutti i `save*`/`delete*`; `writeRow()` rifiuta la modifica se la riga è cambiata altrove (`conflictError()` in `js/utils.js`) |
 | `insertRecords()` | Inserimenti a gruppi per l'importazione del backup |
 | `saveClient()` | `clients` |
 | `deleteClient()` | `clients` + scollega `quotes`/`jobs` |
