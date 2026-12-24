@@ -3483,6 +3483,9 @@ async function run() {
   // Chrome salta i passi creati senza un tocco (history.back() non lo mostra)
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
   await sleep(200);
+  // Le prove sopra creano passi con tocchi finti, che Chrome salta: si riparte
+  // da una pagina nuova, così contano solo tocchi veri come quelli dell'utente
+  await openPage('Page.navigate', { url: BASE_URL + '?vero=' + Date.now() });
   await evaluate(`(() => { window.__stessaPagina = true; state.navHistory = []; showView('dashboard'); state.navHistory = []; })()`);
   const realTap = async (selector) => {
     const [x, y] = await evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
@@ -3748,6 +3751,43 @@ async function run() {
   }
   check('Schede: la riga si apre ovunque, azioni dentro, X e Salva sempre in vista', cards.length === 0, cards.join(' | '));
 
+  // Rete lenta: l'eliminazione finita tardi non chiude la scheda aperta nel frattempo
+  const lateDelete = await evaluate(`(async () => {
+    const kept = state.quotes;
+    const real = Store.deleteQuote;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    state.quotes = ['lenta', 'altra'].map((id) => ({ id, number: id, client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }));
+    Store.deleteQuote = async (id) => { await wait(500); state.quotes = state.quotes.filter((q) => q.id !== id); };
+    const modal = document.querySelector('#quote-modal');
+    const remove = async () => { modal.querySelector('.modal-delete').click(); await wait(100); document.querySelector('#confirm-ok').click(); await wait(100); };
+    openQuoteModal(state.quotes[0]);
+    await remove();
+    closeModal(modal);
+    openQuoteModal(state.quotes[1]);
+    document.querySelector('#quote-notes').value = 'Sto scrivendo';
+    await wait(700);
+    const safe = !modal.hidden && document.querySelector('#quote-notes').value === 'Sto scrivendo' && state.quotes.length === 1;
+    await remove();
+    closeModal(modal);
+    document.querySelector('#btn-logout-settings').focus(); // il pulsante da cui si apre la finestra
+    openJobModal(null);
+    await wait(120); // la finestra appena aperta sposta il cursore da sola
+    document.querySelector('#job-title').focus();
+    await wait(600);
+    const cursor = document.activeElement === document.querySelector('#job-title');
+    closeModal(document.querySelector('#job-modal'));
+    state.quotes = [{ id: 'terza', number: 'terza', client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }];
+    openQuoteModal(state.quotes[0]);
+    await remove();
+    await wait(700);
+    const closed = modal.hidden && state.quotes.length === 0;
+    Store.deleteQuote = real;
+    state.quotes = kept;
+    showView('settings');
+    return [safe, cursor, closed].join(',');
+  })()`);
+  check('Eliminazione lenta: non chiude la scheda aperta nel frattempo', lateDelete === 'true,true,true', lateDelete);
+
   // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
   const tapColors = await evaluate(`(async () => {
     const bad = new Set();
@@ -3995,6 +4035,32 @@ async function run() {
   check('Finestra recupero password si apre', await evaluate(`!document.querySelector('#forgot-modal').hidden`));
   await evaluate(`closeModal(document.querySelector('#forgot-modal'))`);
   await sleep(200);
+
+  // Prima dell'accesso, indietro chiude la finestra e resta sulla pagina
+  // (pagina aperta da zero: nessun passo rimasto dalle prove precedenti)
+  await openPage('Page.navigate', { url: BASE_URL + '?indietro=' + Date.now() });
+  await evaluate(`window.__stessaPagina = true`);
+  await realTap('#btn-forgot');
+  const forgotOpen = await evaluate(`!document.querySelector('#forgot-modal').hidden`);
+  await realBack();
+  check('Tasto indietro prima dell\'accesso: chiude la finestra e resta sulla pagina',
+    forgotOpen && await evaluate(`window.__stessaPagina === true && document.querySelector('#forgot-modal').hidden`));
+
+  // Appena entrati, il primo indietro avvisa e non esce
+  await openPage('Page.navigate', { url: BASE_URL + '?entrato=' + Date.now() });
+  await evaluate(`(() => {
+    window.__stessaPagina = true;
+    document.querySelector('[data-auth-tab="signup"]').click();
+    document.querySelector('#auth-email').value = 'indietro@example.com';
+    document.querySelector('#auth-password').value = 'prova-prova-1';
+  })()`);
+  await realTap('#auth-submit');
+  await waitForValue(`!document.querySelector('#app').hidden && !!state.user`, 10000);
+  const backAfterLogin = await realBack();
+  check('Tasto indietro appena entrati: avvisa e resta in Oggi',
+    backAfterLogin === 'dashboard' && await evaluate(`document.body.textContent.includes('premi di nuovo indietro')`), backAfterLogin);
+  await evaluate('localStorage.clear()');
+  await openPage('Page.reload', { ignoreCache: true });
 
   // Recupero password: stessa password rifiutata con messaggio chiaro,
   // password diversa accettata (Supabase simulato, nessun dato vero)

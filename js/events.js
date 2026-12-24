@@ -324,12 +324,14 @@ function stepOf(historyState) {
 }
 
 /* Passi sufficienti per tutte le schermate e i moduli aperti, più tre di
-   margine (scheda cliente, Oggi, avviso prima di uscire). */
+   margine (scheda cliente, Oggi, avviso prima di uscire). Prima dell'accesso
+   bastano i moduli ("Password dimenticata") e un passo: serve all'avviso in
+   Oggi se si preme indietro appena entrati. */
 function addBackSteps() {
   const appEl = $('#app');
-  if (!appEl || appEl.hidden) return;
-  const open = state.navHistory.length + $$('.modal-backdrop').filter((m) => !m.hidden).length;
-  const needed = Math.min(open + 3, MAX_BACK_STEPS);
+  if (!appEl) return;
+  const modals = $$('.modal-backdrop').filter((m) => !m.hidden).length;
+  const needed = appEl.hidden ? modals + 1 : Math.min(state.navHistory.length + modals + 3, MAX_BACK_STEPS);
   try {
     while (backSteps < needed) {
       history.pushState({ ideskStep: backSteps + 1 }, '', location.href);

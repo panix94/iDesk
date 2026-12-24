@@ -74,17 +74,37 @@ di AGENTS §7.
      completa, il saldo lo chiude;
    - errore di tocco: "Torna indietro" di un solo passaggio, con conferma.
 
-### Nuovo aspetto: in attesa dell'utente
+### Nuovo aspetto e schermate nuove
 
-Ramo `feat/nuovo-aspetto`, **non online**, solo su questo PC: Metro rifatto su richiesta
-dell'utente. Prima deve vederlo e dire di sì; poi `sh tests/pubblica.sh`, che
-chiederà la revisione (cambiano i valori attesi di 3 controlli sui colori,
-`manifest.json` e il tasto indietro in `js/events.js`). Tocca `css/`, `index.html`, `js/render.js`, `js/home.js`:
-i rami qui sotto vanno poi allineati a `main`, cache compresa (`idesk-v58`).
-Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
-Logo nuovo scelto dall'utente: **Anta** (`icons/`). Proposte per home,
-preventivo, lavoro e agenda mostrate: **nessuna ancora scelta**, non
-applicarle finché non decide.
+- Ramo `feat/nuovo-aspetto` (cache `idesk-v59`): approvato dall'utente con il
+  logo **Anta**, revisionato, da pubblicare con `sh tests/pubblica.sh`. I rami
+  qui sotto vanno poi allineati a `main`, cache compresa.
+- Ramo `feat/schermate-nuove` (`8949ba8`, solo su questo PC, **non online**):
+  Oggi, scheda preventivo, scheda lavoro, agenda a ore e Cerca, scelti
+  dall'utente il 24 dicembre 2026. Codice finito, smoke locale 162/162, foto
+  guardate. **Da fare:** unirci `main` (conflitti probabili in `js/modals.js`,
+  `js/events.js`, `tests/smoke.mjs`, cache da portare a `idesk-v60`), rifare lo
+  smoke, voce nel diario, revisione (AGENTS §8), pubblicare. Il ramo è aperto
+  anche in una cartella temporanea: se Git rifiuta di usarlo, `git worktree list`
+  e poi `git worktree remove` di quella cartella (è tutto nel commit).
+- Sul computer più smoke insieme rallentano molto: due alla volta, ognuno con
+  un profilo Chrome **nuovo**; un profilo già collegato fallisce al login.
+- Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
+- **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
+  e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
+  1. pubblicare i due rami qui sopra;
+  2. lavori a metà: 0.8a, 0.8c, 0.8b, poi 0.6b (senza rete, modifiche da due
+     dispositivi);
+  3. moduli da leggere e modificare, calendari, inserimento degli orari, con
+     ora di inizio e di **fine** degli interventi (passo 2.1);
+  4. archivio privato dei file (0.7a, 0.7b), poi galleria foto (Fase 3);
+  5. rubrica e scheda cliente (Fase 1), numeri dei preventivi dal database;
+  6. fornitori, scontrini e **fatture ricevute** con salvataggio tutto o
+     niente, magazzino, pagamenti in tabella propria, conti del lavoro (Fase 4);
+  7. velocità con molti dati (caricare un po' alla volta) e prova di ripristino
+     dei backup.
+- **Fatture: per ora solo quelle ricevute dai fornitori**; iDesk non ne emette.
+- Il piano Supabase a pagamento **non** è approvato: prima dire il prezzo.
 
 ### Lavori a metà (24 dicembre 2026)
 

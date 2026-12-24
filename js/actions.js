@@ -142,7 +142,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteApartment(id);
-      closeModal($('#apartment-modal'));
+      closeDeletedCard('apartment-modal', id);
       renderCurrentView();
       toast('Appartamento eliminato.', 'success');
     } catch (err) {
@@ -258,7 +258,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteQuote(id);
-      closeModal($('#quote-modal'));
+      closeDeletedCard('quote-modal', id);
       renderCurrentView();
       toast('Preventivo eliminato.', 'success');
     } catch (err) {
@@ -402,7 +402,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteEntry(id);
-      closeModal($('#entry-modal'));
+      closeDeletedCard('entry-modal', id);
       renderCurrentView();
       toast('Registrazione eliminata.', 'success');
     } catch (err) {
@@ -434,7 +434,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteMaterial(id);
-      closeModal($('#material-modal'));
+      closeDeletedCard('material-modal', id);
       renderCurrentView();
       toast('Materiale eliminato.', 'success');
     } catch (err) {
@@ -472,7 +472,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deletePriceItem(id);
-      closeModal($('#price-item-modal'));
+      closeDeletedCard('price-item-modal', id);
       renderCurrentView();
       toast('Voce di listino eliminata.', 'success');
     } catch (err) {
@@ -526,7 +526,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteIntervention(id);
-      closeModal($('#intervention-modal'));
+      closeDeletedCard('intervention-modal', id);
       renderCurrentView();
       const jobIdEl = $('#job-id');
       if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
@@ -563,7 +563,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteJob(id);
-      closeModal($('#job-modal'));
+      closeDeletedCard('job-modal', id);
       renderCurrentView();
       toast('Lavoro eliminato.', 'success');
     } catch (err) {
