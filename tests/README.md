@@ -197,8 +197,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 60. Passo 0.8a: libreria Supabase a versione esatta, integra e salvata per
     l'uso senza rete.
 61. Passo 0.8c: password nuove di almeno 8 caratteri; una vecchia di 6 entra.
-62. Nessun errore JavaScript.
-63. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+62. Passo 0.8b: script e indirizzi estranei bloccati; nessun blocco inatteso
+    durante il test.
+63. Nessun errore JavaScript.
+64. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

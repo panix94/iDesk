@@ -2516,6 +2516,25 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8b: pagina protetta
+
+**Obiettivo:** la pagina carica codice e contatta indirizzi solo da un elenco preciso (DT-15, SIC-12).
+
+**Modifiche:**
+- `index.html` - Content-Security-Policy: script solo dal sito e dalla libreria Supabase; collegamenti solo al database vero e ai due servizi di ricerca indirizzi; foto anche dal database, pronte per il passo 0.7.
+- `landing.html`, `privacy.html`, `termini.html`, `aiuto.html` - nessuno script ammesso. Cache `idesk-v58`.
+- `tests/smoke.mjs` - un controllo nuovo; ogni blocco inatteso durante tutto il test vale come errore JavaScript.
+
+**Scelte:** restano ammessi gli stili scritti nell'HTML, perché l'app ne usa ancora alcuni. La parte cloud sospende la protezione solo nel browser del test, perché usa il database di prova.
+
+**Test:** `node --check` valido; smoke locale **159/159**, «Parte cloud saltata» in locale. Prova con i servizi veri: le due ricerche indirizzi rispondono.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** migrazione 0.6a, poi 0.6b e 0.7.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

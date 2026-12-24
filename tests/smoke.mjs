@@ -500,6 +500,9 @@ async function cloudPart() {
   try {
     const injected = await send('Page.addScriptToEvaluateOnNewDocument', { source: injection });
     scriptId = injected.identifier;
+    /* La pagina ammette solo il database vero: per usare quello di prova la
+       protezione si sospende qui, solo in questo browser. */
+    await send('Page.setBypassCSP', { enabled: true });
     await evaluate('localStorage.clear()');
     await openPage('Page.reload', { ignoreCache: true });
 
@@ -960,6 +963,15 @@ async function run() {
     source: '(' + fakeSupabaseBootstrap.toString() + ')();'
   });
   fakeSupabaseScriptId = injectedFake.identifier;
+
+  /* Passo 0.8b: ogni blocco della Content-Security-Policy, in qualunque punto
+     del test, conta come errore JavaScript. */
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `document.addEventListener('securitypolicyviolation', (e) => {
+      if (window.__cspExpected) { window.__cspExpected.push(e.effectiveDirective); return; }
+      console.error('CSP: ' + e.effectiveDirective + ' ' + e.blockedURI);
+    });`
+  });
 
   /* La prima apertura non deve usare copie vecchie dei file in cache. */
   await send('Network.enable');
@@ -1621,6 +1633,40 @@ async function run() {
     library.external.length === 1 && library.exact && library.crossorigin && library.worker &&
       library.size > 100000 && library.intact,
     JSON.stringify(library));
+
+  // Passo 0.8b: Content-Security-Policy (DT-15, SIC-12)
+  const csp = await evaluate(`(async () => {
+    const policyOf = (doc) => (doc.querySelector('meta[http-equiv="Content-Security-Policy"]') || { content: '' }).content;
+    const policy = policyOf(document);
+    const part = (name) => (policy.split(';').map((p) => p.trim()).find((p) => p.startsWith(name + ' ')) || '').split(' ').slice(1);
+    window.__cspExpected = [];
+    const inline = document.createElement('script');
+    inline.textContent = 'window.__inlineRan = true';
+    document.body.appendChild(inline);
+    inline.remove();
+    const outside = await fetch('https://example.com/').then(() => 'passata', () => 'bloccata');
+    await new Promise((r) => setTimeout(r, 100));
+    const blocked = window.__cspExpected;
+    window.__cspExpected = null;
+    const pages = {};
+    for (const name of ['landing', 'privacy', 'termini', 'aiuto']) {
+      const html = await fetch(name + '.html').then((r) => r.text());
+      pages[name] = policyOf(new DOMParser().parseFromString(html, 'text/html'));
+    }
+    return {
+      inlineRan: !!window.__inlineRan, outside, blocked,
+      scripts: part('script-src'),
+      connects: [getConfig().url, new URL(NOMINATIM_SEARCH_URL).origin, new URL(PHOTON_SEARCH_URL).origin]
+        .every((url) => part('connect-src').includes(url)),
+      photos: ['data:', 'blob:', getConfig().url].every((src) => part('img-src').includes(src)),
+      publicPages: Object.values(pages).every((p) => p.startsWith("default-src 'none'"))
+    };
+  })()`);
+  check('Pagina protetta: script e indirizzi estranei bloccati, servizi dell’app ammessi',
+    !csp.inlineRan && csp.outside === 'bloccata' && csp.blocked.some((d) => d.startsWith('script-src')) &&
+      csp.blocked.includes('connect-src') && !csp.scripts.some((s) => /unsafe|\*/.test(s)) &&
+      csp.connects && csp.photos && csp.publicPages,
+    JSON.stringify(csp));
 
   // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
   const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
