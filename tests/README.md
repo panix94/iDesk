@@ -190,8 +190,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 56. Passo 0.5: caricamento in 9 richieste, un solo tentativo per salvataggio,
     caricamento interrotto senza perdere i dati già mostrati.
 57. Lavori delicati: la revisione è richiesta su GitHub e prima di pubblicare.
-58. Nessun errore JavaScript.
-59. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+58. Collegamenti fissi: in modifica il cliente del lavoro, il lavoro
+    dell'intervento e il cliente dell'appartamento non cambiano mai.
+59. Nessun errore JavaScript.
+60. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

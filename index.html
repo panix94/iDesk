@@ -750,7 +750,8 @@
         </div>
         <div class="field">
           <label for="job-client">Cliente</label>
-          <select id="job-client"></select>
+          <select id="job-client" aria-describedby="job-client-fixed"></select>
+          <p id="job-client-fixed" class="muted small" hidden>Il cliente di un lavoro non si cambia. Se è sbagliato, elimina il lavoro e rifallo.</p>
         </div>
         <div class="field">
           <label for="job-apartment">Appartamento (se serve)</label>
@@ -1016,7 +1017,8 @@
         <input type="hidden" id="intervention-id">
         <div class="field">
           <label for="intervention-job">Lavoro *</label>
-          <select id="intervention-job"></select>
+          <select id="intervention-job" aria-describedby="intervention-job-fixed"></select>
+          <p id="intervention-job-fixed" class="muted small" hidden>Il lavoro di un intervento non si cambia. Se è sbagliato, elimina l’intervento e rifallo.</p>
         </div>
         <div class="field">
           <label for="intervention-title">Titolo dell’intervento</label>

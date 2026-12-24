@@ -874,6 +874,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .logo-input { padding: 10px 12px; font-size: .88rem; }
 
+/* Collegamento fisso: si legge bene, ma non sembra una scelta aperta */
+.field select:disabled { opacity: 1; color: var(--ink-soft); background: var(--gray-soft); cursor: not-allowed; }
+
 .panel-danger { border-color: var(--red-line); }
 .panel-danger h3 { color: var(--red); }
 

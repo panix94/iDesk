@@ -1330,6 +1330,77 @@ async function run() {
     manyRows.sizes.length === 9 && manyRows.sizes.every((n) => n === 30) && manyRows.reopened && manyRows.stock && manyRows.same,
     JSON.stringify(manyRows)
   );
+
+  // Collegamenti fissi: si scelgono alla creazione e poi si leggono soltanto
+  const fixedJob = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const client = document.querySelector('#job-client');
+    const hint = document.querySelector('#job-client-fixed');
+    const job = state.jobs.find((j) => j.title === 'Lavoro 03');
+    const other = state.clients.find((c) => c.id !== job.client_id);
+    openJobModal(job);
+    const edit = { locked: client.disabled, hint: !hint.hidden, shown: client.selectedOptions[0].textContent, value: client.value === job.client_id };
+    client.value = other.id;
+    document.querySelector('#job-title').value = 'Lavoro 03 rivisto';
+    document.querySelector('#job-form').requestSubmit();
+    await wait(600);
+    const saved = state.jobs.find((j) => j.id === job.id);
+    const out = { edit, title: saved.title, kept: saved.client_id === job.client_id };
+    openJobModal(null);
+    out.create = { locked: client.disabled, hint: !hint.hidden };
+    closeModal(document.querySelector('#job-modal'));
+    await Store.saveJob({ ...saved, title: 'Lavoro 03', apartment_id: job.apartment_id });
+    out.same = await window.__same();
+    return out;
+  })()`);
+  check(
+    'Lavoro: in modifica il cliente si legge ma non si cambia',
+    fixedJob.edit.locked && fixedJob.edit.hint && fixedJob.edit.shown === 'Molti 03' && fixedJob.edit.value &&
+      fixedJob.title === 'Lavoro 03 rivisto' && fixedJob.kept &&
+      !fixedJob.create.locked && !fixedJob.create.hint && fixedJob.same,
+    JSON.stringify(fixedJob)
+  );
+
+  const fixedIntervention = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const select = document.querySelector('#intervention-job');
+    const hint = document.querySelector('#intervention-job-fixed');
+    const item = state.interventions.find((i) => i.title === 'Lavoro 04');
+    const other = state.jobs.find((j) => j.id !== item.job_id);
+    openInterventionModal(item);
+    const edit = { locked: select.disabled, hint: !hint.hidden, value: select.value === item.job_id };
+    select.value = other.id;
+    document.querySelector('#intervention-notes').value = 'Nota rivista';
+    document.querySelector('#intervention-form').requestSubmit();
+    await wait(600);
+    const saved = state.interventions.find((i) => i.id === item.id);
+    const out = { edit, notes: saved.notes, kept: saved.job_id === item.job_id };
+    openInterventionModal(null, {});
+    out.create = { locked: select.disabled, hint: !hint.hidden };
+    closeModal(document.querySelector('#intervention-modal'));
+    out.same = await window.__same();
+    return out;
+  })()`);
+  check(
+    'Intervento: in modifica il lavoro si legge ma non si cambia',
+    fixedIntervention.edit.locked && fixedIntervention.edit.hint && fixedIntervention.edit.value &&
+      fixedIntervention.notes === 'Nota rivista' && fixedIntervention.kept &&
+      !fixedIntervention.create.locked && !fixedIntervention.create.hint && fixedIntervention.same,
+    JSON.stringify(fixedIntervention)
+  );
+
+  const fixedApartment = await evaluate(`(async () => {
+    const apartment = state.apartments.find((a) => a.label === 'Casa 05');
+    const other = state.clients.find((c) => c.id !== apartment.client_id);
+    await Store.saveApartment({ ...apartment, client_id: other.id, notes: 'Nota rivista' });
+    const saved = state.apartments.find((a) => a.id === apartment.id);
+    return { kept: saved.client_id === apartment.client_id, notes: saved.notes, same: await window.__same() };
+  })()`);
+  check(
+    'Appartamento: una modifica non cambia mai il cliente',
+    fixedApartment.kept && fixedApartment.notes === 'Nota rivista' && fixedApartment.same,
+    JSON.stringify(fixedApartment)
+  );
   check('Salvataggi mirati: al massimo 2 richieste per salvataggio', manyRows.maxCalls <= 2, 'massimo ' + manyRows.maxCalls);
 
   const editsAndDeletes = await evaluate(`(async () => {

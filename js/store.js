@@ -168,6 +168,10 @@ const ROW_BUILDERS = {
   }
 };
 
+/* Collegamenti fissi (decisione del 23 dicembre 2026): si scelgono alla
+   creazione, una modifica non li manda mai al database. */
+const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id' };
+
 /* Righe per richiesta nell'importazione: poche per i lavori, che possono
    contenere le foto (DT-9). */
 const IMPORT_BATCH = { jobs: 10 };
@@ -199,7 +203,9 @@ const Store = {
   },
 
   async saveRow(table, record) {
-    const { data, error } = await this.writeRow(table, record, ROW_BUILDERS[table](record));
+    const payload = ROW_BUILDERS[table](record);
+    if (record.id && FIXED_LINKS[table]) delete payload[FIXED_LINKS[table]];
+    const { data, error } = await this.writeRow(table, record, payload);
     if (error) throw error;
     putRows(table, [data]);
   },

@@ -2440,6 +2440,27 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Collegamenti fissi
+
+**Obiettivo:** «ospite vuol dire cliente, nessuna eccezione» (utente, 23 dicembre): il cliente di un lavoro, il lavoro di un intervento e il cliente di un appartamento si scelgono alla creazione e poi non si cambiano.
+
+**Modifiche:**
+- `js/modals.js`, `index.html`, `css/style.css` - in «Modifica lavoro» e «Modifica intervento» il collegamento si legge ma è bloccato, con una riga che spiega cosa fare se è sbagliato. In creazione la scelta resta aperta.
+- `js/store.js` - `FIXED_LINKS`: una modifica non manda mai il collegamento al database, nemmeno se la finestra venisse aggirata. Vale anche per gli appartamenti. Cache `idesk-v54`.
+- `tests/smoke.mjs` - 3 controlli nuovi (lavoro, intervento, appartamento).
+
+**Scelte:** un lavoro creato senza cliente resta senza cliente («nessuna eccezione»); con il passo 1.2 del piano il cliente ci sarà sempre. Il blocco anche nel database arriva con la Fase 1.
+
+**Test:** `node --check` valido; smoke locale **153/153**, «Parte cloud saltata» in locale. Foto delle due finestre a 1366, 390 e 360 px.
+
+**Problemi trovati, non corretti qui:** nella finestra del lavoro la riga degli interventi esce dallo schermo del telefono (stesso difetto di Soldi e Magazzino); il campo «Ora» dell'intervento ha un aspetto diverso dagli altri campi.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** Soldi e Magazzino a 360 px (lavoro sicuro).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
