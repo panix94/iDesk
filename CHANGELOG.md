@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Archivio privato di foto e documenti, solo database** (passo 0.7a). Nell'app non si
+  vede ancora niente.
 - **Calendario del telefono** (passo 2.6): un intervento, o tutta la settimana, in un
   file da aprire per aggiungerlo al proprio calendario.
 - **Sposta e ripeti un intervento** (passo 2.4): su PC trascinandolo nell'agenda,

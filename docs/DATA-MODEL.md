@@ -228,6 +228,28 @@ segnalata, per non toccare nulla di vero. I dati vengono da
 foto disegnate), con date relative a oggi. Backup JSON, importazione e CSV
 (clienti, preventivi, lavori) riportano il segno di esempio.
 
+## 5b. Archivio privato (`media` e bucket `idesk-files`)
+
+Foto e documenti stanno nell'archivio file di Supabase, in un bucket **non
+pubblico** (al massimo 10 MB, JPEG, PNG, WebP o PDF). Percorso
+`{user_id}/{tabella}/{id}/{nome}`: ognuno legge e scrive solo nella propria
+cartella. La tabella `media` ne tiene l'elenco. L'app la userà dal passo 0.7b.
+
+| Campo | Tipo | Regole | Significato |
+|---|---|---|---|
+| `job_id`, `intervention_id` | `uuid` | facoltativi, `on delete set null`, dello stesso utente | A che cosa appartiene |
+| `kind` | `text` | `foto`, `ricevuta`, `documento` | Genere |
+| `storage_path`, `thumb_path` | `text` | nella cartella dell'utente; il primo è unico | File e miniatura |
+| `mime`, `size`, `width`, `height` | | tipi ammessi, `size` da 1 byte a 10 MB | Dati del file |
+| `phase` | `text` | vuoto, `prima`, `durante`, `dopo` | Momento |
+| `caption`, `taken_at` | | didascalia fino a 300 caratteri | |
+| `is_sample`, `created_at`, `updated_at` | | come le altre tabelle | |
+
+Eliminando un lavoro la riga resta senza collegamento: l'app deve togliere
+prima i file, poi le righe. Vale anche per l'eliminazione dell'account: il
+database toglie le righe, **non** i file (da fare nel passo 0.7b).
+`purchase_id` arriverà con gli acquisti (passo 4.1).
+
 ## 6. Indici
 
 ```sql

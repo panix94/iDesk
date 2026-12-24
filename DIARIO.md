@@ -3034,6 +3034,27 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Resta:** con sei interventi insieme, sul telefono si leggono due lettere del titolo; un intervento dalle 23:30 senza fine mostra una riga «24:00» in più; in settimana su PC il «+N» può nascondere un'attività lunga; senza rete alcuni messaggi sono in inglese («Failed to fetch», già presente prima).
 
+## 25 dicembre 2026 - Passo 0.7a: archivio privato di foto e documenti, solo database
+
+**Obiettivo:** dare a foto e ricevute un posto fuori dalle righe del database (piano 0.7a, DAT-9).
+
+**Modifiche:**
+- `supabase/migrations/20261225100000_archivio_file.sql` e `supabase/schema.sql` - bucket privato `idesk-files`, regole di accesso per cartella dell'utente, tabella `media` con RLS e controllo che lavoro e intervento siano dello stesso utente. Solo aggiunte.
+- `docs/DATA-MODEL.md`, `supabase/migrations/README.md` - allineati.
+- `tests/smoke.mjs` - un controllo nella parte cloud con due utenti.
+
+**Scelte:** eliminando un lavoro la riga di `media` resta senza collegamento, altrimenti il file resterebbe nell'archivio senza padrone. Limite 10 MB per file. `purchase_id` arriverà con la tabella degli acquisti (4.1).
+
+**Da ricordare per 0.7b:** eliminando l'account il database toglie le righe ma non i file: prima vanno cancellati dall'app.
+
+**Test:** migrazione applicata due volte in un Postgres locale (PGlite) con un archivio simulato e due utenti: 28 prove su 28, anche con lo schema completo. Il controllo cloud **non è ancora stato eseguito**: serve la migrazione sul database di prova.
+
+**Revisione** di `58db75c` (agente distinto da chi ha scritto): isolamento fra utenti a posto, ma da correggere. Corretti, in una seconda migrazione (`20261225100100`): permessi espliciti su `media` (Supabase dal 30 ottobre 2026 non li dà più da solo alle tabelle nuove), percorsi con `..` o senza nome rifiutati, controllo cloud che poteva ingannarsi con la copia in memoria di Chrome e non verificava la pulizia. L'eliminazione dei file con l'account è scritta nella scheda 0.7b.
+
+**Da proporre:** `schema.sql` non ha permessi espliciti nemmeno per le altre 9 tabelle: conta solo per una installazione nuova.
+
+**Pubblicazione:** l'utente ha detto sì ad attivare l'archivio sul database («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»). Seconda revisione di `54a5177`: via libera, 49 prove su 49 in ogni modo di applicazione. Applicate le due migrazioni il 25 dicembre, prima al database di prova e poi a quello vero, con il flusso «Migrazioni Supabase».
+
 ---
 
 ## 24 dicembre 2026 - Aggiornamento dell'app: due difetti minori
