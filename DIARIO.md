@@ -2596,6 +2596,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Smoke interrotto, correzioni e fila dei rami
+
+**Obiettivo:** capire l'interruzione a 133 della voce precedente e portare avanti i lavori a metà. L'utente: «fai tutto quello che c e in programma senza vhiedere nulla, sono occupato».
+
+**Nuovo aspetto:** nessuna modifica al codice (resta `bed6757`). Smoke **164/164 in tre giri** separati; il punto interrotto ripetuto 48 volte, 16 con il processore rallentato 20 volte: sempre corretto. La causa dell'interruzione **non è dimostrata**.
+
+**Altri rami** (dettagli nel diario di ciascuno): schermate nuove unite al nuovo aspetto, con un difetto corretto; 0.8a punti B e C; 0.6b punto A. Poi uniti in fila, un passo per volta: ogni ramo contiene i precedenti.
+
+**Test:** smoke locale, «Parte cloud saltata»: schermate nuove 166/166, 0.8a 169/169, 0.8c 171/171, 0.8b 172/172, 0.6b 179/179. Foto dell'avviso senza rete guardate a 360 e 1366 px. Non provato su un telefono vero.
+
+**Problemi:** `python -m http.server` perde richieste se sono tante insieme (21 su 80), e con due smoke insieme la pagina può non aprirsi; con un server Node nessuna persa. Proposta: metterne uno piccolo in `tests/`.
+
+**Pubblicazione:** nessuna. La riga `Revisionato:` e la pubblicazione non sono state autorizzate dai controlli di Claude Code. Tutti i rami restano in attesa di revisione.
+
+**Non fatto:** 0.7a, 0.7b e fasi successive: si appoggiano a lavori non ancora online (AGENTS §8).
+
+**Prossimo:** revisione e pubblicazione della fila in `HANDOFF.md` §2.
+
+---
+
 ## 24 dicembre 2026 - Schermate nuove unite al nuovo aspetto
 
 **Obiettivo:** portare `feat/schermate-nuove` (Oggi, schede da leggere, agenda a ore, Cerca) sopra `feat/nuovo-aspetto`. Disegni scelti dall'utente il 24 dicembre 2026.
@@ -2607,6 +2627,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Test:** smoke locale **166/166**, «Parte cloud saltata» in locale.
 
 **Pubblicazione:** nessuna, serve la revisione (AGENTS §8) e prima va online `feat/nuovo-aspetto`.
+
+---
+
+## 24 dicembre 2026 - Nuovo aspetto online, revisione delle schermate nuove
+
+**Pubblicato:** nuovo aspetto, `5510b3c`, sito in `idesk-v59`. Controlli di GitHub verdi, parte cloud compresa. Sito aperto quattro volte: accesso pronto in 2,1 s la prima volta, sotto 0,4 s dopo; un'apertura precedente era ancora sull'avvio dopo 4 s, non ripetuta.
+
+**Revisione delle schermate nuove:** agente distinto da chi ha scritto, sul commit `f5906d2`: **via libera**, smoke 166/166. Provati 1000 preventivi, 500 lavori, 2000 interventi, rete assente ed eliminazioni.
+
+**Difetti minori trovati, da correggere:**
+- `refreshOpenCards` (`js/schede.js`): la scheda mostra i dati nuovi di un altro dispositivo, ma Modifica apre quelli vecchi e Salva li riscrive. Correzione: riempire di nuovo tutto il modulo; chiamarla anche in `renderAll`.
+- «Crea il lavoro» con rete lenta, toccato due volte, crea due lavori (già presente prima; contro la decisione 3).
+- Lavoro riaperto da dentro il modulo in modifica: Salva lo rimette «Completato» (già presente prima).
+- «Foto» rifiutato dopo la prima foto; due tocchi veloci su «Intervento finito» avviano anche il successivo; interventi finiti sotto «Dopo».
+- Oggi, Lavori e Preventivi oltre i 300 ms con 1000 preventivi su un telefono lento; «Da sollecitare» senza limite (già presenti prima).
+- Rifiniture: lente di Cerca fuori centro di 6 px, «Nuovo intervento» alto 38 px, `aiuto.html` dice «Stampa / PDF».
+
+**Prossimo:** pubblicare le schermate nuove, poi gli altri rami della fila dopo la loro revisione.
 
 ---
 
@@ -2679,6 +2717,19 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8a: Riprova con la sessione scaduta
+
+**Revisione** di `c5ce68c` (agente distinto da chi ha scritto): da correggere. Con la sessione scaduta «Riprova» restava bloccato circa un minuto anche a rete tornata: la libreria Supabase non ritenta il rinnovo per 60 secondi.
+
+**Modifiche:**
+- `js/auth.js` - senza utente, Riprova ricarica la pagina; senza rete e con una sessione salvata l'avviso esce subito, prima si aspettavano fino a 25 secondi; un errore temporaneo del server mostra l'avviso, non la richiesta della password. «Esci» si vede solo a chi è già entrato.
+- `css/style.css` - rimessa la riga di stampa dalla scheda aperta, persa in un'unione.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** smoke locale **170/170**, «Parte cloud saltata» in locale. Con la libreria vera e risposte simulate: rientro entro 4 secondi dal ritorno della rete, prima 63.
+
+---
+
 ## 24 dicembre 2026 - Passo 0.8c: password di almeno 8 caratteri
 
 **Obiettivo:** password nuove più robuste (DT-15, SIC-10) senza chiudere fuori chi ne ha una vecchia.
@@ -2713,6 +2764,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
 
 **Prossimo:** migrazione 0.6a, poi 0.6b e 0.7.
+
+---
+
+## 24 dicembre 2026 - Passo 0.6b: pagamenti con rete lenta
+
+**Revisione** di `9bed672` (agente distinto da chi ha scritto): da correggere. Un pagamento registrato mentre se ne eliminava un altro poteva sparire senza avviso: difetto già presente prima, anche online.
+
+**Modifiche:**
+- `js/actions.js` - dopo la conferma l'eliminazione riparte dai pagamenti di quel momento; se l'elenco è cambiato si ferma e avvisa. Tocchi alternati su due interventi con rete lenta non danno più un falso «Modificato su un altro dispositivo».
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** smoke locale **180/180**, «Parte cloud saltata» in locale.
+
+**Da segnare a parte (minori):** l'avviso di conflitto si ripete finché non si aggiornano i dati; se la risposta si perde dopo un salvataggio riuscito, riprovando l'avviso dà la colpa a un altro dispositivo; un intervento rifiutato riapre comunque il lavoro; il magazzino con risposta persa è DT-10; eliminare un preventivo cambiato altrove non lo dice.
 
 ---
 
