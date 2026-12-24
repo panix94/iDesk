@@ -4433,14 +4433,19 @@ async function run() {
     closeModal(modal);
     modal.hidden = true;
     await dropped;
-    out.dropped = saves.length === 1;
+    out.dropped = saves.length === 1 && document.body.textContent.includes('Lavoro non salvato: hai chiuso');
+    // Due scelte di fila oltre il limite: mai più di 6
+    openJobModal(null);
+    await Promise.all([addJobPhotos([file(), file(), file(), file()]), addJobPhotos([file(), file(), file(), file()])]);
+    out.limit = jobPhotoStaging.length === MAX_JOB_PHOTOS;
+    closeModal(modal);
     resizePhotoFile = real.resize;
     Store.saveJob = real.save;
     renderCurrentView = real.render;
     return out;
   })()`);
   check('Foto lente: Salva le aspetta e le salva tutte',
-    photoWait.busy && photoWait.closed && photoWait.dropped &&
+    photoWait.busy && photoWait.closed && photoWait.dropped && photoWait.limit &&
       photoWait.saved === JSON.stringify([{ photos: 3, notes: 'scritta nell’attesa' }]), JSON.stringify(photoWait));
 
   // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
