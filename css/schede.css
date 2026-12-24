@@ -125,7 +125,14 @@
 .cal-day-hours .m-meta { max-height: round(down, calc(var(--len) * var(--hour) - 40px), 1lh); }
 .cal-one-day .card-tools { flex: none; margin: 0; padding: 4px 0; flex-wrap: nowrap; align-items: center; }
 .cal-day-hours .cal-short .m-main { min-height: 0; padding: 0; justify-content: center; }
-.cal-day-hours .cal-short .m-meta { display: none; }
+/* Sotto l'ora: titolo e orario su una riga sola */
+@media (min-width: 960px) {
+  .cal-day-hours .cal-short .m-main { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
+  .cal-day-hours .cal-short .m-name { flex: 0 1 auto; min-width: 0; }
+  .cal-day-hours .cal-short .m-meta { flex: 1 1 0; min-width: 0; max-height: none; white-space: nowrap; text-overflow: ellipsis; }
+}
+/* Da tre insieme il titolo ha bisogno di tutto lo spazio: i pulsanti sono nella scheda */
+.cal-day-hours .cal-third .card-tools { display: none; }
 .cal-day-hours .cal-short .card-tools { padding: 0; }
 .cal-day-hours .cal-short .btn.small { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
 .cal-day-hours .cal-short .link-btn { display: none; }

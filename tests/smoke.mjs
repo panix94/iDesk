@@ -2000,6 +2000,54 @@ async function run() {
   })();
   check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
 
+  // Passo 2.2: tre insieme leggibili anche su PC stretto, primo intervento in vista
+  // entrando in Agenda, clic vero su Inizia, orario anche sotto l'ora
+  const dayUse = await (async () => {
+    const bad = [];
+    await evaluate(`(() => {
+      window.__dayKeep = ['clients', 'apartments', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+      window.__daySave = Store.saveIntervention;
+      Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? { ...x, ...i } : x)); };
+      const mk = (id, start_time, end_time) => ({ id, job_id: 'uj', title: 'Montaggio ' + id, date: todayISO(), start_time, end_time, all_day: false, assigned_to: '', status: 'Programmato', notes: '' });
+      state.clients = []; state.apartments = [];
+      state.jobs = [{ id: 'uj', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+      state.interventions = [mk('sera', '18:00', '19:00'), mk('t1', '19:30', '20:30'), mk('t2', '19:30', '20:30'), mk('t3', '19:30', '20:30'), mk('breve', '21:00', '21:30')];
+      state.calendarDate = todayISO(); state.calendarMode = 'day';
+    })()`);
+    for (const [width, height] of [[960, 700], [1366, 800], [360, 740]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 960 });
+      for (const turn of [1, 2]) {
+        const spot = await evaluate(`(() => {
+          showView('dashboard'); showView('calendar');
+          const box = document.querySelector('.cal-day-row:has([data-id="sera"])').getBoundingClientRect();
+          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="toggle-intervention"]').getBoundingClientRect();
+          return { seen: box.top >= 0 && box.bottom <= innerHeight, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+        })()`);
+        if (!spot.seen) bad.push(width + ' primo intervento fuori vista, volta ' + turn);
+        if (turn === 1) continue;
+        await sleep(100);
+        for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: spot.x, y: spot.y, button: 'left', clickCount: 1 });
+        await sleep(200);
+      }
+      const seen = await evaluate(`(() => {
+        const row = (id) => document.querySelector('.cal-day-row:has([data-id="' + id + '"])');
+        const out = [];
+        const status = state.interventions[0].status;
+        if (status !== 'In corso') out.push('clic su Inizia: ' + status);
+        ['t1', 't2', 't3'].forEach((id) => { const n = row(id).querySelector('.m-name').getBoundingClientRect(); if (n.width < (innerWidth < 960 ? 50 : 110)) out.push(id + ' titolo largo ' + Math.round(n.width)); });
+        const meta = row('breve').querySelector('.m-meta'), r = meta.getBoundingClientRect(), b = row('breve').getBoundingClientRect();
+        if (!meta.textContent.startsWith('21:00') || r.width < 60 || r.height < 10 || r.top > b.bottom - 10) out.push('orario sotto l’ora');
+        state.interventions[0].status = 'Programmato'; state.lastToggle = null;
+        return out.join(', ');
+      })()`);
+      if (seen) bad.push(width + ' ' + seen);
+    }
+    await evaluate(`(() => { Store.saveIntervention = window.__daySave; window.__dayKeep.forEach(([k, v]) => { state[k] = v; }); showView('dashboard'); })()`);
+    await send('Emulation.clearDeviceMetricsOverride');
+    return bad.join(' | ');
+  })();
+  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic su Inizia funziona', dayUse === '', dayUse);
+
   // Passo 2.3: avviso di sovrapposizione, senza bloccare
   const overlap = await evaluate(`(async () => {
     const bad = [];

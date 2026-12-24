@@ -106,6 +106,7 @@ function showView(name, keepHistory) {
 
   state.viewRenderedAt[name] = Date.now();
   window.scrollTo({ top: 0 });
+  if (name === 'calendar' && state.calendarMode === 'day') showFirstIntervention();
 }
 
 /* Indietro, in versione leggera: mostra la schermata com'era (con la sua
@@ -480,6 +481,12 @@ const spotStyle = (p, start) => ' style="--at:' + (p.at - start) + ';--len:' + p
 
 let calendarDayShown = '';
 
+/* Vista Giorno: porto in vista il primo intervento, se è più in basso */
+function showFirstIntervention() {
+  const first = $('#calendar-grid .cal-hours > *');
+  if (first && first.getBoundingClientRect().bottom > window.innerHeight - 90) first.scrollIntoView({ block: 'center' });
+}
+
 function renderCalendar() {
   const grid = $('#calendar-grid');
   if (!grid) return;
@@ -587,11 +594,11 @@ function renderCalendar() {
       evts.filter((i) => !timed.includes(i)).map((i) => calendarDayRow(i, 'cal-free ' + evClass(i))).join('') +
       (spots.length ? '<div class="cal-day-hours">' + calendarGutterHtml(start, end) +
         '<div class="cal-hours" style="--span:' + (end - start) + '">' + spots.map((p) => calendarDayRow(p.item,
-          evClass(p.item) + (p.len < 1 ? ' cal-short' : '') + (p.lanes > 1 ? ' cal-half' : ''), spotStyle(p, start))).join('') + '</div></div>' : '') +
+          evClass(p.item) + (p.len < 1 ? ' cal-short' : '') + (p.lanes > 1 ? ' cal-half' : '') + (p.lanes > 2 ? ' cal-third' : ''), spotStyle(p, start))).join('') + '</div></div>' : '') +
       '<button type="button" class="btn ghost" data-action="new-intervention-day" data-id="' + esc(shown) + '">' + ICONS.plus + ' Nuovo intervento</button>';
-    /* Appena apro un giorno porto in vista il primo intervento, se è più in basso */
-    const first = calendarDayShown !== shown && !grid.closest('[hidden]') && grid.querySelector('.cal-hours > *');
-    if (first && first.getBoundingClientRect().bottom > window.innerHeight - 90) first.scrollIntoView({ block: 'center' });
+    /* Solo quando cambio giorno: dopo un salvataggio la pagina resta ferma.
+       Entrando in Agenda ci pensa showView. */
+    if (calendarDayShown !== shown && !grid.closest('[hidden]')) showFirstIntervention();
     calendarDayShown = shown;
   }
   if (mode !== 'day') calendarDayShown = '';

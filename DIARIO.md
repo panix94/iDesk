@@ -2957,6 +2957,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passi 2.2 e 2.3: correzioni dopo la prima revisione
+
+**Obiettivo:** i difetti dell'agenda del giorno lasciati aperti dalla revisione incompleta (`HANDOFF.md` §2).
+
+**Modifiche:**
+- `js/render.js`, `css/schede.css` - con tre o più interventi insieme i pulsanti spariscono anche su PC e il titolo ha tutto lo spazio (si aprono dalla scheda).
+- `js/render.js` - entrando in Agenda da un'altra schermata si arriva al primo intervento della giornata.
+- `css/schede.css` - su PC anche gli interventi sotto l'ora mostrano l'orario.
+- `tests/smoke.mjs` - un controllo nuovo, con un clic vero del mouse.
+
+**Il dubbio su «Inizia»:** il pulsante funziona. Nella prova del nuovo controllo sul codice vecchio lo stato resta «Programmato» perché il primo intervento era fuori dallo schermo e il clic cadeva altrove: era lo stesso difetto dello scorrimento.
+
+**Test:** smoke locale 191/191, «Parte cloud saltata» in locale. Sul codice di prima il controllo nuovo è rosso. Foto guardate a 360, 960 e 1366 px.
+
+**Resta:** con quattro o più interventi insieme, sul telefono i titoli sono molto accorciati. Da fare: revisione di un modello che non ha scritto queste correzioni.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
