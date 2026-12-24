@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | Versione `idesk-v53` |
-| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro |
+| **Sito online** | Versione `idesk-v54` |
+| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi |
 | **Fase attuale** | Fase 0, prossimo passo del piano **0.6a** ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
 | **In attesa di revisione** | Nessun lavoro |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
@@ -50,11 +50,9 @@ di AGENTS §7.
    - un **intervento** ha un lavoro preciso: non si può cambiare lavoro;
    - un **appartamento** ha un cliente preciso: non si può cambiare cliente.
 
-   Nelle finestre di modifica il collegamento si legge ma non si cambia.
-   **Oggi non è ancora così:** in "Modifica lavoro" (`#job-client`) e
-   "Modifica intervento" (`#intervention-job`) la scelta è aperta;
-   l'appartamento non ha già una scelta del cliente. Vale anche per i passi
-   della Fase 1 e per il database.
+   Nelle finestre di modifica il collegamento si legge ma non si cambia, e
+   `FIXED_LINKS` in `js/store.js` non lo manda mai al database. Vale anche
+   per i passi della Fase 1 e per il database.
 2. **Solo tema Metro.** Si sviluppa, si guarda e si fotografa solo Metro.
    Betulla e Noce restano nel codice ma non si rifiniscono: ci penserà
    l'utente più avanti. Vale al posto di "nei tre temi" di `AGENTS.md` e del
@@ -78,7 +76,6 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 2 | **Collegamenti fissi** in lavoro e intervento (decisione 1), con un controllo nuovo per ciascuno | `js/modals.js`, `js/store.js`: **delicato** |
 | 3 | Soldi e Magazzino più larghi dello schermo a 360 px (in Metro: Soldi 367, Magazzino 379) | Lavoro **sicuro**, solo grafica. Test: come «Impostazioni dentro lo schermo» in `tests/smoke.mjs`, confrontando con la larghezza **impostata** |
 | 4 | Passi **0.6a**-0.8c, uno per volta | Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Quasi tutti **delicati**: meglio un modello forte |
 | 5 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |

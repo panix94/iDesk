@@ -468,6 +468,12 @@ async function addJobPhotos(files) {
   renderJobPhotoStaging();
 }
 
+/* Collegamento fisso: si sceglie alla creazione, poi si legge soltanto. */
+function setLinkLocked(selectId, locked) {
+  $('#' + selectId).disabled = locked;
+  $('#' + selectId + '-fixed').hidden = !locked;
+}
+
 function openJobModal(job) {
   const form = $('#job-form');
   form.reset();
@@ -477,6 +483,7 @@ function openJobModal(job) {
   $('#job-status').value = job ? job.status : 'Da iniziare';
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
+  setLinkLocked('job-client', !!job);
   fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
   renderJobInterventions(job ? job.id : '');
   jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
@@ -881,6 +888,7 @@ function openInterventionModal(intervention, preset) {
   if (title) title.textContent = intervention ? 'Modifica intervento' : 'Nuovo intervento';
   $('#intervention-id').value = intervention ? intervention.id : '';
   fillJobSelect($('#intervention-job'), presetJobId || '', 'Scegli il lavoro…');
+  setLinkLocked('intervention-job', !!intervention);
   $('#intervention-title').value = normalized ? normalized.title : '';
   $('#intervention-date').value = normalized ? normalized.date : presetDate;
   $('#intervention-time').value = normalized ? normalized.time : '';

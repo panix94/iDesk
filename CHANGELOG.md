@@ -7,6 +7,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Collegamenti fissi**: il cliente di un lavoro e il lavoro di un
+  intervento si scelgono alla creazione; in modifica si leggono ma non si
+  cambiano.
 - **Un solo aspetto, Metro**, per tutti: in Impostazioni non c'è più la
   scelta del tema (decisione del 23 dicembre 2026).
 - **Avvio più leggero** (passo 0.5, DT-8): 9 richieste invece di 17; se il
