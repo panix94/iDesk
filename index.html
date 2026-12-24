@@ -1094,6 +1094,35 @@
     </div>
   </div>
 
+  <!-- ================= SPOSTA / RIPETI INTERVENTO ================= -->
+  <div class="modal-backdrop" id="move-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="move-title">
+      <div class="modal-head">
+        <h2 id="move-title">Sposta intervento</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="move-form">
+        <p id="move-what" class="muted"></p>
+        <div class="field">
+          <label for="move-date" id="move-date-label">Nuova data *</label>
+          <input id="move-date" type="date">
+          <button type="button" class="btn ghost" id="move-add" hidden><span data-icon="plus"></span> Aggiungi</button>
+        </div>
+        <div class="field" id="move-time-field">
+          <label for="move-time">Nuovo inizio</label>
+          <input id="move-time" type="time" aria-describedby="move-time-help">
+          <p class="muted small" id="move-time-help">La durata resta la stessa.</p>
+        </div>
+        <ul class="move-days" id="move-days" hidden></ul>
+        <p class="overlap-note" id="move-overlap" role="status" hidden></p>
+        <p id="move-error" class="form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="submit" class="btn primary" id="move-submit">Sposta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= PAGAMENTI DEL PREVENTIVO ================= -->
   <div class="modal-backdrop" id="payment-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">

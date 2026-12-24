@@ -534,6 +534,14 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'move-intervention' || action === 'repeat-intervention') {
+    const intervention = state.interventions.find((i) => i.id === id);
+    if (!intervention) return;
+    closeModal($('#intervention-modal'));
+    openMoveModal(intervention, action === 'repeat-intervention');
+    return;
+  }
+
   if (action === 'toggle-intervention') {
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
@@ -545,9 +553,7 @@ async function handleAction(action, id) {
     try {
       await Store.saveIntervention({ ...intervention, status: target });
       state.lastToggle = { id, at: Date.now() };
-      renderCurrentView();
-      const jobIdEl = $('#job-id');
-      if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
+      refreshInterventions();
       toast(target === 'Completato' ? 'Intervento completato.' : (target === 'In corso' ? 'Intervento iniziato.' : 'Intervento riaperto.'), 'success');
     } catch (err) {
       console.error(err);

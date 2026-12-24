@@ -378,6 +378,21 @@ const Store = {
     await this.saveRow('interventions', { ...intervention, title });
   },
 
+  /* Copie dello stesso intervento in altri giorni: una richiesta sola, quindi
+     o nascono tutte o nessuna. */
+  async repeatIntervention(intervention, dates) {
+    const job = state.jobs.find((j) => j.id === intervention.job_id);
+    if (!job) throw new Error('Il lavoro di questo intervento non c’è più.');
+    if (job.status === 'Completato') await this.reopenJob(job.id);
+    const { data, error } = await state.supa.from('interventions').insert(dates.map((date) => ({
+      ...ROW_BUILDERS.interventions({ ...intervention, date, status: 'Programmato' }),
+      is_sample: intervention.is_sample === true,
+      user_id: state.user.id
+    }))).select();
+    if (error) throw error;
+    putRows('interventions', data);
+  },
+
   async deleteIntervention(id) { await this.deleteRow('interventions', id); },
 
   /* Dati di esempio (passo 0.3): inserisce tutte le righe con is_sample = true

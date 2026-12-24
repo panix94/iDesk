@@ -2036,6 +2036,84 @@ async function run() {
   })()`);
   check('Interventi accavallati: avviso mentre si scelgono le ore, ma si può salvare', overlap === '', overlap);
 
+  // Passo 2.4: sposta (finestra e mouse) e ripeti
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 1100, deviceScaleFactor: 1, mobile: false });
+  const moveForm = await evaluate(`(async () => {
+    const bad = [];
+    const q = (s) => document.querySelector(s);
+    window.__moveKeep = ['clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    window.__moveReal = [Store.saveIntervention, Store.repeatIntervention];
+    window.__moved = [];
+    Store.saveIntervention = async (i) => {
+      const row = { ...normalizeIntervention(i), id: i.id };
+      window.__moved.push(row);
+      state.interventions = state.interventions.map((x) => (x.id === i.id ? { ...x, ...row } : x));
+    };
+    let repeated = null;
+    Store.repeatIntervention = async (i, dates) => { repeated = [i.id, dates.join()]; };
+    const mk = (id, date, start_time, end_time) => ({ id, job_id: 'mj', title: 'Att ' + id, date, start_time, end_time, all_day: !start_time, assigned_to: 'Luca', status: 'Programmato', notes: 'n' });
+    state.clients = []; state.jobs = [{ id: 'mj', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+    state.interventions = [mk('a', '2031-05-05', '09:00:00', '11:30:00'), mk('b', '2031-05-06', '15:00', '16:00'), mk('c', '2031-05-05', null, null)];
+    const submit = () => handleMoveSubmit({ preventDefault() {} });
+    handleAction('edit-intervention', 'a');
+    const tool = q('#intervention-modal [data-action="move-intervention"]');
+    if (!tool) return 'manca Sposta nella scheda';
+    tool.click();
+    if (!q('#intervention-modal').hidden || q('#move-modal').hidden || q('#move-time').value !== '09:00') bad.push('Sposta non si apre');
+    q('#move-date').value = '2031-05-06'; q('#move-time').value = '14:00'; q('#move-time').dispatchEvent(new Event('change', { bubbles: true }));
+    if (!q('#move-overlap').textContent.includes('Att b')) bad.push('sovrapposizione: ' + q('#move-overlap').textContent);
+    q('#move-time').value = '22:00'; await submit();
+    if (window.__moved.length || !q('#move-error').textContent.includes('mezzanotte')) bad.push('oltre mezzanotte');
+    q('#move-time').value = '14:15'; await submit();
+    const m = window.__moved[0] || {};
+    if ([m.date, m.start_time, m.end_time, m.assigned_to, m.notes].join() !== '2031-05-06,14:15,16:45,Luca,n' || !q('#move-modal').hidden) bad.push('spostato: ' + JSON.stringify(m));
+    handleAction('move-intervention', 'c');
+    if (!q('#move-time-field').hidden) bad.push('ora chiesta per tutto il giorno');
+    closeModal(q('#move-modal'));
+    handleAction('repeat-intervention', 'a');
+    await submit();
+    if (repeated || !q('#move-error').textContent.includes('almeno un giorno')) bad.push('ripeti senza giorni');
+    ['2031-05-20', '2031-05-06', '2031-05-13', '2031-05-20', '2031-05-07'].forEach((day) => { q('#move-date').value = day; q('#move-add').click(); });
+    q('#move-days [data-remove-day="2031-05-07"]').click();
+    if (q('#move-submit').textContent !== 'Crea 2 interventi') bad.push('giorni: ' + q('#move-submit').textContent);
+    q('#move-date').value = '2031-05-27'; await submit();
+    if (!repeated || repeated.join() !== 'a,2031-05-13,2031-05-20,2031-05-27') bad.push('ripetuti: ' + repeated);
+    window.__moved = [];
+    state.interventions = [mk('a', '2031-05-05', '09:00:00', '11:30:00'), mk('c', '2031-05-05', null, null)];
+    state.calendarMode = 'week'; state.calendarDate = '2031-05-05'; showView('calendar'); renderCalendar();
+    return bad.join(' | ');
+  })()`);
+  const spot = (id) => evaluate(`(() => { const r = document.querySelector('#calendar-grid [data-id="${id}"]').getBoundingClientRect(); const c = document.querySelectorAll('.cal-week-day'); return { x: r.left + 20, y: r.top + 12, day: c[1].getBoundingClientRect().left - c[0].getBoundingClientRect().left, hour: parseFloat(getComputedStyle(document.querySelector('.cal-week')).getPropertyValue('--hour')) }; })()`);
+  const dragTo = async (from, x, y, release = true) => {
+    const mouse = (type, px, py) => send('Input.dispatchMouseEvent', { type, x: px, y: py, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    await mouse('mousePressed', from.x, from.y);
+    await mouse('mouseMoved', from.x + (x - from.x) / 2, from.y + (y - from.y) / 2);
+    await mouse('mouseMoved', x, y);
+    if (!release) await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await mouse('mouseReleased', x, y);
+    await sleep(150);
+  };
+  let from = await spot('a');
+  await dragTo(from, from.x + from.day, from.y + from.hour, false);
+  const cancelled = await evaluate(`window.__moved.length === 0`);
+  from = await spot('a');
+  await evaluate(`closeModal(document.querySelector('#intervention-modal'))`);
+  await dragTo(from, from.x + 2 * from.day, from.y + 1.5 * from.hour);
+  from = await spot('c');
+  await dragTo(from, from.x + from.day, from.y);
+  const dragged = await evaluate(`(() => {
+    const out = { moved: window.__moved.map((m) => [m.id, m.date, m.start_time, m.end_time, m.all_day].join()).join(' / '), closed: document.querySelector('#intervention-modal').hidden, mode: state.calendarMode, left: document.querySelectorAll('.drag-label, .dragging').length };
+    [Store.saveIntervention, Store.repeatIntervention] = window.__moveReal;
+    window.__moveKeep.forEach(([k, v]) => { state[k] = v; });
+    showView('dashboard');
+    return out;
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Sposta e ripeti: stessa durata, giorni scelti, trascinamento con il mouse in settimana',
+    moveForm === '' && cancelled && dragged.closed && dragged.mode === 'week' && dragged.left === 0 &&
+      dragged.moved === 'a,2031-05-07,10:30,13:00,false / c,2031-05-06,,,true',
+    moveForm + ' ' + cancelled + ' ' + JSON.stringify(dragged));
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

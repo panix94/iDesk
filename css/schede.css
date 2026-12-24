@@ -145,3 +145,11 @@
 }
 
 .overlap-note { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---------- Sposta e ripeti ---------- */
+.move-days { list-style: none; margin: 0 0 14px; padding: 0; }
+.move-days li { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.move-days .icon-btn { width: 44px; height: 44px; }
+#move-add { margin-top: 8px; }
+.dragging { z-index: 30; opacity: .85; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.drag-label { position: fixed; z-index: 90; padding: 6px 10px; border-radius: 6px; background: #1f262e; color: #fff; font-weight: 600; pointer-events: none; }
