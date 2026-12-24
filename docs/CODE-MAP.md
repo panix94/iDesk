@@ -119,7 +119,8 @@ Gli script sono caricati in quest'ordine:
 | Temi | `css/theme.css`: Metro è l'unico in uso; Betulla (in `:root`, anche per le pagine pubbliche) e Noce restano per il futuro, con le stesse variabili. Caratteri (`@font-face` su `fonts/`), dettagli firma. `--primary` = riempimento, `--primary-ink` = testo/icone/bordi. Unico posto dei colori |
 | Tema in uso | `js/theme.js` (nel `<head>`, prima dei CSS): `THEME_ACTIVE` (`metro`) e `applyTheme(tema)`; nessuna scelta per l'utente (ADR-012) |
 | Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
-| Home "Oggi" | `css/home.css`: intestazione con data, griglia della home, agenda di oggi, "Da sollecitare", "Soldi del mese" con nastro, "Lavori aperti" con passi |
+| Home "Oggi" | `css/home.css`: intestazione con data, griglia della home, agenda di oggi, "Da sollecitare", "Soldi del mese" con nastro, "Lavori aperti" |
+| Menu "…" delle righe | `rowMenu()` in `js/render.js`, `.row-menu` in `css/style.css`: azioni con la scritta, Elimina in fondo; sul telefono sale dal basso |
 | Variabili e base | Colori, tipografia, reset |
 | Logo / Bottoni / Campi | Componenti riutilizzabili |
 | Struttura dell'app | Layout, sidebar, main, topbar |

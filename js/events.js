@@ -300,39 +300,84 @@ function bindMoreAndQuick() {
 }
 
 /* ---------- Tasto indietro del telefono/browser ----------
-   Una sola "sentinella" nella cronologia del browser (pushState):
-   a ogni indietro il sistema ferma qui dentro, noi chiudiamo il modulo
-   aperto oppure torniamo alla schermata precedente, poi rimettiamo la
-   sentinella. In Oggi (schermata principale) servono due pressioni
-   entro 2 secondi per uscire davvero: niente uscite accidentali (e
-   niente riaperture con schermata iniziale a sorpresa).
-   Dopo aver salvato un modulo, indietro NON lo riapre: i moduli non
-   stanno nella pila delle schermate (navHistory), quindi si torna
-   soltanto alla schermata precedente. Il ritorno è leggero: se i dati
-   non sono cambiati, la schermata riappare com'era (revealViewOnly). */
+   Ogni indietro consuma un passo della cronologia del browser. I passi si
+   aggiungono (pushState) quando l'utente TOCCA l'app, mai dentro
+   l'indietro: Chrome salta i passi creati senza un tocco, e il secondo
+   indietro di fila usciva dall'app e la ricaricava (logo di avvio).
+   Ogni passo porta il suo numero (state.ideskStep), 0 = pagina d'ingresso.
+   La schermata a cui tornare sta in navHistory; i moduli non ci stanno,
+   quindi indietro non riapre mai un modulo salvato. Il ritorno è leggero:
+   se i dati non sono cambiati la schermata riappare com'era. */
+let backSteps = 0;
+let droppingSteps = false;
 let exitingByBack = false;
-let lastRootBackAt = 0;
 
-function armBackSentinel() {
-  try { history.pushState({ ideskBack: true }, '', location.href); } catch (err) { /* file://: niente storia da intercettare */ }
+function stepOf(historyState) {
+  return (historyState && Number(historyState.ideskStep)) || 0;
+}
+
+/* Passi sufficienti per tutte le schermate e i moduli aperti, più tre di
+   margine (scheda cliente, Oggi, avviso prima di uscire). */
+function addBackSteps() {
+  const appEl = $('#app');
+  if (!appEl || appEl.hidden) return;
+  const needed = state.navHistory.length + $$('.modal-backdrop').filter((m) => !m.hidden).length + 3;
+  try {
+    while (backSteps < needed) {
+      history.pushState({ ideskStep: backSteps + 1 }, '', location.href);
+      backSteps += 1;
+    }
+  } catch (err) { /* file://: niente cronologia da usare */ }
+}
+
+/* Toglie i passi avanzati: il prossimo indietro esce davvero. */
+function dropBackSteps() {
+  if (!backSteps) return false;
+  droppingSteps = true;
+  history.go(-backSteps);
+  return true;
 }
 
 function handleBackButton() {
-  if (exitingByBack) return;
-  const appEl = $('#app');
-  const inApp = appEl && !appEl.hidden;
+  const step = stepOf(history.state);
+  if (!step && !backSteps) return; // cambio di indirizzo (#...), non un indietro
+  const forward = step > backSteps;
+  backSteps = step;
+  if (droppingSteps) {
+    droppingSteps = false;
+    if (exitingByBack) history.back();
+    return;
+  }
+  if (forward) return;
 
-  /* 1) Modulo aperto: chiudilo (come "Annulla"), resta dov'eri */
+  /* 1) Menu aperto: chiudilo */
+  const menus = $$('.row-menu[open]');
+  const quick = $('#quick-menu');
+  const sheet = $('#bottom-menu');
+  if (menus.length || (quick && !quick.hidden) || (sheet && sheet.classList.contains('open'))) {
+    menus.forEach((menu) => { menu.open = false; });
+    setQuickMenu(false);
+    setMoreSheet(false);
+    return;
+  }
+
+  /* 2) Modulo aperto: chiudilo (come "Annulla"), resta dov'eri */
   const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
   if (openModals.length) {
     const top = openModals[openModals.length - 1];
     if (top.id !== 'confirm-modal') closeModal(top);
-    armBackSentinel();
+    else if ($('#confirm-cancel').onclick) $('#confirm-cancel').onclick();
     return;
   }
-  if (!inApp) { exitingByBack = true; history.back(); return; }
 
-  /* 2) Schermata precedente della pila (o una riserva sensata) */
+  const appEl = $('#app');
+  if (!appEl || appEl.hidden) {
+    exitingByBack = true;
+    if (!dropBackSteps()) history.back();
+    return;
+  }
+
+  /* 3) Schermata precedente della pila (o una riserva sensata) */
   const entry = state.navHistory.length ? state.navHistory.pop() : null;
   let prevName = typeof entry === 'string' ? entry : (entry && entry.view) || '';
   const prevScroll = entry && typeof entry === 'object' ? entry.scrollY || 0 : 0;
@@ -345,25 +390,24 @@ function handleBackButton() {
       if (dirty) showView(prevName);
       else revealViewOnly(prevName, prevScroll);
     } finally { handlingBackNavigation = false; }
-    armBackSentinel();
     return;
   }
 
-  /* 3) Oggi: prima pressione avvisa, seconda entro 2s esce */
-  const now = Date.now();
-  if (now - lastRootBackAt < 2000) {
-    exitingByBack = true;
-    history.back();
-  } else {
-    lastRootBackAt = now;
-    toast('Sei in Oggi: premi di nuovo indietro per uscire.');
-    armBackSentinel();
-  }
+  /* 4) Oggi: questo indietro avvisa, il prossimo esce. Toccando l'app si
+     ricomincia da capo (addBackSteps). */
+  toast('Sei in Oggi: premi di nuovo indietro per uscire.');
+  dropBackSteps();
 }
 
 function bindBackButton() {
-  armBackSentinel();
+  backSteps = stepOf(history.state);
   window.addEventListener('popstate', handleBackButton);
+  /* Tornando sulla pagina dopo esserne usciti si riparte puliti */
+  window.addEventListener('pageshow', () => {
+    exitingByBack = false;
+    droppingSteps = false;
+    backSteps = stepOf(history.state);
+  });
 }
 
 function bindEvents() {
@@ -371,6 +415,9 @@ function bindEvents() {
   bindMoreAndQuick();
   bindBackButton();
   document.addEventListener('click', onDocumentClick);
+  /* Dopo gli altri comandi: conta le schermate e i moduli appena aperti */
+  document.addEventListener('click', addBackSteps);
+  document.addEventListener('keyup', addBackSteps);
   document.addEventListener('input', onDocumentInput);
   document.addEventListener('change', onDocumentChange);
 

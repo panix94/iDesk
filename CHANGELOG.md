@@ -7,6 +7,14 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Nuovo aspetto** (tema Metro rifatto): fondo neutro, menu laterale
+  grafite, giallo solo per l'azione principale. Preventivi, lavori e clienti
+  in elenchi compatti; in vista il passo successivo, il resto nel menu "…"
+  con le scritte ed Elimina staccato in fondo. Un titolo solo per schermata
+  (DT-4). In Oggi gli appuntamenti vengono prima della guida iniziale.
+  Finestre con Annulla e Salva sempre visibili.
+- **Tasto indietro corretto**: premuto più volte di fila non esce più
+  dall'app e non la ricarica (compariva il logo di avvio).
 - **Data dell'ultima modifica** scritta dal database su tutte le righe
   modificabili (passo 0.6a). Migrazione `20261224100000_updated_at.sql`.
 - **Righe più leggibili** in Soldi, Magazzino, Listino e nella finestra del

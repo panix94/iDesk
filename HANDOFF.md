@@ -74,6 +74,17 @@ di AGENTS §7.
      completa, il saldo lo chiude;
    - errore di tocco: "Torna indietro" di un solo passaggio, con conferma.
 
+### Nuovo aspetto: in attesa dell'utente
+
+Ramo `feat/nuovo-aspetto`, **non online**, solo su questo PC: Metro rifatto su richiesta
+dell'utente. Prima deve vederlo e dire di sì; poi `sh tests/pubblica.sh`, che
+chiederà la revisione (cambiano i valori attesi di 3 controlli sui colori,
+`manifest.json` e il tasto indietro in `js/events.js`). Tocca `css/`, `index.html`, `js/render.js`, `js/home.js`:
+i rami qui sotto vanno poi allineati a `main`, cache compresa (`idesk-v56`).
+Restano da allineare al nuovo aspetto, perché in `js/modals.js`: matita e
+cestino vicini negli interventi della finestra del lavoro; e le pagine
+pubbliche (landing, aiuto, privacy, termini), ancora in Betulla.
+
 ### Lavori a metà (24 dicembre 2026)
 
 Nessuno di questi è online. Si riprende dal ramo, non si riscrive da capo.

@@ -2530,6 +2530,30 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Nuovo aspetto dell'app
+
+**Obiettivo:** richiesta dell'utente: rifare il frontend, «professionale e ergonomico».
+
+**Modifiche:**
+- `css/theme.css`, `css/style.css`, `css/home.css` - Metro rifatto: grigi neutri, menu grafite, giallo solo per l'azione principale, un solo carattere; elenchi compatti; finestre con titolo e pulsanti fissi; moduli brevi su due colonne su PC; menu "…" dal basso sul telefono.
+- `index.html`, `js/render.js`, `js/home.js` - un titolo solo per schermata (DT-4), menu `rowMenu()`, passo successivo in vista, guida iniziale sotto gli appuntamenti, Impostazioni riordinate, celle finali del calendario.
+- `js/theme.js`, `manifest.json`, `service-worker.js` - colore della barra e cache `idesk-v56`.
+- `tests/smoke.mjs` - un controllo nuovo; cambiati i valori attesi di colori e carattere in 3 controlli, perché l'aspetto è cambiato davvero su richiesta dell'utente.
+
+**Scelte:** dati, calcoli, accessi, stampa e stati non sono toccati. Tolta la barra di avanzamento dei lavori: mostrava percentuali fisse (15%, 55%), non reali. L'elenco a tendina dello stato resta fino al passo 1.3.
+
+**Problemi:** `js/modals.js` non toccato: nella finestra del lavoro matita e cestino sono ancora vicini. Pagine pubbliche ancora con il vecchio aspetto.
+
+**Test:** smoke locale **157/157**, «Parte cloud saltata» in locale. Foto guardate a 1366×800, 390×844 e 360 px, solo Metro.
+
+**Tasto indietro** (segnalato dall'utente: «per un attimo compare schermata bianca con logo»): riprodotto con un indietro vero del browser. Chrome salta i passi di cronologia creati senza un tocco: il secondo indietro di fila usciva dall'app e la ricaricava. Ora in `js/events.js` i passi si aggiungono al tocco (`addBackSteps`), non dentro l'indietro. Indietro chiude anche i menu aperti e annulla le richieste di conferma. Un controllo nuovo con indietro reali. Non provato su un telefono vero.
+
+**Pubblicazione:** nessuna. Ramo `feat/nuovo-aspetto`, in attesa che l'utente lo veda.
+
+**Prossimo:** conferma dell'utente, revisione, `sh tests/pubblica.sh`.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

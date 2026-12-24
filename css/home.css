@@ -6,9 +6,14 @@
    e "Lavori aperti". Colori e caratteri vengono da theme.css.
    ============================================================ */
 
-.home-head { margin-bottom: 20px; }
-.home-date { color: var(--muted); font-size: .9rem; margin: 0 0 4px; }
-.lede { color: var(--muted); margin: 6px 0 0; font-size: 1rem; }
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.home-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+.home-head .quick-actions { margin: 0; flex-wrap: nowrap; }
+@media (max-width: 1239px) { .home-head .quick-actions .btn { padding: 8px 12px; } }
+.lede { color: var(--muted); margin: 0; font-size: .95rem; }
+#today-date::after { content: " · "; }
+#view-dashboard { display: flow-root; }
+.home-board + .onboarding-box { margin: 16px 0 0; }
 
 .home-board {
   display: grid;
@@ -117,7 +122,7 @@
 .other-more { margin: 4px 0 0; font-size: .84rem; color: var(--muted); }
 
 /* ---------- Da sollecitare (promemoria) ---------- */
-.nudge { background: var(--nudge-bg); border-color: transparent; }
+.nudge { background: var(--nudge-bg); }
 .home-side .reminder-box { margin-bottom: 0; }
 .nudge h3 { color: var(--ink); }
 
@@ -128,7 +133,7 @@
 .big {
   font-family: var(--font-display);
   font-weight: var(--head-weight);
-  font-size: 1.9rem;
+  font-size: 1.75rem;
   letter-spacing: var(--head-track);
   line-height: 1.1;
   margin: 4px 0 2px;
@@ -171,30 +176,22 @@
 .spese strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Lavori aperti ---------- */
-.job-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .job {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 14px 16px;
-  background: var(--gray-soft);
-  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
 }
-.job h4 {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: .95rem;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-.job p { color: var(--muted); font-size: .84rem; margin-top: 2px; }
-.steps { display: flex; gap: 4px; margin-top: 12px; }
-.steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--tape-track); }
-.steps i.on { background: var(--green); }
-.job .step-label { font-size: .78rem; margin-top: 6px; color: var(--ink); }
+.job:first-child { border-top: 0; padding-top: 0; }
+.job:last-child { padding-bottom: 0; }
+.job h4 { margin: 0; font-size: .95rem; font-weight: 600; letter-spacing: 0; overflow-wrap: anywhere; }
+.job p { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
 
 /* ---------- Telefono e schermi stretti ---------- */
 @media (max-width: 959px) {
-  .home-head { margin-bottom: 16px; }
+  .home-head { margin-bottom: 14px; }
   .home-actions { display: none; }
   .home-board .panel-top .link-btn,
   .agenda-title, .job-title-btn { min-height: 44px; }
@@ -203,11 +200,16 @@
   .jobs-panel { grid-column: auto; }
   .agenda li { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
   .agenda .t { font-size: 1.1rem; line-height: 44px; }
+  .agenda h4 { row-gap: 0; }
+  .agenda .where { margin-top: 6px; }
   .agenda .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .agenda .acts > :only-child,
   .agenda .acts > :nth-child(3):last-child { grid-column: 1 / -1; }
   .agenda .acts .btn { width: 100%; min-height: 44px; padding: 8px 10px; }
-  .job-list { grid-template-columns: 1fr; gap: 10px; }
+  .job { grid-template-columns: minmax(0, 1fr) auto; }
+  .job h4 { grid-column: 1; }
+  .job p { grid-column: 1; grid-row: 2; margin-top: -8px; }
+  .job .badge { grid-column: 2; grid-row: 1 / 3; }
   .money-panel .big { font-size: 1.75rem; }
 }
 

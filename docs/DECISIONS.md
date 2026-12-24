@@ -304,6 +304,11 @@ lavoro di qualità.
 - **Aggiornamento:** dal 23 dicembre 2026 l'app usa **solo Metro**, per
   tutti, senza scelta in Impostazioni e senza Automatico. Betulla e Noce
   restano in `css/theme.css`: l'utente deciderà più avanti.
+- **Aggiornamento:** 24 dicembre 2026, su richiesta dell'utente
+  («frontend professionale e ergonomico») Metro è stato rifatto: grigi neutri
+  al posto della pietra calda, menu laterale grafite (variabili `--side-*`),
+  un solo carattere (Hanken Grotesk), giallo solo per azione principale e
+  voce attiva, `--info` per gli stati neutri.
 - **Stato:** Accettata (scelta dell'utente sulle prove grafiche; sostituisce
   il "tema unico Rovere moderno e salvia" di ADR-010, di cui resta la regola
   "tutti i colori in `css/theme.css`")

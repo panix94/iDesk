@@ -3316,8 +3316,8 @@ async function run() {
 
   check(
     'Tema predefinito Metro applicato',
-    themeCheck.theme === 'metro' && themeCheck.primary === 'rgb(231, 181, 60)' &&
-      themeCheck.bg === 'rgb(236, 232, 226)' && themeCheck.headingFont.includes('Bricolage'),
+    themeCheck.theme === 'metro' && themeCheck.primary === 'rgb(245, 190, 30)' &&
+      themeCheck.bg === 'rgb(243, 244, 246)' && themeCheck.headingFont.includes('Hanken'),
     JSON.stringify(themeCheck)
   );
 
@@ -3331,7 +3331,7 @@ async function run() {
   check(
     'Logo armadio: marchio, scheda Chrome e icona app aggiornati',
     brandCheck.marks.length >= 5 && brandCheck.marks.every((s) => s === 'icons/logo-armadio.svg') &&
-      brandCheck.faviconSvg && manifestTheme === '#ECE8E2',
+      brandCheck.faviconSvg && manifestTheme === '#F3F4F6',
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
@@ -3468,6 +3468,33 @@ async function run() {
     JSON.stringify({ backFormOpen, afterBack1, afterBack2 })
   );
 
+  // Indietro vero del browser, più volte di fila e senza toccare la pagina:
+  // Chrome salta i passi creati senza un tocco (history.back() non lo mostra)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  await evaluate(`(() => { window.__stessaPagina = true; state.navHistory = []; showView('dashboard'); state.navHistory = []; })()`);
+  const realTap = async (selector) => {
+    const [x, y] = await evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    await sleep(250);
+  };
+  const realBack = async () => {
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 700, y: 8, button: 'back', clickCount: 1 });
+    await sleep(400);
+    return evaluate(`window.__stessaPagina ? state.view + (document.querySelector('#client-modal').hidden ? '' : '+modulo') : 'ricaricata'`);
+  };
+  for (const view of ['quotes', 'jobs', 'money', 'clients']) await realTap(`.side-nav [data-nav="${view}"]`);
+  await realTap('#view-clients .view-head [data-action="new-client"]');
+  const realBacks = [];
+  for (let n = 0; n < 6; n++) realBacks.push(await realBack());
+  check(
+    'Tasto indietro vero, più volte di fila: mai fuori dall\'app né ricaricata',
+    realBacks.join(',') === 'clients,money,jobs,quotes,dashboard,dashboard',
+    realBacks.join(',')
+  );
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(200);
+
   const euroIcon = await evaluate(`(() => {
     const path = document.querySelector('.side-nav [data-nav="money"] svg path:last-child');
     return path ? path.getAttribute('d') : '';
@@ -3566,8 +3593,8 @@ async function run() {
   })()`);
   check(
     'Tema Metro: colori, caratteri e barra del browser',
-    themeMetro.theme === 'metro' && themeMetro.bar === '#ECE8E2' &&
-      themeMetro.font.includes('Bricolage') && themeMetro.bg === 'rgb(236, 232, 226)',
+    themeMetro.theme === 'metro' && themeMetro.bar === '#F3F4F6' &&
+      themeMetro.font.includes('Hanken') && themeMetro.bg === 'rgb(243, 244, 246)',
     JSON.stringify(themeMetro)
   );
   check(
@@ -3577,6 +3604,64 @@ async function run() {
       themeMetro.marker.visible,
     JSON.stringify(themeMetro)
   );
+
+  // Nuovo aspetto: titolo una volta sola, menu "…" delle righe, Salva sempre in vista,
+  // testi lunghi e importi grandi dentro lo schermo
+  const look = [];
+  for (const [width, height, mobile] of [[1366, 768, false], [1024, 768, false], [390, 844, true], [360, 740, true]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await sleep(250);
+    look.push(...await evaluate(`(async () => {
+      const bad = [];
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const say = (ok, text) => { if (!ok) bad.push(${width} + ': ' + text); };
+      const saved = { c: state.clients, q: state.quotes, j: state.jobs, i: state.interventions };
+      const long = 'Studio Tecnico Associato Bianchi & Figli Srl';
+      state.clients = [{ id: 'lc', name: long, address: 'Via Giuseppe Garibaldi 145/bis, 20900 Monza', phones: ['+39 333 1234567'] }];
+      state.quotes = ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].map((status, n) => ({ id: 'lq' + n, number: '2026/12' + n,
+        client_id: 'lc', status, date: todayISO(), total: 123456.78, lines: [{}], payments: [] }));
+      state.jobs = [{ id: 'lj', title: 'Ristrutturazione completa cucina e soggiorno', client_id: 'lc', status: 'In corso', updated_at: todayISO() }];
+      state.interventions = [{ id: 'li', job_id: 'lj', title: 'Sopralluogo', date: '2020-01-10', time: '09:00', status: 'Programmato' }];
+      for (const view of ['clients', 'quotes', 'jobs', 'dashboard']) {
+        showView(view);
+        await wait(250);
+        say(document.documentElement.scrollWidth <= ${width}, view + ' esce dallo schermo');
+        say(document.querySelector('.topbar').offsetHeight === 0, view + ' titolo ripetuto');
+      }
+      showView('quotes');
+      await wait(250);
+      [...document.querySelectorAll('.quote-card')].forEach((card) => {
+        const boxes = ['.row-main', '.row-date', '.row-status', '.row-money', '.card-tools'].map((s) => card.querySelector(s).getBoundingClientRect());
+        const over = boxes.some((a, n) => boxes.some((b, m) => m > n &&
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1));
+        say(!over, 'riga preventivo con parti sovrapposte');
+      });
+      const menu = document.querySelector('.quote-card:last-child .row-menu');
+      const summary = menu.querySelector('summary');
+      summary.click();
+      await wait(250);
+      const items = [...menu.querySelectorAll('.qa-item')];
+      const r = menu.querySelector('.row-menu-list').getBoundingClientRect();
+      say(menu.open && r.left >= 0 && r.right <= ${width} && r.bottom <= innerHeight, 'menu fuori dallo schermo');
+      say(items.every((b) => b.textContent.trim()) && items.length > 2 && items[items.length - 1].dataset.action === 'delete-quote', 'Elimina non in fondo');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      say(!menu.open && document.activeElement === summary, 'Esc non chiude il menu');
+      summary.click();
+      document.querySelector('#view-quotes h2').click();
+      say(!menu.open, 'il tocco fuori non chiude il menu');
+      openQuoteModal(state.quotes[2]);
+      await wait(300);
+      const s = document.querySelector('#quote-form [type="submit"]').getBoundingClientRect();
+      say(s.top >= 0 && s.bottom <= innerHeight && s.right <= ${width}, 'Salva non visibile');
+      const modal = document.querySelector('#quote-modal .modal');
+      say(modal.scrollWidth <= modal.clientWidth + 1, 'finestra preventivo larga');
+      closeModal(document.querySelector('#quote-modal'));
+      state.clients = saved.c; state.quotes = saved.q; state.jobs = saved.j; state.interventions = saved.i;
+      showView('settings');
+      return bad;
+    })()`));
+  }
+  check('Nuovo aspetto: titolo unico, menu "…", Salva in vista e testi lunghi dentro lo schermo', look.length === 0, look.join(' | '));
   await send('Emulation.clearDeviceMetricsOverride');
 
   // Chi aveva scelto un altro tema, o ha il telefono in modalità scura, trova Metro
