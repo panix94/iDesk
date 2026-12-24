@@ -2815,6 +2815,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Foto del lavoro: Salva le aspetta
+
+**Obiettivo:** difetto trovato dal revisore: premendo Salva mentre una foto si stava ancora preparando, il lavoro si salvava senza la foto e senza avviso.
+
+**Modifiche:**
+- `js/modals.js` - `addJobPhotos` ricorda le foto in preparazione (`jobPhotosWork`); `handleJobSubmit` le aspetta con un messaggio e poi legge il modulo, così salva anche ciò che si scrive nell'attesa. Se la finestra viene chiusa nel frattempo non salva.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** `node --check` valido, controllo nuovo verde. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -515,7 +515,20 @@ function renderJobPhotoStaging() {
   ).join('');
 }
 
+/* Foto ancora in preparazione: Salva le aspetta, altrimenti si perderebbero */
+let jobPhotosWork = null;
+
 async function addJobPhotos(files) {
+  const work = Promise.all([jobPhotosWork, prepareJobPhotos(files)]);
+  jobPhotosWork = work;
+  try {
+    await work;
+  } finally {
+    if (jobPhotosWork === work) jobPhotosWork = null;
+  }
+}
+
+async function prepareJobPhotos(files) {
   const list = Array.from(files || []).filter((f) => f && String(f.type || '').startsWith('image/'));
   if (!list.length) {
     toast('Scegli una o più immagini.', 'error');
@@ -608,6 +621,20 @@ function syncOpenJobStatus(job) {
 
 async function handleJobSubmit(event) {
   event.preventDefault();
+  const btn = event.target.querySelector('button[type="submit"]');
+
+  if (jobPhotosWork) {
+    const staging = jobPhotoStaging;
+    toast('Preparo le foto, poi salvo…');
+    btn.disabled = true;
+    try {
+      while (jobPhotosWork) await jobPhotosWork;
+    } finally {
+      btn.disabled = false;
+    }
+    /* Finestra chiusa nell'attesa: l'utente ha rinunciato */
+    if (staging !== jobPhotoStaging || $('#job-modal').hidden) return;
+  }
 
   const existingJob = $('#job-id').value
     ? state.jobs.find((j) => j.id === $('#job-id').value)
@@ -629,7 +656,6 @@ async function handleJobSubmit(event) {
     return;
   }
 
-  const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
 
   try {

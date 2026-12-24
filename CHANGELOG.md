@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Foto del lavoro**: Salva aspetta le foto ancora in preparazione; prima si
+  perdevano senza avviso.
 - **Correzioni alle schede**: Modifica parte sempre dai dati più recenti;
   "Crea il lavoro" toccato due volte crea un lavoro solo; un lavoro riaperto
   non torna "Completato"; più foto di fila; un doppio tocco non avvia
