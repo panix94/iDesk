@@ -2428,8 +2428,11 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 - `index.html`, `js/events.js`, `js/render.js`, `js/utils.js`, `css/style.css`, `css/theme.css` - tolto il riquadro «Aspetto» e il codice che serviva solo a quello. Betulla e Noce restano in `css/theme.css`.
 - `manifest.json` - colore di apertura dell'app installata come Metro. Cache `idesk-v53`.
 - `tests/smoke.mjs` - comportamento atteso cambiato per decisione dell'utente: i controlli su scelta del tema e Automatico ora verificano che sia sempre Metro, anche con una vecchia scelta salvata e con il dispositivo in modalità scura. I controlli sui colori di Betulla e Noce restano.
+- `privacy.html` - tolto «tema scelto» dai dati salvati nel browser: non si salva più.
 
-**Test:** `node --check` valido; smoke locale **150/150**, «Parte cloud saltata» in locale. Foto di Impostazioni e Oggi a 1366, 390 e 360 px: niente fuori dallo schermo.
+**Revisione:** un secondo modello ha trovato un controllo sui colori di Betulla perso e la frase superata della Privacy: corretti tutti e due.
+
+**Test:** `node --check` valido; smoke locale **151/151**, «Parte cloud saltata» in locale. Foto di Impostazioni e Oggi a 1366, 390 e 360 px: niente fuori dallo schermo.
 
 **Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
 
