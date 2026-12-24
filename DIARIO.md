@@ -2644,6 +2644,19 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8a: Riprova con la sessione scaduta
+
+**Revisione** di `c5ce68c` (agente distinto da chi ha scritto): da correggere. Con la sessione scaduta «Riprova» restava bloccato circa un minuto anche a rete tornata: la libreria Supabase non ritenta il rinnovo per 60 secondi.
+
+**Modifiche:**
+- `js/auth.js` - senza utente, Riprova ricarica la pagina; senza rete e con una sessione salvata l'avviso esce subito, prima si aspettavano fino a 25 secondi; un errore temporaneo del server mostra l'avviso, non la richiesta della password. «Esci» si vede solo a chi è già entrato.
+- `css/style.css` - rimessa la riga di stampa dalla scheda aperta, persa in un'unione.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** smoke locale **170/170**, «Parte cloud saltata» in locale. Con la libreria vera e risposte simulate: rientro entro 4 secondi dal ritorno della rete, prima 63.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

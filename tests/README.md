@@ -207,6 +207,7 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     o scorrendo.
 65. Passo 0.8a: libreria Supabase a versione esatta, integra e salvata per
     l'uso senza rete; senza dati caricati un avviso con “Riprova”, mai l'app vuota.
+    Con la sessione scaduta Riprova ricarica la pagina e fa rientrare.
 66. Nessun errore JavaScript.
 67. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;

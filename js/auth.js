@@ -84,7 +84,7 @@ function showLoadFailed(err) {
     ? 'Quando torna la connessione tocca Riprova.'
     : 'I tuoi dati sono al sicuro online. ' + friendlyError(err);
   /* Senza rete uscire non serve: non si potrebbe rientrare */
-  $('#btn-load-logout').hidden = offline;
+  $('#btn-load-logout').hidden = offline || !state.user;
   showScreen('load-failed');
 }
 
@@ -93,8 +93,11 @@ async function retryLoad() {
   btn.disabled = true;
   btn.textContent = 'Attendo…';
   try {
-    if (state.user) await enterCloud();
-    else await openSession();
+    if (!navigator.onLine) showLoadFailed(new Error('network'));
+    else if (state.user) await enterCloud();
+    /* La sessione non si è potuta rinnovare: la libreria Supabase non ci
+       riprova per un minuto, anche a rete tornata. Ricaricando riparte subito */
+    else location.reload();
   } finally {
     btn.disabled = false;
     btn.textContent = 'Riprova';
@@ -829,11 +832,16 @@ async function boot() {
 /* Riapre la sessione salvata. Se è scaduta e manca la rete per rinnovarla,
    l'accesso c'è ancora: si avvisa invece di chiedere la password. */
 async function openSession() {
+  /* Senza rete e già entrato: avviso subito, senza l'attesa dei tentativi */
+  if (!navigator.onLine && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) {
+    showLoadFailed(new Error('network'));
+    return;
+  }
   const { data, error } = await state.supa.auth.getSession();
   if (data && data.session && data.session.user) {
     state.user = data.session.user;
     await enterCloud();
-  } else if (error && isNetworkError(error)) {
+  } else if (error && (isNetworkError(error) || error.name === 'AuthRetryableFetchError')) {
     showLoadFailed(error);
   } else {
     showAuth();
