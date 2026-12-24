@@ -2428,8 +2428,11 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 - `index.html`, `js/events.js`, `js/render.js`, `js/utils.js`, `css/style.css`, `css/theme.css` - tolto il riquadro «Aspetto» e il codice che serviva solo a quello. Betulla e Noce restano in `css/theme.css`.
 - `manifest.json` - colore di apertura dell'app installata come Metro. Cache `idesk-v53`.
 - `tests/smoke.mjs` - comportamento atteso cambiato per decisione dell'utente: i controlli su scelta del tema e Automatico ora verificano che sia sempre Metro, anche con una vecchia scelta salvata e con il dispositivo in modalità scura. I controlli sui colori di Betulla e Noce restano.
+- `privacy.html` - tolto «tema scelto» dai dati salvati nel browser: non si salva più.
 
-**Test:** `node --check` valido; smoke locale **150/150**, «Parte cloud saltata» in locale. Foto di Impostazioni e Oggi a 1366, 390 e 360 px: niente fuori dallo schermo.
+**Revisione:** un secondo modello ha trovato un controllo sui colori di Betulla perso e la frase superata della Privacy: corretti tutti e due.
+
+**Test:** `node --check` valido; smoke locale **151/151**, «Parte cloud saltata» in locale. Foto di Impostazioni e Oggi a 1366, 390 e 360 px: niente fuori dallo schermo.
 
 **Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
 
@@ -2476,6 +2479,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Consegna: lavori a metà e come riprenderli
+
+**Obiettivo:** lasciare istruzioni chiare a chi continua, anche a un modello più economico.
+
+**Online oggi:** solo tema Metro (`idesk-v53`), collegamenti fissi (`idesk-v54`), Soldi e Magazzino dentro lo schermo (`idesk-v55`).
+
+**Pronti ma non online**, in rami solo su questo PC: 0.6a (revisione approvata), 0.6b e 0.8a (revisionati, da correggere), 0.8c e 0.8b (non revisionati). Stato, difetti trovati e ordine sono in `HANDOFF.md` §2.
+
+**Test:** smoke in locale, sempre con «Parte cloud saltata»: 0.6b 159/159, 0.8a 156/156, 0.8c 158/158, 0.8b 159/159. I test erano verdi anche con i difetti trovati dal revisore: non coprivano quei casi.
+
+**Problemi:** la migrazione 0.6a non è stata applicata a nessun database Supabase: il lancio non è stato autorizzato in questa sessione.
+
+**Non fatto:** correzioni di 0.6b e 0.8a, revisione di 0.8c e 0.8b, passi 0.7a e 0.7b, aggiornamento di `docs/STANDARD.md` e `AGENTS.md`.
+
+**Prossimo:** correggere 0.8a (`HANDOFF.md` §2, punti B e C).
+
+---
+
 ## 24 dicembre 2026 - Passo 0.6a: ultima modifica scritta dal database
 
 **Obiettivo:** preparare l'avviso «modificato altrove» (DT-12): ogni riga modificabile ha la data dell'ultima modifica, messa dal database.
@@ -2492,6 +2513,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Pubblicazione:** dopo la revisione: prima il database di prova, poi quello vero (flusso «Migrazioni Supabase»), poi `sh tests/pubblica.sh`.
 
 **Prossimo:** passo 0.6b.
+
+---
+
+## 24 dicembre 2026 - Passo 0.6a applicato ai database
+
+**Obiettivo:** attivare la migrazione `20261224100000_updated_at.sql`. L'utente ha confermato che nessun artigiano vero usa iDesk e ha autorizzato: «sì, applicala prima al database di prova e poi al vero».
+
+**Fatto:** flusso «Migrazioni Supabase» (esecuzione 51560366455) lanciato dal ramo: prima database di prova, poi quello vero, entrambi riusciti. Sul database di prova verificate 9 tabelle con RLS attiva. Aggiornato `HANDOFF.md`.
+
+**Test:** l'app non cambia. I 2 controlli cloud di 0.6a girano su GitHub con la pubblicazione, che va online solo se sono verdi.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`. L'unione rilancia il flusso delle migrazioni, che non ha più niente di nuovo da applicare.
+
+**Prossimo:** correggere 0.8a (`HANDOFF.md` §2, punti B e C).
 
 ---
 

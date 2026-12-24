@@ -3510,6 +3510,9 @@ async function run() {
     const s = getComputedStyle(document.documentElement);
     return {
       theme: document.documentElement.dataset.theme,
+      primary: s.getPropertyValue('--primary').trim(),
+      bg: getComputedStyle(document.body).backgroundColor,
+      headingFont: getComputedStyle(document.querySelector('.hello-title')).fontFamily,
       radius: s.getPropertyValue('--radius').trim(),
       radiusSm: s.getPropertyValue('--radius-sm').trim(),
       panel: getComputedStyle(document.querySelector('#view-settings .panel')).borderRadius,
@@ -3520,6 +3523,12 @@ async function run() {
     'Tema Betulla: angoli da variabile (14 px riquadri, 10 px controlli)',
     themeBetulla.theme === 'betulla' && themeBetulla.radius === '14px' && themeBetulla.radiusSm === '10px' &&
       themeBetulla.panel === '14px' && themeBetulla.choice === '10px',
+    JSON.stringify(themeBetulla)
+  );
+  check(
+    'Tema Betulla: colori e carattere dei titoli',
+    themeBetulla.primary === '#48739E' && themeBetulla.bg === 'rgb(241, 235, 229)' &&
+      themeBetulla.headingFont.includes('Instrument Sans'),
     JSON.stringify(themeBetulla)
   );
 
