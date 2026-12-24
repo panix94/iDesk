@@ -2207,6 +2207,7 @@ async function run() {
     copies === '' && dragRest === '2031-05-05,11:15,13:15 / 2031-05-14,11:15,13:15', copies + ' ' + dragRest);
 
   // Passo 2.6: file .ics per un intervento e per la settimana
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
   const phoneCalendar = await evaluate(`(() => {
     const bad = [];
     const keep = ['clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
@@ -2232,6 +2233,8 @@ async function run() {
     state.calendarDate = '2031-05-08'; state.calendarMode = 'week'; showView('calendar');
     const button = document.querySelector('#cal-export');
     if (button.hidden) bad.push('pulsante settimana assente'); else button.click();
+    const size = button.getBoundingClientRect();
+    if (size.right > 360 || size.height < 44 || document.documentElement.scrollWidth > 360) bad.push('pulsante fuori dallo schermo: ' + size.right + ' x ' + size.height);
     const week = files[1] || { text: '', name: '' };
     if ((week.text.match(/UID:./g) || []).join() !== 'UID:b,UID:a,UID:e' || week.name !== 'idesk-settimana-2031-05-05.ics') bad.push('settimana: ' + (week.text.match(/UID:./g) || []).join());
     if (iso(line(week.text, 'DTEND:')) !== new Date('2031-05-06T00:30:00').getTime()) bad.push('un’ora dopo mezzanotte');
@@ -2246,6 +2249,7 @@ async function run() {
     showView('dashboard');
     return bad.join(' | ');
   })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
   check('Calendario del telefono: file con ore, testi e indirizzo giusti, per un intervento e per la settimana', phoneCalendar === '', phoneCalendar);
 
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
