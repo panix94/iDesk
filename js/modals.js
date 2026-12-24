@@ -1057,7 +1057,10 @@ function openInterventionModal(intervention, preset) {
   const submit = $('#intervention-submit');
   if (submit) submit.disabled = false;
 
-  setModalTools('intervention-modal', intervention ? intervention.id : '', []);
+  setModalTools('intervention-modal', intervention ? intervention.id : '', [
+    { action: 'move-intervention', icon: 'calendar', label: 'Sposta' },
+    { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' }
+  ]);
   openModal('intervention-modal');
 }
 
@@ -1148,6 +1151,131 @@ async function handleInterventionSubmit(event) {
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+/* ---------- Sposta e Ripeti un intervento ---------- */
+let movingId = null;
+let repeatDates = null; // null = Sposta, elenco = Ripeti
+let moveOpening = 0; // cambia a ogni apertura della finestra
+
+const REPEAT_MAX = 30;
+
+function openMoveModal(intervention, repeat) {
+  rememberOpened(intervention);
+  movingId = intervention.id;
+  moveOpening += 1;
+  repeatDates = repeat ? [] : null;
+  const start = interventionStart(intervention);
+  const hours = interventionHours(intervention);
+  $('#move-title').textContent = repeat ? 'Ripeti nei giorni…' : 'Sposta intervento';
+  $('#move-what').textContent = (intervention.title || 'Intervento') + ' · ' + fmtDate(intervention.date) + (hours ? ', ' + hours.replace('Tutto', 'tutto') : '');
+  $('#move-date-label').textContent = repeat ? 'Aggiungi un giorno' : 'Nuova data *';
+  $('#move-date').value = repeat ? '' : String(intervention.date || '').slice(0, 10);
+  $('#move-date').required = !repeat;
+  $('#move-time').value = start;
+  $('#move-time-field').hidden = repeat || !!intervention.all_day;
+  $('#move-time').disabled = repeat || !!intervention.all_day;
+  $('#move-days').hidden = !repeat;
+  $('#move-add').hidden = !repeat;
+  $('#move-error').hidden = true;
+  $('#move-submit').disabled = false;
+  renderMoveModal();
+  openModal('move-modal');
+}
+
+function moveIntervention() {
+  return state.interventions.find((i) => i.id === movingId) || null;
+}
+
+/* Elenco dei giorni scelti (Ripeti) e avviso di sovrapposizione */
+function renderMoveModal() {
+  const item = moveIntervention();
+  if (!item) return;
+  if (repeatDates) {
+    $('#move-days').innerHTML = repeatDates.map((day) => '<li>' + esc(fmtWeekday(day)) +
+      '<button type="button" class="icon-btn" data-remove-day="' + esc(day) + '" aria-label="Togli ' + esc(fmtDate(day)) + '">' + ICONS.x + '</button></li>').join('');
+    $('#move-submit').textContent = repeatDates.length ? 'Crea ' + repeatDates.length + (repeatDates.length === 1 ? ' intervento' : ' interventi') : 'Scegli i giorni';
+  } else {
+    $('#move-submit').textContent = 'Sposta';
+  }
+  const days = repeatDates || [$('#move-date').value];
+  const found = days.flatMap((day) => {
+    const moved = day && movedIntervention(item, day, repeatDates ? interventionStart(item) : $('#move-time').value);
+    if (!moved) return [];
+    return interventionOverlaps({ ...moved, id: repeatDates ? null : item.id, status: 'Programmato' })
+      .map((other) => (repeatDates ? fmtDate(day) + ' ' : '') + interventionHours(other) + ' ' + (other.title || 'Intervento'));
+  });
+  const box = $('#move-overlap');
+  box.hidden = !found.length;
+  box.textContent = found.length ? 'Si accavalla con: ' + found.slice(0, 3).join('; ') + (found.length > 3 ? '; e altri ' + (found.length - 3) : '') + '. Puoi salvare lo stesso.' : '';
+}
+
+function moveError(text) {
+  $('#move-error').textContent = text;
+  $('#move-error').hidden = !text;
+}
+
+/* In Ripeti ogni giorno scelto finisce nell'elenco. false = non aggiunto */
+function addRepeatDay() {
+  const input = $('#move-date');
+  const day = input.value;
+  const item = moveIntervention();
+  if (!repeatDates || !day || !item) return false;
+  let problem = '';
+  if (day < '2000-01-01') problem = 'Controlla l’anno.';
+  else if (day === String(item.date).slice(0, 10)) problem = 'L’intervento è già in questo giorno.';
+  else if (repeatDates.length >= REPEAT_MAX && !repeatDates.includes(day)) problem = 'Al massimo ' + REPEAT_MAX + ' giorni per volta.';
+  moveError(problem);
+  if (problem) return false;
+  if (!repeatDates.includes(day)) repeatDates = [...repeatDates, day].sort();
+  input.value = '';
+  renderMoveModal();
+  return true;
+}
+
+async function handleMoveSubmit(event) {
+  event.preventDefault();
+  moveError('');
+  const item = moveIntervention();
+  if (!item) { moveError('Questo intervento non c’è più.'); return; }
+  if (repeatDates) {
+    if ($('#move-date').value && !addRepeatDay()) return;
+    if (!repeatDates.length) { moveError('Aggiungi almeno un giorno.'); return; }
+  } else if (!$('#move-date').value) { moveError('Scrivi la nuova data.'); return; }
+  else if ($('#move-date').value < '2000-01-01') { moveError('Controlla l’anno.'); return; }
+  else if (interventionStart(item) && !item.all_day && !$('#move-time').value) { moveError('Scrivi il nuovo inizio.'); return; }
+  const moved = repeatDates ? null : movedIntervention(item, $('#move-date').value, $('#move-time').value);
+  if (!repeatDates && !moved) { moveError('Così finirebbe dopo mezzanotte: scegli un’ora prima.'); return; }
+
+  const count = repeatDates ? repeatDates.length : 0;
+  const button = $('#move-submit');
+  /* Con la rete lenta la finestra può essere stata chiusa, o riaperta per un altro */
+  const opening = moveOpening;
+  const stillHere = () => opening === moveOpening && !$('#move-modal').hidden;
+  button.disabled = true;
+  try {
+    if (count) await Store.repeatIntervention(item, repeatDates);
+    else await Store.saveIntervention({ ...moved, fromWindow: true });
+    if (stillHere()) closeModal($('#move-modal'));
+    refreshInterventions();
+    toast(count ? (count === 1 ? '1 intervento creato.' : count + ' interventi creati.') : movedText(moved), 'success');
+  } catch (err) {
+    console.error(err);
+    if (stillHere()) moveError(storeErrorText(err)); else toast(storeErrorText(err), 'error');
+  } finally {
+    if (opening === moveOpening) button.disabled = false;
+  }
+}
+
+function movedText(i) {
+  return 'Spostato a ' + fmtWeekday(i.date) + (i.start_time ? ', ' + interventionHours(i) : '') + '.';
+}
+
+/* Dopo un cambio agli interventi: schermata e, se aperta, scheda del lavoro */
+function refreshInterventions() {
+  renderCurrentView();
+  const jobIdEl = $('#job-id');
+  if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
 }
 
 /* ---------- Appartamenti del cliente ---------- */

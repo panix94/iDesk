@@ -227,8 +227,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 74. Passo 2.2: agenda del giorno a ore su PC e telefono; pallini nel mese;
     primo intervento in vista e clic vero su “Inizia”.
 75. Passo 2.3: avviso quando due interventi si accavallano, senza bloccare.
-76. Nessun errore JavaScript.
-77. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+76. Passo 2.4: sposta e ripeti; trascinamento con il mouse in settimana,
+    giorno e mese; le copie nascono tutte insieme o nessuna.
+77. Nessun errore JavaScript.
+78. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

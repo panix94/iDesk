@@ -652,6 +652,25 @@ function interventionOverlaps(item) {
   }).sort((a, b) => interventionStart(a).localeCompare(interventionStart(b)));
 }
 
+/* "ven 25 dic 2026" */
+function fmtWeekday(iso) {
+  return new Date(iso + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/* Lo stesso intervento in un altro momento, con la stessa durata.
+   null se finirebbe dopo mezzanotte. start vuoto: senza ora. */
+function movedIntervention(i, date, start) {
+  const moved = { ...i, date, start_time: start || null, end_time: null };
+  if (i.all_day || !start) return moved;
+  const minutes = (text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
+  const end = hourText(i.end_time);
+  if (!interventionStart(i) || !end) return moved;
+  const last = minutes(start) + minutes(end) - minutes(interventionStart(i));
+  if (last >= 24 * 60) return null;
+  moved.end_time = String(Math.floor(last / 60)).padStart(2, '0') + ':' + String(last % 60).padStart(2, '0');
+  return moved;
+}
+
 /* Come si legge l'orario: "09:00–12:30", "09:00", "Tutto il giorno" o "" */
 function interventionHours(i) {
   if (i.all_day) return 'Tutto il giorno';
