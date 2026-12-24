@@ -2834,12 +2834,14 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Obiettivo:** richiesta dell'utente: «rifai anche le pagine pubbliche con il nuovo look».
 
 **Modifiche:**
-- `landing.html` - testata grafite, metro giallo e quattro schermate vere dell'app (`img/`, dati di esempio) al posto del finto preventivo e dei riquadri. Testi e prezzi invariati.
+- `landing.html` - testata grafite, metro giallo e quattro schermate vere dell'app (`img/`, dati di esempio) al posto del finto preventivo e dei riquadri. Frasi e prezzi invariati; tolti anche i numeri 1, 2, 3 di «Come funziona», che resta un elenco in ordine.
 - `aiuto.html`, `privacy.html`, `termini.html` - solo tema Metro e colore della barra: nessuna parola cambiata.
 - `css/public.css` riscritto con le variabili dell'app; `css/theme.css` solo il commento.
 - `tests/smoke.mjs` - un controllo nuovo.
 
 **Scelte:** tema scritto nell'HTML, perché queste pagine non ammettono script. Le immagini non sono fra i file salvati in anticipo per l'uso senza rete.
+
+**Revisione** di `592f21b` (agente distinto da chi ha scritto): via libera; immagini ridotte sotto i 50 KB l'una (PRE-7).
 
 **Test:** foto guardate a 360 e 1366 px; misure anche a 390 px, nessuna pagina esce dallo schermo. Il giro completo si riporta prima di pubblicare.
 
