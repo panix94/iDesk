@@ -1205,10 +1205,6 @@ function fillSettingsForms() {
 
   renderLogoPreview();
 
-  /* Aspetto (tema) scelto su questo dispositivo */
-  const themeChoice = loadThemeChoice();
-  $$('input[name="theme-choice"]').forEach((r) => { r.checked = r.value === themeChoice; });
-
   const delBtn = $('#btn-delete-account');
   const delDesc = $('#delete-account-desc');
   if (delBtn && delDesc) {

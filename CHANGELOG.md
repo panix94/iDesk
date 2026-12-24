@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Un solo aspetto, Metro**, per tutti: in Impostazioni non c'è più la
+  scelta del tema (decisione del 23 dicembre 2026).
 - **Avvio più leggero** (passo 0.5, DT-8): 9 richieste invece di 17; se il
   caricamento si interrompe restano visibili i dati di prima.
 - **Aggiorna i dati** in Impostazioni → «I tuoi dati»: mostra le modifiche

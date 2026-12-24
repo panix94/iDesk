@@ -44,7 +44,7 @@ Gli script sono caricati in quest'ordine:
 |---|---|---|
 | Aiuti | `$`, `$$`, `esc`, `eurFmt`, `fmtMoney`, `round2`, `numVal`, `uid`, `todayISO`, `fmtDate` | `esc` è obbligatorio per i dati utente |
 | Icone | `svgWrap`, `ICONS`, `hydrateIcons` | Icone inline, nessuna libreria |
-| Memoria del dispositivo | `LS`, `state`, `LEGACY_TRIAL_KEY` | Chiavi `idesk_business_profile`, `idesk_printed`, `idesk_theme`; `idesk_local_data` solo per l'avviso |
+| Memoria del dispositivo | `LS`, `state`, `LEGACY_TRIAL_KEY` | Chiavi `idesk_business_profile`, `idesk_printed`; `idesk_local_data` solo per l'avviso |
 | Messaggi | `toast` | Notifiche in basso |
 | Errori | `friendlyAuthError`, `friendlyError` | Traducono gli errori in italiano semplice |
 | Config | `getConfig` | Legge solo `window.IDESK_DEFAULTS` |
@@ -116,8 +116,8 @@ Gli script sono caricati in quest'ordine:
 
 | Sezione | Contenuto |
 |---|---|
-| Temi | `css/theme.css`: tre temi (Betulla predefinito in `:root`, Metro, Noce) con le stesse variabili, caratteri (`@font-face` su `fonts/`), dettagli firma, anteprime di Impostazioni → Aspetto. `--primary` = riempimento, `--primary-ink` = testo/icone/bordi. Unico posto dei colori |
-| Scelta del tema | `js/theme.js` (nel `<head>`, prima dei CSS): `loadThemeChoice`, `resolveTheme`, `applyTheme`, `setThemeChoice`; chiave `idesk_theme`; "auto" = Betulla / Noce in modalità scura. Collegato in `js/events.js` (`name="theme-choice"`) e `js/render.js` (spunta in Impostazioni) |
+| Temi | `css/theme.css`: Metro è l'unico in uso; Betulla (in `:root`, anche per le pagine pubbliche) e Noce restano per il futuro, con le stesse variabili. Caratteri (`@font-face` su `fonts/`), dettagli firma. `--primary` = riempimento, `--primary-ink` = testo/icone/bordi. Unico posto dei colori |
+| Tema in uso | `js/theme.js` (nel `<head>`, prima dei CSS): `THEME_ACTIVE` (`metro`) e `applyTheme(tema)`; nessuna scelta per l'utente (ADR-012) |
 | Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
 | Home "Oggi" | `css/home.css`: intestazione con data, griglia della home, agenda di oggi, "Da sollecitare", "Soldi del mese" con nastro, "Lavori aperti" con passi |
 | Variabili e base | Colori, tipografia, reset |

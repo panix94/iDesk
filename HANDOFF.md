@@ -7,9 +7,9 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 23 dicembre 2026 |
-| **Sito online** | Versione `idesk-v52` |
-| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono |
+| **Ultimo aggiornamento** | 24 dicembre 2026 |
+| **Sito online** | Versione `idesk-v53` |
+| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro |
 | **Fase attuale** | Fase 0, prossimo passo del piano **0.6a** ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
 | **In attesa di revisione** | Nessun lavoro |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
@@ -78,7 +78,6 @@ di AGENTS §7.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | **Solo Metro nell'app:** Metro per tutti, anche per chi aveva scelto altro; in Impostazioni non si vedono più gli altri temi né Automatico | `js/theme.js`, `index.html`. Tocca i controlli sui temi in `tests/smoke.mjs`: **delicato** |
 | 2 | **Collegamenti fissi** in lavoro e intervento (decisione 1), con un controllo nuovo per ciascuno | `js/modals.js`, `js/store.js`: **delicato** |
 | 3 | Soldi e Magazzino più larghi dello schermo a 360 px (in Metro: Soldi 367, Magazzino 379) | Lavoro **sicuro**, solo grafica. Test: come «Impostazioni dentro lo schermo» in `tests/smoke.mjs`, confrontando con la larghezza **impostata** |
 | 4 | Passi **0.6a**-0.8c, uno per volta | Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Quasi tutti **delicati**: meglio un modello forte |
@@ -107,7 +106,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
   **Listino**, **Oggi** (schermata principale: agenda di oggi con
   "Portami lì"/"Chiama"/"Inizia-Completa", "Da sollecitare", "Soldi del
   mese" col nastro, "Lavori aperti", checklist primi passi).
-- **Aspetto**: tre temi (Betulla, Metro, Noce scuro) + Automatico
+- **Aspetto**: solo Metro per tutti; Betulla e Noce restano nel codice
   ([ADR-012](docs/DECISIONS.md)); caratteri in `fonts/`.
 - Backup JSON v2 e CSV, importazione backup (conservano il segno di esempio), eliminazione account.
 - **Dati di esempio** caricabili ed eliminabili da Impostazioni o dal riquadro «Per iniziare» di Oggi con account vuoto: 113 righe inventate con `is_sample = true`, eliminate senza toccare i dati veri.
@@ -146,8 +145,6 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
   http://127.0.0.1:8765/
 - **Smoke test:** Chrome in debug remoto + `node tests/smoke.mjs`
   ([`tests/README.md`](tests/README.md)). Deve dare 100%.
-- **Tema da provare:** in console `localStorage.setItem('idesk_theme','noce')`
-  (oppure `betulla`, `metro`) e ricarica.
 - **Dati inventati:** genera il file e importalo da Impostazioni.
 
 ## 7. Vincoli

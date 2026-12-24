@@ -114,13 +114,6 @@ async function onDocumentChange(event) {
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
 
-  /* Aspetto (tema): salvato su questo dispositivo, applicato subito (js/theme.js) */
-  if (event.target.name === 'theme-choice') {
-    setThemeChoice(event.target.value);
-    toast('Aspetto aggiornato.', 'success');
-    return;
-  }
-
   const select = event.target.closest('[data-job-status]');
   if (!select) return;
 

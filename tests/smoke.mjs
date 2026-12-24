@@ -3119,11 +3119,10 @@ async function run() {
   );
 
   // Si confronta con la larghezza impostata: "innerWidth" cresce insieme alla pagina
-  const themeBefore = await evaluate(`loadThemeChoice()`);
   const tooWide = [];
   for (const theme of ['betulla', 'metro', 'noce']) {
     for (const width of [390, 360]) {
-      await evaluate(`setThemeChoice('${theme}')`);
+      await evaluate(`applyTheme('${theme}')`);
       await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 2, mobile: true });
       await sleep(300);
       const pageWidth = await evaluate(`Math.max(document.documentElement.scrollWidth,
@@ -3131,7 +3130,7 @@ async function run() {
       if (pageWidth > width) tooWide.push(theme + ' ' + width + ': ' + pageWidth);
     }
   }
-  await evaluate(`setThemeChoice(${JSON.stringify(themeBefore)})`);
+  await evaluate(`applyTheme(THEME_ACTIVE)`);
   await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
   await sleep(300);
   check('Telefono: Impostazioni dentro lo schermo nei tre temi', tooWide.length === 0, tooWide.join(', '));
@@ -3160,7 +3159,7 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
-  // Tema unico Rovere moderno e salvia (css/theme.css): rovere, carta e titoli serif
+  // Solo Metro (decisione del 23 dicembre 2026): colori e caratteri di css/theme.css
   const themeCheck = await evaluate(`({
     primary: getComputedStyle(document.querySelector('.btn.primary')).backgroundColor,
     bg: getComputedStyle(document.body).backgroundColor,
@@ -3169,10 +3168,9 @@ async function run() {
   })`);
 
   check(
-    'Tema predefinito (Automatico) applicato',
-    themeCheck.theme === 'betulla'
-      ? themeCheck.primary === 'rgb(72, 115, 158)' && themeCheck.bg === 'rgb(241, 235, 229)' && themeCheck.headingFont.includes('Instrument Sans')
-      : themeCheck.theme === 'noce' && themeCheck.bg === 'rgb(34, 28, 25)' && themeCheck.headingFont.includes('Newsreader'),
+    'Tema predefinito Metro applicato',
+    themeCheck.theme === 'metro' && themeCheck.primary === 'rgb(231, 181, 60)' &&
+      themeCheck.bg === 'rgb(236, 232, 226)' && themeCheck.headingFont.includes('Bricolage'),
     JSON.stringify(themeCheck)
   );
 
@@ -3186,7 +3184,7 @@ async function run() {
   check(
     'Logo armadio: marchio, scheda Chrome e icona app aggiornati',
     brandCheck.marks.length >= 5 && brandCheck.marks.every((s) => s === 'icons/logo-armadio.svg') &&
-      brandCheck.faviconSvg && manifestTheme === '#F1EBE5',
+      brandCheck.faviconSvg && manifestTheme === '#ECE8E2',
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
@@ -3344,21 +3342,22 @@ async function run() {
     JSON.stringify(clientLabels)
   );
 
-  // Aspetto: tre temi + Automatico, scelta salvata sul dispositivo
+  // Aspetto: solo Metro, nessuna scelta. Betulla e Noce restano nel codice
+  // e i loro controlli usano applyTheme().
   await evaluate(`showView('settings')`);
   await sleep(300);
   const themeStart = await evaluate(`({
-    choices: document.querySelectorAll('input[name="theme-choice"]').length,
-    checked: (document.querySelector('input[name="theme-choice"]:checked') || {}).value,
+    choices: document.querySelectorAll('input[name="theme-choice"], #theme-panel').length,
+    text: /Betulla|Noce|Automatico/.test(document.querySelector('#view-settings').textContent),
     theme: document.documentElement.dataset.theme
   })`);
   check(
-    'Aspetto: 4 scelte, Automatico predefinito',
-    themeStart.choices === 4 && themeStart.checked === 'auto' && ['betulla', 'noce'].includes(themeStart.theme),
+    'Aspetto: solo Metro, nessuna scelta in Impostazioni',
+    themeStart.choices === 0 && !themeStart.text && themeStart.theme === 'metro',
     JSON.stringify(themeStart)
   );
 
-  await evaluate(`document.querySelector('input[name="theme-choice"][value="betulla"]').click()`);
+  await evaluate(`applyTheme('betulla')`);
   await sleep(300);
   const themeBetulla = await evaluate(`(() => {
     const s = getComputedStyle(document.documentElement);
@@ -3366,8 +3365,8 @@ async function run() {
       theme: document.documentElement.dataset.theme,
       radius: s.getPropertyValue('--radius').trim(),
       radiusSm: s.getPropertyValue('--radius-sm').trim(),
-      panel: getComputedStyle(document.querySelector('#theme-panel')).borderRadius,
-      choice: getComputedStyle(document.querySelector('#view-settings .theme-choice')).borderRadius
+      panel: getComputedStyle(document.querySelector('#view-settings .panel')).borderRadius,
+      choice: getComputedStyle(document.querySelector('#view-settings .btn')).borderRadius
     };
   })()`);
   check(
@@ -3377,7 +3376,7 @@ async function run() {
     JSON.stringify(themeBetulla)
   );
 
-  await evaluate(`document.querySelector('input[name="theme-choice"][value="metro"]').click()`);
+  await evaluate(`applyTheme('metro')`);
   await sleep(400);
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
   await sleep(200);
@@ -3392,15 +3391,14 @@ async function run() {
     const markerWidth = before ? parseFloat(before.width || '0') : 0;
     return {
       theme: document.documentElement.dataset.theme,
-      saved: localStorage.getItem('idesk_theme'),
       bar: document.querySelector('meta[name="theme-color"]').content,
       font: getComputedStyle(document.querySelector('#view-settings h3')).fontFamily,
       bg: getComputedStyle(document.body).backgroundColor,
       radius: s.getPropertyValue('--radius').trim(),
       radiusSm: s.getPropertyValue('--radius-sm').trim(),
-      panel: getComputedStyle(document.querySelector('#theme-panel')).borderRadius,
-      panelHead: getComputedStyle(document.querySelector('#theme-panel h3')).fontSize,
-      choice: getComputedStyle(document.querySelector('#view-settings .theme-choice')).borderRadius,
+      panel: getComputedStyle(document.querySelector('#view-settings .panel')).borderRadius,
+      panelHead: getComputedStyle(document.querySelector('#view-settings .panel h3')).fontSize,
+      choice: getComputedStyle(document.querySelector('#view-settings .btn')).borderRadius,
       marker: {
         content: before ? before.content : 'none',
         left: before ? parseFloat(before.left || '0') : 0,
@@ -3411,8 +3409,8 @@ async function run() {
     };
   })()`);
   check(
-    'Tema Metro applicato subito e salvato',
-    themeMetro.theme === 'metro' && themeMetro.saved === 'metro' && themeMetro.bar === '#ECE8E2' &&
+    'Tema Metro: colori, caratteri e barra del browser',
+    themeMetro.theme === 'metro' && themeMetro.bar === '#ECE8E2' &&
       themeMetro.font.includes('Bricolage') && themeMetro.bg === 'rgb(236, 232, 226)',
     JSON.stringify(themeMetro)
   );
@@ -3425,20 +3423,15 @@ async function run() {
   );
   await send('Emulation.clearDeviceMetricsOverride');
 
+  // Chi aveva scelto un altro tema, o ha il telefono in modalità scura, trova Metro
+  await evaluate(`localStorage.setItem('idesk_theme', 'noce')`);
   await openPage('Page.reload', { ignoreCache: true });
-  await evaluate(`showView('settings')`);
-  await sleep(300);
-  const themeAfterReload = await evaluate(`({
-    theme: document.documentElement.dataset.theme,
-    checked: (document.querySelector('input[name="theme-choice"]:checked') || {}).value
-  })`);
   check(
-    'Tema Metro resta dopo la riapertura',
-    themeAfterReload.theme === 'metro' && themeAfterReload.checked === 'metro',
-    JSON.stringify(themeAfterReload)
+    'Tema Metro anche per chi aveva scelto un altro tema',
+    (await evaluate(`document.documentElement.dataset.theme`)) === 'metro'
   );
 
-  await evaluate(`document.querySelector('input[name="theme-choice"][value="noce"]').click()`);
+  await evaluate(`applyTheme('noce')`);
   await sleep(400);
   const themeNoce = await evaluate(`(() => {
     const s = getComputedStyle(document.documentElement);
@@ -3449,8 +3442,8 @@ async function run() {
       scheme: getComputedStyle(document.documentElement).colorScheme,
       radius: s.getPropertyValue('--radius').trim(),
       radiusSm: s.getPropertyValue('--radius-sm').trim(),
-      panel: getComputedStyle(document.querySelector('#theme-panel')).borderRadius,
-      choice: getComputedStyle(document.querySelector('#view-settings .theme-choice')).borderRadius
+      panel: getComputedStyle(document.querySelector('#view-settings .panel')).borderRadius,
+      choice: getComputedStyle(document.querySelector('#view-settings .btn')).borderRadius
     };
   })()`);
   check(
@@ -3465,11 +3458,18 @@ async function run() {
     JSON.stringify(themeNoce)
   );
 
-  await evaluate(`document.querySelector('input[name="theme-choice"][value="auto"]').click()`);
-  await sleep(300);
+  await evaluate(`localStorage.removeItem('idesk_theme')`);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  await openPage('Page.reload', { ignoreCache: true });
+  const themeDark = await evaluate(`({
+    dark: matchMedia('(prefers-color-scheme: dark)').matches,
+    theme: document.documentElement.dataset.theme
+  })`);
+  await send('Emulation.setEmulatedMedia', { features: [] });
   check(
-    'Ritorno ad Automatico',
-    await evaluate(`localStorage.getItem('idesk_theme') === 'auto' && ['betulla', 'noce'].includes(document.documentElement.dataset.theme)`)
+    'Tema Metro anche con il dispositivo in modalità scura',
+    themeDark.dark && themeDark.theme === 'metro',
+    JSON.stringify(themeDark)
   );
 
   // Impostazioni cloud: niente testo della vecchia modalità locale

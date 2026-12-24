@@ -220,7 +220,7 @@ Il test:
 20. verifica la duplicazione di un lavoro;
 21. simula uno schermo telefono (375px) e verifica i campi in una colonna;
     Impostazioni sta nello schermo a 390 e 360 px nei tre temi;
-22. verifica i tre temi (Betulla, Metro, Noce) e Automatico, il logo Armadio (marchio, scheda Chrome, manifest), la barra del telefono (Oggi, Clienti, “+”, Preventivi, Altro) con la tendina, le azioni rapide del “+” e il tasto indietro (chiude il modulo, poi torna alla schermata prima);
+22. verifica che l'app usi solo Metro, senza scelta in Impostazioni (Betulla e Noce restano controllati nel codice), il logo Armadio (marchio, scheda Chrome, manifest), la barra del telefono (Oggi, Clienti, “+”, Preventivi, Altro) con la tendina, le azioni rapide del “+” e il tasto indietro (chiude il modulo, poi torna alla schermata prima);
 23. verifica il recupero password: stessa password rifiutata con messaggio
     chiaro, password diversa accettata (Supabase simulato);
 24. verifica il disegno dell'icona euro nella dashboard;
