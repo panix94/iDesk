@@ -548,6 +548,11 @@ async function prepareJobPhotos(files) {
         toast('Foto non aggiunta: hai aperto un altro lavoro prima che fosse pronta.', 'error');
         return;
       }
+      /* Con due scelte di fila il posto può essere finito nel frattempo */
+      if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
+        toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
+        break;
+      }
       jobPhotoStaging.push({ data_url: dataUrl, caption: '', created_at: new Date().toISOString() });
     } catch (err) {
       console.error(err);
@@ -632,8 +637,10 @@ async function handleJobSubmit(event) {
     } finally {
       btn.disabled = false;
     }
-    /* Finestra chiusa nell'attesa: l'utente ha rinunciato */
-    if (staging !== jobPhotoStaging || $('#job-modal').hidden) return;
+    if (staging !== jobPhotoStaging || $('#job-modal').hidden) {
+      toast('Lavoro non salvato: hai chiuso la finestra prima che le foto fossero pronte.', 'error');
+      return;
+    }
   }
 
   const existingJob = $('#job-id').value
