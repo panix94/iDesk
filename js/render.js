@@ -151,6 +151,7 @@ function renderAll() {
   renderPriceItems();
   renderSettingsInfo();
   updateModeUI();
+  refreshOpenCards();
 }
 
 function normalizeText(s) {

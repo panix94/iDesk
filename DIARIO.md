@@ -2716,6 +2716,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Correzioni alle schede dopo la revisione
+
+**Obiettivo:** «correggi i difetti trovati e pubblica gli altri lavori»: difetti minori trovati dal revisore delle schermate nuove.
+
+**Modifiche:**
+- `js/modals.js`, `js/schede.js`, `js/render.js` - `fillQuoteModal` e `fillJobModal` separati dall'apertura: finché si legge la scheda, anche il modulo sotto riparte dai dati nuovi, pure dopo «Aggiorna i dati». Se nel modulo c'è già qualcosa di scritto non si tocca. `syncOpenJobStatus`: un lavoro riaperto dal modulo in modifica non torna «Completato». «Foto» si può usare più volte.
+- `js/actions.js` - un solo lavoro per preventivo anche toccando due volte con rete lenta; dopo «Inizia» o «Intervento finito» i tocchi entro 0,7 s non contano.
+- `css/`, `index.html`, `aiuto.html` - lente di Cerca al centro, «Nuovo intervento» alto 44 px, «Dopo» diventa «In agenda» (contiene anche gli interventi finiti), tolta `--nudge-bg` non usata.
+- `tests/smoke.mjs` - un controllo nuovo, rosso sul codice vecchio per tutti i difetti. Il controllo «Menu telefono» tiene il nome vecchio: `regole.mjs` non ammette nomi cambiati.
+
+**Problemi:** al primo giro il controllo «Eliminazione lenta» era rosso (179/180): il modulo si riempiva da capo sopra il testo scritto. Corretto il codice, non il controllo.
+
+**Non fatto:** un vincolo nel database per un solo lavoro per preventivo (passo 1.4); velocità con 1000 preventivi e limite a «Da sollecitare» (passo della velocità); pausa di 150 ms in Cerca (PRE-5).
+
+**Test:** smoke locale **180/180**, «Parte cloud saltata» in locale. Foto guardata a 360 px.
+
+**Pubblicazione:** dopo la revisione e dopo 0.8a, 0.8c, 0.8b e 0.6b.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

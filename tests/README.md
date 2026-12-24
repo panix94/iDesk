@@ -212,8 +212,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     durante il test.
 68. Passo 0.6b: una riga cambiata da un altro dispositivo non si sovrascrive,
     in nessuna tabella; due salvataggi di fila riescono.
-69. Nessun errore JavaScript.
-70. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+69. Scheda da leggere e modulo sempre sugli stessi dati, anche dopo “Aggiorna
+    i dati”; un solo lavoro per preventivo e nessun effetto dei doppi tocchi.
+70. Nessun errore JavaScript.
+71. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

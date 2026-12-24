@@ -127,21 +127,23 @@ function editCard(modalId) {
   modal.querySelector('.modal').scrollTop = 0;
 }
 
-/* Dopo un pagamento o un intervento la scheda aperta mostra i dati nuovi. */
+/* Dopo un pagamento, un intervento o "Aggiorna i dati" la scheda aperta mostra
+   i dati nuovi. Finché si legge si riempie da capo anche il modulo nascosto:
+   altrimenti Modifica partirebbe dai dati vecchi e Salva li riscriverebbe. Un
+   modulo già in modifica non si tocca, tranne lo stato del lavoro. */
 function refreshOpenCards() {
-  [['quote-modal', '#quote-id', state.quotes], ['job-modal', '#job-id', state.jobs]].forEach(([modalId, idField, rows]) => {
-    const modal = document.getElementById(modalId);
-    if (modal.hidden || !modal.querySelector('form').classList.contains('reading')) return;
-    const record = rows.find((r) => r.id === $(idField).value);
-    if (!record) return;
-    openAsCard(modalId, record);
-    /* Un intervento nuovo riapre il lavoro completato: il modulo nascosto
-       deve saperlo, altrimenti Modifica e Salva rimettono "Completato" */
-    if (modalId === 'job-modal') {
-      $('#job-status').value = record.status;
-      modalOpenedWith.set(modalId, modalValues(modal));
-    }
-  });
+  [['quote-modal', '#quote-id', state.quotes, fillQuoteModal], ['job-modal', '#job-id', state.jobs, fillJobModal]]
+    .forEach(([modalId, idField, rows, fill]) => {
+      const modal = document.getElementById(modalId);
+      if (modal.hidden) return;
+      const record = rows.find((r) => r.id === $(idField).value);
+      if (!record) return;
+      if (modal.querySelector('form').classList.contains('reading')) {
+        /* Se nel modulo c'è già qualcosa di scritto non si butta via */
+        if (modalOpenedWith.get(modalId) === modalValues(modal)) fill(record);
+        else openAsCard(modalId, record);
+      } else if (modalId === 'job-modal') syncOpenJobStatus(record);
+    });
 }
 
 /* ---------- Cerca ---------- */

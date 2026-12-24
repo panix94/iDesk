@@ -150,7 +150,7 @@
   .jobs-panel { grid-column: auto; }
   .home-head { flex-wrap: nowrap; }
   .home-head > div:first-child { flex: 1 1 0; }
-  .home-search { display: inline-flex; flex: none; }
+  .home-search { display: inline-grid; flex: none; }
   .home-main { gap: 14px; }
   .agenda-now { padding: 18px; }
   .agenda-now h3 { font-size: 1.4rem; }
