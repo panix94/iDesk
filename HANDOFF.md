@@ -64,6 +64,17 @@ di AGENTS §7.
    con cliente, appartamento e note del preventivo, una volta sola.
    Un preventivo può esistere da solo; con il passo 1.4 del piano arriva il
    pulsante ben visibile "Trasforma in lavoro".
+4. **Stati solo con una procedura, mai a mano da un elenco a tendina.** Vale
+   per lavori, interventi, preventivi e ogni stato futuro. Da togliere:
+   `#quote-status`, `#job-status`, `#intervention-status` (`index.html`) e
+   `data-job-status` nell'elenco lavori (`js/render.js`). Si fa nel passo 1.3.
+   **Procedura confermata dall'utente:**
+   - preventivo: `Bozza` → "Invia" → `Inviato` → "Accettato" o "Rifiutato";
+   - intervento: `Programmato` → "Inizia" → `In corso` → "Completa" →
+     `Completato`; oppure "Annulla intervento";
+   - lavoro: segue da solo preventivi e interventi; "Lavoro finito" lo
+     completa, il saldo lo chiude;
+   - errore di tocco: "Torna indietro" di un solo passaggio, con conferma.
 
 | Ordine | Cosa | Note |
 |---|---|---|
