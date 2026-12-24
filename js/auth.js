@@ -56,7 +56,10 @@ function setAuthTab(tab) {
   const submit = $('#auth-submit');
   if (submit) submit.textContent = tab === 'login' ? 'Accedi' : 'Crea account';
   const pass = $('#auth-password');
-  if (pass) pass.setAttribute('autocomplete', tab === 'login' ? 'current-password' : 'new-password');
+  if (pass) {
+    pass.setAttribute('autocomplete', tab === 'login' ? 'current-password' : 'new-password');
+    pass.placeholder = tab === 'login' ? 'La tua password' : 'Almeno ' + PASSWORD_MIN + ' caratteri';
+  }
   hideAuthMessages();
 }
 
@@ -185,7 +188,10 @@ async function handleAuthSubmit(event) {
 
   if (!email || !password) { authError('Scrivi la tua email e la tua password.'); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { authError('Scrivi un indirizzo email valido, per esempio nome@esempio.it.'); return; }
-  if (password.length < 6) { authError('La password deve avere almeno 6 caratteri.'); return; }
+  if (state.authTab === 'signup' && password.length < PASSWORD_MIN) {
+    authError('La password deve avere almeno ' + PASSWORD_MIN + ' caratteri.');
+    return;
+  }
 
   if (!state.supa) {
     const cfg = getConfig();
@@ -649,8 +655,8 @@ async function handleResetPasswordSubmit(event) {
   const password = $('#reset-password').value;
   const confirm = $('#reset-password-confirm').value;
 
-  if (password.length < 6) {
-    errorEl.textContent = 'La password deve avere almeno 6 caratteri.';
+  if (password.length < PASSWORD_MIN) {
+    errorEl.textContent = 'La password deve avere almeno ' + PASSWORD_MIN + ' caratteri.';
     errorEl.hidden = false;
     return;
   }

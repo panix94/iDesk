@@ -9,6 +9,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ### Added
 - **Avviso «modificato su un altro dispositivo»** (passo 0.6b, DT-12): un
   salvataggio non sovrascrive più le modifiche fatte altrove.
+- **Password nuove di almeno 8 caratteri** (passo 0.8c); chi ne ha una più
+  corta entra come prima.
 - **L'app si apre anche senza rete** (passo 0.8a, DT-6): la libreria
   Supabase ha una versione fissa, controllata e salvata sul dispositivo.
 - **Oggi rifatta**: in cima l'intervento di adesso con "Portami lì",

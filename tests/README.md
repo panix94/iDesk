@@ -207,10 +207,11 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     o scorrendo.
 65. Passo 0.8a: libreria Supabase a versione esatta, integra e salvata per
     l'uso senza rete; senza dati caricati un avviso con “Riprova”, mai l'app vuota.
-66. Passo 0.6b: una riga cambiata da un altro dispositivo non si sovrascrive,
+66. Passo 0.8c: password nuove di almeno 8 caratteri; una vecchia di 6 entra.
+67. Passo 0.6b: una riga cambiata da un altro dispositivo non si sovrascrive,
     in nessuna tabella; due salvataggi di fila riescono.
-67. Nessun errore JavaScript.
-68. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+68. Nessun errore JavaScript.
+69. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;
