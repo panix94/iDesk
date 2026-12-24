@@ -2479,6 +2479,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Consegna: lavori a metà e come riprenderli
+
+**Obiettivo:** lasciare istruzioni chiare a chi continua, anche a un modello più economico.
+
+**Online oggi:** solo tema Metro (`idesk-v53`), collegamenti fissi (`idesk-v54`), Soldi e Magazzino dentro lo schermo (`idesk-v55`).
+
+**Pronti ma non online**, in rami solo su questo PC: 0.6a (revisione approvata), 0.6b e 0.8a (revisionati, da correggere), 0.8c e 0.8b (non revisionati). Stato, difetti trovati e ordine sono in `HANDOFF.md` §2.
+
+**Test:** smoke in locale, sempre con «Parte cloud saltata»: 0.6b 159/159, 0.8a 156/156, 0.8c 158/158, 0.8b 159/159. I test erano verdi anche con i difetti trovati dal revisore: non coprivano quei casi.
+
+**Problemi:** la migrazione 0.6a non è stata applicata a nessun database Supabase: il lancio non è stato autorizzato in questa sessione.
+
+**Non fatto:** correzioni di 0.6b e 0.8a, revisione di 0.8c e 0.8b, passi 0.7a e 0.7b, aggiornamento di `docs/STANDARD.md` e `AGENTS.md`.
+
+**Prossimo:** correggere 0.8a (`HANDOFF.md` §2, punti B e C).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
