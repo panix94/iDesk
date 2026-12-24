@@ -2862,6 +2862,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.1b: orari veri nell'app
+
+**Obiettivo:** scrivere e vedere inizio, fine, tutto il giorno e a chi è assegnato un intervento.
+
+**Modifiche:**
+- `index.html`, `js/modals.js`, `js/events.js` - campi nuovi; la fine prima dell'inizio, o senza inizio, si ferma con un messaggio. Le finestre notano anche una casella spuntata come modifica.
+- `js/utils.js` - `hourText`, `interventionStart`, `interventionHours`; `normalizeIntervention` non manda più `time`. I backup vecchi con la sola `time` si importano ancora.
+- `js/render.js`, `css/schede.css` - in settimana ogni attività è alta quanto dura (un'ora senza fine, minimo mezz'ora) e si affianca solo se si accavalla davvero.
+- `js/home.js`, `js/schede.js` - orario completo e assegnato in Oggi e nelle schede.
+- `js/esempio.js`, `tests/dati-esempio/genera.py`, `js/store.js` - dati di esempio con le ore vere.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** l'ora di fine resta facoltativa. Un intervento che passa la mezzanotte non si può scrivere: se ne fanno due.
+
+**Revisione** di `8930918` (agente distinto da chi ha scritto): da correggere. Corretti: un'ora scritta a metà e poi «Tutto il giorno» bloccava Salva senza dire perché; in settimana le attività sotto i 45 minuti non si leggevano. Resta, raro: con più di tre attività insieme il «+N» può nasconderne una di un'altra ora (si vede aprendo il giorno).
+
+**Test:** controllo nuovo verde, esteso ai due difetti; foto guardate a 1366 e 360 px. Smoke locale 185/185 prima di queste due correzioni; il giro completo si ripete prima di pubblicare. Va online solo dopo la migrazione 2.1a.
+
+---
+
 ## 24 dicembre 2026 - Consegna di fine sessione (sera)
 
 **Obiettivo:** pubblicare i lavori pronti e continuare il programma; sessione chiusa perché l'utente spegne il PC.

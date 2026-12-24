@@ -63,11 +63,14 @@
   .cal-week-head { text-align: center; }
   .cal-hours { position: relative; height: calc(var(--span) * var(--hour)); background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
   .cal-hours .cal-ev {
-    position: absolute; top: calc(var(--at) * var(--hour) + 2px); height: calc(var(--hour) - 4px); min-height: 0;
+    position: absolute; top: calc(var(--at) * var(--hour) + 2px); height: calc(var(--len) * var(--hour) - 4px); min-height: 0;
     left: calc(100% / var(--lanes) * var(--lane) + 2px); width: calc(100% / var(--lanes) - 4px);
     padding: 4px 7px; overflow: hidden; white-space: normal;
+    display: flex; flex-direction: column; justify-content: flex-start;
   }
   .cal-hours .cal-extra { display: none; }
+  .cal-hours .cal-short { padding-top: 0; padding-bottom: 0; }
+  .cal-hours .cal-ev.cal-short small { display: none; }
   .cal-hours .cal-ev b, .cal-hours .cal-ev small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 959px) {
@@ -76,3 +79,9 @@
   .cal-new { display: none; }
   .cal-ev.cal-more { display: none; }
 }
+
+/* ---------- Orari dell'intervento ---------- */
+.hours-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.hours-pair[hidden] { display: none; }
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.check-row input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }

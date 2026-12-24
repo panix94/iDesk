@@ -157,7 +157,9 @@ for j in jobs:
 # ---------- interventi ----------
 I = []
 def iv(job, title, day, time, status, notes=""):
-    I.append(dict(id=f"i{len(I)+1}", job_id=job, title=title, date=d(day), time=time, status=status, notes=notes, created_at=ts(day - 3)))
+    minuti = int(time[:2]) * 60 + int(time[3:5]) + (210 if title.split(" ")[0] in ("Montaggio", "Smontaggio", "Camere", "Posa") else 90)
+    fine = f"{minuti // 60:02d}:{minuti % 60:02d}"
+    I.append(dict(id=f"i{len(I)+1}", job_id=job, title=title, date=d(day), start_time=time, end_time=fine, status=status, notes=notes, created_at=ts(day - 3)))
 iv("j1", "Rilievo misure e foto", -38, "09:30", "Completato", "Misure confermate dal cliente.")
 iv("j1", "Smontaggio vecchia cucina", -6, "08:30", "Completato")
 iv("j1", "Montaggio basi", -1, "08:30", "Completato", "Tutte le basi a livello.")

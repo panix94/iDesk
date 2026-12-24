@@ -619,14 +619,37 @@ function priceItemById(id) {
 /* ---------- Interventi programmati: aiuti ---------- */
 const INTERVENTION_STATUSES = ['Programmato', 'In corso', 'Completato', 'Annullato'];
 
+/* "09:30:00" (database) o "09:30" (campo ora) -> "09:30"; altro -> "" */
+function hourText(value) {
+  const match = /^((?:[01]\d|2[0-3]):[0-5]\d)(?::\d\d)?$/.exec(String(value || '').trim());
+  return match ? match[1] : '';
+}
+
+/* Ora di inizio. I backup vecchi hanno solo time, scritta come testo. */
+function interventionStart(i) {
+  return hourText(i.start_time === undefined ? i.time : i.start_time);
+}
+
+/* Come si legge l'orario: "09:00–12:30", "09:00", "Tutto il giorno" o "" */
+function interventionHours(i) {
+  if (i.all_day) return 'Tutto il giorno';
+  const end = hourText(i.end_time);
+  return interventionStart(i) + (end ? '–' + end : '');
+}
+
 function normalizeIntervention(item) {
   const it = item || {};
-  const rawTime = String(it.time || '').trim();
+  const allDay = it.all_day === true;
+  const start = allDay ? '' : interventionStart(it);
+  const end = hourText(it.end_time);
   return {
     job_id: it.job_id || null,
     title: String(it.title || '').trim().slice(0, 160),
     date: String(it.date || '').slice(0, 10) || todayISO(),
-    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime) ? rawTime : '',
+    start_time: start || null,
+    end_time: start && end > start ? end : null,
+    all_day: allDay,
+    assigned_to: String(it.assigned_to || '').trim().slice(0, 80),
     status: INTERVENTION_STATUSES.includes(it.status) ? it.status : 'Programmato',
     notes: String(it.notes || '').trim().slice(0, 200)
   };
@@ -638,7 +661,7 @@ function interventionsForJob(jobId) {
     .filter((i) => i.job_id === jobId)
     .slice()
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) ||
-      String(a.time || '').localeCompare(String(b.time || '')));
+      interventionStart(a).localeCompare(interventionStart(b)));
 }
 
 function nextInterventionForJob(jobId) {

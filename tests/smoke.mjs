@@ -4471,6 +4471,71 @@ async function run() {
     photoWait.busy && photoWait.closed && photoWait.dropped && photoWait.limit &&
       photoWait.saved === JSON.stringify([{ photos: 3, notes: 'scritta nell’attesa' }]), JSON.stringify(photoWait));
 
+  // Passo 2.1b: inizio, fine, tutto il giorno e assegnato
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  const realHours = await evaluate(`(async () => {
+    const bad = [];
+    const say = (ok, text) => { if (!ok) bad.push(text); };
+    const keep = ['jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const q = (s) => document.querySelector(s);
+    const modal = q('#intervention-modal');
+    const error = () => (q('#intervention-error').hidden ? '' : q('#intervention-error').textContent);
+    const realSave = Store.saveIntervention;
+    const saved = [];
+    Store.saveIntervention = async (i) => { saved.push(normalizeIntervention(i)); };
+    const submit = () => handleInterventionSubmit({ preventDefault() {}, target: q('#intervention-form') });
+    state.jobs = [{ id: 'oj', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+    openInterventionModal(null, { jobId: 'oj' });
+    q('#intervention-end').value = '12:00';
+    await submit();
+    say(error().includes('ora di inizio'), 'fine senza inizio: ' + error());
+    q('#intervention-time').value = '13:00';
+    await submit();
+    say(error().includes('dopo l’inizio') && !saved.length, 'fine prima dell’inizio: ' + error());
+    q('#intervention-time').value = '09:00';
+    q('#intervention-assigned').value = ' Luca <b>x</b> ';
+    await submit();
+    say(modal.hidden && saved[0].start_time === '09:00' && saved[0].end_time === '12:00' && !saved[0].all_day &&
+      saved[0].assigned_to === 'Luca <b>x</b>' && !('time' in saved[0]), 'salvato: ' + JSON.stringify(saved[0]));
+    // Dal database le ore arrivano con i secondi
+    openInterventionModal({ ...saved[0], id: 'o1', start_time: '09:00:00', end_time: '12:00:00' });
+    say(q('#intervention-time').value === '09:00' && q('#intervention-end').value === '12:00', 'ore non rilette');
+    const before = modalValues(modal);
+    q('#intervention-all-day').click();
+    say(q('#intervention-hours').hidden && modalValues(modal) !== before, 'tutto il giorno non nasconde le ore');
+    say(q('#intervention-time').disabled && q('#intervention-end').disabled, 'ore nascoste ma attive: possono bloccare Salva');
+    await submit();
+    say(saved[1].all_day && saved[1].start_time === null && saved[1].end_time === null, 'tutto il giorno: ' + JSON.stringify(saved[1]));
+    Store.saveIntervention = realSave;
+    openInterventionModal(null, { jobId: 'oj' });
+    say(!q('#intervention-time').disabled && !q('#intervention-hours').hidden, 'ore spente in un intervento nuovo');
+    closeModal(modal);
+    const old = normalizeIntervention({ time: '10:30' });
+    say(old.start_time === '10:30' && old.end_time === null, 'backup vecchio: ' + JSON.stringify(old));
+
+    // Agenda: alta quanto dura, affiancata solo se si accavalla davvero
+    const mk = (id, start_time, end_time, more) => ({ id, job_id: 'oj', title: 'Att ' + id, date: todayISO(), start_time, end_time, all_day: false, assigned_to: '', status: 'Programmato', notes: '', ...more });
+    state.interventions = [mk('lunga', '08:00:00', '12:00:00', { assigned_to: 'Luca <img src=x>' }), mk('dentro', '11:00:00', '11:30:00'),
+      mk('dopo', '12:00:00', null), mk('tutto', null, null, { all_day: true })];
+    state.calendarMode = 'week'; state.calendarDate = todayISO(); showView('calendar');
+    const at = (id) => q('.cal-hours [data-id="' + id + '"]').getBoundingClientRect();
+    const hour = q('.cal-hours').offsetHeight / Number(getComputedStyle(q('.cal-hours')).getPropertyValue('--span'));
+    say(Math.abs(at('lunga').height - 4 * hour) < 6 && Math.abs(at('dopo').height - hour) < 6 && Math.abs(at('dentro').height - hour / 2) < 6, 'altezze');
+    const short = q('.cal-hours [data-id="dentro"]');
+    say(getComputedStyle(short.querySelector('small')).display === 'none' && short.querySelector('b').offsetHeight >= 15 &&
+      short.querySelector('b').getBoundingClientRect().bottom <= at('dentro').bottom, 'attività breve illeggibile');
+    say(at('dentro').left > at('lunga').right - 2 && at('dopo').left < at('dentro').left && at('dopo').top >= at('lunga').bottom, 'posizioni');
+    say(q('.cal-week-day.today .cal-week-top').textContent.includes('Att tutto'), 'tutto il giorno in alto');
+    showView('dashboard');
+    say(q('.agenda-now').textContent.includes('dalle 08:00 alle 12:00') && q('.agenda-now').textContent.includes('Assegnato a Luca'), 'Oggi: ' + q('.agenda-now').textContent);
+    say(q('#today-later').textContent.includes('Tutto il giorno') && !q('#app img[src="x"]'), 'elenco di Oggi');
+    keep.forEach(([k, v]) => { state[k] = v; });
+    renderAll();
+    return bad.join(' | ');
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Orari veri: inizio, fine, tutto il giorno e assegnato; in agenda ogni attività è alta quanto dura', realHours === '', realHours);
+
   // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
   const tapColors = await evaluate(`(async () => {
     const bad = new Set();

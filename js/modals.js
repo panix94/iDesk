@@ -44,7 +44,7 @@ const modalOpenedWith = new Map();
 
 function modalValues(modal) {
   const fields = modal.querySelectorAll('form input:not([type="file"]), form select:not(#quote-price-item), form textarea');
-  return JSON.stringify([[...fields].map((el) => el.value), modal.id === 'job-modal' ? jobPhotoStaging : null]);
+  return JSON.stringify([[...fields].map((el) => (el.type === 'checkbox' ? el.checked : el.value)), modal.id === 'job-modal' ? jobPhotoStaging : null]);
 }
 
 function setModalTools(modalId, id, tools) {
@@ -1020,7 +1020,7 @@ function renderJobInterventions(jobId) {
     const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
     return '<div class="payment-row row-open">' +
       '<span class="m-main"><span class="m-name">' + rowTitle(i.title || 'Intervento', 'edit-intervention', i.id) + '</span>' +
-      '<span class="m-meta">' + esc(fmtDate(i.date)) + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
+      '<span class="m-meta">' + esc(fmtDate(i.date)) + (interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +
         '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
@@ -1043,7 +1043,11 @@ function openInterventionModal(intervention, preset) {
   setLinkLocked('intervention-job', !!intervention);
   $('#intervention-title').value = normalized ? normalized.title : '';
   $('#intervention-date').value = normalized ? normalized.date : presetDate;
-  $('#intervention-time').value = normalized ? normalized.time : '';
+  $('#intervention-time').value = (normalized && normalized.start_time) || '';
+  $('#intervention-end').value = (normalized && normalized.end_time) || '';
+  $('#intervention-all-day').checked = !!normalized && normalized.all_day;
+  $('#intervention-assigned').value = normalized ? normalized.assigned_to : '';
+  syncInterventionAllDay();
   $('#intervention-status').value = normalized ? normalized.status : 'Programmato';
   $('#intervention-notes').value = normalized ? normalized.notes : '';
 
@@ -1054,6 +1058,15 @@ function openInterventionModal(intervention, preset) {
 
   setModalTools('intervention-modal', intervention ? intervention.id : '', []);
   openModal('intervention-modal');
+}
+
+/* Con "Tutto il giorno" le ore non servono e non si salvano. Vanno anche
+   disattivate: un'ora scritta a metà e nascosta bloccherebbe Salva in silenzio */
+function syncInterventionAllDay() {
+  const allDay = $('#intervention-all-day').checked;
+  $('#intervention-hours').hidden = allDay;
+  $('#intervention-time').disabled = allDay;
+  $('#intervention-end').disabled = allDay;
 }
 
 async function handleInterventionSubmit(event) {
@@ -1074,13 +1087,25 @@ async function handleInterventionSubmit(event) {
     return;
   }
 
+  const allDay = $('#intervention-all-day').checked;
+  const start = allDay ? '' : $('#intervention-time').value;
+  const end = allDay ? '' : $('#intervention-end').value;
+  if (end && end <= start || end && !start) {
+    errorEl.textContent = start ? 'L’ora di fine deve essere dopo l’inizio.' : 'Scrivi anche l’ora di inizio.';
+    errorEl.hidden = false;
+    return;
+  }
+
   const job = jobById(jobId);
   const intervention = {
     id: interventionEditingId,
     job_id: jobId,
     title: $('#intervention-title').value.trim() || (job ? job.title : 'Intervento'),
     date: $('#intervention-date').value,
-    time: $('#intervention-time').value || '',
+    start_time: start || null,
+    end_time: end || null,
+    all_day: allDay,
+    assigned_to: $('#intervention-assigned').value.trim(),
     status: $('#intervention-status').value,
     notes: $('#intervention-notes').value.trim()
   };

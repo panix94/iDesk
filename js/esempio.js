@@ -171,8 +171,11 @@ function buildSampleData(baseDate) {
   const interventions = [];
   const iv = (jobId, title, day, time, status, notes) => {
     const created = ts(day - 3);
+    /* Mezza giornata scarsa per i montaggi, un'ora e mezza per il resto */
+    const minutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + (/^(Montaggio|Smontaggio|Camere|Posa)/.test(title) ? 210 : 90);
+    const end = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
     interventions.push({
-      id: 'i' + (interventions.length + 1), job_id: jobId, title, date: d(day), time, status,
+      id: 'i' + (interventions.length + 1), job_id: jobId, title, date: d(day), start_time: time, end_time: end, status,
       notes: notes || '', created_at: created, updated_at: created, is_sample: true
     });
   };

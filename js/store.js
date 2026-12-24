@@ -428,6 +428,7 @@ const Store = {
       }))],
       ['interventions', data.interventions.map((i) => ({
         ...base('interventions', i),
+        ...normalizeIntervention(i),
         job_id: mapId('jobs', i.job_id)
       }))],
       ['materials', data.materials.map((m) => base('materials', m))],

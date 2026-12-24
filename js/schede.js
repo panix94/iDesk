@@ -76,7 +76,7 @@ function jobStepsHtml(job, quote, next) {
   const steps = quote ? [jobStep(quote.status === 'Accettato' ? 'done' : '', 'Preventivo n. ' + (quote.number || '—'), quote.status.toLowerCase())] : [];
   interventionsForJob(job.id).forEach((i) => {
     const cls = i.status === 'Completato' ? 'done' : (next && next.id === i.id ? 'now' : '');
-    const when = (interventionDiffDays(i.date) === 0 ? 'oggi' : fmtDate(i.date)) + (i.time ? ', ' + i.time : '') +
+    const when = (interventionDiffDays(i.date) === 0 ? 'oggi' : fmtDate(i.date)) + (interventionHours(i) ? ', ' + interventionHours(i).replace('Tutto', 'tutto') : '') +
       (i.status === 'Annullato' ? ', annullato' : '');
     steps.push(jobStep(cls, i.title || 'Intervento', when, i.id));
   });

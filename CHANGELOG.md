@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Orari degli interventi** (passo 2.1b): inizio, fine, "Tutto il giorno" e
+  "Assegnato a". In agenda ogni intervento occupa le sue ore.
 - **Orari veri degli interventi, solo database** (passo 2.1a): inizio, fine,
   tutto il giorno, assegnato. Nell'app non si vede ancora niente.
 - **Pagine pubbliche con il nuovo aspetto** (presentazione, aiuto, privacy,
@@ -31,7 +33,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Schede da leggere** per preventivi e lavori: totale, voci, passi, soldi e
   foto; "Modifica" apre il modulo.
 - **Agenda** (prima "Calendario"): su PC si apre sulla settimana divisa in
-  ore. Ogni intervento occupa un'ora: la durata non è ancora salvata.
+  ore.
 - **Cerca**: una ricerca sola fra clienti, preventivi e lavori.
 - **Invia su WhatsApp**: numero, voci e totale del preventivo nel messaggio.
 - **Menu nuovo**: Oggi, Agenda, Lavori, Preventivi, Clienti. Sul telefono la
