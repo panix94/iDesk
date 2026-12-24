@@ -534,6 +534,15 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'intervention-to-calendar' || action === 'week-to-calendar') {
+    const week = action === 'week-to-calendar';
+    const list = week ? weekInterventions(state.calendarDate) : state.interventions.filter((i) => i.id === id);
+    if (!list.length) return;
+    downloadFile('idesk-' + (week ? 'settimana' : 'intervento') + '-' + String(list[0].date).slice(0, 10) + '.ics', calendarFile(list), 'text/calendar;charset=utf-8');
+    toast('File per il calendario scaricato: aprilo per aggiungere ' + (list.length === 1 ? 'l’intervento.' : list.length + ' interventi.'), 'success');
+    return;
+  }
+
   if (action === 'move-intervention' || action === 'repeat-intervention') {
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;

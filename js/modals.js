@@ -1059,7 +1059,8 @@ function openInterventionModal(intervention, preset) {
 
   setModalTools('intervention-modal', intervention ? intervention.id : '', [
     { action: 'move-intervention', icon: 'calendar', label: 'Sposta' },
-    { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' }
+    { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' },
+    { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' }
   ]);
   openModal('intervention-modal');
 }

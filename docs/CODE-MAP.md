@@ -69,6 +69,7 @@ Gli script sono caricati in quest'ordine:
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
 | Lavoro | `openJobModal`, `handleJobSubmit` | Form lavoro |
+| Calendario del telefono | `calendarFile`, `weekInterventions` (`js/utils.js`) | File `.ics` per un intervento o una settimana |
 | Sposta e ripeti | `openMoveModal`, `handleMoveSubmit`, `bindAgendaDrag` (`js/events.js`) | Nuova data o ora con la stessa durata; copie in altri giorni |
 | Interventi | `openInterventionModal`, `handleInterventionSubmit`, `renderJobInterventions` | Interventi schedulati dentro un lavoro (crea/modifica/completa/riapri) |
 | Schede e ricerca (`js/schede.js`) | `fillQuoteCard`, `fillJobCard`, `openAsCard`, `editCard`, `refreshOpenCards`, `openSearch`, `renderSearch` | Scheda da leggere di preventivo e lavoro nella stessa finestra del modulo; ricerca unica. Stile in `css/schede.css` |

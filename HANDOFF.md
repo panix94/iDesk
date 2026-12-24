@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v103`, appena superati i controlli di GitHub |
+| **Sito online** | `idesk-v105`, appena superati i controlli di GitHub |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | 2.6: via libera ottenuto, in pubblicazione subito dopo |
+| **Pronti ma non online** | Richieste del 24 dicembre, ramo `feat/interventi-senza-inizia` (in attesa di revisione) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 24 dicembre 2026, in locale: 193/193 sul ramo `feat/2-4-sposta-e-ripeti`, che contiene tutta la fila |
+| **Ultimi test** | 24 dicembre 2026, in locale: 196/196 sul ramo `feat/2-6-calendario-telefono`, che contiene tutta la fila |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -79,27 +79,20 @@ di AGENTS §7.
 **Fila dei rami** (24 dicembre 2026, sera). Tutti su GitHub. Ogni ramo contiene
 quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 
-| Ramo | Cache | Stato |
-|---|---|---|
-| `feat/2-1a-orari-database` | v87 | **Via libera** su `2365444`; dopo, solo unione di `main` e documenti. Migrazioni già applicate |
-| `feat/2-1b-orari-app` | v89 | **Via libera** su `1035dcc`; dopo, solo unioni e documenti |
-| `feat/0-8d-apertura-veloce` | v94 | Corretto, **in attesa di revisione** |
-| `feat/2-2-agenda-a-ore` | v96 | Passi 2.2 e 2.3 corretti, **in attesa di revisione** |
-| `feat/2-4-sposta-e-ripeti` | v98 | Finito, **in attesa di revisione** |
+| Ramo | Commit da revisionare | Cache | Stato |
+|---|---|---|---|
+| `feat/2-2-agenda-a-ore` | `6482661` | v101 | Via libera su `6944d48`; da ricontrollare solo l'unione con 0.8d |
+| `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | Corretti i difetti della prima revisione, da ricontrollare |
+| `feat/2-6-calendario-telefono` | `1fa811a` | v105 | Mai revisionato; contiene due correzioni in `js/auth.js` |
 
-Prima di ogni pubblicazione si unisce `main` nel ramo. La riga `Revisionato:`
-vale solo per i commit con il via libera qui sopra. Il 24 dicembre il sistema
-di permessi di Claude Code ha bloccato la pubblicazione di 2.1a: serve l'ok
-dell'utente in sessione. Niente è stato pubblicato dopo la v87.
+2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
+ha scritto. Le revisioni dei tre rami qui sopra sono state avviate e fermate
+per il limite di utilizzo: **vanno rifatte**, nessun esito è valido. L'utente ha
+chiesto di completare tutto («fai tutto quello rimasto in sospeso»).
+Per pubblicare: unire `main` nel ramo, riga `Revisionato:`, `sh tests/pubblica.sh`.
 
-**Da guardare nella revisione** (difetti e prove nelle ultime voci del diario):
-- 0.8d: `watchUpdates` in `js/auth.js`, `Store.isWriting` in `js/store.js`,
-  `activate` in `service-worker.js`.
-- 2.2 e 2.3: mese e settimana, mai provati da un revisore; sul telefono, con
-  quattro o più interventi insieme, i titoli sono molto accorciati.
-- 2.4: `bindAgendaDrag`, `Store.repeatIntervention`; mai provato sul database di prova.
-
-Dopo la fila: 2.6 (`.ics`) e 2.1c, solo quando 2.1b è online da un po'.
+Difetti minori rimasti: ultime voci del diario. Dopo la fila: 2.1c, quando 2.1b
+è online da un po'.
 
 - Se `git worktree list` mostra cartelle che non esistono più: `git worktree prune`.
 - Sul computer al massimo due smoke insieme, ognuno con un profilo Chrome
