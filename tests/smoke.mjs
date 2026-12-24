@@ -3627,7 +3627,7 @@ async function run() {
     otherDays.late.includes('T-ieri') && !otherDays.late.includes('T-fatto') &&
       otherDays.next.includes('Domani') && otherDays.next.includes('T-domani') && !otherDays.next.includes('T-annullato') &&
       !otherDays.today.includes('T-ieri') && !otherDays.img && otherDays.hidden &&
-      otherDays.summary.includes('1 intervento in ritardo'),
+      otherDays.summary.includes('1 intervento da confermare'),
     JSON.stringify(otherDays)
   );
 
