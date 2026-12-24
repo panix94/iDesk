@@ -2693,6 +2693,8 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Test:** smoke locale **170/170**, «Parte cloud saltata» in locale. Con la libreria vera e risposte simulate: rientro entro 4 secondi dal ritorno della rete, prima 63.
 
+**Seconda revisione** di `2299276`: se il browser si crede senza rete per errore (VPN, reti particolari) l'avviso non lasciava più entrare. Ora «Riprova» prova sempre davvero. Il controllo nuovo, mai pubblicato, è stato adattato: prima pretendeva che Riprova senza rete non chiedesse nulla, ora che chieda e che entri se la rete c'è.
+
 ---
 
 ## 24 dicembre 2026 - Passo 0.8c: password di almeno 8 caratteri
