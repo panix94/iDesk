@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | Versione `idesk-v55` |
+| **Sito online** | `idesk-v59` (nuovo aspetto); `idesk-v60` appena pubblicate le schermate nuove |
 | **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
-| **Fase attuale** | Fase 0, si riparte dai **lavori a metà** del §2 ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
-| **Pronti ma non online** | 0.6b, 0.8a, 0.8c, 0.8b: rami **solo su questo PC**, vedi §2 «Lavori a metà» |
+| **Fase attuale** | Fase 0: revisione e pubblicazione della fila di rami del §2 |
+| **Pronti ma non online** | 0.8a, 0.8c, 0.8b, 0.6b: **in attesa di revisione**, rami **solo su questo PC**, vedi §2 |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
@@ -76,32 +76,28 @@ di AGENTS §7.
 
 ### Nuovo aspetto e schermate nuove
 
-- Ramo `feat/nuovo-aspetto` (cache `idesk-v59`, codice in `bed6757`): **non
-  online**. L'utente ha approvato («ok vai avanti e pubblica quando è pronto»)
-  e un revisore distinto ha dato il via su `bed6757`, **a condizione che lo
-  smoke sia al 100%**. L'ultimo giro si è interrotto a 133 controlli nella
-  prova «Tasto indietro: chiude il modulo…» (dettagli nel diario).
-  **Da fare:** capire se è la prova o l'app (`addBackSteps`, `dropBackSteps` in
-  `js/events.js`); smoke al 100% più di una volta; se il codice cambia, nuova
-  revisione; altrimenti commit `chore: revisione superata` con la riga
-  `Revisionato:` su `bed6757` e `sh tests/pubblica.sh`. I rami qui sotto vanno
-  poi allineati a `main`, cache compresa.
-- Ramo `feat/schermate-nuove` (`8949ba8`, solo su questo PC, **non online**):
-  Oggi, scheda preventivo, scheda lavoro, agenda a ore e Cerca, scelti
-  dall'utente il 24 dicembre 2026. Codice finito, smoke locale 162/162, foto
-  guardate. **Da fare:** unirci `main` (conflitti probabili in `js/modals.js`,
-  `js/events.js`, `tests/smoke.mjs`, cache da portare a `idesk-v60`), rifare lo
-  smoke, voce nel diario, revisione (AGENTS §8), pubblicare.
-- Sul computer più smoke insieme rallentano molto: due alla volta, ognuno con
-  un profilo Chrome **nuovo**; un profilo già collegato fallisce al login.
-  Il 24 dicembre erano rimasti aperti 17 Chrome di prova: può aver influito
-  sull'interruzione qui sopra, ma non è dimostrato. Chiuderli a ogni giro.
+**Fila dei rami, in attesa di revisione** (24 dicembre 2026). Ogni ramo contiene
+quelli sopra: si revisionano e si pubblicano **in quest'ordine**, uno per volta.
+
+| Ramo | Cache | Smoke locale | Revisione |
+|---|---|---|---|
+| `feat/schermate-nuove` | v60 | 166/166 | Via libera su `f5906d2`, in pubblicazione. Difetti minori nel diario |
+| `feat/0-8a-libreria-bloccata` | v67 | 169/169 | Punti B e C corretti, da rivedere |
+| `feat/0-8c-password-8` | v68 | 171/171 | Da fare |
+| `feat/0-8b-pagina-protetta` | v69 | 172/172 | Da fare |
+| `feat/0-6b-modificato-altrove` | v70 | 179/179 | Punto A corretto, da rivedere |
+
+- Dopo ogni pubblicazione si unisce `main` nel ramo successivo.
+- L'interruzione dello smoke nel tasto indietro non si è più ripetuta (48 prove
+  mirate); causa non dimostrata, dettagli nel diario.
+- Sul computer al massimo due smoke insieme, ognuno con un profilo Chrome
+  **nuovo**, da chiudere a fine giro. `python -m http.server` perde richieste se
+  sono tante insieme: con due smoke usare un server Node (vedi diario).
 - Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
 - **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
   e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
-  1. pubblicare i due rami qui sopra;
-  2. lavori a metà: 0.8a, 0.8c, 0.8b, poi 0.6b (senza rete, modifiche da due
-     dispositivi);
+  1. pubblicare i primi due rami della fila;
+  2. poi 0.8a, 0.8c, 0.8b e 0.6b (senza rete, modifiche da due dispositivi);
   3. moduli da leggere e modificare, calendari, inserimento degli orari, con
      ora di inizio e di **fine** degli interventi (passo 2.1);
   4. archivio privato dei file (0.7a, 0.7b), poi galleria foto (Fase 3);
@@ -113,55 +109,9 @@ di AGENTS §7.
 - **Fatture: per ora solo quelle ricevute dai fornitori**; iDesk non ne emette.
 - Il piano Supabase a pagamento **non** è approvato: prima dire il prezzo.
 
-### Lavori a metà (24 dicembre 2026)
-
-Nessuno di questi è online. Si riprende dal ramo, non si riscrive da capo.
-Sono tutti **delicati** (AGENTS §8): dopo le correzioni serve la revisione.
-
-| Ramo | Stato |
-|---|---|
-| `feat/0-6b-modificato-altrove` (`8d8ead9`) | Smoke 159/159. Revisione: **da correggere**, punto A |
-| `feat/0-8a-libreria-bloccata` (`d23d038`) | Smoke 156/156. Revisione: **da correggere**, punti B e C |
-| `feat/0-8c-password-8` (parte da 0.8a) | Smoke 158/158. **Non revisionato** |
-| `feat/0-8b-pagina-protetta` (parte da 0.8c) | Smoke 159/159. **Non revisionato** |
-
-**A. Correggere 0.6b.** `writeRow` (`js/store.js`) confronta la data
-`updated_at` presente in memoria al salvataggio, non quella di quando si è
-aperta la finestra. Se i dati si ricaricano a finestra aperta, si sovrascrive
-ancora in silenzio. Due casi riprodotti: "Aggiorna i dati" con finestra
-aperta; `reopenJob` mentre è aperta la finestra del lavoro (si perdono nota e
-foto messe dal telefono). Correzione consigliata dal revisore: ricordare
-`updated_at` all'apertura, metterlo nel record e usarlo in `writeRow`; vale
-per cliente, appartamento, preventivo, lavoro, movimento di soldi, materiale,
-voce di listino e intervento. Dopo un `reopenJob` riuscito la data ricordata
-della finestra del lavoro va aggiornata, altrimenti esce un falso avviso, ma
-solo se la riga non era cambiata altrove. Due controlli nuovi, uno per caso.
-
-**B. Correggere 0.8a, il più grave.** Ora l'app si apre senza rete, ma chi è
-già entrato la vede **vuota**, come se avesse perso tutto, e il prossimo
-numero di preventivo riparte da 001. Causa: `enterCloud` (`js/auth.js`)
-disegna l'app anche se il primo `Store.loadAll()` fallisce. Correzione
-consigliata: in quel caso non mostrare l'app, ma un avviso fisso ("Sei
-offline: i tuoi dati sono al sicuro online") con il pulsante "Riprova".
-Controllo nuovo: sessione attiva e caricamento fallito.
-
-**C. 0.8a, minore.** Nel `service-worker.js` salvare la libreria con
-`new Request(LIBRARY, { integrity })`, così una copia rovinata non si installa.
-
-**Ordine di pubblicazione**
-
-1. 0.8a corretto, poi 0.8c, poi 0.8b: una richiesta per passo. Dopo aver
-   corretto 0.8a si uniscono le correzioni nei due rami successivi.
-2. 0.6b corretto. La migrazione 0.6a che gli serve è già applicata al
-   database di prova e a quello vero (24 dicembre 2026).
-
-I rami 0.6 e 0.8 usano gli stessi numeri di cache e toccano gli stessi
-documenti: chi arriva secondo unisce `main`, tiene la parte `LIBRARY` del
-service worker, alza `CACHE_NAME` e conserva tutte le voci del diario.
-
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | Lavori a metà qui sopra: B e C, poi A | Le correzioni può scriverle qualsiasi modello; la revisione la fa un modello forte che non le ha scritte |
+| 1 | Revisione e pubblicazione della fila di rami qui sopra | La revisione la fa un modello forte che non ha scritto il codice, quando l'utente la chiede |
 | 2 | Passi **0.7a** e **0.7b** (archivio foto) | Non iniziati. Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Delicati, con migrazione |
 | 3 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
 | Alla prossima revisione | Togliere DT-7, DT-8, DT-24 e DT-25 da `docs/STANDARD.md` §10 (risolti); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
