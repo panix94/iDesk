@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v92';
+const CACHE_NAME = 'idesk-v95';
 
 /* Unico file che arriva da fuori: la libreria Supabase, a versione esatta
    (lo stesso indirizzo di index.html). Serve per aprire l'app senza rete. */
@@ -79,12 +79,16 @@ self.addEventListener('message', (event) => {
   if (event.data === 'aggiorna') self.skipWaiting();
 });
 
-/* Quando aggiorno l'app, cancello le vecchie copie. */
+/* Numero della versione di una copia salvata; 0 se il nome è un altro */
+const versionOf = (name) => Number((/^idesk-v(\d+)$/.exec(name) || [])[1]) || 0;
+
+/* Quando aggiorno l'app, cancello le vecchie copie. Quella con un numero più
+   alto resta: è una versione ancora più nuova che si sta scaricando. */
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => versionOf(key) < versionOf(CACHE_NAME)).map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );

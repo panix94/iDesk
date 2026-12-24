@@ -2923,6 +2923,40 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Consegna di fine sessione (sera)
+
+**Obiettivo:** pubblicare i lavori pronti e continuare il programma; sessione chiusa perché l'utente spegne il PC.
+
+**Pubblicati oggi, uno per volta, con controlli verdi e revisione di un agente distinto da chi ha scritto:** nuovo aspetto e schermate, 0.8a, 0.8c, 0.8b, 0.6b, correzioni a schede e doppi tocchi (v82), Salva che aspetta le foto (v85). Per ultime le pagine pubbliche (v87): il sito risponde e le cinque pagine si aprono; per la v87 non è stata fatta la prova completa di apertura nel browser, saltata per lo spegnimento.
+
+**Database:** migrazioni `20261224180000` e `20261224180100` (orari degli interventi) applicate con il flusso GitHub, prima al database di prova e poi al vero: entrambe riuscite.
+
+**Test in locale:** 185/185 su 2.1b, 186/186 su 0.8d, 188/188 su 2.2-2.3. Il controllo nuovo di 2.4 è **rosso**: lavoro a metà.
+
+**Problemi:**
+- Dopo la pubblicazione della v78 il sito, una volta, non si è aperto in 25 secondi. Non si è più ripetuto. Causa probabile, non dimostrata: l'app aspettava internet per ogni file (con un server lento di 4 secondi impiega 20 secondi). Lo risolve il passo 0.8d, non ancora online.
+- Le revisioni di 0.8d e di 2.2-2.3 sono **incomplete** e hanno trovato difetti: elenco in `HANDOFF.md` §2.
+
+**Prossimi passi:** la fila di rami in `HANDOFF.md` §2.
+
+---
+
+## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la prima revisione
+
+**Obiettivo:** i quattro punti lasciati aperti dalla revisione incompleta (`HANDOFF.md` §2).
+
+**Modifiche:**
+- `service-worker.js` - all'avvio di una versione si cancellano solo le copie con numero più basso: quella di una versione ancora più nuova resta.
+- `js/auth.js` - l'avviso compare anche se lo scaricamento era già partito quando la pagina si apre. La pagina non si ricarica da sola durante un salvataggio o con una finestra aperta: l'avviso resta e si preme di nuovo.
+- `js/store.js` - conta le scritture in corso, importazione di un backup e dati di esempio compresi. Prima «Aggiorna» durante un'importazione l'avrebbe lasciata a metà.
+- `tests/smoke.mjs` - un controllo allargato e due nuovi. Uno confronta con `origin/main` i file salvati per l'uso senza rete, pagine pubbliche comprese: se cambiano, deve cambiare `CACHE_NAME`. `checks.yml` è protetto, quindi sta nello smoke.
+
+**Test:** smoke locale 188/188, «Parte cloud saltata» in locale. Sul codice di prima il controllo allargato e quello di «Aggiorna» sono rossi. Prova in Chrome con il service worker vero: due finestre insieme, avviso in entrambe, quella con una finestra aperta non si ricarica; seconda apertura in 0,15 s; senza rete si aprono l'app, `?code=`, `#access_token` e le quattro pagine pubbliche, senza blocchi della CSP.
+
+**Da fare:** revisione di un modello che non ha scritto queste correzioni.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

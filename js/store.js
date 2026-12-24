@@ -533,3 +533,15 @@ const Store = {
     return sampleDataCount();
   }
 };
+
+/* Conta le scritture in corso (salvataggi, importazione, dati di esempio):
+   finché ce n'è una, "Aggiorna" non ricarica la pagina (PWA-3). */
+let writesInProgress = 0;
+Object.keys(Store).filter((name) => name !== 'loadAll').forEach((name) => {
+  const write = Store[name];
+  Store[name] = async function (...args) {
+    writesInProgress += 1;
+    try { return await write.apply(this, args); } finally { writesInProgress -= 1; }
+  };
+});
+Store.isWriting = () => writesInProgress > 0;

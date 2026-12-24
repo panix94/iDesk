@@ -809,19 +809,30 @@ function registerServiceWorker() {
 /* Una versione nuova si scarica da sola in sottofondo; quando è pronta lo dico.
    Alla prima visita non c'è niente da aggiornare (nessun controller). */
 function watchUpdates(registration) {
+  const button = $('#btn-update');
   const ready = () => {
     if (registration.waiting && navigator.serviceWorker.controller) $('#update-banner').hidden = false;
   };
+  const follow = () => {
+    if (registration.installing) registration.installing.addEventListener('statechange', ready);
+  };
   ready();
-  registration.addEventListener('updatefound', () => {
-    const worker = registration.installing;
-    if (worker) worker.addEventListener('statechange', ready);
-  });
-  $('#btn-update').addEventListener('click', () => {
-    $('#btn-update').disabled = true;
+  /* Lo scaricamento può essere già partito prima di arrivare qui */
+  follow();
+  registration.addEventListener('updatefound', follow);
+
+  /* Ricaricare a metà di un salvataggio o di un modulo perderebbe dati:
+     in quel caso l'avviso resta e si preme di nuovo dopo. */
+  const reload = () => {
+    if (!Store.isWriting() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
+    button.disabled = false;
+  };
+  button.addEventListener('click', () => {
+    if (Store.isWriting()) { toast('Sto ancora salvando: premi Aggiorna tra un momento.', 'info'); return; }
+    button.disabled = true;
     /* Già partita da un'altra finestra: basta ricaricare */
-    if (!registration.waiting) { location.reload(); return; }
-    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    if (!registration.waiting) { reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
     registration.waiting.postMessage('aggiorna');
   });
 }
