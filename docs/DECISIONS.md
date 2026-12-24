@@ -301,6 +301,9 @@ lavoro di qualità.
 ## ADR-012 — Tre temi scelti dall'utente, caratteri dentro il progetto
 
 - **Data:** 16 dicembre 2026
+- **Aggiornamento:** dal 23 dicembre 2026 l'app usa **solo Metro**, per
+  tutti, senza scelta in Impostazioni e senza Automatico. Betulla e Noce
+  restano in `css/theme.css`: l'utente deciderà più avanti.
 - **Stato:** Accettata (scelta dell'utente sulle prove grafiche; sostituisce
   il "tema unico Rovere moderno e salvia" di ADR-010, di cui resta la regola
   "tutti i colori in `css/theme.css`")

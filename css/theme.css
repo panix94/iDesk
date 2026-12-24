@@ -1,14 +1,13 @@
 /* ============================================================
    iDesk — Temi grafici
    ------------------------------------------------------------
-   Tre temi scelti dall'utente in Impostazioni → Aspetto
-   (decisione del 16 dicembre 2026, ADR-012):
-     betulla  Betulla e battifilo — legno chiaro, blu polvere (predefinito)
-     metro    Metro — pietra calda, giallo miele
+   L'app usa solo Metro (js/theme.js, decisione del 23 dicembre 2026).
+   Gli altri due restano qui per il futuro (ADR-012):
+     betulla  Betulla e battifilo — legno chiaro, blu polvere
+     metro    Metro — pietra calda, giallo miele (in uso)
      noce     Noce, sera — noce scuro, luce albicocca
-   "Automatico" (scelta predefinita) = betulla di giorno, noce quando
-   il dispositivo è in modalità scura. La scelta la applica js/theme.js
-   mettendo data-theme="..." su <html> prima che la pagina compaia.
+   js/theme.js mette data-theme="metro" su <html> prima che la pagina
+   compaia.
 
    REGOLE (docs/STANDARD.md COD-5, UI-13):
    - TUTTI i colori, i caratteri e le ombre stanno qui, in variabili.
@@ -403,10 +402,3 @@
 }
 :root[data-theme="metro"] .panel.nudge { border-left: 4px solid var(--accent); }
 :root[data-theme="metro"] .steps i.on { background: var(--ink); }
-
-/* Anteprime dei temi in Impostazioni → Aspetto: mostrano i colori di
-   ciascun tema qualunque sia quello attivo. */
-.sw-betulla { background: conic-gradient(#F1EBE5 0 50%, #48739E 0 75%, #EBCFB5 0); }
-.sw-metro { background: conic-gradient(#ECE8E2 0 50%, #E7B53C 0 75%, #2A2421 0); }
-.sw-noce { background: conic-gradient(#221C19 0 50%, #EDB98C 0 75%, #AFC6A0 0); }
-.sw-auto { background: linear-gradient(135deg, #F1EBE5 0 50%, #221C19 50%); }
