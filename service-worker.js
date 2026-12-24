@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v57';
+const CACHE_NAME = 'idesk-v61';
 
 /* Unico file che arriva da fuori: la libreria Supabase, a versione esatta
    (lo stesso indirizzo di index.html). Serve per aprire l'app senza rete. */
@@ -22,6 +22,7 @@ const FILES = [
   'css/public.css',
   'css/style.css',
   'css/home.css',
+  'css/schede.css',
   'js/theme.js',
   'js/config.js',
   'js/utils.js',
@@ -30,6 +31,7 @@ const FILES = [
   'js/auth.js',
   'js/render.js',
   'js/home.js',
+  'js/schede.js',
   'js/modals.js',
   'js/actions.js',
   'js/print.js',

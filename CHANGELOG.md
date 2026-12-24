@@ -9,6 +9,33 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ### Added
 - **L'app si apre anche senza rete** (passo 0.8a, DT-6): la libreria
   Supabase ha una versione fissa, controllata e salvata sul dispositivo.
+- **Oggi rifatta**: in cima l'intervento di adesso con "Portami lì",
+  "Chiama" e "Intervento finito"; poi cosa viene dopo, "Da sistemare",
+  i soldi del mese e i lavori aperti.
+- **Schede da leggere** per preventivi e lavori: totale, voci, passi, soldi e
+  foto; "Modifica" apre il modulo.
+- **Agenda** (prima "Calendario"): su PC si apre sulla settimana divisa in
+  ore. Ogni intervento occupa un'ora: la durata non è ancora salvata.
+- **Cerca**: una ricerca sola fra clienti, preventivi e lavori.
+- **Invia su WhatsApp**: numero, voci e totale del preventivo nel messaggio.
+- **Menu nuovo**: Oggi, Agenda, Lavori, Preventivi, Clienti. Sul telefono la
+  barra ha Oggi, Agenda, +, Lavori, Altro.
+- **Nuovo aspetto** (tema Metro rifatto): fondo neutro, menu laterale
+  grafite, giallo solo per l'azione principale. Preventivi, lavori e clienti
+  in elenchi compatti; la riga si apre toccandola ovunque e le azioni
+  (stampa, pagamenti, duplica, elimina) stanno dentro. Un titolo solo per schermata
+  (DT-4). In Oggi gli appuntamenti vengono prima della guida iniziale.
+  Finestre con X e Salva sempre visibili, senza Annulla.
+- **Stampa protetta**: con modifiche non salvate l'app chiede prima di
+  salvare, così non esce un preventivo vecchio.
+- **Menu "Altro"**: si chiude toccando fuori o scorrendo.
+- **Logo nuovo, «Anta»**: due ante, una che si apre, in giallo, bianco e
+  grafite; anche icona dell'app e della scheda del browser.
+- **Tocco più delicato**: via il rettangolo azzurro del telefono.
+- **Tasto indietro corretto**: premuto più volte di fila non esce più
+  dall'app e non la ricarica (compariva il logo di avvio).
+- **Data dell'ultima modifica** scritta dal database su tutte le righe
+  modificabili (passo 0.6a). Migrazione `20261224100000_updated_at.sql`.
 - **Righe più leggibili** in Soldi, Magazzino, Listino e nella finestra del
   lavoro: nome sopra, dettaglio sotto, niente fuori dallo schermo.
 - **Collegamenti fissi**: il cliente di un lavoro e il lavoro di un

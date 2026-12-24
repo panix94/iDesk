@@ -34,10 +34,17 @@ function onDocumentClick(event) {
     return;
   }
 
+  const tool = event.target.closest('.modal-tools > *, .view-actions [data-action$="-job"], .view-actions [data-action="create-job-from-quote"]');
+  if (tool && !readyForTool(tool)) {
+    event.preventDefault();
+    return;
+  }
+
   const actionEl = event.target.closest('[data-action]');
   if (actionEl) {
     event.preventDefault();
     setQuickMenu(false);
+    if (actionEl.closest('#search-results')) closeModal($('#search-modal'));
     handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));
     return;
   }
@@ -102,9 +109,10 @@ function onDocumentClick(event) {
 
 function onDocumentInput(event) {
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
+  if (event.target.id === 'search-text') renderSearch();
 }
 
-async function onDocumentChange(event) {
+function onDocumentChange(event) {
   if (event.target.id === 'quote-client') {
     fillApartmentSelect($('#quote-apartment'), event.target.value, '');
   }
@@ -113,23 +121,6 @@ async function onDocumentChange(event) {
   }
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
-
-  const select = event.target.closest('[data-job-status]');
-  if (!select) return;
-
-  const id = select.getAttribute('data-id');
-  select.disabled = true;
-
-  try {
-    await Store.updateJobStatus(id, select.value);
-    renderCurrentView();
-    toast('Avanzamento aggiornato.', 'success');
-  } catch (err) {
-    console.error(err);
-    toast(friendlyError(err), 'error');
-  } finally {
-    select.disabled = false;
-  }
 }
 
 /* Ondina al tocco sui pulsanti "a pressione" (scelta del 15 dicembre 2026):
@@ -229,14 +220,40 @@ function bindMoreAndQuick() {
       setQuickMenu(!!(menu && menu.hidden));
     });
   }
+  /* "Nuovo" in Oggi, su PC: lo stesso menu, aperto sotto il pulsante */
+  const homeNew = $('#home-new');
+  if (homeNew) {
+    homeNew.addEventListener('click', () => {
+      const rect = homeNew.getBoundingClientRect();
+      const menu = $('#quick-menu');
+      menu.style.setProperty('--menu-top', (rect.bottom + 8) + 'px');
+      menu.style.setProperty('--menu-right', (document.documentElement.clientWidth - rect.right) + 'px');
+      setQuickMenu(true);
+    });
+  }
   /* Tocco fuori dal pannello: chiudi le azioni rapide */
   document.addEventListener('click', (event) => {
     const menu = $('#quick-menu');
     if (!menu || menu.hidden) return;
     const target = event.target;
-    if (target.closest && (target.closest('#quick-menu') || target.closest('#quick-open'))) return;
+    if (target.closest && (target.closest('#quick-menu') || target.closest('#quick-open, #home-new'))) return;
     setQuickMenu(false);
   });
+  /* "Altro" e "+" si chiudono toccando fuori o scorrendo la pagina. Quel
+     tocco serve solo a chiudere: non apre la riga che sta sotto il dito. */
+  const barMenuOpen = () => (box && box.classList.contains('open')) || ($('#quick-menu') && !$('#quick-menu').hidden);
+  const outsideBar = (target) => !(target.closest && target.closest('#bottom-menu, #quick-menu'));
+  const closeBarMenus = () => { setMoreSheet(false); setQuickMenu(false); };
+  document.addEventListener('click', (event) => {
+    if (!barMenuOpen() || !outsideBar(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeBarMenus();
+  }, true);
+  window.addEventListener('scroll', () => { if (barMenuOpen()) closeBarMenus(); }, { passive: true });
+  document.addEventListener('touchmove', (event) => {
+    if (barMenuOpen() && outsideBar(event.target)) closeBarMenus();
+  }, { passive: true });
   const grab = $('.sheet-grab');
   if (grab) grab.addEventListener('click', () => setMoreSheet(false));
 
@@ -300,39 +317,88 @@ function bindMoreAndQuick() {
 }
 
 /* ---------- Tasto indietro del telefono/browser ----------
-   Una sola "sentinella" nella cronologia del browser (pushState):
-   a ogni indietro il sistema ferma qui dentro, noi chiudiamo il modulo
-   aperto oppure torniamo alla schermata precedente, poi rimettiamo la
-   sentinella. In Oggi (schermata principale) servono due pressioni
-   entro 2 secondi per uscire davvero: niente uscite accidentali (e
-   niente riaperture con schermata iniziale a sorpresa).
-   Dopo aver salvato un modulo, indietro NON lo riapre: i moduli non
-   stanno nella pila delle schermate (navHistory), quindi si torna
-   soltanto alla schermata precedente. Il ritorno è leggero: se i dati
-   non sono cambiati, la schermata riappare com'era (revealViewOnly). */
+   Ogni indietro consuma un passo della cronologia del browser. I passi si
+   aggiungono (pushState) quando l'utente TOCCA l'app, mai dentro
+   l'indietro: Chrome salta i passi creati senza un tocco, e il secondo
+   indietro di fila usciva dall'app e la ricaricava (logo di avvio).
+   Ogni passo porta il suo numero (state.ideskStep), 0 = pagina d'ingresso.
+   La schermata a cui tornare sta in navHistory; i moduli non ci stanno,
+   quindi indietro non riapre mai un modulo salvato. Il ritorno è leggero:
+   se i dati non sono cambiati la schermata riappare com'era. */
+/* Il browser ricorda 50 passi in tutto e butta i più vecchi: restando sotto,
+   la pagina d'ingresso non si perde e si esce sempre nel punto giusto. */
+const MAX_BACK_STEPS = 20;
+let backSteps = 0;
+let droppingSteps = false;
 let exitingByBack = false;
-let lastRootBackAt = 0;
 
-function armBackSentinel() {
-  try { history.pushState({ ideskBack: true }, '', location.href); } catch (err) { /* file://: niente storia da intercettare */ }
+function stepOf(historyState) {
+  return (historyState && Number(historyState.ideskStep)) || 0;
+}
+
+/* Passi sufficienti per tutte le schermate e i moduli aperti, più tre di
+   margine (scheda cliente, Oggi, avviso prima di uscire). Prima dell'accesso
+   bastano i moduli ("Password dimenticata") e un passo: serve all'avviso in
+   Oggi se si preme indietro appena entrati. */
+function addBackSteps() {
+  const appEl = $('#app');
+  if (!appEl) return;
+  const modals = $$('.modal-backdrop').filter((m) => !m.hidden).length;
+  const needed = appEl.hidden ? modals + 1 : Math.min(state.navHistory.length + modals + 3, MAX_BACK_STEPS);
+  try {
+    while (backSteps < needed) {
+      history.pushState({ ideskStep: backSteps + 1 }, '', location.href);
+      backSteps += 1;
+    }
+  } catch (err) { /* file://: niente cronologia da usare */ }
+}
+
+/* Toglie i passi avanzati: il prossimo indietro esce davvero. */
+function dropBackSteps() {
+  if (!backSteps) return false;
+  droppingSteps = true;
+  history.go(-backSteps);
+  return true;
 }
 
 function handleBackButton() {
-  if (exitingByBack) return;
-  const appEl = $('#app');
-  const inApp = appEl && !appEl.hidden;
+  const step = stepOf(history.state);
+  if (!step && !backSteps) return; // cambio di indirizzo (#...), non un indietro
+  const forward = step > backSteps;
+  backSteps = step;
+  if (droppingSteps) {
+    droppingSteps = false;
+    if (exitingByBack) history.back();
+    return;
+  }
+  if (forward) return;
 
-  /* 1) Modulo aperto: chiudilo (come "Annulla"), resta dov'eri */
+  /* 1) Menu aperto: chiudilo */
+  const quick = $('#quick-menu');
+  const sheet = $('#bottom-menu');
+  if ((quick && !quick.hidden) || (sheet && sheet.classList.contains('open'))) {
+    setQuickMenu(false);
+    setMoreSheet(false);
+    return;
+  }
+
+  /* 2) Modulo aperto: chiudilo (come "Annulla"), resta dov'eri */
   const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
   if (openModals.length) {
     const top = openModals[openModals.length - 1];
     if (top.id !== 'confirm-modal') closeModal(top);
-    armBackSentinel();
+    else if ($('#confirm-cancel').onclick) $('#confirm-cancel').onclick();
     return;
   }
-  if (!inApp) { exitingByBack = true; history.back(); return; }
 
-  /* 2) Schermata precedente della pila (o una riserva sensata) */
+  const appEl = $('#app');
+  if (!appEl || appEl.hidden) {
+    exitingByBack = true;
+    if (!dropBackSteps()) history.back();
+    return;
+  }
+
+  /* 3) Schermata precedente della pila (o una riserva sensata) */
   const entry = state.navHistory.length ? state.navHistory.pop() : null;
   let prevName = typeof entry === 'string' ? entry : (entry && entry.view) || '';
   const prevScroll = entry && typeof entry === 'object' ? entry.scrollY || 0 : 0;
@@ -345,25 +411,24 @@ function handleBackButton() {
       if (dirty) showView(prevName);
       else revealViewOnly(prevName, prevScroll);
     } finally { handlingBackNavigation = false; }
-    armBackSentinel();
     return;
   }
 
-  /* 3) Oggi: prima pressione avvisa, seconda entro 2s esce */
-  const now = Date.now();
-  if (now - lastRootBackAt < 2000) {
-    exitingByBack = true;
-    history.back();
-  } else {
-    lastRootBackAt = now;
-    toast('Sei in Oggi: premi di nuovo indietro per uscire.');
-    armBackSentinel();
-  }
+  /* 4) Oggi: questo indietro avvisa, il prossimo esce. Toccando l'app si
+     ricomincia da capo (addBackSteps). */
+  toast('Sei in Oggi: premi di nuovo indietro per uscire.');
+  dropBackSteps();
 }
 
 function bindBackButton() {
-  armBackSentinel();
+  backSteps = stepOf(history.state);
   window.addEventListener('popstate', handleBackButton);
+  /* Tornando sulla pagina dopo esserne usciti si riparte puliti */
+  window.addEventListener('pageshow', () => {
+    exitingByBack = false;
+    droppingSteps = false;
+    backSteps = stepOf(history.state);
+  });
 }
 
 function bindEvents() {
@@ -371,6 +436,9 @@ function bindEvents() {
   bindMoreAndQuick();
   bindBackButton();
   document.addEventListener('click', onDocumentClick);
+  /* Dopo gli altri comandi: conta le schermate e i moduli appena aperti */
+  document.addEventListener('click', addBackSteps);
+  document.addEventListener('keyup', addBackSteps);
   document.addEventListener('input', onDocumentInput);
   document.addEventListener('change', onDocumentChange);
 

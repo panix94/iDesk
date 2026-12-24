@@ -4,7 +4,7 @@
    L'app usa solo Metro (js/theme.js, decisione del 23 dicembre 2026).
    Gli altri due restano qui per il futuro (ADR-012):
      betulla  Betulla e battifilo — legno chiaro, blu polvere
-     metro    Metro — pietra calda, giallo miele (in uso)
+     metro    Metro — grafite, bianco e giallo del metro (in uso)
      noce     Noce, sera — noce scuro, luce albicocca
    js/theme.js mette data-theme="metro" su <html> prima che la pagina
    compaia.
@@ -104,8 +104,19 @@
   --shadow-logo: 0 4px 10px rgba(110, 86, 54, .22);
   --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, .08);
 
-  /* Riquadri del riepilogo: bordo superiore */
-  --stat-top: 1px solid var(--line);
+  /* Informazione neutra (Inviato, Programmato): testo e fondo */
+  --info: #3F6890;
+  --info-soft: #E1E9F1;
+
+  /* Menu laterale. Metro lo vuole scuro; gli altri temi seguono --surface
+     (sono var(): si aggiornano da sole con il tema). */
+  --side-bg: var(--surface);
+  --side-ink: var(--ink);
+  --side-muted: var(--muted);
+  --side-line: var(--line);
+  --side-hover: var(--gray-soft);
+  --side-active: var(--primary-soft);
+  --side-active-ink: var(--primary-ink);
 
   /* Focus (tastiera/tocco) */
   --focus-outline: 3px solid rgba(72, 115, 158, .5);
@@ -135,83 +146,94 @@
 
 /* ============================================================
    B — METRO
-   Il metro giallo da falegname: pietra calda, giallo miele,
-   angoli più squadrati, titoli dal tratto artigianale.
+   Il metro giallo da falegname su fondo neutro: menu grafite, riquadri
+   bianchi, giallo solo per l'azione principale e la voce attiva.
+   Un solo carattere, angoli squadrati (rifatto il 24 dicembre 2026).
    ============================================================ */
 :root[data-theme="metro"] {
   color-scheme: light;
 
-  --bg: #ECE8E2;
-  --surface: #FFFDF9;
-  --ink: #2A2421;
-  --ink-soft: #4E443D;
-  --muted: #6F645B;
-  --line: #DCD3C8;
-  --line-strong: #C8BCAE;
-  --gray-soft: #F4EFE8;
+  --bg: #F3F4F6;
+  --surface: #FFFFFF;
+  --ink: #1B1F24;
+  --ink-soft: #3D454E;
+  --muted: #5E6771;
+  --line: #E2E5E9;
+  --line-strong: #C5CBD3;
+  --gray-soft: #F0F2F5;
 
-  --primary: #E7B53C;
-  --primary-600: #D9A42A;
-  --primary-soft: #F7E9C2;
-  --primary-ink: #7A5A0E;
-  --on-primary: #2A2421;
+  --primary: #F5BE1E;
+  --primary-600: #E8AE05;
+  --primary-soft: #FDF2CF;
+  --primary-ink: #2B333C;
+  --on-primary: #1B1F24;
 
-  --accent: #E7B53C;
-  --amber: #6E520C;
-  --amber-soft: #F7E9C2;
-  --warn-line: #E8CF8A;
-  --wood-1: #F1D98F;
-  --wood-2: #C8BCAE;
-  --wood-3: #5E450B;
-  --nudge-bg: #F7E9C2;
-  --tape: #E7B53C;
-  --tape-track: #EFE9E0;
+  --accent: #F5BE1E;
+  --amber: #7A4F00;
+  --amber-soft: #FDF0C8;
+  --warn-line: #F0D68A;
+  --wood-1: #F9DE8B;
+  --wood-2: #A9B1BB;
+  --wood-3: #3D454E;
+  --nudge-bg: #FFFFFF;
+  --tape: #F5BE1E;
+  --tape-track: #ECEEF1;
 
-  --green: #4F7556;
-  --green-soft: #E1EBDF;
-  --green-dark: #35523B;
+  --green: #1F6F43;
+  --green-soft: #E3F3E9;
+  --green-dark: #1B5233;
   --red: #B3261E;
-  --red-soft: #F9E9E2;
-  --red-line: #E3B3A6;
+  --red-soft: #FCEBE9;
+  --red-line: #EDBDB8;
   --red-dark: #7F1D1D;
-  --on-danger: #FFF8F4;
+  --on-danger: #FFFFFF;
 
   --wa-bg: #E4F1E5;
   --wa-ink: #1F6B3D;
   --wa-line: #BFDDC6;
 
-  --toast-bg: #2A2421;
-  --toast-ink: #FFFDF9;
+  --toast-bg: #1B1F24;
+  --toast-ink: #FFFFFF;
 
-  --topbar-bg: rgba(236, 232, 226, .9);
-  --line-soft: rgba(220, 211, 200, .7);
-  --overlay: rgba(42, 36, 33, .45);
-  --shadow: 0 1px 2px rgba(42, 36, 33, .05);
-  --shadow-sm: 0 1px 2px rgba(42, 36, 33, .06);
-  --shadow-pop: 0 8px 22px rgba(42, 36, 33, .12);
-  --shadow-primary: 0 4px 10px rgba(170, 120, 20, .22);
-  --shadow-fab: 0 8px 20px rgba(42, 36, 33, .25);
-  --shadow-tab: 0 1px 4px rgba(42, 36, 33, .12);
-  --shadow-modal: 0 24px 60px rgba(42, 36, 33, .32);
-  --shadow-preview: 0 18px 40px rgba(42, 36, 33, .12);
-  --shadow-logo: 0 4px 10px rgba(42, 36, 33, .2);
+  --topbar-bg: rgba(243, 244, 246, .94);
+  --line-soft: rgba(226, 229, 233, .8);
+  --overlay: rgba(27, 31, 36, .45);
+  --shadow: 0 1px 2px rgba(27, 31, 36, .05);
+  --shadow-sm: 0 1px 2px rgba(27, 31, 36, .06);
+  --shadow-pop: 0 8px 22px rgba(27, 31, 36, .12);
+  --shadow-primary: 0 1px 2px rgba(27, 31, 36, .14);
+  --shadow-fab: 0 8px 20px rgba(27, 31, 36, .25);
+  --shadow-tab: 0 1px 4px rgba(27, 31, 36, .12);
+  --shadow-modal: 0 24px 60px rgba(27, 31, 36, .32);
+  --shadow-preview: 0 18px 40px rgba(27, 31, 36, .12);
+  --shadow-logo: 0 4px 10px rgba(27, 31, 36, .2);
   --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, .08);
 
-  --stat-top: 4px solid var(--primary);
+  --info: #1D5595;
+  --info-soft: #E6EFF9;
 
-  --focus-outline: 3px solid rgba(122, 90, 14, .55);
-  --focus-ring: 0 0 0 3px rgba(231, 181, 60, .35);
+  --side-bg: #20262D;
+  --side-ink: #FFFFFF;
+  --side-muted: #B9C1CB;
+  --side-line: #38414B;
+  --side-hover: #2B333C;
+  --side-active: #343E49;
+  --side-active-ink: #FFFFFF;
+
+  --focus-outline: 2px solid #1D5595;
+  --focus-ring: 0 0 0 3px rgba(245, 190, 30, .4);
 
   --auth-gradient:
-    repeating-linear-gradient(90deg, rgba(42, 36, 33, .28) 0 1px, transparent 1px 28px) left bottom / 100% 14px no-repeat,
-    linear-gradient(160deg, #3A322C, #5A4A33 60%, #B98A22);
-  --auth-art-text: #FFF8E9;
-  --auth-art-text-soft: #EADFC9;
-  --auth-dot: #F1CD6E;
+    repeating-linear-gradient(90deg, rgba(27, 31, 36, .55) 0 1px, transparent 1px 28px) left bottom / 100% 12px no-repeat,
+    linear-gradient(#F5BE1E, #F5BE1E) left bottom / 100% 20px no-repeat,
+    #20262D;
+  --auth-art-text: #E6E9ED;
+  --auth-art-text-soft: #C9CFD6;
+  --auth-dot: #F5BE1E;
 
   --radius: 6px;
   --radius-sm: 4px;
-  --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --head-weight: 700;
   --head-track: -0.02em;
@@ -283,7 +305,8 @@
   --shadow-logo: 0 4px 12px rgba(0, 0, 0, .35);
   --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, .2);
 
-  --stat-top: 1px solid transparent;
+  --info: #F4CBA7;
+  --info-soft: #4A3A31;
 
   --focus-outline: 3px solid rgba(237, 185, 140, .6);
   --focus-ring: 0 0 0 3px rgba(237, 185, 140, .25);
@@ -326,17 +349,7 @@
   background-position: 12px calc(100% - 4px);
 }
 
-/* B — Metro: il metro con le tacche sulle barre di avanzamento e la
-   linguetta gialla accanto alla voce attiva. */
-:root[data-theme="metro"] .progress { border-radius: 3px; height: 14px; }
-:root[data-theme="metro"] .progress > span {
-  border-radius: 3px 0 0 3px;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(42, 36, 33, .45) 0 1px, transparent 1px 10%),
-    repeating-linear-gradient(90deg, rgba(42, 36, 33, .22) 0 1px, transparent 1px 2%);
-  background-size: 100% 7px, 100% 4px;
-  background-repeat: no-repeat;
-}
+/* B — Metro: la linguetta gialla accanto alla voce attiva. */
 :root[data-theme="metro"] .nav-item.active { position: relative; }
 /* Il margine negativo lascia la linguetta dentro l'area che scorre:
    altrimenti overflow-y la taglia. Le voci restano dove sono. */
@@ -385,7 +398,7 @@
 }
 :root:not([data-theme="metro"]):not([data-theme="noce"]) .tape { height: 6px; }
 
-:root[data-theme="metro"] .tape { height: 22px; border-radius: 3px; }
+:root[data-theme="metro"] .tape { height: 18px; border-radius: 3px; }
 :root[data-theme="metro"] .tape > b { border-radius: 3px 0 0 3px; }
 :root[data-theme="metro"] .tape::after {
   content: "";
@@ -395,10 +408,3 @@
     repeating-linear-gradient(90deg, rgba(42, 36, 33, .55) 0 1px, transparent 1px 10%) left top / 100% 9px no-repeat,
     repeating-linear-gradient(90deg, rgba(42, 36, 33, .3) 0 1px, transparent 1px 2%) left top / 100% 5px no-repeat;
 }
-:root[data-theme="metro"] .agenda li { padding-left: 14px; }
-:root[data-theme="metro"] .agenda {
-  border-left: 2px solid var(--line);
-  background: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px 12px) left top / 7px 100% no-repeat;
-}
-:root[data-theme="metro"] .panel.nudge { border-left: 4px solid var(--accent); }
-:root[data-theme="metro"] .steps i.on { background: var(--ink); }
