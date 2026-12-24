@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v85`, appena superati i controlli di GitHub |
+| **Sito online** | `idesk-v87`, appena superati i controlli di GitHub |
 | **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
 | **Fase attuale** | Fase 0: revisione e pubblicazione della fila di rami del §2 |
-| **Pronti ma non online** | Pagine pubbliche e orari degli interventi (2.1a, 2.1b) |
+| **Pronti ma non online** | Orari degli interventi (2.1a, 2.1b) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
@@ -93,7 +93,8 @@ quelli sopra: si revisionano e si pubblicano **in quest'ordine**, uno per volta.
 - Sul computer al massimo due smoke insieme, ognuno con un profilo Chrome
   **nuovo**, da chiudere a fine giro. `python -m http.server` perde richieste se
   sono tante insieme: con due smoke usare un server Node (vedi diario).
-- Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
+- Pagine pubbliche in Metro: schermate in `img/`, fatte con i dati di esempio;
+  da rifare quando cambia l'aspetto dell'app.
 - **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
   e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
   1. pubblicare i primi due rami della fila;

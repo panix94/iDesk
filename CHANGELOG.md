@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Pagine pubbliche con il nuovo aspetto** (presentazione, aiuto, privacy,
+  termini): stessi colori dell'app e schermate vere al posto dei riquadri.
 - **Foto del lavoro**: Salva aspetta le foto ancora in preparazione; prima si
   perdevano senza avviso.
 - **Correzioni alle schede**: Modifica parte sempre dai dati più recenti;

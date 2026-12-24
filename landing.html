@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-theme="metro">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F1EBE5">
+  <meta name="theme-color" content="#20262D">
   <meta name="description" content="iDesk: il programma semplice per artigiani per creare preventivi professionali dal telefono, tenere in ordine clienti e lavori.">
   <title>iDesk — Preventivi professionali per artigiani</title>
   <link rel="icon" type="image/svg+xml" href="icons/logo-armadio.svg">
@@ -31,129 +31,138 @@
   </header>
 
   <main>
-    <div class="wrap">
-      <section class="hero">
-        <h1>Preventivi professionali in pochi minuti, dal telefono.</h1>
-        <p class="lead">
-          iDesk è il programma semplice per artigiani: clienti in ordine,
-          preventivi con IVA calcolata da sola e lavori sempre sotto controllo,
-          dal PC in bottega al telefono in cantiere.
-        </p>
-        <div class="hero-actions">
-          <a class="btn primary" href="index.html">Prova gratis 30 giorni</a>
-          <a class="btn ghost" href="#funzioni">Scopri le funzioni</a>
+    <section class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-text">
+          <h1>Preventivi professionali in pochi minuti, dal telefono.</h1>
+          <p class="lead">
+            iDesk è il programma semplice per artigiani: clienti in ordine,
+            preventivi con IVA calcolata da sola e lavori sempre sotto controllo,
+            dal PC in bottega al telefono in cantiere.
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary" href="index.html">Prova gratis 30 giorni</a>
+            <a class="btn on-dark" href="#funzioni">Scopri le funzioni</a>
+          </div>
+          <p class="hero-note">Nessun programma da installare: funziona nel browser e si può aggiungere alla schermata Home.</p>
         </div>
-        <p class="hero-note">Nessun programma da installare: funziona nel browser e si può aggiungere alla schermata Home.</p>
-
-        <div class="preview" aria-label="Anteprima di un preventivo">
-          <h3>Falegnameria Rossi</h3>
-          <p class="sub">Preventivo n. 2026/001 · con logo, indirizzo e P.IVA dell'attività</p>
-          <table>
-            <thead>
-              <tr><th>Descrizione</th><th class="num">Totale riga</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Riparazione porta</td><td class="num">244,00 €</td></tr>
-              <tr><td>Installazione maniglia</td><td class="num">61,00 €</td></tr>
-              <tr class="total-row"><td>Totale preventivo</td><td class="num">305,00 €</td></tr>
-            </tbody>
-          </table>
+        <div class="hero-shots">
+          <img class="shot-pc" src="img/oggi-pc.webp" width="1440" height="900" alt="La pagina Oggi di iDesk sul PC: l'intervento in corso, l'agenda e i soldi del mese.">
+          <img class="shot-phone" src="img/oggi-telefono.webp" width="560" height="1149" alt="La stessa pagina Oggi sul telefono, con i pulsanti Portami lì, Chiama e Intervento finito.">
         </div>
-      </section>
+      </div>
+      <div class="ruler" aria-hidden="true"></div>
+    </section>
 
-      <section class="block" id="funzioni">
+    <section class="block" id="funzioni">
+      <div class="wrap">
         <h2>Cosa fa iDesk</h2>
         <p class="section-sub">Quattro cose fatte bene, senza menu complicati e senza formazione.</p>
-        <div class="grid">
-          <div class="card">
+
+        <div class="feature">
+          <div class="feature-shot phone"><img src="img/preventivo-telefono.webp" width="640" height="1313" loading="lazy" alt="Un preventivo aperto sul telefono: totale con IVA, quanto è già pagato e le voci."></div>
+          <div class="feature-text">
+            <h3>Preventivi con conti automatici</h3>
+            <p>Aggiungi le voci con quantità, prezzo e IVA: subtotale e totale si calcolano da soli. Poi stampi o salvi in PDF con logo e dati della tua attività.</p>
             <h3>Clienti in una rubrica sola</h3>
             <p>Nome, telefono, indirizzo e note sempre a portata di mano, con ricerca veloce e pulsanti per chiamare o scrivere su WhatsApp.</p>
           </div>
-          <div class="card">
-            <h3>Preventivi con conti automatici</h3>
-            <p>Aggiungi le voci con quantità, prezzo e IVA: subtotale e totale si calcolano da soli. Poi stampi o salvi in PDF con logo e dati della tua attività.</p>
-          </div>
-          <div class="card">
-            <h3>Lavori sotto controllo</h3>
-            <p>Ogni lavoro collegato al cliente, con stato di avanzamento e note. Sai sempre cosa è da iniziare, in corso o completato.</p>
-          </div>
-          <div class="card">
-            <h3>Riepilogo in un colpo d'occhio</h3>
-            <p>Incassi dai preventivi accettati, preventivi in attesa e lavori in corso: la situazione della tua attività in una sola schermata.</p>
-          </div>
         </div>
-      </section>
 
-      <section class="block">
+        <div class="feature wide">
+          <div class="feature-text">
+            <div>
+              <h3>Lavori sotto controllo</h3>
+              <p>Ogni lavoro collegato al cliente, con stato di avanzamento e note. Sai sempre cosa è da iniziare, in corso o completato.</p>
+            </div>
+            <div>
+              <h3>Riepilogo in un colpo d'occhio</h3>
+              <p>Incassi dai preventivi accettati, preventivi in attesa e lavori in corso: la situazione della tua attività in una sola schermata.</p>
+            </div>
+          </div>
+          <div class="feature-shot"><img src="img/agenda-pc.webp" width="1600" height="1000" loading="lazy" alt="L'agenda della settimana sul PC, con gli interventi divisi per giorno e ora."></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block steps-block">
+      <div class="wrap">
         <h2>Come funziona</h2>
         <p class="section-sub">Tre passi, dal telefono.</p>
-        <div class="steps">
-          <div class="card">
-            <div class="step-num">1</div>
+        <ol class="steps">
+          <li>
             <h3>Scegli il cliente</h3>
             <p>Lo aggiungi una volta e lo ritrovi sempre, su PC e telefono.</p>
-          </div>
-          <div class="card">
-            <div class="step-num">2</div>
+          </li>
+          <li>
             <h3>Aggiungi le voci</h3>
             <p>Descrizione, quantità, prezzo e IVA. I totali li calcola iDesk.</p>
-          </div>
-          <div class="card">
-            <div class="step-num">3</div>
+          </li>
+          <li>
             <h3>Stampa o invia</h3>
             <p>Un documento ordinato con il tuo logo, pronto da stampare o salvare in PDF.</p>
-          </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="block price" id="prezzo">
+      <div class="wrap price-in">
+        <div>
+          <h2>Un prezzo solo, chiaro</h2>
+          <p class="amount">24 € <span>/mese + IVA</span></p>
+          <p class="price-note">Niente contratti lunghi: disdici quando vuoi.</p>
+          <a class="btn dark" href="index.html">Inizia la prova gratuita</a>
         </div>
-      </section>
+        <ul>
+          <li>30 giorni di prova gratuita</li>
+          <li>240 € + IVA all'anno (due mesi gratis)</li>
+          <li>Clienti, preventivi, lavori e riepilogo completi</li>
+          <li>Dati sincronizzati tra PC e telefono</li>
+          <li>Esportazione dei tuoi dati quando vuoi</li>
+          <li>Assistenza in italiano</li>
+        </ul>
+      </div>
+    </section>
 
-      <section class="block" id="prezzo">
-        <h2>Un prezzo solo, chiaro</h2>
-        <p class="section-sub">Niente contratti lunghi: disdici quando vuoi.</p>
-        <div class="price-card">
-          <div class="amount">24 €<span style="font-size:1rem; font-weight:600; color:var(--muted)"> /mese + IVA</span></div>
-          <ul>
-            <li>30 giorni di prova gratuita</li>
-            <li>240 € + IVA all'anno (due mesi gratis)</li>
-            <li>Clienti, preventivi, lavori e riepilogo completi</li>
-            <li>Dati sincronizzati tra PC e telefono</li>
-            <li>Esportazione dei tuoi dati quando vuoi</li>
-            <li>Assistenza in italiano</li>
-          </ul>
-          <a class="btn primary" href="index.html">Inizia la prova gratuita</a>
+    <section class="block faq" id="faq">
+      <div class="wrap faq-in">
+        <div>
+          <h2>Domande frequenti</h2>
+          <p class="section-sub">Le risposte brevi, senza parole tecniche.</p>
         </div>
-      </section>
+        <div>
+          <details>
+            <summary>Devo installare qualcosa?</summary>
+            <p>No. iDesk funziona nel browser su PC e telefono. Se vuoi, puoi aggiungerlo alla schermata Home come una vera app.</p>
+          </details>
+          <details>
+            <summary>I miei dati sono al sicuro?</summary>
+            <p>Ogni account vede solo i propri dati. Puoi scaricare una copia completa (backup) quando vuoi da Impostazioni. I dettagli sono nella pagina <a href="privacy.html">Privacy</a>.</p>
+          </details>
+          <details>
+            <summary>Posso provare senza pagare?</summary>
+            <p>Sì: crea un account e hai 30 giorni gratuiti. I dati vengono salvati nel tuo account e li ritrovi su PC e telefono.</p>
+          </details>
+          <details>
+            <summary>Come disdico?</summary>
+            <p>Quando vuoi, senza penali. Prima di chiudere puoi scaricare i tuoi dati in formato aperto (JSON e CSV, apribili anche con Excel).</p>
+          </details>
+          <details>
+            <summary>Per chi è adatto iDesk?</summary>
+            <p>Per artigiani autonomi e micro-imprese: idraulici, elettricisti, falegnami, installatori e mestieri simili. Non fa contabilità né fatturazione elettronica: fa bene preventivi, clienti e lavori.</p>
+          </details>
+        </div>
+      </div>
+    </section>
 
-      <section class="block faq" id="faq">
-        <h2>Domande frequenti</h2>
-        <p class="section-sub">Le risposte brevi, senza parole tecniche.</p>
-        <details>
-          <summary>Devo installare qualcosa?</summary>
-          <p>No. iDesk funziona nel browser su PC e telefono. Se vuoi, puoi aggiungerlo alla schermata Home come una vera app.</p>
-        </details>
-        <details>
-          <summary>I miei dati sono al sicuro?</summary>
-          <p>Ogni account vede solo i propri dati. Puoi scaricare una copia completa (backup) quando vuoi da Impostazioni. I dettagli sono nella pagina <a href="privacy.html">Privacy</a>.</p>
-        </details>
-        <details>
-          <summary>Posso provare senza pagare?</summary>
-          <p>Sì: crea un account e hai 30 giorni gratuiti. I dati vengono salvati nel tuo account e li ritrovi su PC e telefono.</p>
-        </details>
-        <details>
-          <summary>Come disdico?</summary>
-          <p>Quando vuoi, senza penali. Prima di chiudere puoi scaricare i tuoi dati in formato aperto (JSON e CSV, apribili anche con Excel).</p>
-        </details>
-        <details>
-          <summary>Per chi è adatto iDesk?</summary>
-          <p>Per artigiani autonomi e micro-imprese: idraulici, elettricisti, falegnami, installatori e mestieri simili. Non fa contabilità né fatturazione elettronica: fa bene preventivi, clienti e lavori.</p>
-        </details>
-      </section>
-
-      <section class="final-cta">
+    <section class="final-cta">
+      <div class="wrap">
         <h2>Pronto a provare?</h2>
         <p>Il primo preventivo richiede pochi minuti.</p>
         <a class="btn primary" href="index.html">Apri iDesk</a>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
 
   <footer>
