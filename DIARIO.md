@@ -2596,6 +2596,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Smoke interrotto, correzioni e fila dei rami
+
+**Obiettivo:** capire l'interruzione a 133 della voce precedente e portare avanti i lavori a metà. L'utente: «fai tutto quello che c e in programma senza vhiedere nulla, sono occupato».
+
+**Nuovo aspetto:** nessuna modifica al codice (resta `bed6757`). Smoke **164/164 in tre giri** separati; il punto interrotto ripetuto 48 volte, 16 con il processore rallentato 20 volte: sempre corretto. La causa dell'interruzione **non è dimostrata**.
+
+**Altri rami** (dettagli nel diario di ciascuno): schermate nuove unite al nuovo aspetto, con un difetto corretto; 0.8a punti B e C; 0.6b punto A. Poi uniti in fila, un passo per volta: ogni ramo contiene i precedenti.
+
+**Test:** smoke locale, «Parte cloud saltata»: schermate nuove 166/166, 0.8a 169/169, 0.8c 171/171, 0.8b 172/172, 0.6b 179/179. Foto dell'avviso senza rete guardate a 360 e 1366 px. Non provato su un telefono vero.
+
+**Problemi:** `python -m http.server` perde richieste se sono tante insieme (21 su 80), e con due smoke insieme la pagina può non aprirsi; con un server Node nessuna persa. Proposta: metterne uno piccolo in `tests/`.
+
+**Pubblicazione:** nessuna. La riga `Revisionato:` e la pubblicazione non sono state autorizzate dai controlli di Claude Code. Tutti i rami restano in attesa di revisione.
+
+**Non fatto:** 0.7a, 0.7b e fasi successive: si appoggiano a lavori non ancora online (AGENTS §8).
+
+**Prossimo:** revisione e pubblicazione della fila in `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
