@@ -2206,6 +2206,83 @@ async function run() {
   check('Ripeti crea tutte le copie insieme o nessuna; trascinare funziona anche nel giorno e nel mese',
     copies === '' && dragRest === '2031-05-05,11:15,13:15 / 2031-05-14,11:15,13:15', copies + ' ' + dragRest);
 
+  // Passo 2.4: dati cambiati a mouse premuto, settimana senza ore, Esc e finestra chiusa
+  const mouseAt = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const placeOf = (sel) => evaluate(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 12, bottom: r.bottom }; })()`);
+  const movedNow = () => evaluate(`window.__moved.splice(0).map((m) => [m.date, m.start_time, m.end_time].join()).join(' / ') + (document.querySelector('#intervention-modal').hidden ? '' : ' scheda aperta') + ' ' + state.calendarMode`);
+  await evaluate(`(() => {
+    window.__edgeKeep = ['clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    window.__edgeReal = Store.saveIntervention;
+    window.__moved = [];
+    Store.saveIntervention = async (i) => { window.__moved.push({ ...normalizeIntervention(i), id: i.id }); };
+    state.clients = []; state.jobs = [{ id: 'ej', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+    state.interventions = [{ id: 'e1', job_id: 'ej', title: 'Posa', date: '2031-05-05', start_time: '14:10', end_time: '15:10', all_day: false, assigned_to: '', status: 'Programmato', notes: '', updated_at: 'uno' }];
+    state.calendarDate = '2031-05-05'; state.calendarMode = 'week';
+  })()`);
+  const edge = {};
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`showView('calendar')`);
+  let edgeFrom = await placeOf('#calendar-grid [data-id="e1"]');
+  let edgeTo = await placeOf('.cal-week-day[data-cal-day="2031-05-07"]');
+  await mouseAt('mousePressed', edgeFrom.x, edgeFrom.y);
+  await mouseAt('mouseMoved', edgeTo.x, edgeFrom.y + 3);
+  await evaluate(`state.interventions = state.interventions.map((i) => ({ ...i, status: 'In corso', updated_at: 'due' }))`);
+  await mouseAt('mouseReleased', edgeTo.x, edgeFrom.y + 3);
+  await sleep(100);
+  edge.changed = await movedNow();
+  await evaluate(`renderCalendar()`);
+  await dragTo(edgeFrom, edgeTo.x, edgeFrom.y + 2);
+  edge.minutes = await movedNow();
+  await mouseAt('mousePressed', edgeFrom.x, edgeFrom.y);
+  await mouseAt('mouseMoved', edgeFrom.x + 5, edgeFrom.y + 30);
+  await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  await mouseAt('mouseReleased', edgeFrom.x + 5, edgeFrom.y + 30);
+  await sleep(100);
+  edge.escape = await movedNow();
+  await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`showView('calendar')`);
+  edgeFrom = await placeOf('#calendar-grid [data-id="e1"]');
+  edgeTo = await placeOf('.cal-week-day[data-cal-day="2031-05-07"]');
+  await dragTo(edgeFrom, edgeTo.x, edgeTo.bottom - 4);
+  edge.list = await movedNow();
+  edge.form = await evaluate(`(async () => {
+    const bad = [];
+    const q = (s) => document.querySelector(s);
+    const submit = () => handleMoveSubmit({ preventDefault() {} });
+    openMoveModal(state.interventions[0]);
+    q('#move-date').value = '0031-05-05'; await submit();
+    if (!q('#move-error').textContent.includes('anno')) bad.push('anno');
+    q('#move-date').value = '2031-05-06'; q('#move-time').value = ''; await submit();
+    if (!q('#move-error').textContent.includes('inizio') || window.__moved.length) bad.push('ora vuota');
+    let fail;
+    Store.saveIntervention = () => new Promise((ok, no) => { fail = no; });
+    q('#move-time').value = '10:00';
+    const work = submit();
+    closeModal(q('#move-modal'));
+    const realError = console.error;
+    console.error = () => {};
+    fail(new Error('Rete assente di prova')); await work;
+    console.error = realError;
+    if (!q('#toasts').textContent.includes('Rete assente di prova')) bad.push('errore nascosto');
+    let done;
+    Store.saveIntervention = () => new Promise((ok) => { done = ok; });
+    openMoveModal(state.interventions[0]);
+    const slow = submit();
+    closeModal(q('#move-modal'));
+    openMoveModal(state.interventions[0], true);
+    done(); await slow;
+    if (q('#move-modal').hidden) bad.push('chiusa un’altra finestra');
+    closeModal(q('#move-modal'));
+    Store.saveIntervention = window.__edgeReal;
+    window.__edgeKeep.forEach(([k, v]) => { state[k] = v; });
+    showView('dashboard');
+    return bad.join(', ');
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Trascinando non si perde una modifica appena arrivata e non si inventa un’ora; Esc annulla',
+    edge.changed === ' week' && edge.minutes === '2031-05-07,14:10,15:10 week' && edge.escape === ' week' &&
+      edge.list === '2031-05-07,14:10,15:10 week' && edge.form === '', JSON.stringify(edge));
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

@@ -3009,6 +3009,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.4: correzioni dopo la revisione
+
+**Revisione** di `79d84e5` (agente distinto da chi ha scritto): 2.2 e 2.3 via libera; 2.4 da correggere. Corretti:
+- `js/events.js` - se i dati cambiano mentre si tiene premuto il mouse, il trascinamento si annulla con un avviso: prima riscriveva la copia vecchia e cancellava la modifica nuova.
+- `js/events.js` - sotto i 960 px, dove la settimana è un elenco, trascinare cambia solo il giorno e non più l'ora. I minuti di partenza restano (09:10 non diventa 09:15), un clic un po' mosso non sposta, dopo Esc non si apre niente.
+- `js/modals.js` - «Sposta» controlla l'anno e l'ora vuota; con la rete lenta un errore si vede anche a finestra chiusa e non si chiude la finestra di un altro intervento.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Resta:** con sei interventi insieme, sul telefono si leggono due lettere del titolo; un intervento dalle 23:30 senza fine mostra una riga «24:00» in più; in settimana su PC il «+N» può nascondere un'attività lunga; senza rete alcuni messaggi sono in inglese («Failed to fetch», già presente prima).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
