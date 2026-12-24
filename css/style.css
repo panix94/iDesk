@@ -1031,6 +1031,7 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
   padding: 24px;
   text-align: center;
 }
+.splash .btn { min-height: 48px; }
 
 .spinner {
   width: 34px;
