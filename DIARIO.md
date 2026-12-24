@@ -2716,6 +2716,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.6b: pagamenti con rete lenta
+
+**Revisione** di `9bed672` (agente distinto da chi ha scritto): da correggere. Un pagamento registrato mentre se ne eliminava un altro poteva sparire senza avviso: difetto già presente prima, anche online.
+
+**Modifiche:**
+- `js/actions.js` - dopo la conferma l'eliminazione riparte dai pagamenti di quel momento; se l'elenco è cambiato si ferma e avvisa. Tocchi alternati su due interventi con rete lenta non danno più un falso «Modificato su un altro dispositivo».
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** smoke locale **180/180**, «Parte cloud saltata» in locale.
+
+**Da segnare a parte (minori):** l'avviso di conflitto si ripete finché non si aggiornano i dati; se la risposta si perde dopo un salvataggio riuscito, riprovando l'avviso dà la colpa a un altro dispositivo; un intervento rifiutato riapre comunque il lavoro; il magazzino con risposta persa è DT-10; eliminare un preventivo cambiato altrove non lo dice.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

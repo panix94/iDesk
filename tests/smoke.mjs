@@ -1794,6 +1794,49 @@ async function run() {
       reopenOpen.alone.saved && reopenOpen.alone.notes === 'Nota dal PC' && reopenOpen.own && reopenOpen.same,
     JSON.stringify(reopenOpen));
 
+  // Rete lenta: un pagamento arrivato durante la conferma non si perde
+  const slowPayments = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const consoleError = console.error;
+    console.error = () => {};
+    const id = state.quotes[0].id;
+    const quote = () => state.quotes.find((q) => q.id === id);
+    const pay = (amount) => ({ amount, date: todayISO(), method: 'Bonifico', notes: '' });
+    const amounts = () => window.__inDb('quotes', id).payments.map((p) => p.amount).join(',');
+    const original = quote().payments;
+    const out = {};
+    await Store.saveQuote({ ...quote(), payments: [pay(50), pay(10)] });
+    let removing = handleAction('delete-payment', id + '|0');
+    await wait(100);
+    await Store.saveQuote({ ...quote(), payments: [...quote().payments, pay(20)] });
+    document.querySelector('#confirm-ok').click();
+    await removing;
+    out.kept = amounts();
+    removing = handleAction('delete-payment', id + '|0');
+    await wait(100);
+    document.querySelector('#confirm-ok').click();
+    await removing;
+    out.removed = amounts();
+    closeModal(document.querySelector('#payment-modal'));
+
+    // Tre tocchi con rete lenta su A, B, A: nessun falso avviso
+    const realSave = Store.saveIntervention;
+    const saves = [];
+    Store.saveIntervention = async (i) => { saves.push(i.id); await wait(150); };
+    const [a, b] = state.interventions;
+    const second = b || { ...a, id: 'altro' };
+    if (!b) state.interventions = state.interventions.concat(second);
+    await Promise.all([a.id, second.id, a.id].map((one) => handleAction('toggle-intervention', one)));
+    out.saves = saves.length;
+    Store.saveIntervention = realSave;
+    await Store.saveQuote({ ...quote(), payments: original });
+    await Store.loadAll();
+    console.error = consoleError;
+    return out;
+  })()`);
+  check('Pagamenti con rete lenta: nessuno sparisce, e tocchi incrociati senza falsi avvisi',
+    slowPayments.kept === '50,10,20' && slowPayments.removed === '10,20' && slowPayments.saves === 2, JSON.stringify(slowPayments));
+
   const quoteAfterDelete = await evaluate(`(async () => {
     const quote = state.quotes.find((q) => clientById(q.client_id));
     await Store.deleteClient(quote.client_id);
