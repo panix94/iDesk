@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v87` (pubblicata e raggiungibile il 24 dicembre 2026; le quattro aperture di prova sulla v87 non sono state fatte) |
+| **Sito online** | `idesk-v87`, appena superati i controlli di GitHub |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | 2.1a e 2.1b (via libera), 0.8d, 2.2 e 2.3 (da correggere), 2.4 (a metà) |
+| **Pronti ma non online** | Orari nell app (2.1b), poi 0.8d, 2.2, 2.3, 2.4 e 2.6 |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026, in locale: 185/185 su 2.1b (`1035dcc`), 186/186 su 0.8d (`8632967`), 188/188 su 2.2-2.3 (`59fb0e8`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
