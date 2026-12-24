@@ -3053,7 +3053,7 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Da proporre:** `schema.sql` non ha permessi espliciti nemmeno per le altre 9 tabelle: conta solo per una installazione nuova.
 
-**Pubblicazione:** l'utente ha detto sì ad attivare l'archivio sul database («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»).
+**Pubblicazione:** l'utente ha detto sì ad attivare l'archivio sul database («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»). Seconda revisione di `54a5177`: via libera, 49 prove su 49 in ogni modo di applicazione. Applicate le due migrazioni il 25 dicembre, prima al database di prova e poi a quello vero, con il flusso «Migrazioni Supabase».
 
 ---
 
