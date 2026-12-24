@@ -2930,6 +2930,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la seconda revisione
+
+**Revisione** di `1c257fe` (agente distinto da chi ha scritto): da correggere. Corretti:
+- `css/schede.css` - fra 769 e 959 px la barra in basso copriva «Aggiorna». Con l'avviso aperto c'è più spazio in fondo alla pagina, così gli ultimi pulsanti restano scoperti.
+- `js/auth.js`, `js/store.js` - «Aggiorna» aspetta anche il salvataggio dei Dati attività e non butta un modulo compilato e non salvato: prima chiede di salvarlo.
+- `js/auth.js` - l'avviso di una versione già pronta compare anche se lo scaricamento della successiva è fermo.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Resta, già presente prima:** nei 10 minuti dopo una visita il browser può dare ancora i file vecchi, e l'avviso arriva più tardi.
+
+**Test:** smoke locale 189/189, «Parte cloud saltata» in locale; ripetuta la prova in Chrome con il service worker vero, due finestre e senza rete.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -537,11 +537,12 @@ const Store = {
 /* Conta le scritture in corso (salvataggi, importazione, dati di esempio):
    finché ce n'è una, "Aggiorna" non ricarica la pagina (PWA-3). */
 let writesInProgress = 0;
+async function countWrite(write) {
+  writesInProgress += 1;
+  try { return await write(); } finally { writesInProgress -= 1; }
+}
 Object.keys(Store).filter((name) => name !== 'loadAll').forEach((name) => {
   const write = Store[name];
-  Store[name] = async function (...args) {
-    writesInProgress += 1;
-    try { return await write.apply(this, args); } finally { writesInProgress -= 1; }
-  };
+  Store[name] = function (...args) { return countWrite(() => write.apply(this, args)); };
 });
 Store.isWriting = () => writesInProgress > 0;

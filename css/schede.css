@@ -95,7 +95,10 @@
   background: #1f262e; color: #fff; font-weight: 600;
 }
 .update-banner[hidden] { display: none; }
-@media (max-width: 768px) {
+/* Spazio in fondo: gli ultimi pulsanti della pagina restano scoperti */
+body:has(.update-banner:not([hidden])) .content::after { content: ''; display: block; height: 76px; }
+/* Fin dove c'è la barra in basso */
+@media (max-width: 959px) {
   .update-banner { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media print { .update-banner { display: none; } }
