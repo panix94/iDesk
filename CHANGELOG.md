@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Righe più leggibili** in Soldi, Magazzino, Listino e nella finestra del
+  lavoro: nome sopra, dettaglio sotto, niente fuori dallo schermo.
 - **Collegamenti fissi**: il cliente di un lavoro e il lavoro di un
   intervento si scelgono alla creazione; in modifica si leggono ma non si
   cambiano.

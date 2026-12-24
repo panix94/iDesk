@@ -2458,6 +2458,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Soldi e Magazzino dentro lo schermo
+
+**Obiettivo:** le righe di Soldi e Magazzino uscivano dallo schermo a 360 px (`HANDOFF.md` §2).
+
+**Modifiche:**
+- `css/style.css` - la regola comune `.payment-row`: nome sopra e dettaglio sotto; sul telefono etichetta e pulsanti vanno sotto il testo, alti 44 px. L'etichetta «Sottoscorta» non copre più il dettaglio. Cache `idesk-v55`.
+- `tests/smoke.mjs` - un controllo nuovo su Soldi, Magazzino, Listino e finestra del lavoro a 360, 390 e 1366 px, con nomi e importi lunghi.
+
+**Scelte:** la stessa regola vale per tutte le liste con quelle righe, quindi si risolve anche DT-25 (nome e dettaglio attaccati) e la riga degli interventi nella finestra del lavoro, che usciva fino a 426 px.
+
+**Test:** smoke locale **154/154**, «Parte cloud saltata» in locale. Foto guardate a 1366 e 360 px.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`.
+
+**Prossimo:** passo 0.6a.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

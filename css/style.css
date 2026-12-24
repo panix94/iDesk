@@ -1316,10 +1316,22 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .job-thumb .icon-btn { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; min-width: 32px; background: var(--surface); border: 1px solid var(--line); }
 .payment-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .payment-row:last-child { border-bottom: 0; }
+/* Nome e dettaglio su due righe; un testo lungo va a capo (UI-8) */
+.payment-row .m-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.payment-row .m-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.payment-row .m-meta { font-size: .84rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.payment-row > .chip, .payment-row .m-amt { flex: none; white-space: nowrap; }
+/* Etichetta accanto al nome: bassa, per non coprire il dettaglio sotto */
+.payment-row .m-name .chip { display: inline-block; min-height: 0; padding: 1px 8px; font-size: .76rem; line-height: 1.5; white-space: nowrap; }
+/* Sul telefono testo sopra, etichetta e pulsanti sotto: niente esce dallo schermo */
+@media (max-width: 600px) {
+  .payment-row { flex-wrap: wrap; gap: 6px 8px; }
+  .payment-row .m-main { flex-basis: 100%; }
+  .payment-row .card-tools { gap: 8px; }
+  .payment-row .card-tools .icon-btn { width: 44px; height: 44px; min-width: 44px; }
+  .payment-row .btn.small { min-height: 44px; }
+}
 .cal-day-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; }
-.cal-day-row .m-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cal-day-row .m-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
-.cal-day-row .m-meta { font-size: .84rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .cal-day-row .chip { white-space: nowrap; }
 .cal-day-row .card-tools { flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 600px) {

@@ -1331,6 +1331,58 @@ async function run() {
     JSON.stringify(manyRows)
   );
 
+  // Righe di Soldi, Magazzino, Listino e finestra del lavoro: dentro lo schermo,
+  // nome e dettaglio staccati. Si confronta con la larghezza impostata.
+  await evaluate(`(async () => {
+    window.__rowIds = {};
+    const long = 'Studio Tecnico Associato Bianchi & Figli Srl';
+    await Store.saveMaterial({ name: 'Zz ' + long, quantity: 1, unit_cost: 123456.78, reorder_level: 5, supplier: long });
+    window.__rowIds.material = state.materials.find((m) => m.name === 'Zz ' + long).id;
+    await Store.saveEntry({ kind: 'spesa', amount: 123456.78, date: todayISO(), description: long, contact_name: long });
+    window.__rowIds.entry = state.entries.find((e) => e.description === long).id;
+    return true;
+  })()`);
+  const rowProblems = [];
+  let rowsSeen = 0;
+  for (const [width, mobile] of [[360, true], [390, true], [1366, false]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile });
+    for (const place of ['money', 'warehouse', 'settings', 'job']) {
+      await evaluate(place === 'job' ? `openJobModal(jobById(state.interventions[0].job_id))` : `showView('${place}')`);
+      await sleep(250);
+      const seen = await evaluate(`(() => {
+        const box = document.querySelector('${place === 'job' ? '#job-modal' : '#view-' + place}');
+        const rows = [...box.querySelectorAll('.payment-row')];
+        const bad = [];
+        rows.forEach((row) => {
+          const out = [...row.querySelectorAll('*')].some((el) => el.getBoundingClientRect().right > ${width} + 0.5);
+          const name = row.querySelector('.m-name').getBoundingClientRect();
+          const meta = row.querySelector('.m-meta').getBoundingClientRect();
+          const chip = row.querySelector('.m-name .chip');
+          if (out) bad.push('fuori');
+          if (meta.top < name.bottom - 0.5) bad.push('attaccati');
+          if (chip && chip.getBoundingClientRect().bottom > meta.top + 0.5) bad.push('etichetta sopra il testo');
+        });
+        if (document.documentElement.scrollWidth > ${width}) bad.push('pagina ' + document.documentElement.scrollWidth);
+        return { rows: rows.length, bad: [...new Set(bad)] };
+      })()`);
+      rowsSeen += seen.rows ? 1 : 0;
+      if (seen.bad.length) rowProblems.push(place + ' ' + width + ': ' + seen.bad.join(', '));
+      if (place === 'job') await evaluate(`closeModal(document.querySelector('#job-modal'))`);
+    }
+  }
+  await send('Emulation.clearDeviceMetricsOverride');
+  await evaluate(`(async () => {
+    await Store.deleteMaterial(window.__rowIds.material);
+    await Store.deleteEntry(window.__rowIds.entry);
+    showView('dashboard');
+    return true;
+  })()`);
+  check(
+    'Righe di Soldi, Magazzino, Listino e lavoro: dentro lo schermo, nome e dettaglio staccati',
+    rowsSeen === 12 && rowProblems.length === 0,
+    rowsSeen + ' schermate; ' + rowProblems.join(' | ')
+  );
+
   // Collegamenti fissi: si scelgono alla creazione e poi si leggono soltanto
   const fixedJob = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
