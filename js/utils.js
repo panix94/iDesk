@@ -301,6 +301,9 @@ function toast(message, type = 'info') {
 }
 
 /* ---------- Errori spiegati in parole semplici ---------- */
+/* Vale per le password nuove (SIC-10). Chi ne ha una più corta entra lo stesso. */
+const PASSWORD_MIN = 8;
+
 /* Vero se Supabase ha rifiutato la nuova password perché uguale alla attuale */
 function isSamePasswordError(err) {
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
@@ -317,7 +320,7 @@ function friendlyAuthError(err) {
   if (msg.includes('invalid login credentials')) return 'Email o password non corretti. Riprova.';
   if (msg.includes('email not confirmed')) return 'Devi prima confermare la tua email: controlla la posta e clicca il link ricevuto.';
   if (msg.includes('user already registered')) return 'Questa email è già registrata. Passa alla scheda “Accedi”.';
-  if (msg.includes('password should be at least')) return 'La password è troppo corta: servono almeno 6 caratteri.';
+  if (msg.includes('password should be at least')) return 'La password è troppo corta: servono almeno ' + PASSWORD_MIN + ' caratteri.';
   if (msg.includes('rate limit')) return 'Troppi tentativi in poco tempo. Aspetta qualche minuto e riprova.';
   if (msg.includes('failed to fetch') || msg.includes('network')) return 'Non riesco a collegarmi a Supabase. Controlla internet e l’indirizzo del progetto.';
   return 'Non sono riuscito a completare l’operazione. Controlla i dati e riprova.';
