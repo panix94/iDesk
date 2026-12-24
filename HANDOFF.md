@@ -9,9 +9,9 @@
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
 | **Sito online** | Versione `idesk-v55` |
-| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.5, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
+| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
 | **Fase attuale** | Fase 0, si riparte dai **lavori a metà** del §2 ([schede, piano §4](docs/PIANO-FUNZIONI.md)) |
-| **Pronti ma non online** | 0.6a, 0.6b, 0.8a, 0.8c, 0.8b: rami **solo su questo PC**, vedi §2 «Lavori a metà» |
+| **Pronti ma non online** | 0.6b, 0.8a, 0.8c, 0.8b: rami **solo su questo PC**, vedi §2 «Lavori a metà» |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
@@ -81,8 +81,7 @@ Sono tutti **delicati** (AGENTS §8): dopo le correzioni serve la revisione.
 
 | Ramo | Stato |
 |---|---|
-| `db/0-6a-updated-at` (`948ab8a`) | Migrazione `updated_at`. Revisione **approvata**. Mai applicata a Supabase, mai inviata a GitHub |
-| `feat/0-6b-modificato-altrove` (`8d8ead9`, parte da 0.6a) | Smoke 159/159. Revisione: **da correggere**, punto A |
+| `feat/0-6b-modificato-altrove` (`8d8ead9`) | Smoke 159/159. Revisione: **da correggere**, punto A |
 | `feat/0-8a-libreria-bloccata` (`d23d038`) | Smoke 156/156. Revisione: **da correggere**, punti B e C |
 | `feat/0-8c-password-8` (parte da 0.8a) | Smoke 158/158. **Non revisionato** |
 | `feat/0-8b-pagina-protetta` (parte da 0.8c) | Smoke 159/159. **Non revisionato** |
@@ -114,11 +113,8 @@ Controllo nuovo: sessione attiva e caricamento fallito.
 
 1. 0.8a corretto, poi 0.8c, poi 0.8b: una richiesta per passo. Dopo aver
    corretto 0.8a si uniscono le correzioni nei due rami successivi.
-2. 0.6a da solo. Unirlo a `main` fa partire la migrazione, prima sul database
-   di prova e poi su quello **vero**: il lancio della migrazione non è stato
-   autorizzato in questa sessione, quindi non è partita.
-3. 0.6b **solo dopo** che la migrazione sul database vero è verde: altrimenti
-   le modifiche a clienti, appartamenti, preventivi e soldi danno errore.
+2. 0.6b corretto. La migrazione 0.6a che gli serve è già applicata al
+   database di prova e a quello vero (24 dicembre 2026).
 
 I rami 0.6 e 0.8 usano gli stessi numeri di cache e toccano gli stessi
 documenti: chi arriva secondo unisce `main`, tiene la parte `LIBRARY` del
@@ -181,7 +177,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261223120000_dati_esempio.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261224100000_updated_at.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
 | Cache PWA | `idesk-v55` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |

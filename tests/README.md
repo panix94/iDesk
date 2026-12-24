@@ -95,6 +95,8 @@ Con le due variabili il test:
   elimina senza residui sul database di prova;
 - salva cliente, preventivo, lavoro e intervento e li rilegge dopo una
   ricarica della pagina;
+- controlla che ogni modifica aggiorni `updated_at` e che un'eliminazione
+  collegata non lo cambi;
 - controlla che l'utente B non veda i dati di A;
 - alla fine elimina entrambi gli utenti con `delete_my_account()`, anche
   se un controllo fallisce, e verifica che non possano più accedere.

@@ -608,6 +608,30 @@ async function cloudPart() {
       throw new Error('dati non riletti dopo la ricarica');
     }
 
+    // Passo 0.6a: updated_at lo scrive il database (DT-12)
+    const stamps = await evaluate(`(async () => {
+      const db = state.supa;
+      const step = async (query) => { const { data, error } = await query; if (error) throw error; return data; };
+      const client = state.clients.find((c) => c.name === 'Cliente Prova Cloud A');
+      const change = (notes) => step(db.from('clients').update({ notes, updated_at: '2001-01-01T00:00:00Z' })
+        .eq('id', client.id).select('updated_at').single());
+      const first = (await change('Prima modifica')).updated_at;
+      const second = (await change('Seconda modifica')).updated_at;
+      const temp = await step(db.from('clients').insert({ name: 'Cliente da eliminare', user_id: state.user.id }).select().single());
+      const quote = await step(db.from('quotes').insert({ number: 'T-06A', client_id: temp.id, user_id: state.user.id }).select().single());
+      await step(db.from('clients').delete().eq('id', temp.id));
+      const orphan = await step(db.from('quotes').select('client_id, updated_at').eq('id', quote.id).single());
+      await step(db.from('quotes').delete().eq('id', quote.id));
+      return {
+        read: client.updated_at, first, second,
+        growing: Date.parse(client.updated_at) < Date.parse(first) && first < second,
+        unlinked: orphan.client_id === null,
+        untouched: orphan.updated_at === quote.updated_at
+      };
+    })()`);
+    check('Parte cloud: ogni modifica aggiorna updated_at, scritto dal database', stamps.growing, JSON.stringify(stamps));
+    check("Parte cloud: un'eliminazione collegata non cambia updated_at", stamps.unlinked && stamps.untouched, JSON.stringify(stamps));
+
     const loggedOutAgain = await logoutUser();
     if (!loggedOutAgain) throw new Error('uscita utente A prima dell utente B non riuscita');
     const regB = await registerUser('b');

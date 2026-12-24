@@ -2497,6 +2497,39 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.6a: ultima modifica scritta dal database
+
+**Obiettivo:** preparare l'avviso «modificato altrove» (DT-12): ogni riga modificabile ha la data dell'ultima modifica, messa dal database.
+
+**Modifiche:**
+- `supabase/migrations/20261224100000_updated_at.sql` - `updated_at` su `clients`, `apartments`, `quotes`, `entries`; una sola funzione `set_updated_at()` collegata alle 8 tabelle modificabili. Solo aggiunte: nessun dato cancellato.
+- `supabase/schema.sql`, `docs/DATA-MODEL.md`, `supabase/migrations/README.md` - allineati.
+- `tests/smoke.mjs` - 2 controlli nella parte cloud.
+
+**Scelte:** quando si elimina un cliente, il database svuota da solo il collegamento nei suoi preventivi e lavori. Queste modifiche automatiche non cambiano `updated_at`, altrimenti il salvataggio dopo darebbe un falso avviso.
+
+**Test:** migrazione provata su un PostgreSQL temporaneo fuori dal progetto: database esistente con dati (applicata due volte) e installazione nuova, tutto come previsto. L'app non cambia.
+
+**Pubblicazione:** dopo la revisione: prima il database di prova, poi quello vero (flusso «Migrazioni Supabase»), poi `sh tests/pubblica.sh`.
+
+**Prossimo:** passo 0.6b.
+
+---
+
+## 24 dicembre 2026 - Passo 0.6a applicato ai database
+
+**Obiettivo:** attivare la migrazione `20261224100000_updated_at.sql`. L'utente ha confermato che nessun artigiano vero usa iDesk e ha autorizzato: «sì, applicala prima al database di prova e poi al vero».
+
+**Fatto:** flusso «Migrazioni Supabase» (esecuzione 51560366455) lanciato dal ramo: prima database di prova, poi quello vero, entrambi riusciti. Sul database di prova verificate 9 tabelle con RLS attiva. Aggiornato `HANDOFF.md`.
+
+**Test:** l'app non cambia. I 2 controlli cloud di 0.6a girano su GitHub con la pubblicazione, che va online solo se sono verdi.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`. L'unione rilancia il flusso delle migrazioni, che non ha più niente di nuovo da applicare.
+
+**Prossimo:** correggere 0.8a (`HANDOFF.md` §2, punti B e C).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
