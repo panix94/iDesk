@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v59` (nuovo aspetto); `idesk-v60` appena pubblicate le schermate nuove |
+| **Sito online** | `idesk-v81`, appena superati i controlli di GitHub |
 | **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
 | **Fase attuale** | Fase 0: revisione e pubblicazione della fila di rami del §2 |
-| **Pronti ma non online** | 0.8a, 0.8c, 0.8b, 0.6b: **in attesa di revisione**, rami **solo su questo PC**, vedi §2 |
+| **Pronti ma non online** | Correzioni alle schede: revisionate, ultime della fila |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
