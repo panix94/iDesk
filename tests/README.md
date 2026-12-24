@@ -195,7 +195,7 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 59. Righe di Soldi, Magazzino, Listino e finestra del lavoro dentro lo schermo
     a 360, 390 e 1366 px, con nome e dettaglio staccati.
 60. Passo 0.8a: libreria Supabase a versione esatta, integra e salvata per
-    l'uso senza rete.
+    l'uso senza rete; senza dati caricati un avviso con “Riprova”, mai l'app vuota.
 61. Nessun errore JavaScript.
 62. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;

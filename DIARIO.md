@@ -2498,6 +2498,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8a: correzioni della revisione
+
+**Obiettivo:** punti B e C di `HANDOFF.md` §2: chi era già entrato, senza rete vedeva l'app vuota.
+
+**Modifiche:**
+- `js/auth.js`, `index.html`, `js/events.js`, `css/style.css` - se il primo caricamento fallisce l'app non si mostra: avviso fisso «Sei offline: i tuoi dati sono al sicuro online» con «Riprova». Lo stesso se la sessione è scaduta e non si può rinnovare senza rete. Se il problema non è la rete, il testo cambia e compare «Esci».
+- `service-worker.js` - la libreria si salva con il controllo di integrità: una copia rovinata non si installa.
+- `tests/smoke.mjs` - due controlli nuovi.
+
+**Test:** smoke locale **158/158**, «Parte cloud saltata» in locale. Foto guardate a 390 e 360 px, solo Metro. Non provato spegnendo davvero la rete di un telefono.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

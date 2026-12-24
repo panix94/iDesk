@@ -1535,7 +1535,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; }
-  #app, #auth-screen, #splash,
+  #app, #auth-screen, #splash, #load-failed,
   .modal-backdrop, .toasts, .bottomnav, .bottom-menu, .bottom-sheet, .quick-menu { display: none !important; }
   #print-area { display: block !important; }
 }
