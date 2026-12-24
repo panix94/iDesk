@@ -9,7 +9,7 @@
 .modal form.reading > :not(.modal-view, .modal-tools, .view-actions) { display: none; }
 .modal-view { display: grid; gap: 14px; }
 .modal-view:empty { display: none; }
-.reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); border-bottom: 0; padding-bottom: 0; }
+.reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); border-bottom: 0; padding-bottom: 0; }
 .reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
 .view-actions .btn { min-height: 48px; }
 .view-actions .btn.primary { flex: 1 1 0; }
@@ -144,6 +144,13 @@ body:has(.update-banner:not([hidden])) .content::after { content: ''; display: b
   .calendar-grid .cal-ev.now { background: var(--primary); }
   .calendar-grid .cal-ev.late { background: var(--red); }
 }
+
+/* Il cliente nella scheda del lavoro */
+.client-line { display: flex; align-items: center; gap: 8px; }
+.client-line p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.client-line .row-sub { display: block; }
+.client-line .btn { flex: none; width: 48px; min-height: 48px; padding: 0; }
+form > .client-line, #job-client-line { margin-bottom: 16px; }
 
 /* Com'è andata un intervento */
 .outcome { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }

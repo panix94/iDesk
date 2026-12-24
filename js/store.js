@@ -235,6 +235,7 @@ const Store = {
     const { data, error } = await this.writeRow(table, record, payload);
     if (error) throw error;
     putRows(table, [data]);
+    return data;
   },
 
   async deleteRow(table, id) {
@@ -264,11 +265,11 @@ const Store = {
     return rows.map((row) => row.id);
   },
 
-  async saveClient(client) { await this.saveRow('clients', client); },
+  async saveClient(client) { return this.saveRow('clients', client); },
 
   async deleteClient(id) { await this.deleteRow('clients', id); },
 
-  async saveApartment(apartment) { await this.saveRow('apartments', apartment); },
+  async saveApartment(apartment) { return this.saveRow('apartments', apartment); },
 
   async deleteApartment(id) { await this.deleteRow('apartments', id); },
 

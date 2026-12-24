@@ -84,9 +84,9 @@ function onDocumentClick(event) {
     return;
   }
 
-  const aptResult = event.target.closest('[data-apt-result]');
-  if (aptResult) {
-    applyApartmentResult(aptSearchResults[Number(aptResult.getAttribute('data-apt-result'))]);
+  const addressHit = event.target.closest('[data-address-hit]');
+  if (addressHit) {
+    pickAddress(addressHit);
     return;
   }
 
@@ -117,7 +117,7 @@ function onDocumentChange(event) {
     fillApartmentSelect($('#quote-apartment'), event.target.value, '');
   }
   if (event.target.id === 'job-client') {
-    fillApartmentSelect($('#job-apartment'), event.target.value, '');
+    fillJobApartment(event.target.value, '');
   }
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
@@ -610,6 +610,7 @@ function bindEvents() {
       await saveBusinessProfile(profile);
       logoDraft = undefined;
       renderLogoPreview();
+      updateModeUI();
       toast('Dati attività salvati.', 'success');
     } catch (err) {
       console.error(err);
@@ -823,30 +824,9 @@ function bindEvents() {
   const apartmentForm = $('#apartment-form');
   if (apartmentForm) apartmentForm.addEventListener('submit', handleApartmentSubmit);
 
-  const aptSearchBtn = $('#btn-apt-search');
-  if (aptSearchBtn) {
-    aptSearchBtn.addEventListener('click', () => {
-      const input = $('#apt-search');
-      searchApartmentsOnline(input ? input.value : '');
-    });
-  }
-
-  const aptSearchInput = $('#apt-search');
-  if (aptSearchInput) {
-    aptSearchInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        searchApartmentsOnline(aptSearchInput.value);
-      }
-    });
-    aptSearchInput.addEventListener('input', () => {
-      clearTimeout(aptSearchTimer);
-      const query = aptSearchInput.value.trim();
-      if (query.length >= 6) {
-        aptSearchTimer = setTimeout(() => searchApartmentsOnline(query), 800);
-      }
-    });
-  }
+  ['#apt-address', '#client-address'].forEach((sel) => {
+    $(sel).addEventListener('input', (event) => typeAddress(event.target));
+  });
 
   ['#apt-address', '#apt-city', '#apt-postal'].forEach((sel) => {
     const el = $(sel);

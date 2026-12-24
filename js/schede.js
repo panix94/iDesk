@@ -84,6 +84,14 @@ function jobStepsHtml(job, quote, next) {
     viewButton('new-intervention', job.id, 'plus', 'Nuovo intervento', 'small ghost');
 }
 
+/* Il cliente del lavoro: nome e, se ha un telefono, Chiama e WhatsApp */
+function jobClientLine(job) {
+  const phone = clientPrimaryPhone(clientById(job.client_id));
+  return '<div class="client-line"><p><span class="row-sub">Cliente</span> <strong>' + esc(clientName(job.client_id)) + '</strong></p>' +
+    (phone ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '" aria-label="Chiama">' + ICONS.phone + '</a>' +
+      '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICONS.chat + '</a>' : '') + '</div>';
+}
+
 /* L'intervento da portare avanti: quello iniziato, altrimenti il prossimo. */
 function currentIntervention(jobId) {
   return interventionsForJob(jobId).find((i) => interventionPhase(i) === 'In corso') || nextInterventionForJob(jobId);
@@ -93,19 +101,22 @@ function fillJobCard(job) {
   const quote = job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
   const next = currentIntervention(job.id);
   const materials = jobMaterialCost(job.id);
-  const expenses = jobLinkedExpenses(job.id);
+  const expenses = jobLinkedEntries(job.id, 'spesa');
+  const income = jobLinkedEntries(job.id, 'entrata');
   const photos = normalizePhotos(job.photos);
+  const apartment = apartmentById(job.apartment_id);
   const address = interventionAddress(job);
   const money = (quote && quote.status === 'Accettato'
     ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteRemaining(quote))) : '') +
+    (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
   const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, quote, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
     (photos.length ? viewCard('Foto', '<div class="view-photos">' + photos.map((p) =>
       '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + '</div>') : '');
-  fillCard($('#job-modal'), job.title || 'Lavoro', [clientName(job.client_id), address].filter(Boolean).join(', '),
-    '', body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
+  fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address].filter(Boolean).join(', ') || 'Senza appartamento',
+    viewCard('', jobClientLine(job)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')
       : viewButton('close-job', job.id, 'check', 'Chiudi lavoro', 'ghost')));
 }

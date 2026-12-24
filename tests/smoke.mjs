@@ -355,15 +355,18 @@ async function cloudPart() {
       check('Parte cloud: lavoro salvato nel database di prova', false, 'modulo lavoro non aperto');
       throw new Error('modulo lavoro non aperto');
     }
-    await evaluate(`(() => {
+    await evaluate(`(async () => {
+      await Store.saveApartment({ client_id: state.clients[0].id, address: 'Via Cloud 1' });
       document.querySelector('#job-title').value = 'Lavoro Prova Cloud A';
       const select = document.querySelector('#job-client');
       select.value = state.clients[0].id;
+      fillJobApartment(select.value, '');
       document.querySelector('#job-form').requestSubmit();
       return true;
     })()`);
     const jobSaved = !!(await waitForValue(`state.jobs.length === 1 &&
-      state.jobs[0].title === 'Lavoro Prova Cloud A' && state.jobs[0].client_id === state.clients[0].id`, 20000));
+      state.jobs[0].title === 'Lavoro Prova Cloud A' && state.jobs[0].client_id === state.clients[0].id &&
+      state.jobs[0].apartment_id === state.apartments[0].id`, 20000));
     check('Parte cloud: lavoro salvato nel database di prova', jobSaved);
     if (!jobSaved) throw new Error('lavoro non salvato nel database di prova');
 
@@ -1073,7 +1076,7 @@ async function run() {
 
   // Passo 0.2: nel codice dell'app non restano la modalità locale né i suoi dati.
   const appSource = await evaluate(`(async () => {
-    const files = ['index.html', 'js/utils.js', 'js/store.js', 'js/auth.js', 'js/render.js', 'js/modals.js', 'js/actions.js', 'js/print.js', 'js/events.js'];
+    const files = ['index.html', 'js/utils.js', 'js/store.js', 'js/auth.js', 'js/render.js', 'js/indirizzi.js', 'js/modals.js', 'js/actions.js', 'js/print.js', 'js/events.js'];
     const parts = await Promise.all(files.map((name) => fetch(name, { cache: 'no-store' }).then((r) => r.text())));
     return parts.join('\\n');
   })()`);
@@ -1493,11 +1496,13 @@ async function run() {
   const fixedJob = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const client = document.querySelector('#job-client');
-    const hint = document.querySelector('#job-client-fixed');
+    const field = document.querySelector('#job-client-field');
+    const line = document.querySelector('#job-client-line');
     const job = state.jobs.find((j) => j.title === 'Lavoro 03');
     const other = state.clients.find((c) => c.id !== job.client_id);
     openJobModal(job);
-    const edit = { locked: client.disabled, hint: !hint.hidden, shown: client.selectedOptions[0].textContent, value: client.value === job.client_id };
+    const edit = { name: field.hidden && !line.hidden && line.querySelector('strong').textContent, links: line.querySelectorAll('a').length,
+      select: !document.querySelector('#job-apartment').hidden, home: document.querySelector('#job-apartment-name').textContent, words: line.textContent.includes('non si cambia') };
     client.value = other.id;
     document.querySelector('#job-title').value = 'Lavoro 03 rivisto';
     document.querySelector('#job-form').requestSubmit();
@@ -1505,7 +1510,7 @@ async function run() {
     const saved = state.jobs.find((j) => j.id === job.id);
     const out = { edit, title: saved.title, kept: saved.client_id === job.client_id };
     openJobModal(null);
-    out.create = { locked: client.disabled, hint: !hint.hidden };
+    out.create = !field.hidden && line.hidden;
     closeModal(document.querySelector('#job-modal'));
     await Store.saveJob({ ...saved, title: 'Lavoro 03', apartment_id: job.apartment_id });
     out.same = await window.__same();
@@ -1513,9 +1518,8 @@ async function run() {
   })()`);
   check(
     'Lavoro: in modifica il cliente si legge ma non si cambia',
-    fixedJob.edit.locked && fixedJob.edit.hint && fixedJob.edit.shown === 'Molti 03' && fixedJob.edit.value &&
-      fixedJob.title === 'Lavoro 03 rivisto' && fixedJob.kept &&
-      !fixedJob.create.locked && !fixedJob.create.hint && fixedJob.same,
+    fixedJob.edit.name === 'Molti 03' && fixedJob.edit.links === 2 && !fixedJob.edit.select && fixedJob.edit.home === 'Casa 03' && !fixedJob.edit.words &&
+      fixedJob.title === 'Lavoro 03 rivisto' && fixedJob.kept && fixedJob.create && fixedJob.same,
     JSON.stringify(fixedJob)
   );
 
@@ -2584,7 +2588,7 @@ async function run() {
     return {
       inlineRan: !!window.__inlineRan, outside, blocked,
       scripts: part('script-src'),
-      connects: [getConfig().url, new URL(NOMINATIM_SEARCH_URL).origin, new URL(PHOTON_SEARCH_URL).origin]
+      connects: [getConfig().url, new URL(PHOTON_SEARCH_URL).origin]
         .every((url) => part('connect-src').includes(url)),
       photos: ['data:', 'blob:', getConfig().url].every((src) => part('img-src').includes(src)),
       publicPages: Object.values(pages).every((p) => p.startsWith("default-src 'none'"))
@@ -2597,7 +2601,7 @@ async function run() {
     JSON.stringify(csp));
 
   // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
-  const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
+  const appSources = ['actions', 'auth', 'events', 'home', 'indirizzi', 'modals', 'render', 'store', 'utils']
     .map((name) => readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8')).join('\n');
   const noFallback = await evaluate(`(async () => {
     const calls = await window.__count(() => Store.loadAll());
@@ -2714,10 +2718,33 @@ async function run() {
   // Lavoro
   await evaluate(`document.querySelector('[data-action="new-job"]').click()`);
   await sleep(300);
-  await evaluate(`(() => {
-    document.querySelector('#job-title').value = 'Tapparella camera';
-    const select = document.querySelector('#job-client');
+  const jobNeeds = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const shown = (s) => q(s).getClientRects().length > 0;
+    q('#job-title').value = 'Tapparella camera';
+    const out = { before: !shown('#job-apartment-field') };
+    q('#job-form').requestSubmit();
+    await wait(100);
+    out.client = q('#toast-root, #toasts, body').textContent.includes('Scegli il cliente del lavoro');
+    const select = q('#job-client');
     select.value = select.options[1].value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    q('#job-form').requestSubmit();
+    await wait(100);
+    out.none = shown('#job-apartment-new') && !shown('#job-apartment') && state.jobs.length === 0;
+    q('#job-apartment-new').click();
+    await wait(100);
+    q('#apt-address').value = 'Via Prima 1';
+    q('#apartment-form').requestSubmit();
+    await wait(500);
+    out.only = !q('#job-modal').hidden && !shown('#job-apartment') && q('#job-apartment-name').textContent === 'Via Prima 1' && q('#job-title').value === 'Tapparella camera';
+    out.zero = state.apartments[0].lat === null;
+    return out;
+  })()`);
+  check('Un lavoro ha sempre cliente e appartamento: si aggiunge dal modulo, uno solo si legge e basta',
+    Object.values(jobNeeds).every(Boolean), JSON.stringify(jobNeeds));
+  await evaluate(`(() => {
     document.querySelector('#job-form').requestSubmit();
     return true;
   })()`);
@@ -2727,7 +2754,7 @@ async function run() {
     count: state.jobs.length,
     status: state.jobs[0] && state.jobs[0].status
   })`);
-  check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
+  check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare' && await evaluate(`state.jobs[0].apartment_id === state.apartments[0].id`));
 
   // Lo stato si capisce dagli interventi; si chiude e si riapre dalla scheda
   const derived = await evaluate(`(async () => {
@@ -3277,24 +3304,108 @@ async function run() {
   const manualApartment = await evaluate(`({
     count: state.apartments.length,
     verified: state.apartments[0] && state.apartments[0].verified,
-    hasSearch: !!document.querySelector('#btn-apt-search')
+    label: document.querySelector('#apt-label').compareDocumentPosition(document.querySelector('#apt-address')) === Node.DOCUMENT_POSITION_PRECEDING && document.querySelector('label[for="apt-label"]').textContent === 'Etichetta appartamento'
   })`);
 
   check(
     'Appartamento salvato a mano (non verificato)',
-    manualApartment.count === 1 && manualApartment.verified === false && manualApartment.hasSearch
+    manualApartment.count === 2 && manualApartment.verified === false && manualApartment.label
   );
 
-  // Risultato del motore online applicato: diventa verificato con coordinate
-  await evaluate(`document.querySelector('[data-action="edit-apartment"]').click()`);
-  await sleep(400);
-  await evaluate(`applyApartmentResult({
-    lat: '45.4642',
-    lon: '9.1900',
-    display_name: 'Via Roma 1, 20121 Milano, Italia',
-    address: { road: 'Via Roma', house_number: '1', postcode: '20121', city: 'Milano' }
-  })`);
-  await sleep(300);
+  // Ricerca automatica mentre si scrive (Photon simulato): nessun pulsante,
+  // il civico scritto non si perde, le risposte in ritardo si scartano
+  const addressSearch = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    window.__origFetch = window.fetch;
+    const asked = [];
+    const feature = (props, at) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at || [9.19, 45.4642] }, properties: { countrycode: 'IT', ...props } });
+    let answer = [];
+    let slow = 0;
+    window.fetch = async (url, options) => {
+      if (!String(url).startsWith(PHOTON_SEARCH_URL)) return window.__origFetch(url, options);
+      asked.push(decodeURIComponent(String(url).split('q=')[1].split('&')[0]));
+      const now = answer;
+      if (slow) await wait(slow);
+      if (now === 'errore') throw new TypeError('Failed to fetch');
+      return { ok: true, json: async () => ({ features: now }) };
+    };
+    const type = async (sel, text, pause) => { q(sel).value = text; q(sel).dispatchEvent(new Event('input', { bubbles: true })); await wait(pause === undefined ? 550 : pause); };
+    const hits = (sel) => [...document.querySelectorAll(sel + ' .apt-result')].map((b) => b.textContent);
+    window.__closeSearch = () => { window.fetch = window.__origFetch; };
+
+    q('[data-action="edit-apartment"]').click();
+    await wait(200);
+    answer = [feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' }), feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' }),
+      feature({ name: 'Via Roma', city: 'Koper', countrycode: 'SI' }), feature({ street: '<b>Via Roma</b>', housenumber: '12/b', city: 'Monza', postcode: '20900' })];
+    await type('#apt-address', 'Via', 550);
+    out.short = asked.length === 0;
+    await type('#apt-address', 'Via Rom', 50);
+    await type('#apt-address', 'Via Roma 12/b Milano');
+    out.once = asked.length === 1 && asked[0] === 'Via Roma 12/b Milano';
+    const list = hits('#apt-suggestions');
+    out.list = list.length === 2 && list[0].startsWith('Via Roma 12/b 20121 Milano') && list[1].startsWith('<b>Via Roma</b> 12/b');
+    q('#apt-label').value = '';
+    document.querySelector('#apt-suggestions .apt-result').click();
+    out.number = q('#apt-address').value === 'Via Roma 12/b' && q('#apt-verified-status').textContent.includes('numero civico');
+    out.label = q('#apt-label').value === '';
+    out.closed = hits('#apt-suggestions').length === 0;
+    /* Prima la via giusta, anche se un'altra ha lo stesso civico */
+    answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' }), feature({ name: 'Vico di San Donato', city: 'Genova' })];
+    await type('#apt-address', 'vico san donato 5 genova');
+    out.order = hits('#apt-suggestions')[0].startsWith('Vico di San Donato 5');
+    /* Civico sconosciuto alla mappa: si richiede la via da sola */
+    answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' })];
+    asked.length = 0;
+    await type('#apt-address', 'vico san donato 5 genova');
+    out.again = asked.join('|') === 'vico san donato 5 genova|vico san donato genova';
+    /* Risposta lenta di un testo vecchio */
+    slow = 300;
+    await type('#apt-address', 'Via Vecchia', 450);
+    slow = 0;
+    answer = [feature({ street: 'Via Nuova', housenumber: '5', city: 'Lodi' })];
+    await type('#apt-address', 'Via Nuova 5');
+    out.late = hits('#apt-suggestions').join().startsWith('Via Nuova 5');
+    out.manual = q('#apt-verified').value === '0';
+    const consoleError = console.error;
+    console.error = () => {};
+    answer = 'errore';
+    await type('#apt-address', 'Via Senza Rete 3');
+    console.error = consoleError;
+    out.offline = q('#apt-suggestions').textContent.includes('a mano') && q('#apt-address').value === 'Via Senza Rete 3';
+    answer = [];
+    await type('#apt-address', 'Via Inesistente 3');
+    out.empty = q('#apt-suggestions').textContent.includes('Nessun indirizzo');
+    answer = [feature({ street: 'Via Roma', housenumber: '1', city: 'Milano', postcode: '20121' })];
+    await type('#apt-address', 'Via Roma 1 Milano');
+    q('#apt-suggestions .apt-result').click();
+    q('#apt-label').value = 'Casa Via Roma';
+    window.__setAnswer = (value) => { answer = value; };
+    window.__typeAddress = type;
+    window.__feature = feature;
+    return out;
+  })()`);
+  check('Indirizzi: ricerca automatica, civico tenuto, risposte vecchie scartate, senza rete si scrive a mano',
+    Object.values(addressSearch).every(Boolean), JSON.stringify(addressSearch));
+
+  // Un indirizzo vero di Genova, scritto a metà e senza città
+  const photonApplied = await evaluate(`(async () => {
+    const q = (s) => document.querySelector(s);
+    const keep = ['#apt-address', '#apt-city', '#apt-postal', '#apt-lat', '#apt-lng'].map((s) => [s, q(s).value]);
+    window.__setAnswer([window.__feature({ osm_type: 'W', osm_id: 295298467, name: 'Vico di San Donato', city: 'Genova', postcode: '16123' }, [8.9318006, 44.4054927])]);
+    await window.__typeAddress('#apt-address', 'Vico San Donato');
+    q('#apt-suggestions .apt-result').click();
+    const out = { address: q('#apt-address').value, city: q('#apt-city').value, verified: q('#apt-verified').value, lat: q('#apt-lat').value };
+    keep.forEach(([s, value]) => { q(s).value = value; });
+    return out;
+  })()`);
+  check(
+    'Risultato Photon applicato (Genova, verificato)',
+    photonApplied.city === 'Genova' && photonApplied.address === 'Vico di San Donato' &&
+      photonApplied.verified === '1' && photonApplied.lat === '44.4054927',
+    JSON.stringify(photonApplied)
+  );
 
   const verifiedFields = await evaluate(`({
     flag: document.querySelector('#apt-verified').value,
@@ -3323,71 +3434,124 @@ async function run() {
       savedApartment.source === 'online'
   );
 
-  // Ricerca online con due motori (fetch simulato): OpenStreetMap da solo
-  // trova solo il Molise, Photon aggiunge Genova; i doppioni spariscono.
-  await evaluate(`(() => {
-    window.__origFetch = window.fetch;
-    window.fetch = async (url) => {
-      const u = String(url);
-      if (u.includes('photon.komoot.io')) {
-        return { ok: true, json: async () => ({ type: 'FeatureCollection', features: [
-          { type: 'Feature', geometry: { type: 'Point', coordinates: [8.9318006, 44.4054927] },
-            properties: { osm_type: 'W', osm_id: 295298467, name: 'Vico di San Donato', city: 'Genova', postcode: '16123', country: 'Italia', countrycode: 'IT' } },
-          { type: 'Feature', geometry: { type: 'Point', coordinates: [14.9123183, 41.9124230] },
-            properties: { osm_type: 'W', osm_id: 723476504, name: 'Vico San Donato', city: 'Guglionesi', postcode: '86034', country: 'Italia', countrycode: 'IT' } },
-          { type: 'Feature', geometry: { type: 'Point', coordinates: [-90, 40] },
-            properties: { osm_type: 'N', osm_id: 999, name: 'Vico San Donato', city: 'Genova', country: 'United States', countrycode: 'US' } }
-        ] }) };
-      }
-      if (u.includes('nominatim.openstreetmap.org')) {
-        return { ok: true, json: async () => ([
-          { lat: '41.9124230', lon: '14.9123183', osm_type: 'way', osm_id: 723476504,
-            display_name: 'Vico San Donato, Guglionesi, Campobasso, Molise, Italia',
-            address: { road: 'Vico San Donato', town: 'Guglionesi', postcode: '86034' } }
-        ]) };
-      }
-      return window.__origFetch(url);
-    };
-    return true;
+  // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
+  const jobCard = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const keep = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'profile'].map((k) => [k, state[k]]);
+    const view = state.view;
+    const real = Store.saveEntry;
+    const out = {};
+    closeModal(q('#apartment-modal'));
+    const photo = 'data:image/png;base64,iVBORw0KGgo=';
+    state.clients = [{ id: 'k1', name: 'Rossi <b>x</b>', phones: ['+39 333 1112223'], phone: '+39 333 1112223' }];
+    state.apartments = [{ id: 'a1', client_id: 'k1', label: '', address: 'Via Uno 1' }, { id: 'a2', client_id: 'k1', label: 'Mare', address: 'Via Due 2' }];
+    state.quotes = [{ id: 'q1', client_id: 'k1', number: '9', status: 'Accettato', date: todayISO(), total: 100, lines: [], payments: [] },
+      { id: 'q2', client_id: 'k1', number: '10', status: 'Bozza', date: todayISO(), total: 50, lines: [], payments: [] }];
+    state.jobs = [{ id: 'j1', title: 'Con preventivo', client_id: 'k1', apartment_id: 'a1', quote_id: 'q1', status: 'Da iniziare', photos: [{ data_url: photo }] },
+      { id: 'j2', title: 'Senza preventivo', client_id: 'k1', apartment_id: 'a2', quote_id: null, status: 'Da iniziare', photos: [] }];
+    state.entries = [];
+    out.book = clientLinkParts('k1', false).parts.join() === '1 preventivo,2 lavori' && clientLinkParts('k1', true).quotes === 2;
+    showView('jobs');
+    out.list = !q('#jobs-list img');
+    openJobModal(state.jobs[0]);
+    const tools = [...document.querySelectorAll('#job-modal .modal-tools .btn')].map((b) => b.textContent.trim());
+    out.tools = tools.includes('Spesa') && tools.includes('Pagamento') && !tools.includes('Chiama');
+    const line = q('#job-modal .view-top .client-line');
+    out.client = line.textContent.includes('Rossi <b>x</b>') && [...line.querySelectorAll('a')].map((a) => a.getAttribute('aria-label')).join() === 'Chiama,WhatsApp';
+    out.photo = !!q('#job-modal .view-photos img');
+    /* Dal preventivo senza appartamento: si apre il modulo già scritto */
+    state.quotes[1].status = 'Accettato';
+    state.quotes[1].apartment_id = null;
+    await handleAction('create-job-from-quote', 'q2');
+    out.fromQuote = q('#job-quote-id').value === 'q2' && q('#job-client-field').hidden && !q('#job-apartment').hidden && q('#job-apartment').value === '' && state.jobs.length === 2;
+    openJobModal(state.jobs[0]);
+    q('#job-modal [data-action="job-payment"]').click();
+    out.quotePayment = !q('#payment-modal').hidden && paymentQuoteId === 'q1';
+    closeModal(q('#payment-modal'));
+    closeModal(q('#job-modal'));
+    openJobModal(state.jobs[1]);
+    out.choice = !q('#job-apartment').hidden && q('#job-apartment').value === 'a2';
+    const saved = [];
+    Store.saveEntry = async (entry) => { saved.push(entry); state.entries = state.entries.concat({ ...entry, id: 'e' + saved.length }); };
+    for (const [action, amount] of [['job-payment', '80'], ['job-expense', '30']]) {
+      q('#job-modal [data-action="' + action + '"]').click();
+      q('#entry-amount').value = amount;
+      q('#entry-form').requestSubmit();
+      await wait(100);
+    }
+    Store.saveEntry = real;
+    out.entries = saved.map((e) => [e.kind, Number(e.amount), e.job_id].join()).join('|') === 'entrata,80,j2|spesa,30,j2';
+    const money = q('#job-modal .view-body').textContent;
+    out.money = money.includes('80,00') && money.includes('30,00');
+    closeModal(q('#job-modal'));
+    await handleAction('delete-apartment', 'a1');
+    out.kept = q('#confirm-modal').hidden && state.apartments.length === 2;
+    state.profile = { ...state.profile, name: 'Rossi <i>Srl</i>', logo: photo };
+    updateModeUI();
+    out.side = q('#side-user-name').textContent === 'Rossi <i>Srl</i>' && !!q('#side-avatar img') && !q('#side-mode');
+    state.profile = { ...state.profile, name: '', logo: '' };
+    updateModeUI();
+    out.sideEmpty = q('#side-user-name').textContent === 'La tua attività' && q('#side-avatar').textContent === 'L';
+    keep.forEach(([k, v]) => { state[k] = v; });
+    updateModeUI();
+    showView(view);
+    return out;
   })()`);
+  check('Scheda del lavoro: spesa e pagamento, cliente con i suoi pulsanti; foto, rubrica e menu laterale',
+    Object.values(jobCard).every(Boolean), JSON.stringify(jobCard));
 
-  await evaluate(`openApartmentModal(null, state.clients[0].id)`);
-  await sleep(400);
-  await evaluate(`searchApartmentsOnline('Vico San Donato')`);
-  await sleep(400);
-
-  const aptSearchMerged = await evaluate(`({
-    count: aptSearchResults.length,
-    text: document.querySelector('#apt-suggestions').textContent
-  })`);
-
-  check(
-    'Ricerca indirizzi: due motori uniti, Genova trovata',
-    aptSearchMerged.count === 2 &&
-      aptSearchMerged.text.includes('Genova') &&
-      aptSearchMerged.text.includes('Vico di San Donato'),
-    'count=' + aptSearchMerged.count
-  );
-
-  await evaluate(`applyApartmentResult(aptSearchResults[1])`);
-  await sleep(300);
-
-  const aptPhotonApplied = await evaluate(`({
-    address: document.querySelector('#apt-address').value,
-    city: document.querySelector('#apt-city').value,
-    verified: document.querySelector('#apt-verified').value
-  })`);
-
-  check(
-    'Risultato Photon applicato (Genova, verificato)',
-    aptPhotonApplied.city === 'Genova' &&
-      aptPhotonApplied.address.includes('Vico di San Donato') &&
-      aptPhotonApplied.verified === '1',
-    JSON.stringify(aptPhotonApplied)
-  );
-
-  await evaluate(`window.fetch = window.__origFetch; closeModal(document.querySelector('#apartment-modal'))`);
-  await sleep(300);
+  // Nuovo cliente: l'indirizzo scelto dall'elenco diventa anche un appartamento
+  const clientHomeSaved = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const before = { clients: state.clients.map((c) => c.id), apartments: state.apartments.map((a) => a.id) };
+    const out = {};
+    const fill = async (name, home) => {
+      openClientModal(null);
+      q('#client-name').value = name;
+      await window.__typeAddress('#client-address', 'Via Po 7 Torino');
+      q('#client-suggestions .apt-result').click();
+      q('#client-home').checked = home;
+    };
+    const mine = (name) => { const c = state.clients.find((x) => x.name === name); return state.apartments.filter((a) => a.client_id === c.id); };
+    window.__setAnswer([window.__feature({ name: 'Via Po', city: 'Torino', postcode: '10123' })]);
+    await fill('Con Casa', true);
+    out.text = q('#client-address').value === 'Via Po 7, 10123 Torino';
+    window.__fakeCalls = [];
+    q('#client-form').requestSubmit();
+    await wait(500);
+    const calls = window.__fakeCalls.length;
+    const [home] = mine('Con Casa');
+    out.saved = !!home && home.address === 'Via Po 7' && home.city === 'Torino' && home.verified === true && home.label === '';
+    out.calls = calls === 2;
+    await fill('Senza Casa', false);
+    q('#client-form').requestSubmit();
+    await wait(500);
+    out.optional = mine('Senza Casa').length === 0;
+    /* Appartamento non salvato: il cliente c'è, si riprova solo l'appartamento */
+    const consoleError = console.error;
+    console.error = () => {};
+    await fill('Casa a Meta', true);
+    window.__fakeFail = { table: 'apartments', op: 'insert' };
+    q('#client-form').requestSubmit();
+    await wait(500);
+    window.__fakeFail = null;
+    console.error = consoleError;
+    out.half = state.clients.filter((c) => c.name === 'Casa a Meta').length === 1 && !q('#apartment-modal').hidden && q('#apt-address').value === 'Via Po 7';
+    q('#apartment-form').requestSubmit();
+    await wait(500);
+    out.retry = mine('Casa a Meta').length === 1;
+    openClientModal(state.clients[0]);
+    out.editing = q('#client-home-field').hidden;
+    closeModal(q('#client-modal'));
+    window.__closeSearch();
+    for (const c of state.clients.filter((x) => !before.clients.includes(x.id))) await Store.deleteClient(c.id);
+    out.clean = state.apartments.length === before.apartments.length;
+    return out;
+  })()`);
+  check('Nuovo cliente: l’indirizzo si salva anche come appartamento, solo se scelto, e un errore non perde niente',
+    Object.values(clientHomeSaved).every(Boolean), JSON.stringify(clientHomeSaved));
 
   // Collegamento appartamento sul preventivo accettato
   const apartmentId = await evaluate(`state.apartments[0].id`);
@@ -4776,7 +4940,7 @@ async function run() {
     })()`);
     for (const [view, list, modal, wanted] of [
       ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
-      ['jobs', '#jobs-list', '#job-modal', 'job-photo,duplicate-job,edit-card,close-job']]) {
+      ['jobs', '#jobs-list', '#job-modal', 'job-expense,job-payment,job-photo,duplicate-job,edit-card,close-job']]) {
       await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
       await sleep(250);
       const row = await evaluate(`(() => {
@@ -4947,6 +5111,8 @@ async function run() {
     closeModal(quoteModal);
 
     // Rete lenta: "Crea il lavoro" toccato due volte
+    quote.apartment_id = 'fa';
+    state.quotes = [quote];
     state.jobs = [];
     let created = 0;
     Store.saveJob = async (j) => { created += 1; await wait(200); state.jobs = state.jobs.concat({ ...j, id: 'new' + created }); };
@@ -5038,7 +5204,9 @@ async function run() {
     Store.saveJob = async (job) => { saves.push({ photos: job.photos.length, notes: job.notes }); };
     renderCurrentView = () => {};
     const submit = () => handleJobSubmit({ preventDefault() {}, target: form });
+    const linked = () => { const home = state.apartments[0]; document.querySelector('#job-client').value = home.client_id; fillJobApartment(home.client_id, home.id); };
     openJobModal(null);
+    linked();
     document.querySelector('#job-title').value = 'Prova';
     addJobPhotos([file(), file()]);
     addJobPhotos([file()]);
@@ -5050,6 +5218,7 @@ async function run() {
     out.closed = modal.hidden && !form.querySelector('button[type="submit"]').disabled;
     // Finestra chiusa nell'attesa: niente salvataggio
     openJobModal(null);
+    linked();
     document.querySelector('#job-title').value = 'Prova';
     addJobPhotos([file()]);
     const dropped = submit();

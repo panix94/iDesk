@@ -757,10 +757,12 @@ function renderMoney() {
 
 /* ---------- Clienti ---------- */
 /* Conteggi di preventivi e lavori collegati, usati dalla rubrica (etichetta)
-   e dalla scheda (nota "non eliminabile" e regola di eliminazione). */
+   e dalla scheda (nota "non eliminabile" e regola di eliminazione). In rubrica
+   (withState false) un preventivo diventato lavoro conta solo come lavoro;
+   per eliminare il cliente contano tutti. */
 function clientLinkParts(clientId, withState) {
   const jobs = state.jobs.filter((j) => j.client_id === clientId).length;
-  const quotes = state.quotes.filter((q) => q.client_id === clientId).length;
+  const quotes = state.quotes.filter((q) => q.client_id === clientId && (withState || !jobFromQuote(q.id))).length;
   const parts = [];
   const stateWord = (n) => (withState ? (n === 1 ? ' collegato' : ' collegati') : '');
   if (quotes > 0) parts.push(quotes + (quotes === 1 ? ' preventivo' : ' preventivi') + stateWord(quotes));
@@ -1145,9 +1147,8 @@ function renderJobs() {
 
   list.innerHTML = filtered.map((j) => {
     const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
-    const photos = normalizePhotos(j.photos);
     const matCost = jobMaterialCost(j.id);
-    const linkedExp = jobLinkedExpenses(j.id);
+    const linkedExp = jobLinkedEntries(j.id, 'spesa');
     const moneyLine = [
       matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
       linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
@@ -1176,9 +1177,6 @@ function renderJobs() {
           ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
         (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
         (moneyLine ? '<p class="row-sub">' + esc(moneyLine) + '</p>' : '') +
-        (photos.length
-          ? '<div class="job-photos">' + photos.slice(0, 3).map((p) => '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + (photos.length > 3 ? '<span class="job-photos-more">+' + (photos.length - 3) + '</span>' : '') + '</div>'
-          : '') +
       '</div>' +
       '<p class="row-when">' + when + '</p>' +
       '<div class="row-status">' + statusBadge(jobStatus(j)) + '</div>' +

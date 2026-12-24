@@ -125,7 +125,7 @@ async function handleAction(action, id) {
     openJobModal(null);
     const sel = $('#job-client');
     if (sel) sel.value = id;
-    fillApartmentSelect($('#job-apartment'), id, '');
+    fillJobApartment(id, '');
     return;
   }
 
@@ -142,6 +142,12 @@ async function handleAction(action, id) {
   if (action === 'delete-apartment') {
     const apartment = state.apartments.find((a) => a.id === id);
     if (!apartment) return;
+    /* Un lavoro ha sempre il suo appartamento (richiesta del 24 dicembre 2026) */
+    const jobs = state.jobs.filter((j) => j.apartment_id === id).length;
+    if (jobs) {
+      toast('Non puoi eliminare questo appartamento: ' + (jobs === 1 ? 'c’è un lavoro collegato.' : 'ci sono ' + jobs + ' lavori collegati.'), 'error');
+      return;
+    }
     const ok = await askConfirm({
       title: 'Eliminare l’appartamento?',
       message: 'Vuoi eliminare “' + (apartment.label || apartment.address || 'Appartamento') + '”? L’operazione non si può annullare.',
@@ -313,6 +319,21 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'job-expense') {
+    openEntryModal(null, 'spesa', jobById(id));
+    return;
+  }
+
+  /* Con un preventivo il pagamento è lo stesso che si vede lì: si conta una volta */
+  if (action === 'job-payment') {
+    const job = jobById(id);
+    if (!job) return;
+    const quote = job.quote_id && state.quotes.find((q) => q.id === job.quote_id);
+    if (quote) openPaymentModal(quote);
+    else openEntryModal(null, 'entrata', job);
+    return;
+  }
+
   if (action === 'close-job' || action === 'reopen-job') {
     const job = jobById(id);
     if (!job) return;
@@ -340,19 +361,33 @@ async function handleAction(action, id) {
 
     const linked = jobFromQuote(quote.id);
     if (linked) { openJobModal(linked); return; }
+    const apartments = clientApartments(quote.client_id);
+    const apartmentId = quote.apartment_id || (apartments.length === 1 ? apartments[0].id : null);
     /* Con la rete lenta un secondo tocco creerebbe un secondo lavoro */
     state.creatingJobFor = state.creatingJobFor || new Set();
     if (state.creatingJobFor.has(quote.id)) {
       toast('Sto già creando il lavoro: aspetta un momento.', 'info');
       return;
     }
+    const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
+    /* Manca solo l'appartamento: il resto è già scritto, si sceglie e si salva */
+    if (!apartmentId && clientById(quote.client_id)) {
+      openJobModal(null);
+      $('#job-client').value = quote.client_id;
+      showJobClient(quote);
+      $('#job-quote-id').value = quote.id;
+      $('#job-title').value = title;
+      $('#job-notes').value = quote.notes || '';
+      fillJobApartment(quote.client_id, '');
+      toast('Indica l’appartamento e salva: il lavoro resta collegato al preventivo.', 'info');
+      return;
+    }
     state.creatingJobFor.add(quote.id);
 
-    const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
     const job = {
       id: null,
       client_id: quote.client_id || null,
-      apartment_id: quote.apartment_id || null,
+      apartment_id: apartmentId,
       quote_id: quote.id,
       photos: [],
       title: title || 'Lavoro da preventivo',

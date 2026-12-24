@@ -480,6 +480,10 @@ function fillApartmentSelect(selectEl, clientId, selectedId) {
   if (selectedId) selectEl.value = selectedId;
 }
 
+function clientApartments(clientId) {
+  return clientId ? state.apartments.filter((a) => a.client_id === clientId) : [];
+}
+
 function getSelectedApartmentId(clientId, apartmentSelectId) {
   const sel = $(apartmentSelectId);
   if (!sel || !sel.value) return null;
@@ -592,11 +596,11 @@ function jobMaterialCost(jobId) {
     .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
 }
 
-function jobLinkedExpenses(jobId) {
+function jobLinkedEntries(jobId, kind) {
   if (!jobId) return 0;
   return round2(state.entries
     .map(normalizeEntry)
-    .filter((e) => e.kind === 'spesa' && e.job_id === jobId)
+    .filter((e) => e.kind === kind && e.job_id === jobId)
     .reduce((sum, e) => sum + e.amount, 0));
 }
 

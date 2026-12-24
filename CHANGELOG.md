@@ -11,6 +11,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   dice "Completato" o "Saltato"; uno annullato resta in Oggi, "Da programmare".
 - **Stato del lavoro automatico**: Da iniziare, Programmato, In corso; "Chiuso" si
   sceglie dalla scheda. Tolte le tendine degli stati di lavori e interventi.
+- **Indirizzi automatici**: scrivendo l'indirizzo di un appartamento o di un cliente
+  compaiono quelli veri; il numero civico non si perde più.
+- **Lavoro sempre con cliente e appartamento**; nella sua scheda i pulsanti "Spesa" e
+  "Pagamento", con chiamata e WhatsApp accanto al nome del cliente.
+- Un nuovo cliente può avere subito il suo indirizzo come appartamento.
+- **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
 - **Calendario del telefono** (passo 2.6): un intervento, o tutta la settimana, in un
   file da aprire per aggiungerlo al proprio calendario.
 - **Sposta e ripeti un intervento** (passo 2.4): su PC trascinandolo nell'agenda,

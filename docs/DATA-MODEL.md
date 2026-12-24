@@ -64,18 +64,17 @@ il 15 dicembre 2026 (migrazione
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |
 
-La verifica online usa due motori gratuiti sugli stessi dati
-OpenStreetMap (**Nominatim** + **Photon** di Komoot, solo Italia):
-l'app cerca l'indirizzo in entrambi, unisce i risultati eliminando i
-doppioni per identificativo OSM, l'utente sceglie un risultato
-esistente e i campi
+La verifica online usa **Photon** di Komoot (gratuito, dati
+OpenStreetMap, solo Italia) mentre si scrive: l'utente sceglie un
+risultato esistente e i campi
 `(verified, source, lat, lng)` vengono salvati. Se l'indirizzo viene
 modificato a mano dopo la scelta, torna “non verificato”.
 Se la tabella non esiste ancora sul database, l'app continua a funzionare
 senza appartamenti e mostra un avviso (nessun dato perso).
 Preventivi e lavori possono collegarsi a un appartamento del cliente
-(`apartment_id` facoltativo, `on delete set null`): la tendina nei moduli
-mostra solo gli appartamenti del cliente scelto.
+(`apartment_id` facoltativo nel database, `on delete set null`): la tendina nei
+moduli mostra solo gli appartamenti del cliente scelto. Per i **lavori** l'app
+lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 
 ## 3. Tabella `quotes`
 

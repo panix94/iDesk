@@ -3071,6 +3071,33 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Richieste del 24 dicembre: lavoro, clienti, indirizzi, menu laterale
+
+**Obiettivo:** completare le richieste 1-14 elencate in `HANDOFF.md` §2. Parole dell'utente di oggi: «vai avanti con tutte le cose programmate».
+
+**Modifiche:**
+- `js/modals.js`, `js/actions.js`, `js/schede.js` - un lavoro ha sempre cliente e appartamento; se il cliente ne ha uno solo si legge il nome, se non ne ha si aggiunge dal modulo. Pulsanti «Spesa» e «Pagamento»; chiamata e WhatsApp accanto al nome del cliente, che si legge e basta. Da un preventivo senza appartamento si apre il modulo già scritto.
+- `js/render.js` - niente foto nell'elenco dei lavori; in rubrica un preventivo diventato lavoro conta solo come lavoro.
+- `js/indirizzi.js` (nuovo) - ricerca automatica mentre si scrive, per appartamenti e clienti. Se la mappa non ha il civico resta quello scritto.
+- `index.html`, `js/modals.js` - «Etichetta appartamento» vuota sotto l'indirizzo; un cliente nuovo può avere subito l'indirizzo come appartamento.
+- `js/auth.js` - nel menu laterale nome e logo dell'attività.
+
+**Scelte:**
+- Solo Photon: Nominatim non permette la ricerca automatica, quindi è tolto anche dalla protezione della pagina.
+- Un appartamento con lavori collegati non si elimina, altrimenti il lavoro resterebbe senza. Il database permette ancora lavori senza appartamento: un vincolo sarebbe una migrazione a parte.
+- La casella «Salva l'indirizzo anche come suo appartamento» parte vuota.
+- Con un preventivo collegato «Pagamento» apre i pagamenti del preventivo: lo stesso incasso si conta una volta.
+
+**Controlli cambiati** perché è cambiato il comportamento chiesto: tolto «Ricerca indirizzi: due motori uniti, Genova trovata» (il motore è uno); quelli su cliente del lavoro, appartamento a mano e pulsanti della scheda aspettano le scritte nuove. Quattro controlli nuovi.
+
+**Corretto strada facendo:** un appartamento scritto a mano veniva salvato con coordinate 0, 0 invece che vuote.
+
+**Test:** smoke locale 199/199, «Parte cloud saltata» in locale. Foto guardate a 360, 390 e 1366 px, solo Metro. Ricerca provata anche con il servizio vero e indirizzi generici. Non provato su un telefono vero.
+
+**Pubblicazione:** questo lavoro aspetta la revisione. Il sistema di sicurezza di Claude Code aveva bloccato la pubblicazione della 2.4: l'utente ha risposto «Sì, pubblica» per 2.4 e 2.6. La 2.4 è stata unita a `main` (richiesta 35).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

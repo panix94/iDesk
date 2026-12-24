@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- Cosa può caricare e contattare la pagina (SIC-12). Un servizio esterno
        nuovo va aggiunto qui, apposta. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://brnmxombgeaxcdtubfcr.supabase.co; font-src 'self'; connect-src 'self' https://brnmxombgeaxcdtubfcr.supabase.co wss://brnmxombgeaxcdtubfcr.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://brnmxombgeaxcdtubfcr.supabase.co; font-src 'self'; connect-src 'self' https://brnmxombgeaxcdtubfcr.supabase.co wss://brnmxombgeaxcdtubfcr.supabase.co https://photon.komoot.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F3F4F6">
   <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">
@@ -84,7 +84,6 @@
           <span class="avatar" id="side-avatar">i</span>
           <div class="user-meta">
             <span id="side-user-name">—</span>
-            <span class="mode-tag" id="side-mode">Dati sincronizzati online</span>
           </div>
         </div>
         <button type="button" class="icon-btn" id="btn-logout" title="Esci" aria-label="Esci">
@@ -674,7 +673,12 @@
         </div>
         <div class="field">
           <label for="client-address">Indirizzo</label>
-          <input id="client-address" type="text" placeholder="Via, numero, città" autocomplete="street-address">
+          <input id="client-address" type="text" maxlength="200" placeholder="Via, numero civico e città" autocomplete="off">
+          <div id="client-suggestions" class="apt-suggestions" aria-live="polite"></div>
+          <p class="muted small">Mentre scrivi iDesk cerca l’indirizzo su Photon (OpenStreetMap): tocca quello giusto.</p>
+        </div>
+        <div class="field" id="client-home-field">
+          <label class="check-row" for="client-home"><input id="client-home" type="checkbox"> Salva l’indirizzo anche come suo appartamento</label>
         </div>
         <div class="field">
           <label for="client-notes">Note</label>
@@ -779,14 +783,17 @@
           <label for="job-title">Titolo del lavoro *</label>
           <input id="job-title" type="text" placeholder="Es. Riparazione tapparella camera" required>
         </div>
-        <div class="field">
-          <label for="job-client">Cliente</label>
-          <select id="job-client" aria-describedby="job-client-fixed"></select>
-          <p id="job-client-fixed" class="muted small" hidden>Il cliente di un lavoro non si cambia. Se è sbagliato, elimina il lavoro e rifallo.</p>
+        <input type="hidden" id="job-quote-id">
+        <div class="field" id="job-client-field">
+          <label for="job-client">Cliente *</label>
+          <select id="job-client"></select>
         </div>
-        <div class="field">
-          <label for="job-apartment">Appartamento (se serve)</label>
+        <div id="job-client-line" hidden></div>
+        <div class="field" id="job-apartment-field">
+          <label for="job-apartment">Appartamento *</label>
+          <p id="job-apartment-name" class="view-name"></p>
           <select id="job-apartment"></select>
+          <button type="button" class="btn ghost" id="job-apartment-new" data-action="new-apartment-for-client">Aggiungi appartamento</button>
         </div>
         <div class="field">
           <label>Interventi programmati</label>
@@ -1229,24 +1236,11 @@
         <input type="hidden" id="apt-source" value="">
 
         <div class="field">
-          <label for="apt-label">Nome appartamento</label>
-          <input id="apt-label" type="text" placeholder="Es. Casa in Via Roma, ufficio, secondo appartamento…">
-        </div>
-
-        <div class="field">
-          <label for="apt-search">Cerca l'indirizzo online</label>
-          <div class="apt-search-row">
-            <input id="apt-search" type="search" placeholder="Es. Via Roma 1 Milano" aria-label="Cerca indirizzo online">
-            <button type="button" class="btn ghost" id="btn-apt-search">Cerca online</button>
-          </div>
-          <div id="apt-suggestions" class="apt-suggestions"></div>
-          <p class="muted small">Motori di ricerca indirizzi: OpenStreetMap e Photon. Se l'indirizzo esiste, lo trovi nella lista: tocclaimelo e risulta “verificato”. La ricerca invia il testo scritto a quei servizi.</p>
-          <p id="apt-verified-status" class="apt-status" hidden></p>
-        </div>
-
-        <div class="field">
           <label for="apt-address">Indirizzo *</label>
-          <input id="apt-address" type="text" placeholder="Via e numero civico">
+          <input id="apt-address" type="text" maxlength="200" placeholder="Via, numero civico e città" autocomplete="off">
+          <div id="apt-suggestions" class="apt-suggestions" aria-live="polite"></div>
+          <p id="apt-verified-status" class="apt-status" hidden></p>
+          <p class="muted small">Mentre scrivi iDesk cerca l’indirizzo su Photon (OpenStreetMap): tocca quello giusto.</p>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -1257,6 +1251,10 @@
             <label for="apt-postal">CAP</label>
             <input id="apt-postal" type="text" inputmode="numeric" placeholder="Es. 20121">
           </div>
+        </div>
+        <div class="field">
+          <label for="apt-label">Etichetta appartamento</label>
+          <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
         </div>
         <div class="field">
           <label for="apt-notes">Note</label>
@@ -1307,6 +1305,7 @@
   <script src="js/render.js"></script>
   <script src="js/home.js"></script>
   <script src="js/schede.js"></script>
+  <script src="js/indirizzi.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>

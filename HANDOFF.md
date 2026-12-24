@@ -7,13 +7,13 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v95`: orari (2.1a, 2.1b) e apertura veloce (0.8d), pubblicati il 24 dicembre 2026 |
+| **Ultimo aggiornamento** | 25 dicembre 2026 |
+| **Sito online** | `idesk-v103`: fino a sposta e ripeti (2.4), 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | 2.2, 2.3, 2.4 e 2.6: finiti e provati, **in attesa della revisione finale** |
+| **Pronti ma non online** | 2.6 (via libera della revisione e sì dell'utente); richieste del 24 dicembre (in attesa di revisione) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 24 dicembre 2026, in locale: 196/196 sul ramo `feat/2-6-calendario-telefono`, che contiene tutta la fila |
+| **Ultimi test** | 25 dicembre 2026, in locale: 199/199 sul ramo `feat/interventi-senza-inizia`, che contiene tutta la fila |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -42,34 +42,23 @@ di AGENTS §7.
 
 ## 2. Prossimi passi
 
-### Richieste dell'utente del 24 dicembre 2026 (sera): da completare per prime
+### Richieste dell'utente del 24 dicembre 2026 (sera)
 
-Ramo `feat/interventi-senza-inizia`, che parte da 2.6. Valgono più delle
-decisioni qui sotto quando dicono altro (per esempio «Inizia → In corso»).
+Le richieste 1-14 (interventi senza «Inizia», stato del lavoro automatico,
+lavoro sempre con appartamento, scheda del lavoro, rubrica, indirizzi
+automatici, menu laterale) sono **finite e provate** sul ramo
+`feat/interventi-senza-inizia`, stato **in attesa di revisione**. Dettagli nelle
+ultime due voci del diario. Valgono più delle decisioni qui sotto quando dicono
+altro (per esempio «Inizia → In corso»).
 
-| N. | Richiesta | Stato |
-|---|---|---|
-| 1 | Niente «Inizia»: all'ora prevista l'intervento inizia da solo. L'artigiano dice «Completato» o «Saltato» (altro giorno o annullato). Annullato resta in Oggi, «Da programmare» | Scritto sul ramo, da provare e revisionare |
-| 2 | Un lavoro ha **sempre** un appartamento | Da fare |
-| 3 | Via la tendina «Avanzamento»: Da iniziare (nessun intervento), Programmato (almeno uno), In corso (almeno uno passato), Chiuso (a mano, dentro la scheda) | Scritto sul ramo, da provare e revisionare |
-| 4 | Foto dei lavori solo dentro la scheda, mai nelle card | Da fare |
-| 5 | Nella scheda lavoro: pulsante per segnare una spesa e uno per un pagamento | Da fare |
-| 6 | Nella scheda lavoro: via «Chiama»; chiamata e WhatsApp accanto al nome del cliente | Da fare |
-| 7 | Cliente come semplice nome con i pulsanti: niente campo bloccato né spiegazione che non si cambia | Da fare |
-| 8 | Scheda e modulo del lavoro: elenco appartamenti solo se il cliente ne ha più di uno, altrimenti solo il nome | Da fare |
-| 9 | Agenda: niente «Riapri» o simili sulle card; i pulsanti stanno nelle schede | Scritto sul ramo, da provare e revisionare |
-| 10 | Rubrica: un preventivo con un lavoro collegato conta solo come lavoro | Da fare |
-| 11 | Creando un cliente, l'indirizzo si può salvare anche come suo appartamento | Da fare |
-| 12 | Ricerca indirizzi migliore e **automatica**, anche nell'indirizzo del cliente, senza «Cerca online»; deve salvare il **numero civico** (oggi si perde) | Da fare |
-| 13 | «Nome appartamento» diventa «Etichetta appartamento», vuota, sotto l'indirizzo | Da fare |
-| 14 | Menu laterale: nome dell'attività al posto della mail, logo al posto della lettera, via «Dati sincronizzati online» | Da fare |
+**Da dove riprendere:** la 2.4 è unita a `main` (richiesta 35). Il 25 dicembre
+l'utente ha detto sì a pubblicare anche la 2.6; poi tocca a questo ramo, dopo la
+sua revisione.
 
-| 15 | Ottimizzare il modo di lavorare per consumare **meno token di contesto** | Da fare: prima proporre come, in parole semplici |
-
-**Da dove riprendere:** l'ultimo smoke ha ancora un controllo rosso, «Home Oggi:
-interventi in ritardo e prossimi visibili»: aspettava le vecchie scritte.
-La richiesta 35 su GitHub (2.4) potrebbe essere rimasta aperta: si finisce con
-`sh tests/pubblica.sh` dal ramo 2.4, poi si passa a 2.6.
+**Richiesta 15, meno token di contesto:** proposta fatta, aspetta un sì perché
+tocca `AGENTS.md`: 1) all'inizio leggere solo `HANDOFF.md` e l'ultima voce del
+diario; 2) `docs/STANDARD.md` e piano solo nelle sezioni del compito;
+3) spostare le voci vecchie del diario in un archivio, senza toglierne nessuna.
 
 **Domande dell'utente, già risposte; aspettano una sua decisione:**
 - Google Maps: si può, ma serve un account Google con carta e può costare.
@@ -123,9 +112,9 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | Ramo | Commit da revisionare | Cache | Stato |
 |---|---|---|---|
 | `feat/2-2-agenda-a-ore` | `6482661` | v101 | **Online** |
-| `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | Via libera; pubblicazione avviata il 24 dicembre sera: controllare su GitHub se è finita |
+| `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | **Unita a `main`** il 25 dicembre 2026 |
 | `feat/2-6-calendario-telefono` | `1fa811a` | v105 | Via libera, da pubblicare dopo 2.4 |
-| `feat/interventi-senza-inizia` | non pronto | v106 | Lavoro a metà: vedi le richieste qui sopra |
+| `feat/interventi-senza-inizia` | ultimo commit con codice del ramo | v107 | In attesa di revisione, mai revisionato |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha
@@ -179,7 +168,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
   (primo telefono) e Apri la scheda; nella scheda ci sono più telefoni,
   email, appartamenti, modifica e in fondo l'eliminazione (bloccata se
   ci sono preventivi o lavori collegati); **immobili** collegabili
-  (ricerca indirizzo OpenStreetMap/Photon).
+  (ricerca indirizzo automatica con Photon).
 - **Preventivi** con righe e IVA, stati, stampa/PDF, duplicazione,
   pagamenti, sollecito WhatsApp, conversione in lavoro.
 - **Lavori** con stato, foto (max 6, dentro la riga), costi; **interventi**
