@@ -13,6 +13,7 @@ function showScreen(name) {
   $('#splash').hidden = name !== 'splash';
   $('#app').hidden = name !== 'app';
   $('#auth-screen').hidden = name !== 'auth';
+  $('#load-failed').hidden = name !== 'load-failed';
   window.scrollTo({ top: 0 });
   /* La barra del telefono si misura solo a schermata visibile */
   if (name === 'app' && typeof positionBottomMenu === 'function') {
@@ -66,6 +67,40 @@ function authError(msg) {
   $('#auth-info').hidden = true;
 }
 
+/* ---------- Dati non caricati ----------
+   Senza i dati l'app non si mostra: sembrerebbe vuota, come se si fosse
+   perso tutto, e il prossimo preventivo ripartirebbe da 001 (DAT-8). */
+function isNetworkError(err) {
+  const msg = String(err && err.message ? err.message : err || '').toLowerCase();
+  return !navigator.onLine || /failed to fetch|load failed|network/.test(msg);
+}
+
+function showLoadFailed(err) {
+  const offline = isNetworkError(err);
+  $('#load-failed-title').textContent = offline
+    ? 'Sei offline: i tuoi dati sono al sicuro online'
+    : 'Non riesco a caricare i tuoi dati';
+  $('#load-failed-text').textContent = offline
+    ? 'Quando torna la connessione tocca Riprova.'
+    : 'I tuoi dati sono al sicuro online. ' + friendlyError(err);
+  /* Senza rete uscire non serve: non si potrebbe rientrare */
+  $('#btn-load-logout').hidden = offline;
+  showScreen('load-failed');
+}
+
+async function retryLoad() {
+  const btn = $('#btn-load-retry');
+  btn.disabled = true;
+  btn.textContent = 'Attendo…';
+  try {
+    if (state.user) await enterCloud();
+    else await openSession();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Riprova';
+  }
+}
+
 /* ---------- Entrare nell'app ---------- */
 async function enterCloud() {
   state.mode = 'cloud';
@@ -97,7 +132,8 @@ async function enterCloud() {
     await Store.loadAll();
   } catch (err) {
     console.error(err);
-    toast(friendlyError(err), 'error');
+    showLoadFailed(err);
+    return;
   }
 
   renderAll();
@@ -780,17 +816,27 @@ async function boot() {
     try {
       state.supa = window.supabase.createClient(cfg.url, cfg.key);
       watchPasswordRecovery();
-      const { data } = await state.supa.auth.getSession();
-      if (data && data.session && data.session.user) {
-        state.user = data.session.user;
-        await enterCloud();
-        return;
-      }
+      await openSession();
+      return;
     } catch (err) {
       console.error(err);
     }
   }
 
   showAuth();
+}
+
+/* Riapre la sessione salvata. Se è scaduta e manca la rete per rinnovarla,
+   l'accesso c'è ancora: si avvisa invece di chiedere la password. */
+async function openSession() {
+  const { data, error } = await state.supa.auth.getSession();
+  if (data && data.session && data.session.user) {
+    state.user = data.session.user;
+    await enterCloud();
+  } else if (error && isNetworkError(error)) {
+    showLoadFailed(error);
+  } else {
+    showAuth();
+  }
 }
 

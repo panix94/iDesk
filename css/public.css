@@ -7,6 +7,8 @@
 
 * { box-sizing: border-box; }
 
+html { -webkit-tap-highlight-color: transparent; }
+
 body {
   margin: 0;
   font-family: var(--font-body);

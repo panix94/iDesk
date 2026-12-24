@@ -1,8 +1,8 @@
 /* ============================================================
    iDesk — Home "Oggi"
    ------------------------------------------------------------
-   La schermata principale: data e saluto, appuntamenti di oggi,
-   preventivi da sollecitare, soldi del mese e lavori aperti.
+   La schermata principale: data, intervento di adesso, cosa viene
+   dopo, cose da sistemare, soldi del mese e lavori aperti.
    Sta qui, in un file suo, per tenere js/render.js più leggero.
    ============================================================ */
 
@@ -40,7 +40,7 @@ function openInterventions(dir) {
       String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
 }
 
-const HOME_OTHER_MAX = 4;
+const HOME_OTHER_MAX = 3;
 
 /* Elenco breve (in ritardo / prossimi): toccando una riga si apre l'intervento. */
 function renderOtherInterventions(selector, title, list) {
@@ -52,14 +52,15 @@ function renderOtherInterventions(selector, title, list) {
   box.innerHTML = '<h4 class="other-title">' + esc(title) + '</h4>' +
     list.slice(0, HOME_OTHER_MAX).map((i) => {
       const job = jobById(i.job_id);
-      const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date);
+      const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date).replace(' ' + new Date().getFullYear(), '');
       return '<button type="button" class="other-row" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
         '<span class="other-when">' + esc(when) + (i.time ? ' ' + esc(i.time) : '') + '</span> ' +
         '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + ' · ' +
           esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +
+        (selector === '#today-late' ? '<span class="btn small ghost">' + ICONS.calendar + 'Sposta</span>' : '') +
       '</button>';
     }).join('') +
-    (more > 0 ? '<p class="other-more">' + (more === 1 ? 'E un altro' : 'E altri ' + more) + ' nel calendario.</p>' : '');
+    (more > 0 ? '<p class="other-more">' + (more === 1 ? 'E un altro' : 'E altri ' + more) + ' in agenda.</p>' : '');
 }
 
 function interventionAddress(job) {
@@ -72,42 +73,54 @@ function interventionAddress(job) {
   return client && client.address ? String(client.address).trim() : '';
 }
 
-function todayAgendaItem(i) {
+function interventionPlace(i) {
   const job = jobById(i.job_id);
-  const client = job ? clientById(job.client_id) : null;
   const address = interventionAddress(job);
-  const phone = clientPrimaryPhone(client);
-  const mapUrl = address
-    ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address)
-    : '';
-  const where = job
-    ? clientName(job.client_id) + (address ? ', ' + address : '')
-    : 'Lavoro eliminato';
-  const title = i.title || (job && job.title) || 'Intervento';
+  return { job, address, where: job ? clientName(job.client_id) + (address ? ', ' + address : '') : 'Lavoro eliminato' };
+}
 
-  return '<li>' +
-    '<div class="t num">' + esc(i.time || '—') + '</div>' +
-    '<div>' +
-      '<h4><button type="button" class="agenda-title" data-action="edit-intervention" data-id="' + esc(i.id) + '">' + esc(title) + '</button> ' +
-        statusBadge(i.status) + '</h4>' +
-      '<p class="where">' + ICONS.pin + '<span>' + esc(where) + '</span></p>' +
-      '<div class="acts">' +
-        (mapUrl ? '<a class="btn small soft" href="' + esc(mapUrl) + '" target="_blank" rel="noopener">' + ICONS.route + ' Portami lì</a>' : '') +
-        (phone ? '<a class="btn small ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' : '') +
-        '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-      '</div>' +
-    '</div>' +
-  '</li>';
+/* L'intervento da fare adesso: quello iniziato, altrimenti il primo non finito. */
+function currentToday(list) {
+  return list.find((i) => i.status === 'In corso') || list.find((i) => i.status !== 'Completato') || null;
+}
+
+function mapHref(address) {
+  return address ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address) : '';
+}
+
+/* Riquadro scuro in cima a Oggi. */
+function todayNowHtml(i) {
+  const { job, address, where } = interventionPlace(i);
+  const phone = clientPrimaryPhone(job ? clientById(job.client_id) : null);
+  const started = i.status === 'In corso';
+  return '<ul class="agenda"><li class="agenda-now">' +
+    '<div class="now-head"><span>' + (started ? 'Adesso' : 'Prossimo di oggi') + (i.time ? ', ' + (started ? 'dalle' : 'ore') + ' <span class="t num">' + esc(i.time) + '</span>' : '') + '</span>' +
+      statusBadge(i.status) + '</div>' +
+    '<h3><button type="button" class="agenda-title" data-action="edit-intervention" data-id="' + esc(i.id) + '">' + esc(i.title || (job && job.title) || 'Intervento') + '</button></h3>' +
+    '<p class="where">' + esc(where) + '</p>' +
+    '<div class="acts">' +
+      (address ? '<a class="btn on-dark" href="' + esc(mapHref(address)) + '" target="_blank" rel="noopener">' + ICONS.route + ' Portami lì</a>' : '') +
+      (phone ? '<a class="btn on-dark" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' : '') +
+      '<button type="button" class="btn primary" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + (started ? ICONS.check + ' Intervento finito' : ICONS.clock + ' Inizia') + '</button>' +
+    '</div></li></ul>';
+}
+
+function todayLaterItem(i) {
+  const { job, where } = interventionPlace(i);
+  return '<li class="row-open"><div class="t num">' + esc(i.time || '—') + '</div><div>' +
+    rowTitle(i.title || (job && job.title) || 'Intervento', 'edit-intervention', i.id) +
+    '<p class="row-sub">' + esc(where) + '</p></div>' +
+    (i.status === 'Programmato' ? '' : statusBadge(i.status)) + ROW_GO + '</li>';
 }
 
 function renderTodayAgenda(list) {
   const box = $('#today-agenda');
   if (!box) return;
-  if (!list.length) {
-    box.innerHTML = '<p class="mini-empty">Nessun intervento in programma oggi.</p>';
-    return;
-  }
-  box.innerHTML = '<ul class="agenda">' + list.map(todayAgendaItem).join('') + '</ul>';
+  const current = currentToday(list);
+  const later = list.filter((i) => i !== current);
+  box.innerHTML = current ? todayNowHtml(current)
+    : '<p class="panel agenda-empty">' + (list.length ? 'Interventi di oggi finiti.' : 'Nessun intervento in programma oggi.') + '</p>';
+  $('#today-later').innerHTML = later.length ? '<ul class="agenda">' + later.map(todayLaterItem).join('') + '</ul>' : '';
 }
 
 /* Pannello "Da sollecitare": preventivi inviati da più di 7 giorni. */
@@ -122,7 +135,7 @@ function renderQuoteReminders() {
   }
   box.hidden = false;
   box.innerHTML =
-    '<div class="panel-top"><h3>Da sollecitare</h3></div>' +
+    '<h4 class="other-title">Da sollecitare</h4>' +
     stale.map(({ q, days }) => {
       const waHref = quoteWhatsAppHref(q);
       return '<div class="reminder-row">' +
@@ -170,7 +183,7 @@ function renderTodayMoney() {
   if (fill) fill.style.width = percent + '%';
 }
 
-/* Lavori aperti: fino a tre schede con i passi fatti. */
+/* Lavori aperti: fino a tre righe, prima quelli in corso. */
 function renderTodayJobs() {
   const box = $('#today-jobs');
   if (!box) return;
@@ -187,13 +200,10 @@ function renderTodayJobs() {
   }
 
   box.innerHTML = open.map((j) => {
-    const on = j.status === 'In corso' ? 2 : 1;
-    const steps = [0, 1, 2].map((n) => '<i' + (n < on ? ' class="on"' : '') + '></i>').join('');
-    return '<article class="job">' +
-      '<h4><button type="button" class="job-title-btn" data-action="edit-job" data-id="' + esc(j.id) + '">' + esc(j.title || 'Lavoro') + '</button></h4>' +
+    return '<article class="job row-open">' +
+      '<h4>' + rowTitle(j.title || 'Lavoro', 'edit-job', j.id) + '</h4>' +
       '<p>' + esc(clientName(j.client_id)) + '</p>' +
-      '<div class="steps" aria-hidden="true">' + steps + '</div>' +
-      '<p class="step-label">' + esc(j.status || 'Da iniziare') + '</p>' +
+      statusBadge(j.status || 'Da iniziare') +
     '</article>';
   }).join('');
 }
@@ -215,18 +225,16 @@ function renderDashboard() {
     dateEl.textContent = line.charAt(0).toUpperCase() + line.slice(1);
   }
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Buongiorno' : (hour < 18 ? 'Buon pomeriggio' : 'Buonasera');
-  const helloTitle = $('#hello-title');
-  if (helloTitle) helloTitle.textContent = greeting + '!';
-
   const todayList = todayInterventions();
   renderTodayAgenda(todayList);
   const late = openInterventions(-1);
   renderOtherInterventions('#today-late', 'In ritardo', late);
-  renderOtherInterventions('#today-next', 'Prossimi interventi', openInterventions(1));
+  const next = openInterventions(1);
+  renderOtherInterventions('#today-next', 'Nei prossimi giorni', next);
   const stale = staleQuotes();
   renderQuoteReminders();
+  $('#today-todo').hidden = !late.length && !stale.length;
+  $('#today-after').hidden = !next.length && !$('#today-later').innerHTML;
   const helloSub = $('#hello-sub');
   if (helloSub) helloSub.textContent = todaySummary(todayList.length, stale.length, late.length);
 

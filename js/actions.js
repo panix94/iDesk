@@ -82,6 +82,15 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'open-search') { openSearch(); return; }
+  if (action === 'edit-card') { editCard(id); return; }
+  if (action === 'job-photo') {
+    editCard('job-modal');
+    $('#job-photos-preview').scrollIntoView({ block: 'center' });
+    $('#job-photo-file').click();
+    return;
+  }
+
   if (action === 'new-client') { openClientModal(null); return; }
 
   if (action === 'toggle-client') {
@@ -142,6 +151,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteApartment(id);
+      closeDeletedCard('apartment-modal', id);
       renderCurrentView();
       toast('Appartamento eliminato.', 'success');
     } catch (err) {
@@ -235,7 +245,7 @@ async function handleAction(action, id) {
       toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
 
       const saved = state.quotes.find((q) => q.number === number && q.status === 'Bozza');
-      if (saved) openQuoteModal(saved);
+      if (saved) { openQuoteModal(saved); editCard('quote-modal'); }
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
@@ -257,6 +267,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteQuote(id);
+      closeDeletedCard('quote-modal', id);
       renderCurrentView();
       toast('Preventivo eliminato.', 'success');
     } catch (err) {
@@ -294,7 +305,7 @@ async function handleAction(action, id) {
       toast('Lavoro duplicato: pronto da modificare.', 'success');
 
       const saved = state.jobs.find((j) => !before.has(j.id));
-      if (saved) openJobModal(saved);
+      if (saved) { openJobModal(saved); editCard('job-modal'); }
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
@@ -400,6 +411,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteEntry(id);
+      closeDeletedCard('entry-modal', id);
       renderCurrentView();
       toast('Registrazione eliminata.', 'success');
     } catch (err) {
@@ -431,6 +443,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteMaterial(id);
+      closeDeletedCard('material-modal', id);
       renderCurrentView();
       toast('Materiale eliminato.', 'success');
     } catch (err) {
@@ -468,6 +481,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deletePriceItem(id);
+      closeDeletedCard('price-item-modal', id);
       renderCurrentView();
       toast('Voce di listino eliminata.', 'success');
     } catch (err) {
@@ -526,6 +540,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteIntervention(id);
+      closeDeletedCard('intervention-modal', id);
       renderCurrentView();
       const jobIdEl = $('#job-id');
       if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
@@ -562,6 +577,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteJob(id);
+      closeDeletedCard('job-modal', id);
       renderCurrentView();
       toast('Lavoro eliminato.', 'success');
     } catch (err) {
