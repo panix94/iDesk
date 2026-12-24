@@ -182,7 +182,7 @@ function buildSampleData(baseDate) {
   iv('j1', 'Rilievo misure e foto', -38, '09:30', 'Completato', 'Misure confermate dal cliente.');
   iv('j1', 'Smontaggio vecchia cucina', -6, '08:30', 'Completato');
   iv('j1', 'Montaggio basi', -1, '08:30', 'Completato', 'Tutte le basi a livello.');
-  iv('j1', 'Montaggio pensili e cappa', 0, '09:00', 'In corso', 'Portare la staffa lunga per la cappa.');
+  iv('j1', 'Montaggio pensili e cappa', 0, '09:00', 'Programmato', 'Portare la staffa lunga per la cappa.');
   iv('j1', 'Posa top in quarzo (con marmista)', 2, '14:00', 'Programmato', 'Il marmista arriva alle 14:30.');
   iv('j1', 'Collaudo e consegna', 6, '10:00', 'Programmato');
   iv('j2', 'Smontaggio bancone esistente', -15, '07:30', 'Completato');

@@ -68,10 +68,11 @@
 .agenda li.row-open .t { flex: 0 0 52px; font-weight: 700; }
 
 /* Interventi in ritardo (sopra l'agenda) e prossimi (sotto) */
-#today-late:not([hidden]) + #quote-reminders { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; }
+#today-late:not([hidden]) + #today-unplanned { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; }
+#today-late:not([hidden]) ~ #quote-reminders, #today-unplanned:not([hidden]) ~ #quote-reminders { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; }
 #today-later:not(:empty) + #today-next { border-top: 1px solid var(--line); padding-top: 12px; }
 .other-title { margin: 0 0 4px; font-family: var(--font-body); font-size: .88rem; font-weight: 700; letter-spacing: 0; }
-#today-late .other-title, #today-late .other-when { color: var(--red); }
+#today-late .other-title, #today-late .other-when, #today-unplanned .other-title { color: var(--red); }
 .other-row {
   display: flex;
   align-items: center;
@@ -90,7 +91,7 @@
 .other-row:hover { background: var(--gray-soft); }
 .other-when { flex: none; width: 100px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .other-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-#today-late .other-row { flex-wrap: wrap; gap: 2px 12px; }
+#today-late .other-row, #today-unplanned .other-row { flex-wrap: wrap; gap: 2px 12px; }
 #today-late .other-when { width: 100%; }
 .other-more { margin: 4px 0 0; font-size: .84rem; color: var(--muted); }
 

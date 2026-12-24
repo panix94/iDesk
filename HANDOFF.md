@@ -42,6 +42,40 @@ di AGENTS §7.
 
 ## 2. Prossimi passi
 
+### Richieste dell'utente del 24 dicembre 2026 (sera): da completare per prime
+
+Ramo `feat/interventi-senza-inizia`, che parte da 2.6. Valgono più delle
+decisioni qui sotto quando dicono altro (per esempio «Inizia → In corso»).
+
+| N. | Richiesta | Stato |
+|---|---|---|
+| 1 | Niente «Inizia»: all'ora prevista l'intervento inizia da solo. L'artigiano dice «Completato» o «Saltato» (altro giorno o annullato). Annullato resta in Oggi, «Da programmare» | Scritto sul ramo, da provare e revisionare |
+| 2 | Un lavoro ha **sempre** un appartamento | Da fare |
+| 3 | Via la tendina «Avanzamento»: Da iniziare (nessun intervento), Programmato (almeno uno), In corso (almeno uno passato), Chiuso (a mano, dentro la scheda) | Scritto sul ramo, da provare e revisionare |
+| 4 | Foto dei lavori solo dentro la scheda, mai nelle card | Da fare |
+| 5 | Nella scheda lavoro: pulsante per segnare una spesa e uno per un pagamento | Da fare |
+| 6 | Nella scheda lavoro: via «Chiama»; chiamata e WhatsApp accanto al nome del cliente | Da fare |
+| 7 | Cliente come semplice nome con i pulsanti: niente campo bloccato né spiegazione che non si cambia | Da fare |
+| 8 | Scheda e modulo del lavoro: elenco appartamenti solo se il cliente ne ha più di uno, altrimenti solo il nome | Da fare |
+| 9 | Agenda: niente «Riapri» o simili sulle card; i pulsanti stanno nelle schede | Scritto sul ramo, da provare e revisionare |
+| 10 | Rubrica: un preventivo con un lavoro collegato conta solo come lavoro | Da fare |
+| 11 | Creando un cliente, l'indirizzo si può salvare anche come suo appartamento | Da fare |
+| 12 | Ricerca indirizzi migliore e **automatica**, anche nell'indirizzo del cliente, senza «Cerca online»; deve salvare il **numero civico** (oggi si perde) | Da fare |
+| 13 | «Nome appartamento» diventa «Etichetta appartamento», vuota, sotto l'indirizzo | Da fare |
+| 14 | Menu laterale: nome dell'attività al posto della mail, logo al posto della lettera, via «Dati sincronizzati online» | Da fare |
+
+**Domande dell'utente, già risposte; aspettano una sua decisione:**
+- Google Maps: si può, ma serve un account Google con carta e può costare.
+  Consigliato il servizio gratuito (solo Photon mentre si scrive: Nominatim
+  vieta la ricerca automatica).
+- Pagamento in preventivo o lavoro: consigliati tutti e due, ma è lo **stesso**
+  pagamento e si conta una volta.
+- Pagamento sul cliente senza dire il lavoro: ha senso, «da assegnare» e poi
+  diviso fra i lavori. Serve una modifica al database: passo a parte.
+- Alleggerire i controlli quando lavora un modello forte: consigliato tenere
+  sempre i controlli automatici e la revisione solo per soldi, dati, accessi e
+  database. **Regole non cambiate**: serve un suo sì.
+
 **Decisioni dell'utente (23 dicembre 2026), chiuse:**
 
 1. **Collegamenti fissi, nessuna eccezione.** Si scelgono alla creazione e
@@ -81,13 +115,13 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 
 | Ramo | Commit da revisionare | Cache | Stato |
 |---|---|---|---|
-| `feat/2-2-agenda-a-ore` | `6482661` | v101 | Via libera su `6944d48`; da ricontrollare solo l'unione con 0.8d |
-| `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | Corretti i difetti della prima revisione, da ricontrollare |
-| `feat/2-6-calendario-telefono` | `1fa811a` | v105 | Mai revisionato; contiene due correzioni in `js/auth.js` |
+| `feat/2-2-agenda-a-ore` | `6482661` | v101 | **Online** |
+| `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | Via libera; pubblicazione avviata il 24 dicembre sera: controllare su GitHub se è finita |
+| `feat/2-6-calendario-telefono` | `1fa811a` | v105 | Via libera, da pubblicare dopo 2.4 |
+| `feat/interventi-senza-inizia` | non pronto | v106 | Lavoro a metà: vedi le richieste qui sopra |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
-ha scritto. Le revisioni dei tre rami qui sopra sono state avviate e fermate
-per il limite di utilizzo: **vanno rifatte**, nessun esito è valido. L'utente ha
+ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha
 chiesto di completare tutto («fai tutto quello rimasto in sospeso»).
 Per pubblicare: unire `main` nel ramo, riga `Revisionato:`, `sh tests/pubblica.sh`.
 

@@ -7,6 +7,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Interventi senza "Inizia"**: all'ora prevista iniziano da soli. Dalla scheda si
+  dice "Completato" o "Saltato"; uno annullato resta in Oggi, "Da programmare".
+- **Stato del lavoro automatico**: Da iniziare, Programmato, In corso; "Chiuso" si
+  sceglie dalla scheda. Tolte le tendine degli stati di lavori e interventi.
 - **Calendario del telefono** (passo 2.6): un intervento, o tutta la settimana, in un
   file da aprire per aggiungerlo al proprio calendario.
 - **Sposta e ripeti un intervento** (passo 2.4): su PC trascinandolo nell'agenda,

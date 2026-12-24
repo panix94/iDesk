@@ -1874,7 +1874,7 @@ async function run() {
     const [a, b] = state.interventions;
     const second = b || { ...a, id: 'altro' };
     if (!b) state.interventions = state.interventions.concat(second);
-    await Promise.all([a.id, second.id, a.id].map((one) => handleAction('toggle-intervention', one)));
+    await Promise.all([a.id, second.id, a.id].map((one) => handleAction('complete-intervention', one)));
     out.saves = saves.length;
     Store.saveIntervention = realSave;
     await Store.saveQuote({ ...quote(), payments: original });
@@ -1975,8 +1975,9 @@ async function run() {
       if (['Rossi <b>x</b>', 'Scala B', 'Via Prova 1', '08:00–12:00'].some((s) => !box('lunga').textContent.includes(s))) bad.push('testo: ' + box('lunga').textContent);
       if (at('tutto').bottom > hours.top) bad.push('tutto il giorno non in alto');
       if ([1, 2, 3].some((n) => at('insieme' + n).right > at('insieme' + (n + 1)).left + 1) || at('insieme4').right > hours.right + 1) bad.push('insieme non affiancati');
-      const name = box('mezz').querySelector('.m-name').getBoundingClientRect(), start = box('mezz').querySelector('[data-action="toggle-intervention"]').getBoundingClientRect();
-      if (name.height < 15 || name.bottom > at('mezz').bottom + 1 || start.bottom > at('mezz').bottom + 1 || start.height < (${width} < 960 ? 44 : 30)) bad.push('mezz’ora: ' + [name.height, start.height, at('mezz').height]);
+      const name = box('mezz').querySelector('.m-name').getBoundingClientRect(), open = box('mezz').querySelector('.cal-open').getBoundingClientRect();
+      if (name.height < 15 || name.bottom > at('mezz').bottom + 1 || open.height < (${width} < 960 ? 43 : 30)) bad.push('mezz’ora: ' + [name.height, open.height, at('mezz').height]);
+      if (q('#calendar-grid .cal-day-row button:not(.cal-open)')) bad.push('pulsanti nella riga');
       if (document.documentElement.scrollWidth > ${width}) bad.push('esce di lato');
       state.calendarMode = 'month'; renderCalendar();
       const dot = q('.cal-day.today .cal-ev'), size = dot.getBoundingClientRect();
@@ -2001,7 +2002,7 @@ async function run() {
   check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
 
   // Passo 2.2: tre insieme leggibili anche su PC stretto, primo intervento in vista
-  // entrando in Agenda, clic vero su Inizia, orario anche sotto l'ora
+  // entrando in Agenda, clic vero sulla riga, orario anche sotto l'ora
   const dayUse = await (async () => {
     const bad = [];
     await evaluate(`(() => {
@@ -2020,7 +2021,7 @@ async function run() {
         const spot = await evaluate(`(() => {
           showView('dashboard'); showView('calendar');
           const box = document.querySelector('.cal-day-row:has([data-id="sera"])').getBoundingClientRect();
-          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="toggle-intervention"]').getBoundingClientRect();
+          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="edit-intervention"]').getBoundingClientRect();
           return { seen: box.top >= 0 && box.bottom <= innerHeight, x: b.left + b.width / 2, y: b.top + b.height / 2 };
         })()`);
         if (!spot.seen) bad.push(width + ' primo intervento fuori vista, volta ' + turn);
@@ -2032,12 +2033,11 @@ async function run() {
       const seen = await evaluate(`(() => {
         const row = (id) => document.querySelector('.cal-day-row:has([data-id="' + id + '"])');
         const out = [];
-        const status = state.interventions[0].status;
-        if (status !== 'In corso') out.push('clic su Inizia: ' + status);
+        if (document.querySelector('#intervention-modal').hidden || document.querySelector('#intervention-id').value !== 'sera') out.push('la riga non si apre');
+        closeModal(document.querySelector('#intervention-modal'));
         ['t1', 't2', 't3'].forEach((id) => { const n = row(id).querySelector('.m-name').getBoundingClientRect(); if (n.width < (innerWidth < 960 ? 50 : 110)) out.push(id + ' titolo largo ' + Math.round(n.width)); });
         const meta = row('breve').querySelector('.m-meta'), r = meta.getBoundingClientRect(), b = row('breve').getBoundingClientRect();
         if (!meta.textContent.startsWith('21:00') || r.width < 60 || r.height < 10 || r.top > b.bottom - 10) out.push('orario sotto l’ora');
-        state.interventions[0].status = 'Programmato'; state.lastToggle = null;
         return out.join(', ');
       })()`);
       if (seen) bad.push(width + ' ' + seen);
@@ -2046,7 +2046,7 @@ async function run() {
     await send('Emulation.clearDeviceMetricsOverride');
     return bad.join(' | ');
   })();
-  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic su Inizia funziona', dayUse === '', dayUse);
+  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic apre la scheda', dayUse === '', dayUse);
 
   // Passo 2.3: avviso di sovrapposizione, senza bloccare
   const overlap = await evaluate(`(async () => {
@@ -2729,17 +2729,39 @@ async function run() {
   })`);
   check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
 
-  // Come fa l'utente: tocca il lavoro, cambia lo stato nella scheda e salva
-  await evaluate(`showView('jobs')`);
-  await evaluate(`document.querySelector('#jobs-list [data-action="edit-job"]').click()`);
-  await sleep(300);
-  await evaluate(`(() => {
-    document.querySelector('#job-status').value = 'In corso';
-    document.querySelector('#job-form').requestSubmit();
-    return true;
+  // Lo stato si capisce dagli interventi; si chiude e si riapre dalla scheda
+  const derived = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const keep = state.interventions, realHour = hourNow, job = state.jobs[0], seen = [];
+    const visit = (date, start_time, status) => ({ id: 'v' + Math.random(), job_id: job.id, title: 'V', date, start_time, end_time: null, all_day: false, status: status || 'Programmato', notes: '' });
+    hourNow = () => 10;
+    const say = (list) => { state.interventions = list; seen.push(jobStatus(job)); };
+    say([]);
+    say([visit('2099-01-01', '09:00', 'Annullato')]);
+    say([visit('2099-01-01', '09:00')]);
+    say([visit(todayISO(), '10:30')]);
+    say([visit(todayISO(), '10:00'), visit('2099-01-01', '09:00')]);
+    say([visit('2020-01-01', '09:00', 'Completato')]);
+    state.interventions = keep; hourNow = realHour;
+    showView('jobs');
+    document.querySelector('#jobs-list [data-action="edit-job"]').click();
+    const modal = document.querySelector('#job-modal');
+    modal.querySelector('[data-action="close-job"]').click();
+    await wait(200);
+    document.querySelector('#confirm-ok').click();
+    await wait(600);
+    seen.push(jobStatus(state.jobs[0]), modal.querySelector('.view-status').textContent);
+    modal.querySelector('[data-action="reopen-job"]').click();
+    await wait(600);
+    seen.push(jobStatus(state.jobs[0]));
+    closeModal(modal);
+    return seen.join(',') + (document.querySelector('#job-status, #intervention-status') ? ' tendina' : '');
   })()`);
-  await sleep(900);
-  check('Stato lavoro = In corso', (await evaluate('state.jobs[0].status')) === 'In corso');
+  const steps = derived.split(',');
+  check('Stato del lavoro ricavato da solo dagli interventi',
+    steps.slice(0, 6).join() === 'Da iniziare,Da iniziare,Programmato,Programmato,In corso,In corso', derived);
+  check('Lavoro chiuso e riaperto dalla scheda, senza tendine',
+    steps.slice(6).join() === 'Chiuso,Chiuso,Da iniziare', derived);
   await evaluate(`showView('dashboard')`);
 
   // Home Oggi prima dell'accettazione
@@ -3540,7 +3562,8 @@ async function run() {
     String(photoSaved).slice(0, 30)
   );
 
-  await evaluate(`showView('dashboard')`);
+  // Ora fissa: l'intervento delle 09:30 deve ancora iniziare
+  await evaluate(`window.__realHour = hourNow; hourNow = () => 8; showView('dashboard'); renderDashboard()`);
   await sleep(400);
   const todayPanel = await evaluate(`({
     items: document.querySelectorAll('#today-agenda .agenda li').length,
@@ -3548,7 +3571,7 @@ async function run() {
     title: (document.querySelector('#today-agenda .agenda-title') || {}).textContent || '',
     mapHref: (document.querySelector('#today-agenda a[href*="google.com/maps/dir"]') || {}).href || '',
     callHref: (document.querySelector('#today-agenda a[href^="tel:"]') || {}).href || '',
-    toggle: !!document.querySelector('#today-agenda [data-action="toggle-intervention"]'),
+    start: /Inizia/.test(document.querySelector('#today-agenda').textContent),
     time: (document.querySelector('#today-agenda .t') || {}).textContent || ''
   })`);
   check(
@@ -3556,7 +3579,7 @@ async function run() {
     todayPanel.items === 1 && todayPanel.text.includes('Primo sopralluogo') &&
       todayPanel.time.trim() === '09:30' && todayPanel.title === 'Primo sopralluogo' &&
       todayPanel.mapHref.startsWith('https://www.google.com/maps/dir/') &&
-      todayPanel.callHref.startsWith('tel:') && todayPanel.toggle,
+      todayPanel.callHref.startsWith('tel:') && !todayPanel.start,
     JSON.stringify(todayPanel)
   );
 
@@ -3567,15 +3590,16 @@ async function run() {
     };
     state.interventions.push(fake);
     renderDashboard();
-    const text = document.querySelector('#view-dashboard').textContent;
+    const text = document.querySelector('#today-agenda').textContent + document.querySelector('#today-later').textContent;
+    const plan = document.querySelector('#today-unplanned').textContent;
     const items = document.querySelectorAll('#today-agenda .agenda li, #today-later .agenda li').length;
     state.interventions = state.interventions.filter((i) => i.id !== 'test-annullato');
     renderDashboard();
-    return { hidden: !text.includes('Intervento annullato'), items };
+    return { hidden: !text.includes('Intervento annullato'), plan: plan.includes('Intervento annullato'), items };
   })()`);
   check(
     'Home Oggi: l’intervento annullato non compare in agenda',
-    cancelledToday.hidden && cancelledToday.items === 1,
+    cancelledToday.hidden && cancelledToday.plan && cancelledToday.items === 1,
     JSON.stringify(cancelledToday)
   );
 
@@ -3595,6 +3619,7 @@ async function run() {
     state.interventions = saved;
     renderDashboard();
     r.hidden = q('#today-late').hidden && q('#today-next').hidden;
+    hourNow = window.__realHour;
     return r;
   })()`);
   check(
@@ -3720,7 +3745,7 @@ async function run() {
       viewport: window.innerWidth,
       noOverflow: window.innerWidth <= 361 && document.documentElement.scrollWidth <= 361,
       rowInside: rr.left >= vr.left - 1 && rr.right <= vr.right + 1,
-      buttonsOk: buttons.length >= 2 && buttons.every((r) => r.height >= 44),
+      buttonsOk: buttons.length === 1 && buttons.every((r) => r.height >= 44),
       buttonHeights: buttons.map((r) => Math.round(r.height))
     };
   })()`);
@@ -3732,19 +3757,32 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
-  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
-  await sleep(900);
-  check(
-    'Intervento iniziato dal calendario',
-    await evaluate(`state.interventions[0].status === 'In corso'`)
-  );
-
-  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
-  await sleep(900);
-  check(
-    'Intervento completato dal calendario',
-    await evaluate(`state.interventions[0].status === 'Completato'`)
-  );
+  // L'esito si dà dalla scheda: completato, torna indietro, saltato, riprogrammato
+  const outcome = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const seen = [];
+    const press = async (box, action) => { q(box + ' [data-action="' + action + '"]').click(); await wait(600); };
+    const status = () => state.interventions[0].status;
+    const open = () => openInterventionModal(state.interventions[0]);
+    open(); await press('#intervention-outcome', 'complete-intervention'); seen.push(status());
+    open(); await press('#intervention-outcome', 'undo-intervention'); q('#confirm-ok').click(); await wait(600); seen.push(status());
+    open(); await press('#intervention-outcome', 'skip-intervention'); seen.push(!q('#skip-modal').hidden);
+    await press('#skip-modal', 'cancel-intervention'); seen.push(status(), q('#skip-modal').hidden);
+    showView('dashboard');
+    const day = state.interventions[0].date;
+    seen.push(q('#today-unplanned').textContent.includes('Primo sopralluogo'), q('#today-todo').hidden);
+    q('#today-unplanned .other-row').click(); await wait(200);
+    await press('#intervention-outcome', 'move-intervention');
+    q('#move-date').value = day; q('#move-form').requestSubmit(); await wait(600);
+    seen.push(status(), q('#move-modal').hidden, q('#today-unplanned').hidden);
+    showView('calendar');
+    return seen.join(',');
+  })()`);
+  const told = outcome.split(',');
+  check('Intervento completato dalla scheda e Torna indietro', told.slice(0, 2).join() === 'Completato,Programmato', outcome);
+  check('Intervento saltato e annullato: resta in Oggi da programmare', told.slice(2, 7).join() === 'true,Annullato,true,true,false', outcome);
+  check('Intervento annullato programmato di nuovo da Oggi', told.slice(7).join() === 'Programmato,true,true', outcome);
 
   await evaluate(`document.querySelector('[data-cal-mode-btn="week"]').click()`);
   await sleep(400);
@@ -3758,13 +3796,6 @@ async function run() {
   check(
     'Vista giornaliera mostra l’agenda',
     await evaluate(`document.querySelector('#calendar-grid').textContent.includes('Primo sopralluogo')`)
-  );
-
-  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
-  await sleep(900);
-  check(
-    'Intervento riaperto dalla vista giornaliera',
-    await evaluate(`state.interventions[0].status === 'Programmato'`)
   );
 
   // Listino prezzi: nuova voce in Impostazioni, poi inserita in un preventivo
@@ -4745,7 +4776,7 @@ async function run() {
     })()`);
     for (const [view, list, modal, wanted] of [
       ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
-      ['jobs', '#jobs-list', '#job-modal', 'job-photo,duplicate-job,edit-card']]) {
+      ['jobs', '#jobs-list', '#job-modal', 'job-photo,duplicate-job,edit-card,close-job']]) {
       await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
       await sleep(250);
       const row = await evaluate(`(() => {
@@ -4826,10 +4857,18 @@ async function run() {
     state.jobs = [{ id: 'nj', title: 'Cucina ' + evil, client_id: 'nc', quote_id: 'nq', status: 'In corso', notes: evil, updated_at: todayISO() }];
     state.entries = [{ id: 'ne', kind: 'spesa', amount: 30, date: todayISO(), category: 'Varie', job_id: 'nj' }];
     state.materialMovements = [{ id: 'nm', kind: 'uso', quantity: -2, unit_cost: 10, job_id: 'nj', date: todayISO() }];
-    state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'In corso'), mk('c', '15:00', 'Programmato')];
+    state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'Programmato'), mk('c', '15:00', 'Programmato'), mk('p', '07:00', 'Programmato')];
+    const realHour = hourNow;
+    hourNow = () => 9.5;
     showView('dashboard');
-    say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Intervento finito'), 'adesso: ' + t('#today-agenda'));
+    say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Com’è andata?'), 'adesso: ' + t('#today-agenda'));
     say(t('#today-later').includes('Att a') && t('#today-later').includes('Att c') && !t('#today-later').includes('Att b'), 'dopo: ' + t('#today-later'));
+    say(t('#today-late').includes('Att p') && !t('#today-later').includes('Att p'), 'da confermare: ' + t('#today-late'));
+    hourNow = () => 8.5; refreshPhases();
+    say(t('#today-agenda').includes('Prossimo di oggi, ore 09:00') && !t('#today-agenda').includes('Com’è'), 'prima dell’ora: ' + t('#today-agenda'));
+    hourNow = () => 9; refreshPhases();
+    say(t('#today-agenda').includes('Adesso'), 'non inizia da solo');
+    state.interventions = state.interventions.filter((i) => i.id !== 'p'); renderDashboard();
     say(document.querySelector('#today-todo').hidden, 'da sistemare vuoto visibile');
     openQuoteModal(state.quotes[0]);
     const quoteText = t('#quote-modal .view-top') + t('#quote-modal .view-body');
@@ -4843,7 +4882,8 @@ async function run() {
     openJobModal(state.jobs[0]);
     const jobText = t('#job-modal .view-body');
     say(/20,00 € \\+ 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
-    say(t('#job-modal .view-actions').includes('Intervento finito'), 'azione del lavoro');
+    say(t('#job-modal .view-actions').includes('Chiudi lavoro') && t('#job-modal .view-status') === 'In corso', 'azione del lavoro');
+    hourNow = realHour;
     closeModal(document.querySelector('#job-modal'));
     openSearch();
     const input = document.querySelector('#search-text');
@@ -4870,23 +4910,6 @@ async function run() {
   })()`);
   check('Schermate nuove: Oggi, scheda preventivo e lavoro, Cerca, settimana a ore', newScreens === '', newScreens);
   await send('Emulation.clearDeviceMetricsOverride');
-  const reopenedCard = await evaluate(`(async () => {
-    const keep = state.jobs;
-    const job = { id: 'rj', title: 'Finito', client_id: null, status: 'Completato', notes: '', photos: [] };
-    state.jobs = [job];
-    openJobModal(job);
-    state.jobs = [{ ...job, status: 'In corso' }];
-    renderCurrentView();
-    const untouched = modalOpenedWith.get('job-modal') === modalValues(document.querySelector('#job-modal'));
-    editCard('job-modal');
-    const status = document.querySelector('#job-status').value;
-    closeModal(document.querySelector('#job-modal'));
-    state.jobs = keep;
-    showView('settings');
-    return status + ',' + untouched;
-  })()`);
-  check('Scheda del lavoro riaperto: Modifica parte dallo stato nuovo', reopenedCard === 'In corso,true', reopenedCard);
-
   // Difetti della revisione: la scheda e il modulo partono dagli stessi dati
   const cardFixes = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -4923,18 +4946,6 @@ async function run() {
     say(document.querySelector('#quote-notes').value === 'Sto scrivendo' && openedRows.get('fq') === 'v2', 'modulo in modifica toccato');
     closeModal(quoteModal);
 
-    // In modifica: lo stato segue il lavoro riaperto, ma non la scelta dell'utente
-    for (const [chosen, expected] of [['', 'In corso'], ['Da iniziare', 'Da iniziare']]) {
-      state.jobs = [job];
-      openJobModal(job);
-      editCard('job-modal');
-      if (chosen) document.querySelector('#job-status').value = chosen;
-      state.jobs = [{ ...job, status: 'In corso', updated_at: 'v2' }];
-      renderCurrentView();
-      say(document.querySelector('#job-status').value === expected, 'stato in modifica: ' + document.querySelector('#job-status').value);
-      closeModal(jobModal);
-    }
-
     // Rete lenta: "Crea il lavoro" toccato due volte
     state.jobs = [];
     let created = 0;
@@ -4969,26 +4980,6 @@ async function run() {
     closeModal(document.querySelector('#payment-modal'));
     say((document.activeElement.dataset || {}).action === 'new-payment', 'cursore perso dopo i pagamenti');
     closeModal(quoteModal);
-
-    // Doppio tocco in Oggi: il secondo non preme il pulsante comparso al suo posto
-    const visit = (id, status) => ({ id, job_id: 'new1', title: id, date: todayISO(), time: '', status, notes: '' });
-    state.interventions = [visit('uno', 'In corso'), visit('due', 'Programmato')];
-    Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? i : x)); };
-    state.lastToggle = null;
-    showView('dashboard');
-    const tapNow = async () => { document.querySelector('.agenda-now [data-action="toggle-intervention"]').click(); await wait(60); };
-    const states = () => state.interventions.map((i) => i.status).join(',');
-    await tapNow();
-    await tapNow();
-    say(states() === 'Completato,Programmato', 'doppio tocco: ' + states());
-    await wait(750);
-    await tapNow();
-    say(states() === 'Completato,In corso', 'tocco dopo: ' + states());
-    // Nelle liste due righe diverse si toccano di fila, la stessa riga no
-    state.lastToggle = null;
-    state.interventions = [visit('uno', 'In corso'), visit('due', 'In corso'), visit('tre', 'Programmato')];
-    for (const id of ['uno', 'due', 'tre', 'tre']) await handleAction('toggle-intervention', id);
-    say(states() === 'Completato,Completato,In corso', 'righe diverse: ' + states());
 
     Store.saveJob = real.job; Store.saveIntervention = real.visit;
     keep.forEach(([k, v]) => { state[k] = v; });
@@ -5135,9 +5126,12 @@ async function run() {
       short.querySelector('b').getBoundingClientRect().bottom <= at('dentro').bottom, 'attività breve illeggibile');
     say(at('dentro').left > at('lunga').right - 2 && at('dopo').left < at('dentro').left && at('dopo').top >= at('lunga').bottom, 'posizioni');
     say(q('.cal-week-day.today .cal-week-top').textContent.includes('Att tutto'), 'tutto il giorno in alto');
+    const realHour = hourNow;
+    hourNow = () => 9;
     showView('dashboard');
     say(q('.agenda-now').textContent.includes('dalle 08:00 alle 12:00') && q('.agenda-now').textContent.includes('Assegnato a Luca'), 'Oggi: ' + q('.agenda-now').textContent);
     say(q('#today-later').textContent.includes('Tutto il giorno') && !q('#app img[src="x"]'), 'elenco di Oggi');
+    hourNow = realHour;
     keep.forEach(([k, v]) => { state[k] = v; });
     renderAll();
     return bad.join(' | ');

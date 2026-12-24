@@ -426,6 +426,7 @@ function exportData(kind) {
   if (kind === 'jobs') {
     const rows = state.jobs.map((j) => ({
       ...j,
+      status: jobStatus(j),
       cliente: clientName(j.client_id),
       di_esempio: j.is_sample === true ? 'Sì' : 'No'
     }));

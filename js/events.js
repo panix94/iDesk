@@ -34,7 +34,7 @@ function onDocumentClick(event) {
     return;
   }
 
-  const tool = event.target.closest('.modal-tools > *, .view-actions [data-action$="-job"], .view-actions [data-action="create-job-from-quote"]');
+  const tool = event.target.closest('.modal-tools > *, #intervention-outcome [data-action], .view-actions [data-action$="-job"], .view-actions [data-action="create-job-from-quote"]');
   if (tool && !readyForTool(tool)) {
     event.preventDefault();
     return;
@@ -43,8 +43,6 @@ function onDocumentClick(event) {
   const actionEl = event.target.closest('[data-action]');
   if (actionEl) {
     event.preventDefault();
-    /* Qui il pulsante passa da solo all'intervento dopo */
-    if (actionEl.matches('.agenda-now [data-action="toggle-intervention"], .view-actions [data-action="toggle-intervention"]') && justToggled()) return;
     setQuickMenu(false);
     if (actionEl.closest('#search-results')) closeModal($('#search-modal'));
     handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));
@@ -572,6 +570,9 @@ function bindEvents() {
   $$('[data-auth-tab]').forEach((btn) => {
     btn.addEventListener('click', () => setAuthTab(btn.getAttribute('data-auth-tab')));
   });
+
+  setInterval(refreshPhases, 60000);
+  document.addEventListener('visibilitychange', refreshPhases);
 
   $('#auth-form').addEventListener('submit', handleAuthSubmit);
   $('#btn-load-retry').addEventListener('click', retryLoad);

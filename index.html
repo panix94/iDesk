@@ -158,6 +158,7 @@
               <section class="panel" id="today-todo" hidden>
                 <div class="panel-top"><h3>Da sistemare</h3></div>
                 <div id="today-late" hidden></div>
+                <div id="today-unplanned" hidden></div>
                 <div class="reminder-box" id="quote-reminders" hidden></div>
               </section>
 
@@ -270,8 +271,9 @@
             <div class="chips" id="job-filters">
               <button type="button" class="chip active" data-filter="all">Tutti</button>
               <button type="button" class="chip" data-filter="Da iniziare">Da iniziare</button>
+              <button type="button" class="chip" data-filter="Programmato">Programmato</button>
               <button type="button" class="chip" data-filter="In corso">In corso</button>
-              <button type="button" class="chip" data-filter="Completato">Completato</button>
+              <button type="button" class="chip" data-filter="Chiuso">Chiuso</button>
             </div>
             <span class="count-pill" id="job-count"></span>
           </div>
@@ -787,18 +789,10 @@
           <select id="job-apartment"></select>
         </div>
         <div class="field">
-          <label for="job-status">Avanzamento</label>
-          <select id="job-status">
-            <option value="Da iniziare">Da iniziare</option>
-            <option value="In corso">In corso</option>
-            <option value="Completato">Completato</option>
-          </select>
-        </div>
-        <div class="field">
           <label>Interventi programmati</label>
           <div id="job-interventions-list" class="mini-list"></div>
           <button type="button" class="btn ghost" id="add-intervention-btn" data-action="new-intervention" data-id="">+ Nuovo intervento</button>
-          <p class="muted small">Sopralluoghi, consegne e ritorni: programma, completa e riapri ogni passaggio.</p>
+          <p class="muted small">Sopralluoghi, consegne e ritorni: programma ogni passaggio, poi aprilo per dire com’è andata.</p>
         </div>
         <div class="field">
           <label for="job-notes">Note</label>
@@ -1044,6 +1038,7 @@
       </div>
       <form id="intervention-form">
         <input type="hidden" id="intervention-id">
+        <div id="intervention-outcome" class="outcome" hidden></div>
         <div class="modal-tools" hidden></div>
         <div class="field">
           <label for="intervention-job">Lavoro *</label>
@@ -1071,15 +1066,6 @@
         </div>
         <p class="overlap-note" id="intervention-overlap" role="status" hidden></p>
         <div class="field">
-          <label for="intervention-status">Stato</label>
-          <select id="intervention-status">
-            <option value="Programmato">Programmato</option>
-            <option value="In corso">In corso</option>
-            <option value="Completato">Completato</option>
-            <option value="Annullato">Annullato</option>
-          </select>
-        </div>
-        <div class="field">
           <label for="intervention-assigned">Assegnato a (facoltativo)</label>
           <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
         </div>
@@ -1093,6 +1079,21 @@
           <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= INTERVENTO SALTATO ================= -->
+  <div class="modal-backdrop" id="skip-modal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="skip-title">
+      <div class="modal-head">
+        <h2 id="skip-title">Intervento saltato</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <p id="skip-what" class="muted"></p>
+      <div class="outcome">
+        <button type="button" class="btn primary" data-action="move-intervention"><span data-icon="calendar"></span> Spostalo a un altro giorno</button>
+        <button type="button" class="btn ghost" data-action="cancel-intervention"><span data-icon="x"></span> Annullalo, è da programmare</button>
+      </div>
     </div>
   </div>
 

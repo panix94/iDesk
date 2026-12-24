@@ -83,7 +83,7 @@ function readyForTool(tool) {
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'new-payment', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -568,9 +568,6 @@ function setLinkLocked(selectId, locked) {
   $('#' + selectId + '-fixed').hidden = !locked;
 }
 
-/* Lo stato con cui la finestra del lavoro è stata riempita */
-let jobStatusShown = '';
-
 function fillJobModal(job) {
   rememberOpened(job);
   const form = $('#job-form');
@@ -578,8 +575,6 @@ function fillJobModal(job) {
 
   $('#job-id').value = job ? job.id : '';
   $('#job-title').value = job ? job.title : '';
-  $('#job-status').value = job ? job.status : 'Da iniziare';
-  jobStatusShown = $('#job-status').value;
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   setLinkLocked('job-client', !!job);
@@ -611,19 +606,6 @@ function openJobModal(job) {
   openModal('job-modal');
 }
 
-/* Un intervento nuovo riapre il lavoro completato. Se lo si aggiunge dal
-   modulo in modifica, lo stato scritto lì sotto è vecchio e Salva rimetterebbe
-   "Completato": si aggiorna, ma solo se l'utente non lo ha cambiato. */
-function syncOpenJobStatus(job) {
-  const select = $('#job-status');
-  if (job.status === jobStatusShown || select.value !== jobStatusShown) return;
-  const modal = $('#job-modal');
-  const untouched = modalOpenedWith.get('job-modal') === modalValues(modal);
-  select.value = job.status;
-  jobStatusShown = job.status;
-  if (untouched) modalOpenedWith.set('job-modal', modalValues(modal));
-}
-
 async function handleJobSubmit(event) {
   event.preventDefault();
   const btn = event.target.querySelector('button[type="submit"]');
@@ -651,7 +633,7 @@ async function handleJobSubmit(event) {
     client_id: $('#job-client').value || null,
     apartment_id: getSelectedApartmentId($('#job-client').value || null, '#job-apartment'),
     title: $('#job-title').value.trim(),
-    status: $('#job-status').value,
+    status: existingJob ? existingJob.status : 'Da iniziare',
     notes: $('#job-notes').value.trim(),
     quote_id: existingJob ? (existingJob.quote_id || null) : null,
     photos: jobPhotoStaging,
@@ -1017,14 +999,10 @@ function renderJobInterventions(jobId) {
   }
 
   box.innerHTML = list.map((i) => {
-    const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
     return '<div class="payment-row row-open">' +
       '<span class="m-main"><span class="m-name">' + rowTitle(i.title || 'Intervento', 'edit-intervention', i.id) + '</span>' +
-      '<span class="m-meta">' + esc(fmtDate(i.date)) + (interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
-      '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
-      '<span class="card-tools">' +
-        '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-      '</span>' +
+      '<span class="m-meta">' + (i.status === 'Annullato' ? 'Senza data' : esc(fmtDate(i.date))) + (i.status !== 'Annullato' && interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
+      statusBadge(interventionPhase(i)) + ROW_GO +
     '</div>';
   }).join('');
 }
@@ -1048,7 +1026,6 @@ function openInterventionModal(intervention, preset) {
   $('#intervention-all-day').checked = !!normalized && normalized.all_day;
   $('#intervention-assigned').value = normalized ? normalized.assigned_to : '';
   syncInterventionAllDay();
-  $('#intervention-status').value = normalized ? normalized.status : 'Programmato';
   renderInterventionOverlap();
   $('#intervention-notes').value = normalized ? normalized.notes : '';
 
@@ -1057,12 +1034,37 @@ function openInterventionModal(intervention, preset) {
   const submit = $('#intervention-submit');
   if (submit) submit.disabled = false;
 
+  renderInterventionOutcome(intervention);
   setModalTools('intervention-modal', intervention ? intervention.id : '', [
-    { action: 'move-intervention', icon: 'calendar', label: 'Sposta' },
+    intervention && jobById(intervention.job_id) ? { action: 'edit-job', id: intervention.job_id, icon: 'briefcase', label: 'Lavoro' } : null,
+    { action: 'move-intervention', icon: 'calendar', label: intervention && intervention.status === 'Annullato' ? 'Programma' : 'Sposta' },
     { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' },
-    { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' }
+    intervention && intervention.status !== 'Annullato' ? { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' } : null
   ]);
   openModal('intervention-modal');
+}
+
+/* Com'è andata: completato o saltato. Quello annullato si programma di nuovo. */
+function renderInterventionOutcome(intervention) {
+  const box = $('#intervention-outcome');
+  box.hidden = !intervention;
+  if (!intervention) { box.innerHTML = ''; return; }
+  const button = (action, label, icon, cls) => '<button type="button" class="btn ' + cls + '" data-action="' + action + '" data-id="' + esc(intervention.id) + '">' + ICONS[icon] + ' ' + label + '</button>';
+  const phase = interventionPhase(intervention);
+  box.innerHTML = '<p>' + statusBadge(phase) + (interventionStarted(intervention) ? ' <strong>Com’è andata?</strong>' : '') + '</p>' +
+    (phase === 'Completato' ? button('undo-intervention', 'Torna indietro', 'clock', 'ghost')
+      : phase === 'Da programmare' ? button('move-intervention', 'Scegli il giorno', 'calendar', 'primary')
+        : button('complete-intervention', 'Completato', 'check', 'primary') + button('skip-intervention', 'Saltato', 'x', 'ghost'));
+}
+
+/* Lo stato con cui si salva: chi cambia data o ora a un intervento annullato
+   lo sta programmando di nuovo. */
+function interventionStatusToSave() {
+  const known = interventionEditingId && state.interventions.find((i) => i.id === interventionEditingId);
+  if (!known) return 'Programmato';
+  if (known.status !== 'Annullato') return known.status;
+  const { date, start_time: start } = normalizeIntervention(known);
+  return $('#intervention-date').value === date && ($('#intervention-time').value || null) === start ? 'Annullato' : 'Programmato';
 }
 
 /* Con "Tutto il giorno" le ore non servono e non si salvano. Vanno anche
@@ -1083,7 +1085,7 @@ function renderInterventionOverlap() {
     date: $('#intervention-date').value,
     start_time: allDay ? '' : $('#intervention-time').value,
     end_time: allDay ? '' : $('#intervention-end').value,
-    status: $('#intervention-status').value
+    status: interventionStatusToSave()
   });
   const lines = list.slice(0, 3).map((i) => {
     const job = jobById(i.job_id);
@@ -1132,7 +1134,7 @@ async function handleInterventionSubmit(event) {
     end_time: end || null,
     all_day: allDay,
     assigned_to: $('#intervention-assigned').value.trim(),
-    status: $('#intervention-status').value,
+    status: interventionStatusToSave(),
     notes: $('#intervention-notes').value.trim()
   };
 
@@ -1168,10 +1170,11 @@ function openMoveModal(intervention, repeat) {
   repeatDates = repeat ? [] : null;
   const start = interventionStart(intervention);
   const hours = interventionHours(intervention);
-  $('#move-title').textContent = repeat ? 'Ripeti nei giorni…' : 'Sposta intervento';
-  $('#move-what').textContent = (intervention.title || 'Intervento') + ' · ' + fmtDate(intervention.date) + (hours ? ', ' + hours.replace('Tutto', 'tutto') : '');
+  const unplanned = !repeat && intervention.status === 'Annullato';
+  $('#move-title').textContent = repeat ? 'Ripeti nei giorni…' : (unplanned ? 'Programma intervento' : 'Sposta intervento');
+  $('#move-what').textContent = (intervention.title || 'Intervento') + (unplanned ? '' : ' · ' + fmtDate(intervention.date) + (hours ? ', ' + hours.replace('Tutto', 'tutto') : ''));
   $('#move-date-label').textContent = repeat ? 'Aggiungi un giorno' : 'Nuova data *';
-  $('#move-date').value = repeat ? '' : String(intervention.date || '').slice(0, 10);
+  $('#move-date').value = repeat || unplanned ? '' : String(intervention.date || '').slice(0, 10);
   $('#move-date').required = !repeat;
   $('#move-time').value = start;
   $('#move-time-field').hidden = repeat || !!intervention.all_day;
@@ -1197,7 +1200,7 @@ function renderMoveModal() {
       '<button type="button" class="icon-btn" data-remove-day="' + esc(day) + '" aria-label="Togli ' + esc(fmtDate(day)) + '">' + ICONS.x + '</button></li>').join('');
     $('#move-submit').textContent = repeatDates.length ? 'Crea ' + repeatDates.length + (repeatDates.length === 1 ? ' intervento' : ' interventi') : 'Scegli i giorni';
   } else {
-    $('#move-submit').textContent = 'Sposta';
+    $('#move-submit').textContent = item.status === 'Annullato' ? 'Programma' : 'Sposta';
   }
   const days = repeatDates || [$('#move-date').value];
   const found = days.flatMap((day) => {
@@ -1246,6 +1249,8 @@ async function handleMoveSubmit(event) {
   else if ($('#move-date').value < '2000-01-01') { moveError('Controlla l’anno.'); return; }
   else if (interventionStart(item) && !item.all_day && !$('#move-time').value) { moveError('Scrivi il nuovo inizio.'); return; }
   const moved = repeatDates ? null : movedIntervention(item, $('#move-date').value, $('#move-time').value);
+  /* Un giorno nuovo vuol dire che è di nuovo in programma; uno completato resta tale */
+  if (moved && moved.status !== 'Completato') moved.status = 'Programmato';
   if (!repeatDates && !moved) { moveError('Così finirebbe dopo mezzanotte: scegli un’ora prima.'); return; }
 
   const count = repeatDates ? repeatDates.length : 0;

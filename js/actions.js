@@ -12,16 +12,6 @@
    AZIONI DEI PULSANTI
    ============================================================ */
 
-const DOUBLE_TAP_MS = 700;
-
-/* Appena salvato, nello stesso punto compare il pulsante del passo dopo: il
-   secondo tocco di un doppio tocco non deve premerlo. Con un id vale solo per
-   quell'intervento, così nelle liste si può passare subito alla riga dopo. */
-function justToggled(id) {
-  const last = state.lastToggle;
-  return !!last && (!id || last.id === id) && Date.now() - last.at < DOUBLE_TAP_MS;
-}
-
 async function handleAction(action, id) {
   if (action === 'refresh-data') {
     const btn = $('#btn-refresh-data');
@@ -323,6 +313,27 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'close-job' || action === 'reopen-job') {
+    const job = jobById(id);
+    if (!job) return;
+    const closing = action === 'close-job';
+    const open = interventionsForJob(id).filter((i) => i.status === 'Programmato' || i.status === 'In corso').length;
+    if (closing && !await askConfirm({
+      title: 'Chiudere il lavoro?',
+      message: '“' + job.title + '” risulterà chiuso.' + (open ? ' Ha ancora ' + (open === 1 ? 'un intervento non completato' : open + ' interventi non completati') + '.' : '') + ' Se serve lo potrai riaprire.',
+      confirmLabel: 'Chiudi lavoro'
+    })) return;
+    try {
+      await Store.updateJobStatus(id, closing ? 'Completato' : 'In corso');
+      renderCurrentView();
+      toast(closing ? 'Lavoro chiuso.' : 'Lavoro riaperto.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    }
+    return;
+  }
+
   if (action === 'create-job-from-quote') {
     const quote = state.quotes.find((q) => q.id === id);
     if (!quote) return;
@@ -547,23 +558,40 @@ async function handleAction(action, id) {
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
     closeModal($('#intervention-modal'));
+    closeModal($('#skip-modal'));
     openMoveModal(intervention, action === 'repeat-intervention');
     return;
   }
 
-  if (action === 'toggle-intervention') {
+  /* "Saltato": si chiede se va in un altro giorno o se è da programmare */
+  if (action === 'skip-intervention') {
+    const intervention = state.interventions.find((i) => i.id === id);
+    if (!intervention) return;
+    $('#skip-what').textContent = (intervention.title || 'Intervento') + ' · ' + fmtDate(intervention.date);
+    $$('#skip-modal [data-action]').forEach((button) => { button.dataset.id = id; });
+    openModal('skip-modal');
+    return;
+  }
+
+  /* L'esito di un intervento lo dice l'artigiano, dalla scheda */
+  const outcome = { 'complete-intervention': 'Completato', 'cancel-intervention': 'Annullato', 'undo-intervention': 'Programmato' }[action];
+  if (outcome) {
+    closeModal($('#skip-modal'));
+    if (outcome === 'Programmato' && !await askConfirm({
+      title: 'Tornare indietro?',
+      message: 'L’intervento non sarà più segnato come completato.',
+      confirmLabel: 'Torna indietro'
+    })) return;
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
     /* Doppio tocco: il secondo aspetta, altrimenti sembrerebbe una modifica altrove */
     state.savingInterventions = state.savingInterventions || new Set();
-    if (state.savingInterventions.has(id) || justToggled(id)) return;
+    if (state.savingInterventions.has(id)) return;
     state.savingInterventions.add(id);
-    const target = interventionNextStatus(intervention.status);
     try {
-      await Store.saveIntervention({ ...intervention, status: target });
-      state.lastToggle = { id, at: Date.now() };
+      await Store.saveIntervention({ ...intervention, status: outcome });
       refreshInterventions();
-      toast(target === 'Completato' ? 'Intervento completato.' : (target === 'In corso' ? 'Intervento iniziato.' : 'Intervento riaperto.'), 'success');
+      toast({ Completato: 'Intervento completato.', Annullato: 'Intervento annullato: lo trovi in Oggi, fra quelli da programmare.', Programmato: 'Intervento non più completato.' }[outcome], 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

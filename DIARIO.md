@@ -3051,6 +3051,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Interventi senza «Inizia» e stato del lavoro ricavato da solo
+
+**Obiettivo:** richiesta dell'utente del 24 dicembre: «togli il pulsante "inizia" da un intervento. si deve dare per scontato che all orario programmato inizi. sara poi l artigiano a dire se e stato completato o se é saltato» e «combobox avanzamento abbiamo detto che deve sparire».
+
+**Modifiche:**
+- `js/utils.js` - `interventionPhase` ricava il punto dall'orologio: Programmato, In corso, Da confermare, Completato, Da programmare. `jobStatus` ricava lo stato del lavoro: Da iniziare, Programmato, In corso, Chiuso. Il database non cambia: «Chiuso» resta scritto `Completato`, un intervento annullato resta `Annullato`.
+- `index.html`, `js/modals.js`, `js/actions.js` - nella scheda dell'intervento «Completato» e «Saltato» (altro giorno, oppure annullato), «Torna indietro» con conferma. Tolte le tendine `#intervention-status` e `#job-status`. «Chiudi lavoro» e «Riapri lavoro» nella scheda del lavoro.
+- `js/home.js` - in Oggi «Com'è andata?» per quelli passati senza esito e «Da programmare» per quelli annullati. Ogni minuto la schermata segue l'orologio.
+- `js/render.js` - righe dell'agenda senza pulsanti: si toccano e si apre la scheda.
+
+**Controlli cambiati** perché è cambiato il comportamento chiesto dall'utente: tolti «Stato lavoro = In corso», «Intervento iniziato / completato dal calendario», «Intervento riaperto dalla vista giornaliera», «Scheda del lavoro riaperto: Modifica parte dallo stato nuovo» e la parte sul doppio tocco di «Inizia»; al loro posto due controlli nuovi su stato ed esito.
+
+**Scelte:** senza ora di fine un intervento dura un'ora, come in agenda; senza ora resta Programmato fino a fine giornata.
+
+**Test:** smoke completo del primo tentativo 189/193; i 4 controlli rossi dipendevano dall'ora del giorno e sono stati corretti, ma lo smoke finale **non è ancora passato**. Lavoro a metà, salvato perché l'utente doveva spegnere il computer.
+
+---
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
