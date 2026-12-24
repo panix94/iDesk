@@ -633,6 +633,7 @@ function bindEvents() {
   $('#price-item-form').addEventListener('submit', handlePriceItemSubmit);
   $('#intervention-form').addEventListener('submit', handleInterventionSubmit);
   $('#intervention-all-day').addEventListener('change', syncInterventionAllDay);
+  $('#intervention-form').addEventListener('change', renderInterventionOverlap);
 
   const moneySearch = $('#money-search');
   if (moneySearch) {

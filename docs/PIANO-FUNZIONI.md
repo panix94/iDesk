@@ -75,6 +75,8 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 2.1a | Orari veri degli interventi: solo database | fatto (24 dicembre 2026) |
 | 2.1b | Inizio, fine, tutto il giorno e assegnato nell'app e in agenda | fatto (24 dicembre 2026) |
 | 2.1c | Via la vecchia colonna `time` | da fare |
+| 2.2 | Giorno e settimana a ore, mese con pallini colorati | fatto (24 dicembre 2026) |
+| 2.3 | Avviso di sovrapposizione | fatto (24 dicembre 2026) |
 | **3** | Foto e galleria | da fare |
 | **4** | Acquisti, ricevute, magazzino e soldi del lavoro | da fare |
 | **5** | Rifiniture | da fare |

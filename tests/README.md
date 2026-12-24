@@ -224,8 +224,11 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     la versione nuova si annuncia e parte solo con “Aggiorna”, mai durante un
     salvataggio o con una finestra aperta. I file salvati per l'uso senza rete
     cambiano solo con una versione nuova (confronto con `origin/main`).
-74. Nessun errore JavaScript.
-75. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+74. Passo 2.2: agenda del giorno a ore su PC e telefono; pallini nel mese;
+    primo intervento in vista e clic vero su “Inizia”.
+75. Passo 2.3: avviso quando due interventi si accavallano, senza bloccare.
+76. Nessun errore JavaScript.
+77. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

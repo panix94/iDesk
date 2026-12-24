@@ -1954,6 +1954,137 @@ async function run() {
       library.size > 100000 && library.intact,
     JSON.stringify(library));
 
+  // Passo 2.2: giorno a ore anche sul telefono, pallini nel mese
+  const dayHours = await (async () => {
+    const run = (width) => evaluate(`(() => {
+      const bad = [];
+      const keep = ['clients', 'apartments', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+      const q = (s) => document.querySelector(s);
+      const mk = (id, start_time, end_time, status) => ({ id, job_id: 'gj', title: 'Att ' + id, date: todayISO(), start_time, end_time, all_day: !start_time, assigned_to: '', status: status || 'Programmato', notes: '' });
+      state.clients = [{ id: 'gc', name: 'Rossi <b>x</b>' }];
+      state.apartments = [{ id: 'ga', client_id: 'gc', label: 'Scala B', address: 'Via Prova 1', city: 'Monza' }];
+      state.jobs = [{ id: 'gj', title: 'Cucina', client_id: 'gc', apartment_id: 'ga', status: 'In corso', photos: [] }];
+      state.interventions = [mk('lunga', '08:00', '12:00'), mk('mezz', '14:00', '14:30'), mk('fatta', '17:00', null, 'Completato'), mk('tutto', null, null),
+        ...[1, 2, 3, 4].map((n) => mk('insieme' + n, '15:00', '16:00'))];
+      state.calendarDate = todayISO(); state.calendarMode = 'day'; showView('calendar');
+      const box = (id) => q('.cal-day-row:has([data-id="' + id + '"])');
+      const at = (id) => box(id).getBoundingClientRect();
+      const hours = q('.cal-hours').getBoundingClientRect();
+      const hour = hours.height / 13;
+      if (Math.abs(at('lunga').top - hours.top - hour) > 4 || Math.abs(at('lunga').height - 4 * hour) > 6) bad.push('posizione');
+      if (['Rossi <b>x</b>', 'Scala B', 'Via Prova 1', '08:00–12:00'].some((s) => !box('lunga').textContent.includes(s))) bad.push('testo: ' + box('lunga').textContent);
+      if (at('tutto').bottom > hours.top) bad.push('tutto il giorno non in alto');
+      if ([1, 2, 3].some((n) => at('insieme' + n).right > at('insieme' + (n + 1)).left + 1) || at('insieme4').right > hours.right + 1) bad.push('insieme non affiancati');
+      const name = box('mezz').querySelector('.m-name').getBoundingClientRect(), start = box('mezz').querySelector('[data-action="toggle-intervention"]').getBoundingClientRect();
+      if (name.height < 15 || name.bottom > at('mezz').bottom + 1 || start.bottom > at('mezz').bottom + 1 || start.height < (${width} < 960 ? 44 : 30)) bad.push('mezz’ora: ' + [name.height, start.height, at('mezz').height]);
+      if (document.documentElement.scrollWidth > ${width}) bad.push('esce di lato');
+      state.calendarMode = 'month'; renderCalendar();
+      const dot = q('.cal-day.today .cal-ev'), size = dot.getBoundingClientRect();
+      const color = (s) => getComputedStyle(q('.cal-day.today ' + s)).backgroundColor;
+      if (color('.cal-ev.done') === getComputedStyle(dot).backgroundColor) bad.push('stesso colore');
+      if (${width} < 960) {
+        if (size.width > 12 || size.height > 12) bad.push('pallino: ' + size.width);
+        document.elementFromPoint(size.left + 5, size.top + 5).click();
+        if (state.calendarMode !== 'day' || !q('#intervention-modal').hidden) bad.push('il pallino non apre il giorno');
+      }
+      keep.forEach(([k, v]) => { state[k] = v; });
+      showView('dashboard');
+      return bad.join(' | ');
+    })()`);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+    const pc = await run(1366);
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+    const phone = await run(360);
+    await send('Emulation.clearDeviceMetricsOverride');
+    return pc + phone && 'PC ' + pc + ' TEL ' + phone;
+  })();
+  check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
+
+  // Passo 2.2: tre insieme leggibili anche su PC stretto, primo intervento in vista
+  // entrando in Agenda, clic vero su Inizia, orario anche sotto l'ora
+  const dayUse = await (async () => {
+    const bad = [];
+    await evaluate(`(() => {
+      window.__dayKeep = ['clients', 'apartments', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+      window.__daySave = Store.saveIntervention;
+      Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? { ...x, ...i } : x)); };
+      const mk = (id, start_time, end_time) => ({ id, job_id: 'uj', title: 'Montaggio ' + id, date: todayISO(), start_time, end_time, all_day: false, assigned_to: '', status: 'Programmato', notes: '' });
+      state.clients = []; state.apartments = [];
+      state.jobs = [{ id: 'uj', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+      state.interventions = [mk('sera', '18:00', '19:00'), mk('t1', '19:30', '20:30'), mk('t2', '19:30', '20:30'), mk('t3', '19:30', '20:30'), mk('breve', '21:00', '21:30')];
+      state.calendarDate = todayISO(); state.calendarMode = 'day';
+    })()`);
+    for (const [width, height] of [[960, 700], [1366, 800], [360, 740]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 960 });
+      for (const turn of [1, 2]) {
+        const spot = await evaluate(`(() => {
+          showView('dashboard'); showView('calendar');
+          const box = document.querySelector('.cal-day-row:has([data-id="sera"])').getBoundingClientRect();
+          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="toggle-intervention"]').getBoundingClientRect();
+          return { seen: box.top >= 0 && box.bottom <= innerHeight, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+        })()`);
+        if (!spot.seen) bad.push(width + ' primo intervento fuori vista, volta ' + turn);
+        if (turn === 1) continue;
+        await sleep(100);
+        for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: spot.x, y: spot.y, button: 'left', clickCount: 1 });
+        await sleep(200);
+      }
+      const seen = await evaluate(`(() => {
+        const row = (id) => document.querySelector('.cal-day-row:has([data-id="' + id + '"])');
+        const out = [];
+        const status = state.interventions[0].status;
+        if (status !== 'In corso') out.push('clic su Inizia: ' + status);
+        ['t1', 't2', 't3'].forEach((id) => { const n = row(id).querySelector('.m-name').getBoundingClientRect(); if (n.width < (innerWidth < 960 ? 50 : 110)) out.push(id + ' titolo largo ' + Math.round(n.width)); });
+        const meta = row('breve').querySelector('.m-meta'), r = meta.getBoundingClientRect(), b = row('breve').getBoundingClientRect();
+        if (!meta.textContent.startsWith('21:00') || r.width < 60 || r.height < 10 || r.top > b.bottom - 10) out.push('orario sotto l’ora');
+        state.interventions[0].status = 'Programmato'; state.lastToggle = null;
+        return out.join(', ');
+      })()`);
+      if (seen) bad.push(width + ' ' + seen);
+    }
+    await evaluate(`(() => { Store.saveIntervention = window.__daySave; window.__dayKeep.forEach(([k, v]) => { state[k] = v; }); showView('dashboard'); })()`);
+    await send('Emulation.clearDeviceMetricsOverride');
+    return bad.join(' | ');
+  })();
+  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic su Inizia funziona', dayUse === '', dayUse);
+
+  // Passo 2.3: avviso di sovrapposizione, senza bloccare
+  const overlap = await evaluate(`(async () => {
+    const bad = [];
+    const keep = ['clients', 'jobs', 'interventions'].map((k) => [k, state[k]]);
+    const q = (s) => document.querySelector(s);
+    const note = q('#intervention-overlap');
+    const mk = (id, start_time, end_time, status) => ({ id, job_id: 'sj', title: 'Att ' + id, date: '2031-05-05', start_time, end_time, all_day: !start_time, assigned_to: '', status: status || 'Programmato', notes: '' });
+    state.clients = [{ id: 'sc', name: 'Rossi <img src=x>' }];
+    state.jobs = [{ id: 'sj', title: 'Cucina', client_id: 'sc', status: 'In corso', photos: [] }];
+    state.interventions = [mk('a', '09:00:00', '12:00:00'), mk('b', '14:00', null), mk('c', '16:00', '17:00', 'Completato'), mk('d', null, null)];
+    openInterventionModal(null, { jobId: 'sj', date: '2031-05-05' });
+    const set = (values) => { Object.entries(values).forEach(([k, v]) => { q('#intervention-' + k).value = v; }); q('#intervention-time').dispatchEvent(new Event('change', { bubbles: true })); };
+    const says = (text, label) => { if (text ? note.hidden || !note.textContent.includes(text) : !note.hidden) bad.push(label + ': ' + note.textContent); };
+    says('', 'senza ora');
+    set({ time: '11:00', end: '13:00' }); says('09:00–12:00 Att a, Rossi <img src=x>', 'accavallato');
+    if (note.querySelector('img')) bad.push('testo non protetto');
+    set({ time: '12:00', end: '14:00' }); says('', 'uno dopo l’altro');
+    set({ time: '14:30', end: '' }); says('Att b', 'senza fine');
+    set({ time: '16:00', end: '17:00' }); says('', 'già completato');
+    set({ time: '10:00', end: '11:00', date: '2031-05-06' }); says('', 'altro giorno');
+    set({ date: '2031-05-05' }); says('Att a', 'giorno rimesso');
+    q('#intervention-all-day').click(); says('', 'tutto il giorno');
+    q('#intervention-all-day').click(); says('Att a', 'di nuovo a ore');
+    const realSave = Store.saveIntervention;
+    let saved = 0;
+    Store.saveIntervention = async () => { saved++; };
+    await handleInterventionSubmit({ preventDefault() {}, target: q('#intervention-form') });
+    Store.saveIntervention = realSave;
+    if (saved !== 1) bad.push('l’avviso blocca il salvataggio');
+    openInterventionModal(state.interventions[0]); says('', 'con sé stesso');
+    closeModal(q('#intervention-modal'));
+    keep.forEach(([k, v]) => { state[k] = v; });
+    renderAll();
+    return bad.join(' | ');
+  })()`);
+  check('Interventi accavallati: avviso mentre si scelgono le ore, ma si può salvare', overlap === '', overlap);
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

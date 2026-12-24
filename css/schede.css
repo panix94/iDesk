@@ -102,3 +102,56 @@ body:has(.update-banner:not([hidden])) .content::after { content: ''; display: b
   .update-banner { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media print { .update-banner { display: none; } }
+
+/* ---------- Agenda del giorno a ore, anche sul telefono ---------- */
+.cal-one-day { max-width: 960px; }
+.cal-day-hours { --hour: 72px; display: grid; grid-template-columns: 48px minmax(0, 1fr); }
+.cal-day-hours .cal-gutter { display: block; position: relative; }
+.cal-day-hours .cal-gutter span { position: absolute; right: 8px; bottom: calc((var(--end) - var(--at)) * var(--hour) - .6em); font-size: .78rem; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-day-hours .cal-hours { display: block; position: relative; height: calc(var(--span) * var(--hour)); background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
+.cal-one-day .cal-day-row {
+  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 8px; min-width: 0;
+  padding: 0 6px 0 10px; border: 0; border-radius: var(--radius-sm); background: var(--info-soft); color: var(--info);
+}
+.cal-one-day .cal-day-row.done { background: var(--green-soft); color: var(--green); }
+.cal-one-day .cal-day-row.now { background: var(--amber-soft); color: var(--amber); }
+.cal-one-day .cal-day-row.late { background: var(--red-soft); color: var(--red); }
+.cal-one-day .cal-free { margin-bottom: 6px; padding-top: 4px; padding-bottom: 4px; }
+.cal-day-hours .cal-day-row {
+  position: absolute; overflow: hidden; top: calc(var(--at) * var(--hour) + 2px); height: calc(var(--len) * var(--hour) - 4px);
+  left: calc(100% / var(--lanes) * var(--lane) + 2px); width: calc(100% / var(--lanes) - 4px);
+}
+.cal-one-day .m-main { flex: 1 1 0; min-width: 0; align-self: stretch; padding: 6px 0; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden; }
+.cal-one-day .m-name { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-one-day .m-meta { color: inherit; min-height: 0; overflow: hidden; }
+/* Solo righe intere: una riga tagliata a metà non si legge */
+.cal-day-hours .m-meta { max-height: round(down, calc(var(--len) * var(--hour) - 40px), 1lh); }
+.cal-one-day .card-tools { flex: none; margin: 0; padding: 4px 0; flex-wrap: nowrap; align-items: center; }
+.cal-day-hours .cal-short .m-main { min-height: 0; padding: 0; justify-content: center; }
+/* Sotto l'ora: titolo e orario su una riga sola */
+@media (min-width: 960px) {
+  .cal-day-hours .cal-short .m-main { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
+  .cal-day-hours .cal-short .m-name { flex: 0 1 auto; min-width: 0; }
+  .cal-day-hours .cal-short .m-meta { flex: 1 1 0; min-width: 0; max-height: none; white-space: nowrap; text-overflow: ellipsis; }
+}
+/* Da tre insieme il titolo ha bisogno di tutto lo spazio: i pulsanti sono nella scheda */
+.cal-day-hours .cal-third .card-tools { display: none; }
+.cal-day-hours .cal-short .card-tools { padding: 0; }
+.cal-day-hours .cal-short .btn.small { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
+.cal-day-hours .cal-short .link-btn { display: none; }
+@media (max-width: 959px) {
+  .cal-day-hours { --hour: 96px; grid-template-columns: 44px minmax(0, 1fr); }
+  .cal-one-day .card-tools { flex-direction: column; gap: 0; align-items: stretch; padding: 2px 0; }
+  .cal-day-hours .cal-half .card-tools { display: none; }
+  .cal-day-hours .cal-short .btn.small { min-height: 44px; }
+  .cal-day-hours .cal-short .m-meta { display: block; max-height: none; white-space: nowrap; text-overflow: ellipsis; }
+  /* Mese: sul telefono un pallino per intervento, il giorno si apre toccandolo */
+  .calendar-grid .cal-day { flex-flow: row wrap; align-content: flex-start; }
+  .calendar-grid .cal-num { flex: 1 0 100%; }
+  .calendar-grid .cal-ev { width: 10px; min-height: 10px; height: 10px; padding: 0; margin-left: 2px; border-radius: 50%; font-size: 0; background: var(--info); pointer-events: none; }
+  .calendar-grid .cal-ev.done { background: var(--green); }
+  .calendar-grid .cal-ev.now { background: var(--primary); }
+  .calendar-grid .cal-ev.late { background: var(--red); }
+}
+
+.overlap-note { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-weight: 600; overflow-wrap: anywhere; }

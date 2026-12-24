@@ -2896,6 +2896,33 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.2: agenda del giorno a ore
+
+**Obiettivo:** giorno e settimana a blocchi orari (7-20), mese con pallini colorati, ogni blocco con cliente, immobile e indirizzo.
+
+**Modifiche:**
+- `js/render.js`, `css/schede.css` - la vista Giorno mette ogni intervento nella sua fascia, anche sul telefono; aprendo un giorno si vede subito il primo. In settimana compare anche l'indirizzo dove c'è posto. Nel mese, sul telefono, un pallino per intervento: si tocca il giorno per aprirlo.
+- `js/utils.js` - `interventionSpan`: inizio e fine in ore, usato dall'agenda.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** sul telefono, quando due interventi sono affiancati, i pulsanti Inizia e Lavoro non ci stanno: si tocca l'intervento e si cambia lo stato da lì. Colori come nel resto dell'agenda: blu programmato, giallo in corso, verde completato, rosso in ritardo.
+
+**Test:** controllo nuovo a 1366 e 360 px; foto guardate. Il giro completo si riporta prima di pubblicare.
+
+---
+
+## 24 dicembre 2026 - Passo 2.3: avviso di sovrapposizione
+
+**Obiettivo:** dire quando due interventi si accavallano, senza bloccare.
+
+**Modifiche:** `js/utils.js` (`interventionOverlaps`), `js/modals.js` e `js/events.js` (`renderInterventionOverlap`), `index.html`, `css/schede.css`, un controllo nuovo in `tests/smoke.mjs`.
+
+**Scelte:** l'avviso sta nel modulo, sotto le ore, e compare mentre si scelgono: nessun clic in più. Senza ora di fine si conta un'ora, come in agenda. Non contano quelli completati, annullati, senza ora o "Tutto il giorno". Avvisa anche se sono assegnati a persone diverse, ma scrive a chi.
+
+**Test:** controllo nuovo verde. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## 24 dicembre 2026 - Consegna di fine sessione (sera)
 
 **Obiettivo:** pubblicare i lavori pronti e continuare il programma; sessione chiusa perché l'utente spegne il PC.
@@ -2927,6 +2954,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Test:** smoke locale 188/188, «Parte cloud saltata» in locale. Sul codice di prima il controllo allargato e quello di «Aggiorna» sono rossi. Prova in Chrome con il service worker vero: due finestre insieme, avviso in entrambe, quella con una finestra aperta non si ricarica; seconda apertura in 0,15 s; senza rete si aprono l'app, `?code=`, `#access_token` e le quattro pagine pubbliche, senza blocchi della CSP.
 
 **Da fare:** revisione di un modello che non ha scritto queste correzioni.
+
+---
+
+## 24 dicembre 2026 - Passi 2.2 e 2.3: correzioni dopo la prima revisione
+
+**Obiettivo:** i difetti dell'agenda del giorno lasciati aperti dalla revisione incompleta (`HANDOFF.md` §2).
+
+**Modifiche:**
+- `js/render.js`, `css/schede.css` - con tre o più interventi insieme i pulsanti spariscono anche su PC e il titolo ha tutto lo spazio (si aprono dalla scheda).
+- `js/render.js` - entrando in Agenda da un'altra schermata si arriva al primo intervento della giornata.
+- `css/schede.css` - su PC anche gli interventi sotto l'ora mostrano l'orario.
+- `tests/smoke.mjs` - un controllo nuovo, con un clic vero del mouse.
+
+**Il dubbio su «Inizia»:** il pulsante funziona. Nella prova del nuovo controllo sul codice vecchio lo stato resta «Programmato» perché il primo intervento era fuori dallo schermo e il clic cadeva altrove: era lo stesso difetto dello scorrimento.
+
+**Test:** smoke locale 191/191, «Parte cloud saltata» in locale. Sul codice di prima il controllo nuovo è rosso. Foto guardate a 360, 960 e 1366 px.
+
+**Resta:** con quattro o più interventi insieme, sul telefono i titoli sono molto accorciati. Da fare: revisione di un modello che non ha scritto queste correzioni.
 
 ---
 

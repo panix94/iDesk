@@ -1049,6 +1049,7 @@ function openInterventionModal(intervention, preset) {
   $('#intervention-assigned').value = normalized ? normalized.assigned_to : '';
   syncInterventionAllDay();
   $('#intervention-status').value = normalized ? normalized.status : 'Programmato';
+  renderInterventionOverlap();
   $('#intervention-notes').value = normalized ? normalized.notes : '';
 
   const err = $('#intervention-error');
@@ -1067,6 +1068,27 @@ function syncInterventionAllDay() {
   $('#intervention-hours').hidden = allDay;
   $('#intervention-time').disabled = allDay;
   $('#intervention-end').disabled = allDay;
+}
+
+/* Avviso mentre si scelgono data e ore: si può salvare lo stesso */
+function renderInterventionOverlap() {
+  const box = $('#intervention-overlap');
+  const allDay = $('#intervention-all-day').checked;
+  const list = interventionOverlaps({
+    id: interventionEditingId,
+    date: $('#intervention-date').value,
+    start_time: allDay ? '' : $('#intervention-time').value,
+    end_time: allDay ? '' : $('#intervention-end').value,
+    status: $('#intervention-status').value
+  });
+  const lines = list.slice(0, 3).map((i) => {
+    const job = jobById(i.job_id);
+    return interventionHours(i) + ' ' + (i.title || 'Intervento') + (job ? ', ' + clientName(job.client_id) : '') +
+      (i.assigned_to ? ', assegnato a ' + i.assigned_to : '');
+  });
+  if (list.length > 3) lines.push('e altri ' + (list.length - 3));
+  box.textContent = list.length ? 'Si accavalla con: ' + lines.join('; ') + '. Puoi salvare lo stesso.' : '';
+  box.hidden = !list.length;
 }
 
 async function handleInterventionSubmit(event) {
