@@ -13,6 +13,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const BASE_URL = process.env.IDESK_URL || 'http://127.0.0.1:8765/';
 const CDP_URL = (process.env.IDESK_CDP || 'http://127.0.0.1:9222').replace(/\/+$/, '');
@@ -1952,6 +1953,221 @@ async function run() {
     library.external.length === 1 && library.exact && library.crossorigin && library.worker &&
       library.size > 100000 && library.intact,
     JSON.stringify(library));
+
+  // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
+  // Il service worker vero gira qui con una rete finta che non risponde mai.
+  const worker = await (async () => {
+    const bad = [];
+    const on = {};
+    const scope = 'https://prova.test/iDesk/';
+    const stores = new Map();
+    const open = async (name) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const files = stores.get(name);
+      return { match: async (key) => files.get(key), put: async (key, value) => { files.set(key, value); }, add: async (r) => { files.set(r.url, 'libreria'); } };
+    };
+    let skipped = 0;
+    let network = async (address) => new Response(address);
+    const self = { registration: { scope }, location: { origin: 'https://prova.test' }, clients: { claim: async () => {} },
+      skipWaiting: () => { skipped++; }, addEventListener: (type, fn) => { on[type] = fn; } };
+    new Function('self', 'caches', 'fetch', 'Request', workerSource)(self, { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) },
+      (...args) => network(...args), class { constructor(url) { this.url = url; } });
+    const wait = async (type, extra) => { let work; on[type]({ ...extra, waitUntil: (p) => { work = p; } }); await work; };
+    const ask = async (url, mode) => {
+      let answer;
+      on.fetch({ request: { method: 'GET', url, mode }, respondWith: (p) => { answer = p; } });
+      const got = await Promise.race([answer, new Promise((r) => setTimeout(() => r(null), 300))]);
+      return got ? got.text() : 'in attesa';
+    };
+    await wait('install');
+    const name = [...stores.keys()][0];
+    if (skipped) bad.push('la versione nuova parte senza chiedere');
+    await (await open('idesk-altra')).put(scope + 'js/utils.js', new Response('altra versione'));
+    network = () => new Promise(() => {});
+    if (await ask(scope + 'js/utils.js') !== scope + 'js/utils.js?v=' + name) bad.push('file non preso dalla sua copia');
+    if (!(await ask(scope + '?code=abc', 'navigate')).includes('index.html')) bad.push('pagina con ?code');
+    if (!(await ask(scope + 'aiuto.html?x=1', 'navigate')).includes('aiuto.html')) bad.push('aiuto con ?x');
+    on.message({ data: 'altro' });
+    if (skipped) bad.push('messaggio estraneo accettato');
+    on.message({ data: 'aggiorna' });
+    if (skipped !== 1) bad.push('Aggiorna non fa partire la versione nuova');
+    const newer = 'idesk-v' + (Number(name.slice(7)) + 1);
+    await open(newer);
+    await open('idesk-v9');
+    await wait('activate');
+    if (!stores.has(newer)) bad.push('cancellata la copia di una versione più nuova');
+    stores.delete(newer);
+    if ([...stores.keys()].join() !== name) bad.push('copie vecchie rimaste');
+    network = async () => new Response('', { status: 503 });
+    if (await wait('install').then(() => true, () => false)) bad.push('installata con file mancanti');
+    return bad.join(' | ');
+  })();
+  const updateNotice = await evaluate(`(async () => {
+    const bad = [];
+    const banner = document.querySelector('#update-banner');
+    const button = document.querySelector('#btn-update');
+    if (!banner.hidden) bad.push('avviso alla prima visita');
+    const copy = button.cloneNode(true);
+    button.replaceWith(copy);
+    const sent = [];
+    const registration = { waiting: { postMessage: (m) => sent.push(m) }, addEventListener() {} };
+    const controller = (value) => Object.defineProperty(navigator.serviceWorker, 'controller', { configurable: true, value });
+    controller(null);
+    watchUpdates(registration);
+    if (!banner.hidden) bad.push('avviso senza una versione precedente');
+    const clean = button.cloneNode(true);
+    copy.replaceWith(clean);
+    controller({});
+    watchUpdates(registration);
+    if (banner.hidden || !banner.textContent.includes('Nuova versione disponibile')) bad.push('avviso assente');
+    if (Number(getComputedStyle(banner).zIndex) >= Number(getComputedStyle(document.querySelector('.modal-backdrop')).zIndex)) bad.push('avviso sopra le finestre');
+    navigator.serviceWorker.addEventListener = () => {};
+    clean.click();
+    if (sent.join() !== 'aggiorna' || !clean.disabled) bad.push('pulsante: ' + sent.join());
+    delete navigator.serviceWorker.addEventListener;
+    delete navigator.serviceWorker.controller;
+    clean.replaceWith(button);
+    banner.hidden = true;
+    return bad.join(' | ');
+  })()`);
+  check('Apertura dalla copia salvata; la versione nuova si annuncia e parte solo con Aggiorna', worker === '' && updateNotice === '', worker + ' / ' + updateNotice);
+
+  // Passo 0.8d: avviso anche se lo scaricamento era già partito; mai una ricarica
+  // durante un'importazione o con una finestra aperta (PWA-3)
+  const updateSafe = await evaluate(`(async () => {
+    const bad = [];
+    const banner = document.querySelector('#update-banner');
+    const original = document.querySelector('#btn-update');
+    const button = original.cloneNode(true);
+    original.replaceWith(button);
+    const keep = [state.supa, state.user, state.priceItems];
+    const sw = navigator.serviceWorker;
+    Object.defineProperty(sw, 'controller', { configurable: true, value: {} });
+    let changed = null;
+    sw.addEventListener = (type, fn) => { changed = fn; };
+    window.__swReload = 'resta';
+    const sent = [];
+    const installing = new EventTarget();
+    const registration = { installing, waiting: null, addEventListener() {} };
+    watchUpdates(registration);
+    if (!banner.hidden) bad.push('avviso prima che sia pronta');
+    registration.waiting = { postMessage: (m) => sent.push(m) };
+    installing.dispatchEvent(new Event('statechange'));
+    if (banner.hidden) bad.push('avviso perso se lo scaricamento era già partito');
+    let answer;
+    state.user = { id: 'u' };
+    state.supa = { from: () => ({ insert: () => ({ select: () => new Promise((r) => { answer = r; }) }) }) };
+    const work = Store.insertRecords('price_items', [{ description: 'x', price: 1 }]);
+    button.click();
+    if (sent.length || button.disabled) bad.push('Aggiorna durante una importazione');
+    answer({ data: [], error: null });
+    await work;
+    if (Store.isWriting()) bad.push('scrittura finita ma ancora contata');
+    state.supa = { from: () => ({ insert: () => ({ select: async () => ({ data: null, error: new Error('rete') }) }) }) };
+    await Store.insertRecords('price_items', [{ description: 'x', price: 1 }]).catch(() => {});
+    if (Store.isWriting()) bad.push('scrittura fallita ma ancora contata');
+    button.click();
+    if (sent.join() !== 'aggiorna' || !button.disabled) bad.push('Aggiorna non parte');
+    const modal = document.querySelector('#client-modal');
+    modal.hidden = false;
+    changed();
+    if (button.disabled || banner.hidden) bad.push('finestra aperta: avviso sparito');
+    await new Promise((r) => setTimeout(r, 200));
+    modal.hidden = true;
+    delete sw.addEventListener;
+    delete sw.controller;
+    button.replaceWith(original);
+    banner.hidden = true;
+    [state.supa, state.user, state.priceItems] = keep;
+    return bad.join(' | ');
+  })()`).catch((err) => 'pagina ricaricata: ' + err.message);
+  const stillThere = await evaluate(`window.__swReload || 'ricaricata'`);
+  check('Aggiorna aspetta la fine dei salvataggi e non chiude una finestra aperta', updateSafe === '' && stillThere === 'resta', updateSafe + ' / ' + stillThere);
+
+  // Passo 0.8d: Aggiorna si può premere a ogni larghezza e non butta i Dati attività;
+  // l'avviso di una versione già pronta non aspetta lo scaricamento successivo
+  const updateReach = await (async () => {
+    const bad = [];
+    for (const [width, height] of [[360, 740], [820, 1180], [958, 900], [1366, 800]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 960 });
+      const seen = await evaluate(`(() => {
+        const app = document.querySelector('#app'), auth = document.querySelector('#auth-screen');
+        const keep = [app.hidden, auth.hidden, state.view];
+        app.hidden = false; auth.hidden = true;
+        const banner = document.querySelector('#update-banner');
+        banner.hidden = false;
+        showView('settings');
+        window.scrollTo(0, 99999);
+        const b = document.querySelector('#btn-update').getBoundingClientRect();
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const last = document.querySelector('#btn-delete-account').getBoundingClientRect();
+        const out = [];
+        if (!hit || !hit.closest('#btn-update')) out.push('Aggiorna coperto');
+        if (last.bottom > banner.getBoundingClientRect().top) out.push('ultimo pulsante coperto');
+        banner.hidden = true;
+        showView(keep[2] || 'dashboard'); app.hidden = keep[0]; auth.hidden = keep[1];
+        return out.join(', ');
+      })()`);
+      if (seen) bad.push(width + ' ' + seen);
+    }
+    await send('Emulation.clearDeviceMetricsOverride');
+    const rest = await evaluate(`(async () => {
+      const bad = [];
+      const banner = document.querySelector('#update-banner'), original = document.querySelector('#btn-update');
+      const button = original.cloneNode(true);
+      original.replaceWith(button);
+      const sw = navigator.serviceWorker;
+      const keep = [state.supa, state.mode, state.profile, localStorage.getItem('idesk_business_profile')];
+      const sent = [];
+      const registration = { scope: new URL('./', location.href).href, installing: null, waiting: { postMessage: (m) => sent.push(m) }, addEventListener() {} };
+      Object.defineProperty(sw, 'controller', { configurable: true, value: {} });
+      sw.getRegistration = async () => registration;
+      sw.register = () => new Promise(() => {});
+      sw.addEventListener = () => {};
+      startServiceWorker();
+      await new Promise((r) => setTimeout(r, 50));
+      if (banner.hidden) bad.push('avviso fermo finché scarica');
+      showView('settings');
+      if (businessUnsaved()) bad.push('modulo appena aperto già modificato');
+      const name = document.querySelector('#business-name'), before = name.value;
+      name.value = 'Nome non salvato';
+      button.click();
+      if (sent.length) bad.push('dati attività persi');
+      name.value = before;
+      let answer;
+      state.mode = 'cloud';
+      state.supa = { auth: { updateUser: () => new Promise((r) => { answer = r; }) } };
+      const saving = saveBusinessProfile(state.profile || {});
+      button.click();
+      if (sent.length) bad.push('Aggiorna durante il salvataggio dei dati attività');
+      answer({ error: null });
+      await saving;
+      button.click();
+      if (sent.join() !== 'aggiorna') bad.push('Aggiorna non parte');
+      ['controller', 'getRegistration', 'register', 'addEventListener'].forEach((k) => { delete sw[k]; });
+      [state.supa, state.mode, state.profile] = keep;
+      if (keep[3] === null) localStorage.removeItem('idesk_business_profile'); else localStorage.setItem('idesk_business_profile', keep[3]);
+      button.replaceWith(original);
+      banner.hidden = true;
+      showView('dashboard');
+      return bad.join(' | ');
+    })()`);
+    return [...bad, rest].filter(Boolean).join(' | ');
+  })();
+  check('Aggiorna si preme a ogni larghezza e non butta i dati dell’attività', updateReach === '', updateReach);
+
+  // Passo 0.8d: i file salvati per l'uso senza rete cambiano solo con una versione
+  // nuova, comprese le pagine pubbliche: altrimenti resterebbe la copia vecchia (PWA-1)
+  const staleCopies = (() => {
+    const git = (...args) => execFileSync('git', args, { encoding: 'utf8', cwd: new URL('..', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'] });
+    let online = 'origin/main';
+    try { git('rev-parse', '--verify', online); } catch { git('fetch', '-q', '--depth=1', 'origin', 'main'); online = 'FETCH_HEAD'; }
+    const version = (text) => /CACHE_NAME = '([^']+)'/.exec(text)[1];
+    if (version(git('show', online + ':service-worker.js')) !== version(workerSource)) return '';
+    const files = [...workerSource.split('const FILES = [')[1].split('];')[0].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    return files.length < 30 ? 'elenco non letto' : git('diff', '--name-only', online, '--', ...files).trim();
+  })();
+  check('File salvati per l\'uso senza rete cambiati solo con una versione nuova', staleCopies === '', staleCopies);
 
   // Passo 0.8b: Content-Security-Policy (DT-15, SIC-12)
   const csp = await evaluate(`(async () => {

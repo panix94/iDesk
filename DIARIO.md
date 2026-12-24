@@ -2882,6 +2882,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8d: apertura veloce anche con poco segnale
+
+**Obiettivo:** iDesk aspettava internet per ogni file a ogni apertura. Misurato con un server rallentato di 4 secondi: 20 secondi per aprirsi. Spiega bene, ma non lo dimostra, l'apertura oltre i 25 secondi vista una volta dopo la pubblicazione della v78.
+
+**Modifiche:**
+- `service-worker.js` - prima la copia salvata della propria versione. I file nuovi si scaricano con la versione nell'indirizzo, per non salvare copie vecchie; se ne manca uno resta la versione di prima.
+- `js/auth.js` (`watchUpdates`), `index.html`, `css/schede.css` - avviso "Nuova versione disponibile" con il pulsante Aggiorna, sotto le finestre aperte per non interrompere un modulo. Senza premere, la versione nuova parte quando iDesk viene chiusa del tutto.
+- `docs/PIANO-FUNZIONI.md` - passo 0.8d aggiunto: lo chiede la regola PWA-3, non era ancora in elenco.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Prove in Chrome con aggiornamenti veri:** passaggio da v78, server lento 4 secondi (71 ms), senza rete, file mancante, Aggiorna premuto, app chiusa e riaperta: tutte riuscite. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## 24 dicembre 2026 - Consegna di fine sessione (sera)
 
 **Obiettivo:** pubblicare i lavori pronti e continuare il programma; sessione chiusa perché l'utente spegne il PC.
@@ -2897,6 +2911,36 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 - Le revisioni di 0.8d e di 2.2-2.3 sono **incomplete** e hanno trovato difetti: elenco in `HANDOFF.md` §2.
 
 **Prossimi passi:** la fila di rami in `HANDOFF.md` §2.
+
+---
+
+## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la prima revisione
+
+**Obiettivo:** i quattro punti lasciati aperti dalla revisione incompleta (`HANDOFF.md` §2).
+
+**Modifiche:**
+- `service-worker.js` - all'avvio di una versione si cancellano solo le copie con numero più basso: quella di una versione ancora più nuova resta.
+- `js/auth.js` - l'avviso compare anche se lo scaricamento era già partito quando la pagina si apre. La pagina non si ricarica da sola durante un salvataggio o con una finestra aperta: l'avviso resta e si preme di nuovo.
+- `js/store.js` - conta le scritture in corso, importazione di un backup e dati di esempio compresi. Prima «Aggiorna» durante un'importazione l'avrebbe lasciata a metà.
+- `tests/smoke.mjs` - un controllo allargato e due nuovi. Uno confronta con `origin/main` i file salvati per l'uso senza rete, pagine pubbliche comprese: se cambiano, deve cambiare `CACHE_NAME`. `checks.yml` è protetto, quindi sta nello smoke.
+
+**Test:** smoke locale 188/188, «Parte cloud saltata» in locale. Sul codice di prima il controllo allargato e quello di «Aggiorna» sono rossi. Prova in Chrome con il service worker vero: due finestre insieme, avviso in entrambe, quella con una finestra aperta non si ricarica; seconda apertura in 0,15 s; senza rete si aprono l'app, `?code=`, `#access_token` e le quattro pagine pubbliche, senza blocchi della CSP.
+
+**Da fare:** revisione di un modello che non ha scritto queste correzioni.
+
+---
+
+## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la seconda revisione
+
+**Revisione** di `1c257fe` (agente distinto da chi ha scritto): da correggere. Corretti:
+- `css/schede.css` - fra 769 e 959 px la barra in basso copriva «Aggiorna». Con l'avviso aperto c'è più spazio in fondo alla pagina, così gli ultimi pulsanti restano scoperti.
+- `js/auth.js`, `js/store.js` - «Aggiorna» aspetta anche il salvataggio dei Dati attività e non butta un modulo compilato e non salvato: prima chiede di salvarlo.
+- `js/auth.js` - l'avviso di una versione già pronta compare anche se lo scaricamento della successiva è fermo.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Resta, già presente prima:** nei 10 minuti dopo una visita il browser può dare ancora i file vecchi, e l'avviso arriva più tardi.
+
+**Test:** smoke locale 189/189, «Parte cloud saltata» in locale; ripetuta la prova in Chrome con il service worker vero, due finestre e senza rete.
 
 ---
 

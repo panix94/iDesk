@@ -270,12 +270,12 @@ async function saveBusinessProfile(profile) {
   persistBusinessLocal();
 
   if (state.mode === 'cloud' && state.supa) {
-    const { error } = await state.supa.auth.updateUser({
+    const { error } = await countWrite(() => state.supa.auth.updateUser({
       data: {
         business_name: state.profile.name,
         business_profile: state.profile
       }
-    });
+    }));
     if (error) throw error;
   }
 
@@ -800,9 +800,61 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (!location.protocol.startsWith('http')) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch((err) => {
+    startServiceWorker().catch((err) => {
       console.warn('Service worker non attivo:', err);
     });
+  });
+}
+
+/* Se iDesk è già installata guardo subito: register() risponde solo quando lo
+   scaricamento in corso è finito, e con un server fermo l'avviso di una
+   versione già pronta non comparirebbe. */
+async function startServiceWorker() {
+  const known = await navigator.serviceWorker.getRegistration();
+  const mine = known && known.scope === new URL('./', location.href).href;
+  if (mine) watchUpdates(known);
+  const registration = await navigator.serviceWorker.register('service-worker.js');
+  if (!mine) watchUpdates(registration);
+}
+
+/* Dati attività scritti nelle Impostazioni e non ancora salvati */
+function businessUnsaved() {
+  if (state.view !== 'settings') return false;
+  const p = state.profile || emptyBusinessProfile();
+  const saved = { name: p.name, phone: p.phone, address: p.address, vat: p.vatNumber, email: p.email, 'quote-prefix': p.quotePrefix };
+  return logoDraft !== undefined || numVal($('#business-default-vat').value) !== (Number.isFinite(Number(p.defaultVat)) ? Number(p.defaultVat) : 22) ||
+    Object.entries(saved).some(([field, value]) => $('#business-' + field).value.trim() !== String(value || ''));
+}
+
+/* Una versione nuova si scarica da sola in sottofondo; quando è pronta lo dico.
+   Alla prima visita non c'è niente da aggiornare (nessun controller). */
+function watchUpdates(registration) {
+  const button = $('#btn-update');
+  const ready = () => {
+    if (registration.waiting && navigator.serviceWorker.controller) $('#update-banner').hidden = false;
+  };
+  const follow = () => {
+    if (registration.installing) registration.installing.addEventListener('statechange', ready);
+  };
+  ready();
+  /* Lo scaricamento può essere già partito prima di arrivare qui */
+  follow();
+  registration.addEventListener('updatefound', follow);
+
+  /* Ricaricare a metà di un salvataggio o di un modulo perderebbe dati:
+     in quel caso l'avviso resta e si preme di nuovo dopo. */
+  const reload = () => {
+    if (!Store.isWriting() && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
+    button.disabled = false;
+  };
+  button.addEventListener('click', () => {
+    if (Store.isWriting()) { toast('Sto ancora salvando: premi Aggiorna tra un momento.', 'info'); return; }
+    if (businessUnsaved()) { toast('Prima salva i dati dell’attività, poi premi Aggiorna.', 'info'); return; }
+    button.disabled = true;
+    /* Già partita da un'altra finestra: basta ricaricare */
+    if (!registration.waiting) { reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+    registration.waiting.postMessage('aggiorna');
   });
 }
 
