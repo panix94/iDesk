@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v95`: orari (2.1a, 2.1b) e apertura veloce (0.8d), pubblicati il 24 dicembre 2026 |
+| **Sito online** | `idesk-v105`, appena superati i controlli di GitHub |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | 2.2, 2.3, 2.4 e 2.6: finiti e provati, **in attesa della revisione finale** |
+| **Pronti ma non online** | Richieste del 24 dicembre, ramo `feat/interventi-senza-inizia` (in attesa di revisione) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026, in locale: 196/196 sul ramo `feat/2-6-calendario-telefono`, che contiene tutta la fila |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
