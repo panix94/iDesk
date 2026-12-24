@@ -22,7 +22,7 @@ function todayInterventions() {
   return state.interventions
     .filter((i) => String(i.date || '').slice(0, 10) === today && i.status !== 'Annullato')
     .slice()
-    .sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')) ||
+    .sort((a, b) => (interventionStart(a) || '99:99').localeCompare(interventionStart(b) || '99:99') ||
       String(a.title || '').localeCompare(String(b.title || ''), 'it'));
 }
 
@@ -37,7 +37,7 @@ function openInterventions(dir) {
         i.status !== 'Completato' && i.status !== 'Annullato';
     })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
-      String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
+      (interventionStart(a) || '99:99').localeCompare(interventionStart(b) || '99:99'));
 }
 
 const HOME_OTHER_MAX = 3;
@@ -54,7 +54,7 @@ function renderOtherInterventions(selector, title, list) {
       const job = jobById(i.job_id);
       const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date).replace(' ' + new Date().getFullYear(), '');
       return '<button type="button" class="other-row" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
-        '<span class="other-when">' + esc(when) + (i.time ? ' ' + esc(i.time) : '') + '</span> ' +
+        '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ' +
         '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + ' · ' +
           esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +
         (selector === '#today-late' ? '<span class="btn small ghost">' + ICONS.calendar + 'Sposta</span>' : '') +
@@ -93,11 +93,15 @@ function todayNowHtml(i) {
   const { job, address, where } = interventionPlace(i);
   const phone = clientPrimaryPhone(job ? clientById(job.client_id) : null);
   const started = i.status === 'In corso';
+  const start = interventionStart(i);
+  const end = hourText(i.end_time);
+  const hours = i.all_day ? ', tutto il giorno'
+    : (start ? ', ' + (started || end ? 'dalle' : 'ore') + ' <span class="t num">' + esc(start) + '</span>' + (end ? ' alle <span class="num">' + esc(end) + '</span>' : '') : '');
   return '<ul class="agenda"><li class="agenda-now">' +
-    '<div class="now-head"><span>' + (started ? 'Adesso' : 'Prossimo di oggi') + (i.time ? ', ' + (started ? 'dalle' : 'ore') + ' <span class="t num">' + esc(i.time) + '</span>' : '') + '</span>' +
+    '<div class="now-head"><span>' + (started ? 'Adesso' : 'Prossimo di oggi') + hours + '</span>' +
       statusBadge(i.status) + '</div>' +
     '<h3><button type="button" class="agenda-title" data-action="edit-intervention" data-id="' + esc(i.id) + '">' + esc(i.title || (job && job.title) || 'Intervento') + '</button></h3>' +
-    '<p class="where">' + esc(where) + '</p>' +
+    '<p class="where">' + esc(where + (i.assigned_to ? ' · Assegnato a ' + i.assigned_to : '')) + '</p>' +
     '<div class="acts">' +
       (address ? '<a class="btn on-dark" href="' + esc(mapHref(address)) + '" target="_blank" rel="noopener">' + ICONS.route + ' Portami lì</a>' : '') +
       (phone ? '<a class="btn on-dark" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' : '') +
@@ -107,9 +111,9 @@ function todayNowHtml(i) {
 
 function todayLaterItem(i) {
   const { job, where } = interventionPlace(i);
-  return '<li class="row-open"><div class="t num">' + esc(i.time || '—') + '</div><div>' +
+  return '<li class="row-open"><div class="t num">' + esc(interventionStart(i) || '—') + '</div><div>' +
     rowTitle(i.title || (job && job.title) || 'Intervento', 'edit-intervention', i.id) +
-    '<p class="row-sub">' + esc(where) + '</p></div>' +
+    '<p class="row-sub">' + esc([i.all_day ? 'Tutto il giorno' : (hourText(i.end_time) ? 'Fino alle ' + hourText(i.end_time) : ''), where, i.assigned_to ? 'Assegnato a ' + i.assigned_to : ''].filter(Boolean).join(' · ')) + '</p></div>' +
     (i.status === 'Programmato' ? '' : statusBadge(i.status)) + ROW_GO + '</li>';
 }
 

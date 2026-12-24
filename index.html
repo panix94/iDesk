@@ -1056,9 +1056,16 @@
           <label for="intervention-date">Data *</label>
           <input id="intervention-date" type="date" required>
         </div>
-        <div class="field">
-          <label for="intervention-time">Ora (se serve)</label>
-          <input id="intervention-time" type="time">
+        <label class="check-row" for="intervention-all-day"><input id="intervention-all-day" type="checkbox"> Tutto il giorno</label>
+        <div class="hours-pair" id="intervention-hours">
+          <div class="field">
+            <label for="intervention-time">Inizio</label>
+            <input id="intervention-time" type="time">
+          </div>
+          <div class="field">
+            <label for="intervention-end">Fine</label>
+            <input id="intervention-end" type="time">
+          </div>
         </div>
         <div class="field">
           <label for="intervention-status">Stato</label>
@@ -1068,6 +1075,10 @@
             <option value="Completato">Completato</option>
             <option value="Annullato">Annullato</option>
           </select>
+        </div>
+        <div class="field">
+          <label for="intervention-assigned">Assegnato a (facoltativo)</label>
+          <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
         </div>
         <div class="field">
           <label for="intervention-notes">Nota (facoltativa)</label>

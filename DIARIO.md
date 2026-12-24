@@ -2860,6 +2860,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.1b: orari veri nell'app
+
+**Obiettivo:** scrivere e vedere inizio, fine, tutto il giorno e a chi è assegnato un intervento.
+
+**Modifiche:**
+- `index.html`, `js/modals.js`, `js/events.js` - campi nuovi; la fine prima dell'inizio, o senza inizio, si ferma con un messaggio. Le finestre notano anche una casella spuntata come modifica.
+- `js/utils.js` - `hourText`, `interventionStart`, `interventionHours`; `normalizeIntervention` non manda più `time`. I backup vecchi con la sola `time` si importano ancora.
+- `js/render.js`, `css/schede.css` - in settimana ogni attività è alta quanto dura (un'ora senza fine, minimo mezz'ora) e si affianca solo se si accavalla davvero.
+- `js/home.js`, `js/schede.js` - orario completo e assegnato in Oggi e nelle schede.
+- `js/esempio.js`, `tests/dati-esempio/genera.py`, `js/store.js` - dati di esempio con le ore vere.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** l'ora di fine resta facoltativa. Un intervento che passa la mezzanotte non si può scrivere: se ne fanno due.
+
+**Test:** controllo nuovo verde; foto guardate a 1366 e 360 px. Il giro completo si riporta prima di pubblicare. Va online solo dopo la migrazione 2.1a.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

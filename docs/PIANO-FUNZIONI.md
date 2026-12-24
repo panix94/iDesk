@@ -72,7 +72,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | **1** | Struttura cliente → immobile → lavoro → preventivi | da fare |
 | **2** | Interventi e agenda | da fare |
 | 2.1a | Orari veri degli interventi: solo database | fatto (24 dicembre 2026) |
-| 2.1b | Inizio, fine, tutto il giorno e assegnato nell'app e in agenda | da fare |
+| 2.1b | Inizio, fine, tutto il giorno e assegnato nell'app e in agenda | fatto (24 dicembre 2026) |
 | 2.1c | Via la vecchia colonna `time` | da fare |
 | **3** | Foto e galleria | da fare |
 | **4** | Acquisti, ricevute, magazzino e soldi del lavoro | da fare |

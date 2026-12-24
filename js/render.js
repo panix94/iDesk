@@ -379,7 +379,7 @@ function interventionsByDate() {
   state.interventions
     .filter((i) => i.status !== 'Annullato')
     .slice()
-    .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')) ||
+    .sort((a, b) => interventionStart(a).localeCompare(interventionStart(b)) ||
       String(a.title || '').localeCompare(String(b.title || ''), 'it'))
     .forEach((i) => {
       const key = String(i.date || '').slice(0, 10);
@@ -415,7 +415,7 @@ function calendarDayListHtml(dateStr) {
     const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
     return '<div class="payment-row cal-day-row">' +
       '<button type="button" class="m-main cal-open" data-action="edit-intervention" data-id="' + esc(i.id) + '"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
-      '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></button>' +
+      '<span class="m-meta">' + esc(job ? job.title : 'Lavoro eliminato') + (job && job.client_id ? ' · ' + esc(clientName(job.client_id)) : '') + (interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></button>' +
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +
         '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
@@ -425,12 +425,13 @@ function calendarDayListHtml(dateStr) {
   }).join('');
 }
 
-/* Ogni attività occupa un'ora: quanto dura davvero non è scritto da nessuna
-   parte. Quelle che si sovrappongono si affiancano, al massimo in tre. */
+/* Un'attività è alta quanto dura; senza ora di fine occupa un'ora. Mai meno di
+   mezz'ora, altrimenti non si legge. Quelle che si sovrappongono si affiancano,
+   al massimo in tre. */
 const WEEK_LANES = 3;
 
 function weekLanes(events) {
-  const hour = (i) => Number(i.time.slice(0, 2)) + Number(i.time.slice(3, 5)) / 60;
+  const hour = (text) => Number(text.slice(0, 2)) + Number(text.slice(3, 5)) / 60;
   const placed = [];
   let group = [];
   let groupEnd = -1;
@@ -439,19 +440,21 @@ function weekLanes(events) {
     group.forEach((p) => { p.lanes = Math.min(lanes, WEEK_LANES); });
     const tooMany = lanes > WEEK_LANES ? group.filter((p) => p.lane >= WEEK_LANES - 1) : [];
     tooMany.forEach((p) => { p.lane = WEEK_LANES - 1; p.hidden = true; });
-    if (tooMany.length) placed.push({ at: tooMany[0].at, lane: WEEK_LANES - 1, lanes: WEEK_LANES, more: tooMany.length });
+    if (tooMany.length) placed.push({ at: tooMany[0].at, len: 1, lane: WEEK_LANES - 1, lanes: WEEK_LANES, more: tooMany.length });
     group = [];
   };
   events.forEach((item) => {
-    const at = hour(item);
+    const at = hour(interventionStart(item));
+    const end = hourText(item.end_time);
+    const len = end ? Math.max(0.5, hour(end) - at) : 1;
     if (at >= groupEnd) close();
-    const busy = group.filter((p) => p.at + 1 > at).map((p) => p.lane);
+    const busy = group.filter((p) => p.at + p.len > at).map((p) => p.lane);
     let lane = 0;
     while (busy.includes(lane)) lane += 1;
-    const spot = { item, at, lane, lanes: 1 };
+    const spot = { item, at, len, lane, lanes: 1 };
     group.push(spot);
     placed.push(spot);
-    groupEnd = at + 1;
+    groupEnd = Math.max(groupEnd, at + len);
   });
   close();
   return placed;
@@ -486,9 +489,9 @@ function renderCalendar() {
   const evButton = (i) => {
     const job = jobById(i.job_id);
     const title = i.title || 'Intervento';
-    const full = (i.time ? i.time + ' ' : '') + title + (job ? ' · ' + clientName(job.client_id) : '');
+    const full = (interventionHours(i) ? interventionHours(i) + ' ' : '') + title + (job ? ' · ' + clientName(job.client_id) : '');
     return '<button type="button" class="cal-ev ' + evClass(i) + '" data-action="edit-intervention" data-id="' + esc(i.id) + '" title="' + esc(full) + '" aria-label="' + esc(full) + '">' +
-      (i.time ? '<span class="cal-time">' + esc(i.time) + ' </span>' : '') + esc(title) +
+      (interventionStart(i) ? '<span class="cal-time">' + esc(interventionStart(i)) + ' </span>' : '') + esc(title) +
     '</button>';
   };
 
@@ -527,19 +530,19 @@ function renderCalendar() {
       const d = new Date(monday);
       d.setDate(monday.getDate() + idx);
       const evts = byDate.get(isoFromDate(d)) || [];
-      const timed = evts.filter((i) => /^\d{2}:\d{2}/.test(i.time || ''));
+      const timed = evts.filter((i) => interventionStart(i));
       return { iso: isoFromDate(d), label: labels[idx] + ' ' + d.getDate(), free: evts.filter((i) => !timed.includes(i)), spots: weekLanes(timed) };
     });
     const hours = days.flatMap((d) => d.spots.map((p) => p.at));
     const start = Math.floor(Math.min(7, ...hours));
-    const end = Math.ceil(Math.max(20, ...hours.map((h) => h + 1)));
+    const end = Math.ceil(Math.max(20, ...days.flatMap((d) => d.spots.map((p) => p.at + p.len))));
     const spotHtml = (p, iso) => {
-      const pos = 'style="--at:' + (p.at - start) + ';--lane:' + p.lane + ';--lanes:' + p.lanes + '"';
+      const pos = 'style="--at:' + (p.at - start) + ';--len:' + p.len + ';--lane:' + p.lane + ';--lanes:' + p.lanes + '"';
       if (p.more) return '<button type="button" class="cal-ev cal-more" ' + pos + ' data-cal-day="' + iso + '" aria-label="Altri ' + p.more + ', apri il giorno">+' + p.more + '</button>';
       const job = jobById(p.item.job_id);
-      const sub = p.item.time + (job ? ', ' + clientName(job.client_id) : '');
+      const sub = interventionHours(p.item) + (job ? ', ' + clientName(job.client_id) : '');
       const title = p.item.title || 'Intervento';
-      return '<button type="button" class="cal-ev ' + evClass(p.item) + (p.hidden ? ' cal-extra' : '') + '" ' + pos + ' data-action="edit-intervention" data-id="' + esc(p.item.id) + '" title="' + esc(title + ', ' + sub) + '">' +
+      return '<button type="button" class="cal-ev ' + evClass(p.item) + (p.hidden ? ' cal-extra' : '') + (p.len < 0.75 ? ' cal-short' : '') + '" ' + pos + ' data-action="edit-intervention" data-id="' + esc(p.item.id) + '" title="' + esc(title + ', ' + sub + (p.item.assigned_to ? ', assegnato a ' + p.item.assigned_to : '')) + '">' +
         '<b>' + esc(title) + '</b> <small>' + esc(sub) + '</small></button>';
     };
     grid.className = 'cal-week';
@@ -1123,7 +1126,7 @@ function renderJobs() {
     const apartment = apartmentName(j.apartment_id);
     let when = '<span class="row-sub">Nessun intervento</span>';
     if (nextInterv) {
-      when = '<span>' + esc(fmtDate(nextInterv.date)) + (nextInterv.time ? ' ' + esc(nextInterv.time) : '') + '</span>' +
+      when = '<span>' + esc(fmtDate(nextInterv.date)) + (interventionHours(nextInterv) ? ' ' + esc(interventionHours(nextInterv)) : '') + '</span>' +
         (j.status !== 'Completato' && workDiff < 0 ? ' <span class="chip late">Scaduto</span>'
           : (j.status !== 'Completato' && workDiff === 0 ? ' <span class="chip ok">Oggi</span>' : ' <span class="row-sub">Prossimo intervento</span>'));
     } else if (allIntervs.length) {
