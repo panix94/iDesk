@@ -2783,6 +2783,38 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Correzioni alle schede dopo la revisione
+
+**Obiettivo:** «correggi i difetti trovati e pubblica gli altri lavori»: difetti minori trovati dal revisore delle schermate nuove.
+
+**Modifiche:**
+- `js/modals.js`, `js/schede.js`, `js/render.js` - `fillQuoteModal` e `fillJobModal` separati dall'apertura: finché si legge la scheda, anche il modulo sotto riparte dai dati nuovi, pure dopo «Aggiorna i dati». Se nel modulo c'è già qualcosa di scritto non si tocca. `syncOpenJobStatus`: un lavoro riaperto dal modulo in modifica non torna «Completato». «Foto» si può usare più volte.
+- `js/actions.js` - un solo lavoro per preventivo anche toccando due volte con rete lenta; dopo «Inizia» o «Intervento finito» i tocchi entro 0,7 s non contano.
+- `css/`, `index.html`, `aiuto.html` - lente di Cerca al centro, «Nuovo intervento» alto 44 px, «Dopo» diventa «In agenda» (contiene anche gli interventi finiti), tolta `--nudge-bg` non usata.
+- `tests/smoke.mjs` - un controllo nuovo, rosso sul codice vecchio per tutti i difetti. Il controllo «Menu telefono» tiene il nome vecchio: `regole.mjs` non ammette nomi cambiati.
+
+**Problemi:** al primo giro il controllo «Eliminazione lenta» era rosso (179/180): il modulo si riempiva da capo sopra il testo scritto. Corretto il codice, non il controllo.
+
+**Non fatto:** un vincolo nel database per un solo lavoro per preventivo (passo 1.4); velocità con 1000 preventivi e limite a «Da sollecitare» (passo della velocità); pausa di 150 ms in Cerca (PRE-5).
+
+**Test:** smoke locale **180/180**, «Parte cloud saltata» in locale. Foto guardata a 360 px.
+
+**Pubblicazione:** dopo la revisione e dopo 0.8a, 0.8c, 0.8b e 0.6b.
+
+---
+
+## 24 dicembre 2026 - Correzioni alle schede, secondo passaggio
+
+**Revisione** di `bfafcc4` (agente distinto da chi ha scritto): via libera, con tre difetti minori e uno più vecchio. Corretti tutti:
+- `js/actions.js`, `js/events.js` - il blocco del doppio tocco ignorava senza avviso un tocco giusto su un'altra riga dell'agenda. Ora vale per lo stesso intervento e dove il pulsante passa da solo al successivo (riquadro di Oggi, scheda del lavoro).
+- `js/actions.js` - «Crea il lavoro» su due preventivi incrociati, con rete lenta: ancora un lavoro solo per preventivo.
+- `js/schede.js` - chiusi i Pagamenti, il cursore della tastiera torna sul suo pulsante.
+- `js/modals.js` - già presente prima: una foto lenta poteva finire nel lavoro aperto nel frattempo. Ora si scarta con un avviso.
+
+**Test:** il controllo della voce precedente copre anche questi casi. Prova breve verde; giro completo e revisione di questa parte prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

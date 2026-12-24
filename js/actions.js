@@ -12,6 +12,16 @@
    AZIONI DEI PULSANTI
    ============================================================ */
 
+const DOUBLE_TAP_MS = 700;
+
+/* Appena salvato, nello stesso punto compare il pulsante del passo dopo: il
+   secondo tocco di un doppio tocco non deve premerlo. Con un id vale solo per
+   quell'intervento, così nelle liste si può passare subito alla riga dopo. */
+function justToggled(id) {
+  const last = state.lastToggle;
+  return !!last && (!id || last.id === id) && Date.now() - last.at < DOUBLE_TAP_MS;
+}
+
 async function handleAction(action, id) {
   if (action === 'refresh-data') {
     const btn = $('#btn-refresh-data');
@@ -319,6 +329,13 @@ async function handleAction(action, id) {
 
     const linked = jobFromQuote(quote.id);
     if (linked) { openJobModal(linked); return; }
+    /* Con la rete lenta un secondo tocco creerebbe un secondo lavoro */
+    state.creatingJobFor = state.creatingJobFor || new Set();
+    if (state.creatingJobFor.has(quote.id)) {
+      toast('Sto già creando il lavoro: aspetta un momento.', 'info');
+      return;
+    }
+    state.creatingJobFor.add(quote.id);
 
     const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
     const job = {
@@ -340,6 +357,8 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      state.creatingJobFor.delete(quote.id);
     }
     return;
   }
@@ -520,11 +539,12 @@ async function handleAction(action, id) {
     if (!intervention) return;
     /* Doppio tocco: il secondo aspetta, altrimenti sembrerebbe una modifica altrove */
     state.savingInterventions = state.savingInterventions || new Set();
-    if (state.savingInterventions.has(id)) return;
+    if (state.savingInterventions.has(id) || justToggled(id)) return;
     state.savingInterventions.add(id);
     const target = interventionNextStatus(intervention.status);
     try {
       await Store.saveIntervention({ ...intervention, status: target });
+      state.lastToggle = { id, at: Date.now() };
       renderCurrentView();
       const jobIdEl = $('#job-id');
       if (jobIdEl) renderJobInterventions(jobIdEl.value || '');

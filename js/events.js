@@ -43,6 +43,8 @@ function onDocumentClick(event) {
   const actionEl = event.target.closest('[data-action]');
   if (actionEl) {
     event.preventDefault();
+    /* Qui il pulsante passa da solo all'intervento dopo */
+    if (actionEl.matches('.agenda-now [data-action="toggle-intervention"], .view-actions [data-action="toggle-intervention"]') && justToggled()) return;
     setQuickMenu(false);
     if (actionEl.closest('#search-results')) closeModal($('#search-modal'));
     handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));

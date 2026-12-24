@@ -4231,6 +4231,116 @@ async function run() {
   })()`);
   check('Scheda del lavoro riaperto: Modifica parte dallo stato nuovo', reopenedCard === 'In corso,true', reopenedCard);
 
+  // Difetti della revisione: la scheda e il modulo partono dagli stessi dati
+  const cardFixes = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const keep = ['clients', 'jobs', 'quotes', 'interventions'].map((k) => [k, state[k]]);
+    const real = { job: Store.saveJob, visit: Store.saveIntervention };
+    const bad = [];
+    const say = (ok, what) => { if (!ok) bad.push(what); };
+    const photo = { data_url: 'data:image/png;base64,iVBORw0KGgo=', caption: 'Nuova' };
+    const job = { id: 'fj', title: 'Porta', client_id: null, status: 'Completato', notes: 'vecchia', photos: [], updated_at: 'v1' };
+    const quote = { id: 'fq', number: 'F/1', client_id: 'fc', status: 'Accettato', date: todayISO(), total: 10, notes: 'vecchia', lines: [{ description: 'Voce', qty: 1, price: 10, vat: 0 }], payments: [], updated_at: 'v1' };
+    state.clients = [{ id: 'fc', name: 'Cliente' }];
+    state.quotes = [quote]; state.jobs = [job]; state.interventions = [];
+    const jobModal = document.querySelector('#job-modal');
+    const quoteModal = document.querySelector('#quote-modal');
+
+    openJobModal(job);
+    state.jobs = [{ ...job, status: 'In corso', notes: 'nuova', photos: [photo], updated_at: 'v2' }];
+    renderCurrentView();
+    editCard('job-modal');
+    say(document.querySelector('#job-notes').value === 'nuova' && jobPhotoStaging.length === 1 && openedRows.get('fj') === 'v2', 'modulo del lavoro vecchio');
+    jobPhotoStaging.push({ ...photo });
+    say(readyForTool(jobModal.querySelector('.modal-tools [data-action="job-photo"]')) && !jobModal.hidden, 'seconda foto rifiutata');
+    closeModal(jobModal);
+
+    openQuoteModal(quote);
+    state.quotes = [{ ...quote, notes: 'nuova', updated_at: 'v2' }];
+    renderAll();
+    say(quoteModal.querySelector('.view-body').textContent.includes('nuova'), 'scheda ferma dopo Aggiorna');
+    editCard('quote-modal');
+    say(document.querySelector('#quote-notes').value === 'nuova', 'modulo del preventivo vecchio');
+    document.querySelector('#quote-notes').value = 'Sto scrivendo';
+    state.quotes = [{ ...quote, notes: 'altra', updated_at: 'v3' }];
+    renderAll();
+    say(document.querySelector('#quote-notes').value === 'Sto scrivendo' && openedRows.get('fq') === 'v2', 'modulo in modifica toccato');
+    closeModal(quoteModal);
+
+    // In modifica: lo stato segue il lavoro riaperto, ma non la scelta dell'utente
+    for (const [chosen, expected] of [['', 'In corso'], ['Da iniziare', 'Da iniziare']]) {
+      state.jobs = [job];
+      openJobModal(job);
+      editCard('job-modal');
+      if (chosen) document.querySelector('#job-status').value = chosen;
+      state.jobs = [{ ...job, status: 'In corso', updated_at: 'v2' }];
+      renderCurrentView();
+      say(document.querySelector('#job-status').value === expected, 'stato in modifica: ' + document.querySelector('#job-status').value);
+      closeModal(jobModal);
+    }
+
+    // Rete lenta: "Crea il lavoro" toccato due volte
+    state.jobs = [];
+    let created = 0;
+    Store.saveJob = async (j) => { created += 1; await wait(200); state.jobs = state.jobs.concat({ ...j, id: 'new' + created }); };
+    await Promise.all([handleAction('create-job-from-quote', 'fq'), handleAction('create-job-from-quote', 'fq')]);
+    say(created === 1, 'lavori creati: ' + created);
+    closeModal(jobModal);
+    state.jobs = []; created = 0;
+    state.quotes = state.quotes.concat({ ...quote, id: 'fq2', number: 'F/2' });
+    await Promise.all(['fq', 'fq2', 'fq'].map((q) => handleAction('create-job-from-quote', q)));
+    say(created === 2, 'preventivi incrociati, lavori creati: ' + created);
+    closeModal(jobModal);
+
+    // Foto lenta: se intanto si apre un altro lavoro non finisce lì
+    const realResize = resizePhotoFile;
+    resizePhotoFile = async () => { await wait(150); return photo.data_url; };
+    openJobModal({ ...job, id: 'fa' });
+    const adding = addJobPhotos([new File(['x'], 'x.png', { type: 'image/png' })]);
+    openJobModal({ ...job, id: 'fb' });
+    await adding;
+    say(jobPhotoStaging.length === 0, 'foto nel lavoro sbagliato');
+    await addJobPhotos([new File(['x'], 'x.png', { type: 'image/png' })]);
+    say(jobPhotoStaging.length === 1, 'foto normale non aggiunta');
+    resizePhotoFile = realResize;
+    closeModal(jobModal);
+
+    // Pagamenti: chiusa la finestra il cursore torna sul suo pulsante
+    openQuoteModal(state.quotes[0]);
+    quoteModal.querySelector('[data-action="new-payment"]').focus();
+    openPaymentModal(state.quotes[0]);
+    renderCurrentView();
+    closeModal(document.querySelector('#payment-modal'));
+    say((document.activeElement.dataset || {}).action === 'new-payment', 'cursore perso dopo i pagamenti');
+    closeModal(quoteModal);
+
+    // Doppio tocco in Oggi: il secondo non preme il pulsante comparso al suo posto
+    const visit = (id, status) => ({ id, job_id: 'new1', title: id, date: todayISO(), time: '', status, notes: '' });
+    state.interventions = [visit('uno', 'In corso'), visit('due', 'Programmato')];
+    Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? i : x)); };
+    state.lastToggle = null;
+    showView('dashboard');
+    const tapNow = async () => { document.querySelector('.agenda-now [data-action="toggle-intervention"]').click(); await wait(60); };
+    const states = () => state.interventions.map((i) => i.status).join(',');
+    await tapNow();
+    await tapNow();
+    say(states() === 'Completato,Programmato', 'doppio tocco: ' + states());
+    await wait(750);
+    await tapNow();
+    say(states() === 'Completato,In corso', 'tocco dopo: ' + states());
+    // Nelle liste due righe diverse si toccano di fila, la stessa riga no
+    state.lastToggle = null;
+    state.interventions = [visit('uno', 'In corso'), visit('due', 'In corso'), visit('tre', 'Programmato')];
+    for (const id of ['uno', 'due', 'tre', 'tre']) await handleAction('toggle-intervention', id);
+    say(states() === 'Completato,Completato,In corso', 'righe diverse: ' + states());
+
+    Store.saveJob = real.job; Store.saveIntervention = real.visit;
+    keep.forEach(([k, v]) => { state[k] = v; });
+    showView('settings');
+    return bad.join(' | ');
+  })()`);
+  check('Schede e moduli sempre sugli stessi dati, niente lavori doppi né doppi tocchi', cardFixes === '', cardFixes);
+
   // Rete lenta: l'eliminazione finita tardi non chiude la scheda aperta nel frattempo
   const lateDelete = await evaluate(`(async () => {
     const kept = state.quotes;

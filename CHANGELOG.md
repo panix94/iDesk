@@ -7,6 +7,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Correzioni alle schede**: Modifica parte sempre dai dati più recenti;
+  "Crea il lavoro" toccato due volte crea un lavoro solo; un lavoro riaperto
+  non torna "Completato"; più foto di fila; un doppio tocco non avvia
+  l'intervento dopo. In Oggi "Dopo" si chiama "In agenda".
 - **Avviso «modificato su un altro dispositivo»** (passo 0.6b, DT-12): un
   salvataggio non sovrascrive più le modifiche fatte altrove.
 - **Pagina protetta** (passo 0.8b): l'app carica codice e contatta indirizzi

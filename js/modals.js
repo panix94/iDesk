@@ -76,12 +76,14 @@ function closeDeletedCard(modalId, id) {
    portano altrove chiudono la finestra di partenza. */
 function readyForTool(tool) {
   const modal = tool.closest('.modal-backdrop');
+  /* Aggiungere una foto non usa i dati salvati: si può fare anche a metà modifica */
+  if (tool.getAttribute('data-action') === 'job-photo') return true;
   if (modalOpenedWith.get(modal.id) !== modalValues(modal)) {
     toast('Ci sono modifiche non salvate: tocca Salva, poi riapri e riprova.', 'error');
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment', 'job-photo'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'new-payment'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -284,7 +286,9 @@ function recalcQuoteTotals() {
   $('#quote-total').textContent = fmtMoney(round2(subtotal + vatTotal));
 }
 
-function openQuoteModal(quote) {
+/* Riempie la finestra. La usa anche refreshOpenCards: la scheda da leggere
+   e il modulo che sta sotto devono partire sempre dagli stessi dati. */
+function fillQuoteModal(quote) {
   rememberOpened(quote);
   const form = $('#quote-form');
   form.reset();
@@ -315,6 +319,10 @@ function openQuoteModal(quote) {
     { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
   ]);
   openAsCard('quote-modal', quote && quote.id ? quote : null);
+}
+
+function openQuoteModal(quote) {
+  fillQuoteModal(quote);
   openModal('quote-modal');
 }
 
@@ -513,6 +521,9 @@ async function addJobPhotos(files) {
     toast('Scegli una o più immagini.', 'error');
     return;
   }
+  /* Ridurre una foto richiede tempo: se intanto si apre un altro lavoro, la
+     foto non deve finire lì */
+  const staging = jobPhotoStaging;
   for (const file of list) {
     if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
       toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
@@ -520,6 +531,10 @@ async function addJobPhotos(files) {
     }
     try {
       const dataUrl = await resizePhotoFile(file);
+      if (staging !== jobPhotoStaging) {
+        toast('Foto non aggiunta: hai aperto un altro lavoro prima che fosse pronta.', 'error');
+        return;
+      }
       jobPhotoStaging.push({ data_url: dataUrl, caption: '', created_at: new Date().toISOString() });
     } catch (err) {
       console.error(err);
@@ -535,7 +550,10 @@ function setLinkLocked(selectId, locked) {
   $('#' + selectId + '-fixed').hidden = !locked;
 }
 
-function openJobModal(job) {
+/* Lo stato con cui la finestra del lavoro è stata riempita */
+let jobStatusShown = '';
+
+function fillJobModal(job) {
   rememberOpened(job);
   const form = $('#job-form');
   form.reset();
@@ -543,6 +561,7 @@ function openJobModal(job) {
   $('#job-id').value = job ? job.id : '';
   $('#job-title').value = job ? job.title : '';
   $('#job-status').value = job ? job.status : 'Da iniziare';
+  jobStatusShown = $('#job-status').value;
   $('#job-notes').value = job ? (job.notes || '') : '';
   fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
   setLinkLocked('job-client', !!job);
@@ -567,7 +586,24 @@ function openJobModal(job) {
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
   ]);
   openAsCard('job-modal', job && job.id ? job : null);
+}
+
+function openJobModal(job) {
+  fillJobModal(job);
   openModal('job-modal');
+}
+
+/* Un intervento nuovo riapre il lavoro completato. Se lo si aggiunge dal
+   modulo in modifica, lo stato scritto lì sotto è vecchio e Salva rimetterebbe
+   "Completato": si aggiorna, ma solo se l'utente non lo ha cambiato. */
+function syncOpenJobStatus(job) {
+  const select = $('#job-status');
+  if (job.status === jobStatusShown || select.value !== jobStatusShown) return;
+  const modal = $('#job-modal');
+  const untouched = modalOpenedWith.get('job-modal') === modalValues(modal);
+  select.value = job.status;
+  jobStatusShown = job.status;
+  if (untouched) modalOpenedWith.set('job-modal', modalValues(modal));
 }
 
 async function handleJobSubmit(event) {
