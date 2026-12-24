@@ -2697,6 +2697,24 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8c: password di almeno 8 caratteri
+
+**Obiettivo:** password nuove più robuste (DT-15, SIC-10) senza chiudere fuori chi ne ha una vecchia.
+
+**Modifiche:**
+- `js/utils.js` (`PASSWORD_MIN`), `js/auth.js`, `index.html`, `aiuto.html` - minimo 8 per registrazione e recupero; l'accesso non controlla più la lunghezza. Cache `idesk-v57`.
+- `tests/smoke.mjs` - 2 controlli nuovi.
+
+**Limite noto:** il minimo lo controlla l'app; nelle impostazioni di Supabase resta 6 (il piano non prevede di cambiarle).
+
+**Test:** `node --check` valido; smoke locale **158/158**, «Parte cloud saltata» in locale.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** passo 0.8b.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

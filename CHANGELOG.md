@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Password nuove di almeno 8 caratteri** (passo 0.8c); chi ne ha una più
+  corta entra come prima.
 - **L'app si apre anche senza rete** (passo 0.8a, DT-6): la libreria
   Supabase ha una versione fissa, controllata e salvata sul dispositivo.
 - **Oggi rifatta**: in cima l'intervento di adesso con "Portami lì",

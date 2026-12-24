@@ -4220,6 +4220,53 @@ async function run() {
   await evaluate('localStorage.clear()');
   await openPage('Page.reload', { ignoreCache: true });
 
+  // Passo 0.8c: password nuove di almeno 8 caratteri, quelle vecchie entrano
+  const passwordRules = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const field = document.querySelector('#auth-password');
+    const errorEl = document.querySelector('#auth-error');
+    const inside = () => !document.querySelector('#app').hidden && !!state.user;
+    const send = async (tab, email, password) => {
+      document.querySelector('[data-auth-tab="' + tab + '"]').click();
+      document.querySelector('#auth-email').value = email;
+      field.value = password;
+      document.querySelector('#auth-form').requestSubmit();
+      for (let i = 0; i < 40 && !inside() && errorEl.hidden; i++) await wait(50);
+      return { inside: inside(), error: errorEl.hidden ? '' : errorEl.textContent };
+    };
+    const leave = async () => {
+      await state.supa.auth.signOut();
+      state.mode = null;
+      state.user = null;
+      showAuth();
+    };
+    const out = {};
+    out.seven = await send('signup', 'corta@example.com', '1234567');
+    out.hint = field.placeholder;
+    out.eight = await send('signup', 'giusta@example.com', '12345678');
+    await leave();
+    await state.supa.auth.signUp({ email: 'vecchia@example.com', password: '123456' });
+    await state.supa.auth.signOut();
+    out.old = await send('login', 'vecchia@example.com', '123456');
+    await leave();
+    openModal('reset-password-modal');
+    document.querySelector('#reset-password').value = '1234567';
+    document.querySelector('#reset-password-confirm').value = '1234567';
+    document.querySelector('#reset-password-form').requestSubmit();
+    await wait(100);
+    out.reset = document.querySelector('#reset-password-error').textContent;
+    closeModal(document.querySelector('#reset-password-modal'));
+    return out;
+  })()`);
+  check('Password nuova: 7 caratteri rifiutata, 8 accettata, anche nel recupero',
+    !passwordRules.seven.inside && /almeno 8 caratteri/.test(passwordRules.seven.error) &&
+      passwordRules.hint === 'Almeno 8 caratteri' && passwordRules.eight.inside &&
+      /almeno 8 caratteri/.test(passwordRules.reset),
+    JSON.stringify(passwordRules));
+  check('Accesso con una vecchia password di 6 caratteri', passwordRules.old.inside, JSON.stringify(passwordRules.old));
+  await evaluate('localStorage.clear()');
+  await openPage('Page.reload', { ignoreCache: true });
+
   // Recupero password: la finestra si apre dal login
   await evaluate(`document.querySelector('#btn-forgot').click()`);
   await sleep(400);
