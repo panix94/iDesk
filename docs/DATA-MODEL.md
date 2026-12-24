@@ -39,6 +39,7 @@ auth.users (Supabase)
 | `notes` | `text` | default `''` | Note libere |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |
 
 ### Appartamenti di un cliente (`apartments`)
 
@@ -61,6 +62,7 @@ il 15 dicembre 2026 (migrazione
 | `notes` | `text` | default `''` | Note libere |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |
 
 La verifica online usa due motori gratuiti sugli stessi dati
 OpenStreetMap (**Nominatim** + **Photon** di Komoot, solo Italia):
@@ -94,6 +96,7 @@ mostra solo gli appartamenti del cliente scelto.
 | `notes` | `text` | default `''` | Note |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |
 
 ### Stati preventivo
 
@@ -154,7 +157,7 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `notes` | `text` | default `''` | Note |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
-| `updated_at` | `timestamptz` | NOT NULL, default `now()` | Aggiornato dall'app |
+| `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |
 
 ### Stati lavoro
 
@@ -194,6 +197,16 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   (`Programmato`/`In corso`/`Completato`/`Annullato`, check), `notes`.
   Un lavoro completato che riapre un intervento torna da solo
   `In corso` (gestito dall'app in `Store.saveIntervention`).
+
+### Ultima modifica (`updated_at`)
+
+Dal passo 0.6a tutte le tabelle modificabili (tutte tranne
+`material_movements`) hanno `updated_at`, scritto dal trigger
+`set_updated_at()` (migrazione
+[`20261224100000_updated_at.sql`](../supabase/migrations/20261224100000_updated_at.sql)):
+un valore mandato dall'app in una modifica viene ignorato. Non cambia quando
+è il database a svuotare un collegamento dopo un'eliminazione
+(`on delete set null`), perché non è una modifica dell'artigiano.
 
 ### Dati di esempio (`is_sample`)
 

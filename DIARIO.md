@@ -2479,6 +2479,137 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Consegna: lavori a metà e come riprenderli
+
+**Obiettivo:** lasciare istruzioni chiare a chi continua, anche a un modello più economico.
+
+**Online oggi:** solo tema Metro (`idesk-v53`), collegamenti fissi (`idesk-v54`), Soldi e Magazzino dentro lo schermo (`idesk-v55`).
+
+**Pronti ma non online**, in rami solo su questo PC: 0.6a (revisione approvata), 0.6b e 0.8a (revisionati, da correggere), 0.8c e 0.8b (non revisionati). Stato, difetti trovati e ordine sono in `HANDOFF.md` §2.
+
+**Test:** smoke in locale, sempre con «Parte cloud saltata»: 0.6b 159/159, 0.8a 156/156, 0.8c 158/158, 0.8b 159/159. I test erano verdi anche con i difetti trovati dal revisore: non coprivano quei casi.
+
+**Problemi:** la migrazione 0.6a non è stata applicata a nessun database Supabase: il lancio non è stato autorizzato in questa sessione.
+
+**Non fatto:** correzioni di 0.6b e 0.8a, revisione di 0.8c e 0.8b, passi 0.7a e 0.7b, aggiornamento di `docs/STANDARD.md` e `AGENTS.md`.
+
+**Prossimo:** correggere 0.8a (`HANDOFF.md` §2, punti B e C).
+
+---
+
+## 24 dicembre 2026 - Passo 0.6a: ultima modifica scritta dal database
+
+**Obiettivo:** preparare l'avviso «modificato altrove» (DT-12): ogni riga modificabile ha la data dell'ultima modifica, messa dal database.
+
+**Modifiche:**
+- `supabase/migrations/20261224100000_updated_at.sql` - `updated_at` su `clients`, `apartments`, `quotes`, `entries`; una sola funzione `set_updated_at()` collegata alle 8 tabelle modificabili. Solo aggiunte: nessun dato cancellato.
+- `supabase/schema.sql`, `docs/DATA-MODEL.md`, `supabase/migrations/README.md` - allineati.
+- `tests/smoke.mjs` - 2 controlli nella parte cloud.
+
+**Scelte:** quando si elimina un cliente, il database svuota da solo il collegamento nei suoi preventivi e lavori. Queste modifiche automatiche non cambiano `updated_at`, altrimenti il salvataggio dopo darebbe un falso avviso.
+
+**Test:** migrazione provata su un PostgreSQL temporaneo fuori dal progetto: database esistente con dati (applicata due volte) e installazione nuova, tutto come previsto. L'app non cambia.
+
+**Pubblicazione:** dopo la revisione: prima il database di prova, poi quello vero (flusso «Migrazioni Supabase»), poi `sh tests/pubblica.sh`.
+
+**Prossimo:** passo 0.6b.
+
+---
+
+## 24 dicembre 2026 - Passo 0.6a applicato ai database
+
+**Obiettivo:** attivare la migrazione `20261224100000_updated_at.sql`. L'utente ha confermato che nessun artigiano vero usa iDesk e ha autorizzato: «sì, applicala prima al database di prova e poi al vero».
+
+**Fatto:** flusso «Migrazioni Supabase» (esecuzione 51560366455) lanciato dal ramo: prima database di prova, poi quello vero, entrambi riusciti. Sul database di prova verificate 9 tabelle con RLS attiva. Aggiornato `HANDOFF.md`.
+
+**Test:** l'app non cambia. I 2 controlli cloud di 0.6a girano su GitHub con la pubblicazione, che va online solo se sono verdi.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`. L'unione rilancia il flusso delle migrazioni, che non ha più niente di nuovo da applicare.
+
+**Prossimo:** correggere 0.8a (`HANDOFF.md` §2, punti B e C).
+
+---
+
+## 24 dicembre 2026 - Nuovo aspetto dell'app
+
+**Obiettivo:** richiesta dell'utente: rifare il frontend, «professionale e ergonomico».
+
+**Modifiche:**
+- `css/theme.css`, `css/style.css`, `css/home.css` - Metro rifatto: grigi neutri, menu grafite, giallo solo per l'azione principale, un solo carattere; elenchi compatti; finestre con titolo e pulsanti fissi; moduli brevi su due colonne su PC; menu "…" dal basso sul telefono.
+- `index.html`, `js/render.js`, `js/home.js` - un titolo solo per schermata (DT-4), menu `rowMenu()`, passo successivo in vista, guida iniziale sotto gli appuntamenti, Impostazioni riordinate, celle finali del calendario.
+- `js/theme.js`, `manifest.json`, `service-worker.js` - colore della barra e cache `idesk-v56`.
+- `tests/smoke.mjs` - un controllo nuovo; cambiati i valori attesi di colori e carattere in 3 controlli, perché l'aspetto è cambiato davvero su richiesta dell'utente.
+
+**Scelte:** dati, calcoli, accessi, stampa e stati non sono toccati. Tolta la barra di avanzamento dei lavori: mostrava percentuali fisse (15%, 55%), non reali. L'elenco a tendina dello stato resta fino al passo 1.3.
+
+**Problemi:** `js/modals.js` non toccato: nella finestra del lavoro matita e cestino sono ancora vicini. Pagine pubbliche ancora con il vecchio aspetto.
+
+**Test:** smoke locale **157/157**, «Parte cloud saltata» in locale. Foto guardate a 1366×800, 390×844 e 360 px, solo Metro.
+
+**Tasto indietro** (segnalato dall'utente: «per un attimo compare schermata bianca con logo»): riprodotto con un indietro vero del browser. Chrome salta i passi di cronologia creati senza un tocco: il secondo indietro di fila usciva dall'app e la ricaricava. Ora in `js/events.js` i passi si aggiungono al tocco (`addBackSteps`), non dentro l'indietro. Indietro chiude anche i menu aperti e annulla le richieste di conferma. Un controllo nuovo con indietro reali. Non provato su un telefono vero.
+
+**Pubblicazione:** nessuna. Ramo `feat/nuovo-aspetto`, in attesa che l'utente lo veda.
+
+**Prossimo:** conferma dell'utente, revisione, `sh tests/pubblica.sh`.
+
+---
+
+## 24 dicembre 2026 - Schede che si aprono, menu Altro, tocco
+
+**Obiettivo:** richieste dell'utente dopo la prima versione: card che si aprono, azioni dentro, X e Salva fissi, niente Annulla; "Altro" che si chiude toccando o scorrendo; via il rettangolo azzurro; proposte per logo e schermate.
+
+**Modifiche:**
+- `js/render.js`, `js/home.js`, `css/` - righe apribili ovunque (`rowTitle`, `.row-open`) in preventivi, lavori, soldi, magazzino, listino, appartamenti, interventi e Oggi; tolto il menu "…" della voce precedente.
+- `index.html`, `js/modals.js`, `js/actions.js` - azioni dentro le finestre (`setModalTools`), Elimina in fondo, tolto Annulla dai moduli; eliminando si chiude la finestra. Resta Annulla nelle richieste di conferma.
+- `js/events.js` - "Altro" e "+" si chiudono toccando fuori o scorrendo; tasto indietro con al massimo 20 passi.
+- `tests/smoke.mjs` - 4 controlli nuovi; 6 prove esistenti ora aprono prima la scheda, perché i pulsanti sono stati spostati lì su richiesta dell'utente. Nomi dei controlli invariati.
+
+**Scelte:** stampa, duplica e pagamenti usano i dati salvati: con modifiche in corso l'app si ferma e chiede di salvare. Lo stato di un lavoro si cambia nella scheda, non più dall'elenco.
+
+**Problemi:** la prima correzione del tasto indietro aveva un errore: dopo molte schermate superava i 50 passi ricordati dal browser. Riprodotto (53 passi, uscita bloccata), corretto e coperto da un controllo.
+
+**Test:** smoke locale **161/161**, «Parte cloud saltata» in locale. Preventivo di 90 righe stampato dalla scheda aperta: 5 pagine, come da scheda chiusa. Foto guardate a 1366, 390 e 360 px.
+
+**Pubblicazione:** nessuna. Ramo `feat/nuovo-aspetto`, in attesa dell'utente.
+
+**Prossimo:** l'utente sceglie logo e schermate; poi revisione e `sh tests/pubblica.sh`.
+
+---
+
+## 24 dicembre 2026 - Logo Anta e correzioni della revisione
+
+**Obiettivo:** logo scelto dall'utente («ok e scegli C anta») e revisione del nuovo aspetto.
+
+**Modifiche:**
+- `icons/`, `css/style.css` - nuovo logo Anta nell'app e nelle icone.
+- `js/actions.js`, `js/modals.js` - `closeDeletedCard`: con la rete lenta, un'eliminazione finita tardi non chiude più la scheda aperta nel frattempo (si perdeva il testo scritto).
+- `js/events.js` - prima dell'accesso, indietro chiude "Password dimenticata" e non esce dalla pagina; appena entrati, il primo indietro avvisa invece di uscire.
+- `tests/smoke.mjs` - 3 controlli nuovi. "Tasto indietro vero" ora parte da una pagina nuova: falliva a volte perché i passi creati da `click()` di script non contano come tocchi e Chrome li salta. Con tocchi veri 17 giri su 17 corretti; il risultato atteso non è cambiato. Cache `idesk-v59`.
+
+**Revisione:** agente distinto da chi ha scritto, sul commit `284a5ba` e poi sulle correzioni (tre passaggi): nessun problema bloccante; i difetti qui sopra li ha trovati lui, compreso il cursore spostato da un'eliminazione lenta. Provato con 1000 preventivi, 500 lavori, rete assente ed eliminazioni.
+
+**Problemi rimasti:** con più di 20 schermate e solo indietro, senza mai toccare, l'app esce senza avviso (raro). Già presente prima: riaprendo un intervento da dentro un lavoro Completato, il modulo mostra ancora «Completato» e Salva lo riscrive. Da guardare su un telefono vero: nell'app installata, dalla schermata di accesso, potrebbero servire due indietro per uscire.
+
+**Test:** smoke locale **164/164** su due browser; poi un controllo reso più severo (una riga) e nuovo giro sul commit `bed6757` **interrotto a 133** («Inspected target navigated or closed») nella prova «Tasto indietro: chiude il modulo e torna alla schermata prima»: il browser era uscito dall'app dopo un `history.back()` di script. Causa non ancora trovata. «Parte cloud saltata» in locale. Non provato su un telefono vero.
+
+**Prossimo:** pubblicazione; poi ramo `feat/schermate-nuove`, ordine completo in `HANDOFF.md` §2.
+
+---
+
+## 24 dicembre 2026 - Schermate nuove unite al nuovo aspetto
+
+**Obiettivo:** portare `feat/schermate-nuove` (Oggi, schede da leggere, agenda a ore, Cerca) sopra `feat/nuovo-aspetto`. Disegni scelti dall'utente il 24 dicembre 2026.
+
+**Modifiche:**
+- Unione dei due rami; in `tests/smoke.mjs` tenuti i controlli di entrambi. Cache `idesk-v60`.
+- `js/schede.js` - difetto trovato rileggendo: un intervento nuovo riapre il lavoro completato, ma Modifica e Salva lo rimettevano «Completato». Un controllo nuovo.
+
+**Test:** smoke locale **166/166**, «Parte cloud saltata» in locale.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8) e prima va online `feat/nuovo-aspetto`.
+
+---
+
 ## 24 dicembre 2026 - Passo 0.8a: libreria Supabase bloccata e offline
 
 **Obiettivo:** nessuno può cambiare da fuori il codice dell'app, e l'app si apre anche senza rete (DT-6, SIC-7, PWA-2).
@@ -2495,6 +2626,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
 
 **Prossimo:** passi 0.8c e 0.8b.
+
+---
+
+## 24 dicembre 2026 - Passo 0.8a: correzioni della revisione
+
+**Obiettivo:** punti B e C di `HANDOFF.md` §2: chi era già entrato, senza rete vedeva l'app vuota.
+
+**Modifiche:**
+- `js/auth.js`, `index.html`, `js/events.js`, `css/style.css` - se il primo caricamento fallisce l'app non si mostra: avviso fisso «Sei offline: i tuoi dati sono al sicuro online» con «Riprova». Lo stesso se la sessione è scaduta e non si può rinnovare senza rete. Se il problema non è la rete, il testo cambia e compare «Esci».
+- `service-worker.js` - la libreria si salva con il controllo di integrità: una copia rovinata non si installa.
+- `tests/smoke.mjs` - due controlli nuovi.
+
+**Test:** smoke locale **158/158**, «Parte cloud saltata» in locale. Foto guardate a 390 e 360 px, solo Metro. Non provato spegnendo davvero la rete di un telefono.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8).
 
 ---
 

@@ -36,6 +36,55 @@ function closeModal(modal) {
   }
 }
 
+/* ---------- Azioni dentro la finestra ----------
+   Le righe degli elenchi si aprono toccandole; stampa, pagamento, duplica
+   e le altre azioni stanno qui dentro (.modal-tools in alto, Elimina in
+   fondo, .modal-delete). tools: { action, id, icon, label } oppure { href } */
+const modalOpenedWith = new Map();
+
+function modalValues(modal) {
+  const fields = modal.querySelectorAll('form input:not([type="file"]), form select:not(#quote-price-item), form textarea');
+  return JSON.stringify([[...fields].map((el) => el.value), modal.id === 'job-modal' ? jobPhotoStaging : null]);
+}
+
+function setModalTools(modalId, id, tools) {
+  const modal = document.getElementById(modalId);
+  const box = modal.querySelector('.modal-tools');
+  if (box) {
+    box.hidden = !id;
+    box.innerHTML = !id ? '' : tools.filter(Boolean).map((t) => (t.href
+      ? '<a class="btn ' + (t.icon === 'chat' ? 'wa' : 'ghost') + '" href="' + esc(t.href) + '"' + (t.icon === 'phone' ? '' : ' target="_blank" rel="noopener"') + '>'
+      : '<button type="button" class="btn ghost" data-action="' + t.action + '" data-id="' + esc(t.id || id) + '">') +
+      ICONS[t.icon] + '<span>' + esc(t.label) + '</span>' + (t.href ? '</a>' : '</button>')).join('');
+  }
+  const del = modal.querySelector('.modal-delete');
+  del.hidden = !id;
+  del.dataset.id = id || '';
+  modalOpenedWith.set(modalId, modalValues(modal));
+}
+
+/* Dopo un'eliminazione. Con la rete lenta, nel frattempo l'utente può aver
+   aperto un'altra scheda e scriverci: quella non si tocca, e se la finestra
+   è già chiusa non si sposta nemmeno il cursore (lo fa closeModal). */
+function closeDeletedCard(modalId, id) {
+  const modal = document.getElementById(modalId);
+  if (!modal.hidden && modal.querySelector('.modal-delete').dataset.id === id) closeModal(modal);
+}
+
+/* Stampa, duplica e le altre usano i dati SALVATI: con modifiche in corso
+   uscirebbe un preventivo vecchio, quindi prima si salva. Le azioni che
+   portano altrove chiudono la finestra di partenza. */
+function readyForTool(tool) {
+  const modal = tool.closest('.modal-backdrop');
+  if (modalOpenedWith.get(modal.id) !== modalValues(modal)) {
+    toast('Ci sono modifiche non salvate: tocca Salva, poi riapri e riprova.', 'error');
+    return false;
+  }
+  const action = tool.getAttribute('data-action');
+  if (action && !['print-quote', 'new-payment', 'job-photo'].includes(action)) closeModal(modal);
+  return true;
+}
+
 function askConfirm(options) {
   const opts = options || {};
   return new Promise((resolve) => {
@@ -253,7 +302,17 @@ function openQuoteModal(quote) {
   lines.forEach((line) => addLineRow(line));
 
   recalcQuoteTotals();
-  $('#quote-modal-title').textContent = quote ? 'Modifica preventivo' : 'Nuovo preventivo';
+  $('#quote-modal-title').textContent = quote ? 'Preventivo n. ' + (quote.number || '—') : 'Nuovo preventivo';
+  const accepted = !!quote && quote.status === 'Accettato';
+  const sent = !!quote && quote.status === 'Inviato';
+  const waHref = !quote || quote.status === 'Rifiutato' ? '' : (sent ? quoteWhatsAppHref(quote) : quoteSendHref(quote));
+  setModalTools('quote-modal', quote ? quote.id : '', [
+    { action: 'print-quote', icon: 'print', label: 'Stampa' },
+    waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Invia' } : null,
+    accepted ? { action: 'new-payment', icon: 'euro', label: 'Pagamenti' } : null,
+    { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
+  ]);
+  openAsCard('quote-modal', quote && quote.id ? quote : null);
   openModal('quote-modal');
 }
 
@@ -491,7 +550,18 @@ function openJobModal(job) {
   const photoInput = $('#job-photo-file');
   if (photoInput) photoInput.value = '';
 
-  $('#job-modal-title').textContent = job ? 'Modifica lavoro' : 'Nuovo lavoro';
+  $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
+  const linkedQuote = job && job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
+  const address = job ? interventionAddress(job) : '';
+  const phone = job ? clientPrimaryPhone(clientById(job.client_id)) : '';
+  setModalTools('job-modal', job ? job.id : '', [
+    address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
+    phone ? { href: phoneHref(phone), icon: 'phone', label: 'Chiama' } : null,
+    { action: 'job-photo', icon: 'camera', label: 'Foto' },
+    linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Preventivo' } : null,
+    { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
+  ]);
+  openAsCard('job-modal', job && job.id ? job : null);
   openModal('job-modal');
 }
 
@@ -568,6 +638,7 @@ function openPriceItemModal(item) {
   const submit = $('#price-item-submit');
   if (submit) submit.disabled = false;
 
+  setModalTools('price-item-modal', item ? item.id : '', []);
   openModal('price-item-modal');
 }
 
@@ -639,6 +710,7 @@ function openEntryModal(entry, presetKind) {
   const submit = $('#entry-submit');
   if (submit) submit.disabled = false;
 
+  setModalTools('entry-modal', entry ? entry.id : '', []);
   openModal('entry-modal');
 }
 
@@ -708,6 +780,10 @@ function openMaterialModal(material) {
   const submit = $('#material-submit');
   if (submit) submit.disabled = false;
 
+  setModalTools('material-modal', material ? material.id : '', material ? [
+    { action: 'new-movement', id: 'acquisto|' + material.id, icon: 'plus', label: 'Compra' },
+    { action: 'new-movement', id: 'uso|' + material.id, icon: 'package', label: 'Usa' }
+  ] : []);
   openModal('material-modal');
 }
 
@@ -865,14 +941,12 @@ function renderJobInterventions(jobId) {
 
   box.innerHTML = list.map((i) => {
     const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
-    return '<div class="payment-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(i.title || 'Intervento') + '</span>' +
+    return '<div class="payment-row row-open">' +
+      '<span class="m-main"><span class="m-name">' + rowTitle(i.title || 'Intervento', 'edit-intervention', i.id) + '</span>' +
       '<span class="m-meta">' + esc(fmtDate(i.date)) + (i.time ? ' · ' + esc(i.time) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +
         '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-        '<button type="button" class="icon-btn" data-action="edit-intervention" data-id="' + esc(i.id) + '" aria-label="Modifica intervento">' + ICONS.pencil + '</button>' +
-        '<button type="button" class="icon-btn danger" data-action="delete-intervention" data-id="' + esc(i.id) + '" aria-label="Elimina intervento">' + ICONS.trash + '</button>' +
       '</span>' +
     '</div>';
   }).join('');
@@ -900,6 +974,7 @@ function openInterventionModal(intervention, preset) {
   const submit = $('#intervention-submit');
   if (submit) submit.disabled = false;
 
+  setModalTools('intervention-modal', intervention ? intervention.id : '', []);
   openModal('intervention-modal');
 }
 
@@ -1020,6 +1095,7 @@ function openApartmentModal(apartment, presetClientId) {
   setApartmentStatus(verified ? 'verified' : (apartment ? 'manual' : 'none'));
 
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
+  setModalTools('apartment-modal', apartment ? apartment.id : '', []);
   openModal('apartment-modal');
 }
 

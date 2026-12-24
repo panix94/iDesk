@@ -4,11 +4,12 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v57';
+const CACHE_NAME = 'idesk-v62';
 
 /* Unico file che arriva da fuori: la libreria Supabase, a versione esatta
    (lo stesso indirizzo di index.html). Serve per aprire l'app senza rete. */
 const LIBRARY = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
+const LIBRARY_INTEGRITY = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
 
 const FILES = [
   LIBRARY,
@@ -21,6 +22,7 @@ const FILES = [
   'css/public.css',
   'css/style.css',
   'css/home.css',
+  'css/schede.css',
   'js/theme.js',
   'js/config.js',
   'js/utils.js',
@@ -29,6 +31,7 @@ const FILES = [
   'js/auth.js',
   'js/render.js',
   'js/home.js',
+  'js/schede.js',
   'js/modals.js',
   'js/actions.js',
   'js/print.js',
@@ -51,7 +54,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(
-        FILES.map((file) => new URL(file, self.registration.scope).toString())
+        /* Con il controllo di integrità una copia rovinata non si installa */
+        FILES.map((file) => (file === LIBRARY
+          ? new Request(LIBRARY, { integrity: LIBRARY_INTEGRITY })
+          : new URL(file, self.registration.scope).toString()))
       ))
       .then(() => self.skipWaiting())
   );

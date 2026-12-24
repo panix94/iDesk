@@ -608,6 +608,30 @@ async function cloudPart() {
       throw new Error('dati non riletti dopo la ricarica');
     }
 
+    // Passo 0.6a: updated_at lo scrive il database (DT-12)
+    const stamps = await evaluate(`(async () => {
+      const db = state.supa;
+      const step = async (query) => { const { data, error } = await query; if (error) throw error; return data; };
+      const client = state.clients.find((c) => c.name === 'Cliente Prova Cloud A');
+      const change = (notes) => step(db.from('clients').update({ notes, updated_at: '2001-01-01T00:00:00Z' })
+        .eq('id', client.id).select('updated_at').single());
+      const first = (await change('Prima modifica')).updated_at;
+      const second = (await change('Seconda modifica')).updated_at;
+      const temp = await step(db.from('clients').insert({ name: 'Cliente da eliminare', user_id: state.user.id }).select().single());
+      const quote = await step(db.from('quotes').insert({ number: 'T-06A', client_id: temp.id, user_id: state.user.id }).select().single());
+      await step(db.from('clients').delete().eq('id', temp.id));
+      const orphan = await step(db.from('quotes').select('client_id, updated_at').eq('id', quote.id).single());
+      await step(db.from('quotes').delete().eq('id', quote.id));
+      return {
+        read: client.updated_at, first, second,
+        growing: Date.parse(client.updated_at) < Date.parse(first) && first < second,
+        unlinked: orphan.client_id === null,
+        untouched: orphan.updated_at === quote.updated_at
+      };
+    })()`);
+    check('Parte cloud: ogni modifica aggiorna updated_at, scritto dal database', stamps.growing, JSON.stringify(stamps));
+    check("Parte cloud: un'eliminazione collegata non cambia updated_at", stamps.unlinked && stamps.untouched, JSON.stringify(stamps));
+
     const loggedOutAgain = await logoutUser();
     if (!loggedOutAgain) throw new Error('uscita utente A prima dell utente B non riuscita');
     const regB = await registerUser('b');
@@ -1610,6 +1634,7 @@ async function run() {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', bytes));
     return {
       external: [...page.matchAll(/<script[^>]+src="(https?:[^"]+)"/g)].map((m) => m[1]),
+      integrity: tag.integrity,
       exact: /supabase-js@\\d+\\.\\d+\\.\\d+\\//.test(tag.src),
       crossorigin: tag.crossOrigin === 'anonymous',
       worker: !!registration,
@@ -1617,6 +1642,10 @@ async function run() {
       intact: tag.integrity === 'sha384-' + btoa(String.fromCharCode(...hash))
     };
   })()`);
+  const workerSource = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  check('Service worker: la libreria si salva solo se è integra, stesso codice di index.html',
+    workerSource.includes(`LIBRARY_INTEGRITY = '${library.integrity}'`) && /new Request\(LIBRARY, \{ integrity: LIBRARY_INTEGRITY \}\)/.test(workerSource),
+    library.integrity);
   check('Libreria Supabase: versione esatta, integrità e copia per aprire l’app senza rete',
     library.external.length === 1 && library.exact && library.crossorigin && library.worker &&
       library.size > 100000 && library.intact,
@@ -1755,12 +1784,13 @@ async function run() {
   })`);
   check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
 
-  // Come fa l'utente: lo stato si cambia dalla schermata Lavori aperta
+  // Come fa l'utente: tocca il lavoro, cambia lo stato nella scheda e salva
   await evaluate(`showView('jobs')`);
+  await evaluate(`document.querySelector('#jobs-list [data-action="edit-job"]').click()`);
+  await sleep(300);
   await evaluate(`(() => {
-    const select = document.querySelector('[data-job-status]');
-    select.value = 'In corso';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('#job-status').value = 'In corso';
+    document.querySelector('#job-form').requestSubmit();
     return true;
   })()`);
   await sleep(900);
@@ -1929,11 +1959,10 @@ async function run() {
   await evaluate(`showView('quotes')`);
   await sleep(300);
 
+  await evaluate(`document.querySelector('#quotes-list [data-action="edit-quote"]').click()`);
+  await sleep(350);
   const waLink = await evaluate(`(() => {
-    const card = document.querySelector('#quotes-list [data-action="edit-quote"]');
-    const link = card && card.closest('.quote-card')
-      ? card.closest('.quote-card').querySelector('a.btn.wa')
-      : null;
+    const link = document.querySelector('#quote-modal .modal-tools a.btn.wa');
     return link ? link.getAttribute('href') : '';
   })()`);
 
@@ -1942,8 +1971,6 @@ async function run() {
     waLink.startsWith('https://wa.me/39') && waLink.includes('preventivo'),
     waLink.slice(0, 80)
   );
-  await evaluate(`document.querySelector('[data-action="edit-quote"]').click()`);
-  await sleep(350);
   await evaluate(`(() => {
     document.querySelector('#quote-status').value = 'Accettato';
     document.querySelector('#quote-form').requestSubmit();
@@ -1973,7 +2000,9 @@ async function run() {
   // Pagamento completo del preventivo accettato
   await evaluate(`showView('quotes')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="new-payment"]').click()`);
+  await evaluate(`document.querySelector('#quotes-list [data-action="edit-quote"]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#quote-modal [data-action="new-payment"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
     document.querySelector('#payment-amount').value = '244';
@@ -1999,6 +2028,7 @@ async function run() {
   );
 
   await evaluate(`closeModal(document.querySelector('#payment-modal'))`);
+  await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
   await evaluate(`showView('dashboard')`);
   await sleep(400);
 
@@ -2022,7 +2052,9 @@ async function run() {
   // Duplica preventivo: nasce una bozza copia e si apre il suo editor
   await evaluate(`showView('quotes')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="duplicate-quote"]').click()`);
+  await evaluate(`document.querySelector('#quotes-list [data-action="edit-quote"]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#quote-modal [data-action="duplicate-quote"]').click()`);
   await sleep(900);
 
   const duplicated = await evaluate(`({
@@ -2052,6 +2084,43 @@ async function run() {
     'Dati persistono dopo ricarica',
     persisted.app && persisted.clients === 1 && persisted.quotes === 2 && persisted.jobs === 1 && persisted.total === 244
   );
+
+  // Passo 0.8a: già entrato ma senza rete, l'app non deve sembrare vuota (DAT-8)
+  const noData = await evaluate(`(async () => {
+    const seen = (sel) => { const el = document.querySelector(sel); return !!el && el.offsetParent !== null; };
+    const look = () => ({ app: seen('#app'), notice: seen('#load-failed'), out: seen('#btn-load-logout'),
+      title: document.querySelector('#load-failed-title').textContent });
+    const before = state.quotes.length;
+    const realError = console.error;
+    console.error = () => {};
+    ['clients', 'quotes', 'jobs'].forEach((key) => { state[key] = []; });
+    window.__fakeFail = { table: 'quotes', op: 'select' };
+    showScreen('splash');
+    await enterCloud();
+    const first = look();
+    document.querySelector('#btn-load-retry').click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const again = look();
+    window.__fakeFail = null;
+    document.querySelector('#btn-load-retry').click();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const back = look();
+    /* Sessione scaduta che non si può rinnovare senza rete: niente password */
+    const { auth } = state.supa;
+    const real = auth.getSession;
+    auth.getSession = async () => ({ data: { session: null }, error: { message: 'Failed to fetch' } });
+    await openSession();
+    const expired = look();
+    auth.getSession = real;
+    await openSession();
+    console.error = realError;
+    return { first, again, back, expired, end: look(), same: before > 0 && state.quotes.length === before };
+  })()`);
+  const offlineNotice = (v) => !v.app && v.notice && !v.out && v.title.startsWith('Sei offline');
+  check('Senza rete: avviso fisso con Riprova, mai l’app vuota; tornata la rete ci sono tutti i dati',
+    [noData.first, noData.again, noData.expired].every(offlineNotice) &&
+      [noData.back, noData.end].every((v) => v.app && !v.notice) && noData.same,
+    JSON.stringify(noData));
 
   // Dati attività (profilo professionale)
   await evaluate(`showView('settings')`);
@@ -2389,7 +2458,9 @@ async function run() {
   check('Ricerca lavori filtra per titolo', jobSearchResult === 1, String(jobSearchResult));
 
   // Duplica lavoro: copia “Da iniziare” creata ed editor aperto
-  await evaluate(`document.querySelector('[data-action="duplicate-job"]').click()`);
+  await evaluate(`document.querySelector('#jobs-list [data-action="edit-job"]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#job-modal [data-action="duplicate-job"]').click()`);
   await sleep(900);
 
   const duplicatedJob = await evaluate(`({
@@ -2412,7 +2483,9 @@ async function run() {
   // Preventivo accettato -> lavoro collegato, poi foto del lavoro
   await evaluate(`showView('quotes')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="create-job-from-quote"]').click()`);
+  await evaluate(`openQuoteModal(state.quotes.find((q) => q.status === 'Accettato'))`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#quote-modal [data-action="create-job-from-quote"]').click()`);
   await sleep(900);
 
   const converted = await evaluate(`({
@@ -2509,8 +2582,8 @@ async function run() {
     };
     state.interventions.push(fake);
     renderDashboard();
-    const text = document.querySelector('#today-agenda').textContent;
-    const items = document.querySelectorAll('#today-agenda .agenda li').length;
+    const text = document.querySelector('#view-dashboard').textContent;
+    const items = document.querySelectorAll('#today-agenda .agenda li, #today-later .agenda li').length;
     state.interventions = state.interventions.filter((i) => i.id !== 'test-annullato');
     renderDashboard();
     return { hidden: !text.includes('Intervento annullato'), items };
@@ -2618,7 +2691,7 @@ async function run() {
   })()`);
   check(
     'Calendario: titolo e filtri in alto, attività nel giorno che apre la scheda intervento',
-    calendarTop.title === 'Calendario' && calendarTop.right && !calendarTop.oldText && !calendarTop.detail &&
+    calendarTop.title === 'Agenda' && calendarTop.right && !calendarTop.oldText && !calendarTop.detail &&
       calendarTop.inDay && calendarTop.modal && calendarTop.modalTitle === 'Primo sopralluogo' &&
       calendarTop.mode === 'month' && calendarTop.hiddenElsewhere && calendarTop.dayMode === 'day' && calendarTop.newBtn,
     JSON.stringify(calendarTop)
@@ -2850,7 +2923,7 @@ async function run() {
   await sleep(200);
   check(
     'Home Oggi: pulsanti "Nuovo…" su PC, sul telefono tutto toccabile (44 px)',
-    homeTouch[0].actions === 3 && !homeTouch[0].overflow &&
+    homeTouch[0].actions === 2 && !homeTouch[0].overflow &&
       homeTouch[1].actions === 0 && homeTouch[1].small.length === 0 && !homeTouch[1].overflow,
     JSON.stringify(homeTouch)
   );
@@ -2902,6 +2975,8 @@ async function run() {
   );
 
   const materialId = await evaluate(`state.materials[0].id`);
+  await evaluate(`document.querySelector('#materials-list [data-action="edit-material"][data-id="${materialId}"]').click()`);
+  await sleep(300);
   await evaluate(`document.querySelector('[data-action="new-movement"][data-id="acquisto|${materialId}"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
@@ -2927,6 +3002,8 @@ async function run() {
     JSON.stringify(afterPurchase)
   );
 
+  await evaluate(`document.querySelector('#materials-list [data-action="edit-material"][data-id="${materialId}"]').click()`);
+  await sleep(300);
   await evaluate(`document.querySelector('[data-action="new-movement"][data-id="uso|${materialId}"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
@@ -3315,8 +3392,8 @@ async function run() {
 
   check(
     'Tema predefinito Metro applicato',
-    themeCheck.theme === 'metro' && themeCheck.primary === 'rgb(231, 181, 60)' &&
-      themeCheck.bg === 'rgb(236, 232, 226)' && themeCheck.headingFont.includes('Bricolage'),
+    themeCheck.theme === 'metro' && themeCheck.primary === 'rgb(245, 190, 30)' &&
+      themeCheck.bg === 'rgb(243, 244, 246)' && themeCheck.headingFont.includes('Hanken'),
     JSON.stringify(themeCheck)
   );
 
@@ -3330,11 +3407,12 @@ async function run() {
   check(
     'Logo armadio: marchio, scheda Chrome e icona app aggiornati',
     brandCheck.marks.length >= 5 && brandCheck.marks.every((s) => s === 'icons/logo-armadio.svg') &&
-      brandCheck.faviconSvg && manifestTheme === '#ECE8E2',
+      brandCheck.faviconSvg && manifestTheme === '#F3F4F6',
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
-  // Menu telefono: Oggi, Clienti, "+" al centro (azioni rapide), Preventivi, Altro
+  // Menu telefono (disegni scelti dall'utente il 24 dicembre 2026):
+  // Oggi, Agenda, "+" al centro (azioni rapide), Lavori, Altro
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400);
   const mobileNav = await evaluate(`(() => {
@@ -3353,11 +3431,11 @@ async function run() {
   })()`);
   check(
     'Menu telefono: Oggi, Clienti, + al centro, Preventivi, Altro; resto in Altro',
-    mobileNav.order.join(',') === 'dashboard,clients,quick-open,quotes,more-toggle' &&
-      mobileNav.bar.join(',') === 'dashboard,clients,quotes' &&
-      mobileNav.sheet.includes('jobs') && mobileNav.sheet.includes('calendar') && mobileNav.sheet.includes('money') &&
+    mobileNav.order.join(',') === 'dashboard,calendar,quick-open,jobs,more-toggle' &&
+      mobileNav.bar.join(',') === 'dashboard,calendar,jobs' &&
+      mobileNav.sheet.includes('quotes') && mobileNav.sheet.includes('clients') && mobileNav.sheet.includes('money') &&
       mobileNav.sheet.includes('warehouse') && mobileNav.sheet.includes('settings') &&
-      !mobileNav.sheet.includes('dashboard') && !mobileNav.sheet.includes('clients') && !mobileNav.sheet.includes('quotes') &&
+      !mobileNav.sheet.includes('dashboard') && !mobileNav.sheet.includes('calendar') && !mobileNav.sheet.includes('jobs') &&
       mobileNav.plus.w === 54 && mobileNav.plus.h === 54 && mobileNav.plus.centerDiff <= 2 &&
       mobileNav.oneRow && !mobileNav.oldFab,
     JSON.stringify(mobileNav)
@@ -3467,6 +3545,44 @@ async function run() {
     JSON.stringify({ backFormOpen, afterBack1, afterBack2 })
   );
 
+  // Indietro vero del browser, più volte di fila e senza toccare la pagina:
+  // Chrome salta i passi creati senza un tocco (history.back() non lo mostra)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  // Le prove sopra creano passi con tocchi finti, che Chrome salta: si riparte
+  // da una pagina nuova, così contano solo tocchi veri come quelli dell'utente
+  await openPage('Page.navigate', { url: BASE_URL + '?vero=' + Date.now() });
+  await evaluate(`(() => { window.__stessaPagina = true; state.navHistory = []; showView('dashboard'); state.navHistory = []; })()`);
+  const realTap = async (selector) => {
+    const [x, y] = await evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    await sleep(250);
+  };
+  const realBack = async () => {
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 700, y: 8, button: 'back', clickCount: 1 });
+    await sleep(400);
+    return evaluate(`window.__stessaPagina ? state.view + (document.querySelector('#client-modal').hidden ? '' : '+modulo') : 'ricaricata'`);
+  };
+  for (const view of ['quotes', 'jobs', 'money', 'clients']) await realTap(`.side-nav [data-nav="${view}"]`);
+  await realTap('#view-clients .view-head [data-action="new-client"]');
+  const realBacks = [];
+  for (let n = 0; n < 6; n++) realBacks.push(await realBack());
+  check(
+    'Tasto indietro vero, più volte di fila: mai fuori dall\'app né ricaricata',
+    realBacks.join(',') === 'clients,money,jobs,quotes,dashboard,dashboard',
+    realBacks.join(',')
+  );
+  // Dopo tante schermate i passi non superano la memoria del browser (50)
+  await evaluate(`state.navHistory = Array.from({ length: 50 }, () => ({ view: 'clients', scrollY: 0 }))`);
+  await realTap('.side-nav [data-nav="quotes"]');
+  await evaluate(`(() => { showView('dashboard'); state.navHistory = []; })()`);
+  const manySteps = await evaluate('backSteps');
+  const afterMany = await realBack();
+  check('Tasto indietro dopo 50 schermate: in Oggi avvisa e non ricarica l\'app',
+    manySteps <= 20 && afterMany === 'dashboard', manySteps + ' ' + afterMany);
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(200);
+
   const euroIcon = await evaluate(`(() => {
     const path = document.querySelector('.side-nav [data-nav="money"] svg path:last-child');
     return path ? path.getAttribute('d') : '';
@@ -3565,8 +3681,8 @@ async function run() {
   })()`);
   check(
     'Tema Metro: colori, caratteri e barra del browser',
-    themeMetro.theme === 'metro' && themeMetro.bar === '#ECE8E2' &&
-      themeMetro.font.includes('Bricolage') && themeMetro.bg === 'rgb(236, 232, 226)',
+    themeMetro.theme === 'metro' && themeMetro.bar === '#F3F4F6' &&
+      themeMetro.font.includes('Hanken') && themeMetro.bg === 'rgb(243, 244, 246)',
     JSON.stringify(themeMetro)
   );
   check(
@@ -3576,6 +3692,286 @@ async function run() {
       themeMetro.marker.visible,
     JSON.stringify(themeMetro)
   );
+
+  // Nuovo aspetto: titolo una volta sola, niente menu "…" nelle righe, Salva sempre in vista,
+  // testi lunghi e importi grandi dentro lo schermo
+  const look = [];
+  for (const [width, height, mobile] of [[1366, 768, false], [1024, 768, false], [390, 844, true], [360, 740, true]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await sleep(250);
+    look.push(...await evaluate(`(async () => {
+      const bad = [];
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const say = (ok, text) => { if (!ok) bad.push(${width} + ': ' + text); };
+      const saved = { c: state.clients, q: state.quotes, j: state.jobs, i: state.interventions };
+      const long = 'Studio Tecnico Associato Bianchi & Figli Srl';
+      state.clients = [{ id: 'lc', name: long, address: 'Via Giuseppe Garibaldi 145/bis, 20900 Monza', phones: ['+39 333 1234567'] }];
+      state.quotes = ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].map((status, n) => ({ id: 'lq' + n, number: '2026/12' + n,
+        client_id: 'lc', status, date: todayISO(), total: 123456.78, lines: [{}], payments: [] }));
+      state.jobs = [{ id: 'lj', title: 'Ristrutturazione completa cucina e soggiorno', client_id: 'lc', status: 'In corso', updated_at: todayISO() }];
+      state.interventions = [{ id: 'li', job_id: 'lj', title: 'Sopralluogo', date: '2020-01-10', time: '09:00', status: 'Programmato' }];
+      for (const view of ['clients', 'quotes', 'jobs', 'dashboard']) {
+        showView(view);
+        await wait(250);
+        say(document.documentElement.scrollWidth <= ${width}, view + ' esce dallo schermo');
+        say(document.querySelector('.topbar').offsetHeight === 0, view + ' titolo ripetuto');
+      }
+      showView('quotes');
+      await wait(250);
+      [...document.querySelectorAll('.quote-card')].forEach((card) => {
+        const boxes = ['.row-main', '.row-date', '.row-status', '.row-money', '.row-go'].map((s) => card.querySelector(s).getBoundingClientRect());
+        const over = boxes.some((a, n) => boxes.some((b, m) => m > n &&
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1));
+        say(!over, 'riga preventivo con parti sovrapposte');
+      });
+      say(!document.querySelector('.row-menu'), 'c’è ancora il menu "…"');
+      openQuoteModal(state.quotes[2]);
+      await wait(300);
+      const s = document.querySelector('#quote-form [type="submit"]').getBoundingClientRect();
+      say(s.top >= 0 && s.bottom <= innerHeight && s.right <= ${width}, 'Salva non visibile');
+      const modal = document.querySelector('#quote-modal .modal');
+      say(modal.scrollWidth <= modal.clientWidth + 1, 'finestra preventivo larga');
+      closeModal(document.querySelector('#quote-modal'));
+      state.clients = saved.c; state.quotes = saved.q; state.jobs = saved.j; state.interventions = saved.i;
+      showView('settings');
+      return bad;
+    })()`));
+  }
+  check('Nuovo aspetto: titolo unico, menu "…", Salva in vista e testi lunghi dentro lo schermo', look.length === 0, look.join(' | '));
+  await send('Emulation.clearDeviceMetricsOverride');
+
+  // Schede: si aprono toccando la riga in un punto qualsiasi, le azioni stanno
+  // dentro, X e Salva restano in vista anche scorrendo in fondo (tocchi veri)
+  const cards = [];
+  for (const [width, height, mobile] of [[1366, 768, false], [390, 844, true], [360, 740, true]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await sleep(250);
+    const say = (ok, text) => { if (!ok) cards.push(width + ': ' + text); };
+    const press = async (x, y) => {
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await sleep(300);
+    };
+    await evaluate(`(() => {
+      window.__salvati = [state.clients, state.quotes, state.jobs];
+      state.clients = [{ id: 'sc', name: 'Cliente Scheda', phones: ['+39 333 1234567'] }];
+      const lines = Array.from({ length: 12 }, () => ({ description: 'Voce', qty: 1, price: 10, vat: 22 }));
+      state.quotes = [{ id: 'sq', number: 'S/1', client_id: 'sc', status: 'Accettato', date: todayISO(), total: 146.4, lines, payments: [] }];
+      state.jobs = [{ id: 'sj', title: 'Lavoro scheda', client_id: 'sc', status: 'In corso', updated_at: todayISO() }];
+    })()`);
+    for (const [view, list, modal, wanted] of [
+      ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
+      ['jobs', '#jobs-list', '#job-modal', 'job-photo,duplicate-job,edit-card']]) {
+      await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
+      await sleep(250);
+      const row = await evaluate(`(() => {
+        const el = document.querySelector('${list} .row-open');
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, controls: el.querySelectorAll('button, a, select').length };
+      })()`);
+      say(row.controls === 1, view + ': pulsanti nella riga');
+      for (const [x, y] of [[row.left + 6, row.bottom - 5], [row.right - 14, (row.top + row.bottom) / 2]]) {
+        await press(x, y);
+        say(await evaluate(`!document.querySelector('${modal}').hidden`), view + ': la riga non si apre');
+        const inside = await evaluate(`(async () => {
+          const box = document.querySelector('${modal} .modal');
+          box.scrollTop = box.scrollHeight;
+          await new Promise((r) => setTimeout(r, 120));
+          const seen = (el) => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return r.top >= 0 && r.bottom <= innerHeight && el.contains(hit);
+          };
+          // Prima la scheda da leggere, con X e Modifica in vista; poi il modulo con X e Salva
+          const edit = box.querySelector('[data-action="edit-card"]');
+          const readSeen = seen(box.querySelector('[data-close]')) && seen(edit) && !box.querySelector('[type="submit"]').offsetParent;
+          const tools = [...box.querySelectorAll('.modal-tools [data-action], .view-actions [data-action]')].map((b) => b.dataset.action).join(',');
+          edit.click();
+          box.scrollTop = box.scrollHeight;
+          await new Promise((r) => setTimeout(r, 120));
+          const x = box.querySelector('[data-close]').getBoundingClientRect();
+          return {
+            readSeen,
+            scrolls: box.scrollTop > 0 || box.scrollHeight <= box.clientHeight + 1,
+            closeSeen: seen(box.querySelector('[data-close]')), saveSeen: seen(box.querySelector('[type="submit"]')),
+            cancel: /Annulla/.test(box.textContent), remove: !box.querySelector('.modal-delete').hidden,
+            tools,
+            wide: box.scrollWidth > box.clientWidth + 1, x: x.left + x.width / 2, y: x.top + x.height / 2
+          };
+        })()`);
+        say(inside.readSeen && inside.scrolls && inside.closeSeen && inside.saveSeen && !inside.cancel && inside.remove && !inside.wide && inside.tools === wanted,
+          view + ': ' + JSON.stringify(inside));
+        await press(inside.x, inside.y);
+        say(await evaluate(`document.querySelector('${modal}').hidden`), view + ': la X non chiude');
+      }
+    }
+    // Con modifiche non salvate non si stampa la versione vecchia
+    const guard = await evaluate(`(async () => {
+      const print = window.print; let printed = 0; window.print = () => { printed += 1; };
+      openQuoteModal(state.quotes[0]);
+      document.querySelector('#quote-notes').value = 'Nota nuova';
+      document.querySelector('#quote-modal [data-action="print-quote"]').click();
+      await new Promise((r) => setTimeout(r, 200));
+      const changed = printed;
+      closeModal(document.querySelector('#quote-modal'));
+      openQuoteModal(state.quotes[0]);
+      document.querySelector('#quote-modal [data-action="print-quote"]').click();
+      await new Promise((r) => setTimeout(r, 200));
+      closeModal(document.querySelector('#quote-modal'));
+      window.print = print;
+      return changed + ',' + printed;
+    })()`);
+    say(guard === '0,1', 'stampa con modifiche non salvate: ' + guard);
+    await evaluate(`[state.clients, state.quotes, state.jobs] = window.__salvati; showView('settings')`);
+  }
+  check('Schede: la riga si apre ovunque, azioni dentro, X e Salva sempre in vista', cards.length === 0, cards.join(' | '));
+
+  // Scheda da leggere, Oggi, Cerca e settimana a ore: dati giusti, testo sicuro
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  const newScreens = await evaluate(`(async () => {
+    const keep = ['clients', 'quotes', 'jobs', 'interventions', 'materialMovements', 'entries', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const t = (s) => (document.querySelector(s) || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim();
+    const bad = [];
+    const say = (ok, what) => { if (!ok) bad.push(what); };
+    const evil = '<img src=x>';
+    const mk = (id, time, status) => ({ id, job_id: 'nj', title: 'Att ' + id, date: todayISO(), time, status, notes: '' });
+    state.clients = [{ id: 'nc', name: 'Rossi ' + evil, phones: ['+39 333 1234567'], address: 'Via Roma 1' }];
+    state.quotes = [{ id: 'nq', number: 'N/1', client_id: 'nc', status: 'Accettato', date: todayISO(), total: 122, notes: evil,
+      lines: [{ description: 'Porta ' + evil, qty: 2, price: 50, vat: 22 }], payments: [{ amount: 22, date: todayISO() }] }];
+    state.jobs = [{ id: 'nj', title: 'Cucina ' + evil, client_id: 'nc', quote_id: 'nq', status: 'In corso', notes: evil, updated_at: todayISO() }];
+    state.entries = [{ id: 'ne', kind: 'spesa', amount: 30, date: todayISO(), category: 'Varie', job_id: 'nj' }];
+    state.materialMovements = [{ id: 'nm', kind: 'uso', quantity: -2, unit_cost: 10, job_id: 'nj', date: todayISO() }];
+    state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'In corso'), mk('c', '15:00', 'Programmato')];
+    showView('dashboard');
+    say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Intervento finito'), 'adesso: ' + t('#today-agenda'));
+    say(t('#today-later').includes('Att a') && t('#today-later').includes('Att c') && !t('#today-later').includes('Att b'), 'dopo: ' + t('#today-later'));
+    say(document.querySelector('#today-todo').hidden, 'da sistemare vuoto visibile');
+    openQuoteModal(state.quotes[0]);
+    const quoteText = t('#quote-modal .view-top') + t('#quote-modal .view-body');
+    say(/122,00/.test(quoteText) && /Mancano 100,00/.test(quoteText) && quoteText.includes('Porta <img'), 'preventivo: ' + quoteText);
+    state.quotes[0].payments.push({ amount: 100, date: todayISO() });
+    renderCurrentView();
+    say(t('#quote-modal .view-top').includes('Pagato tutto'), 'scheda non aggiornata dopo il pagamento');
+    document.querySelector('#quote-modal [data-action="edit-card"]').click();
+    say(document.querySelector('#quote-notes').offsetParent && document.querySelector('#quote-notes').value === evil, 'Modifica non apre il modulo');
+    closeModal(document.querySelector('#quote-modal'));
+    openJobModal(state.jobs[0]);
+    const jobText = t('#job-modal .view-body');
+    say(/20,00 € \\+ 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
+    say(t('#job-modal .view-actions').includes('Intervento finito'), 'azione del lavoro');
+    closeModal(document.querySelector('#job-modal'));
+    openSearch();
+    const input = document.querySelector('#search-text');
+    const find = (v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelectorAll('.search-hit').length; };
+    say(find('rossi') === 3 && find('porta') === 1 && find('zzz') === 0 && t('#search-results').includes('Non ho trovato'), 'cerca');
+    find('cucina');
+    document.querySelector('.search-hit').click();
+    await new Promise((r) => setTimeout(r, 200));
+    say(document.querySelector('#search-modal').hidden && !document.querySelector('#job-modal').hidden, 'risultato non aperto');
+    closeModal(document.querySelector('#job-modal'));
+    // Sei attività alla stessa ora e una a tarda sera: niente esce dal giorno
+    state.interventions = Array.from({ length: 6 }, (_, n) => mk('s' + n, '10:00', 'Programmato')).concat([mk('sera', '23:30', 'Programmato'), mk('libera', '', 'Programmato')]);
+    state.calendarMode = 'week'; state.calendarDate = todayISO(); showView('calendar');
+    const box = document.querySelector('.cal-week-day.today .cal-hours');
+    const area = box.getBoundingClientRect();
+    const rects = [...box.querySelectorAll('.cal-ev')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+    say(rects.length === 4 && rects.every((r) => r.left >= area.left && r.right <= area.right + 1 && r.bottom <= area.bottom + 1), 'settimana: ' + rects.length);
+    say(rects.every((r, i) => rects.every((q, j) => i === j || r.right <= q.left + 1 || q.right <= r.left + 1 || r.bottom <= q.top + 1 || q.bottom <= r.top + 1)), 'attività sovrapposte');
+    say(t('.cal-more') === '+4' && t('.cal-week-day.today .cal-week-top').includes('Att libera'), 'altre attività: ' + t('.cal-more'));
+    say(!document.querySelector('#app img[src="x"], .modal img[src="x"]'), 'testo utente non protetto');
+    keep.forEach(([k, v]) => { state[k] = v; });
+    showView('settings');
+    return bad.join(' | ');
+  })()`);
+  check('Schermate nuove: Oggi, scheda preventivo e lavoro, Cerca, settimana a ore', newScreens === '', newScreens);
+  await send('Emulation.clearDeviceMetricsOverride');
+  const reopenedCard = await evaluate(`(async () => {
+    const keep = state.jobs;
+    const job = { id: 'rj', title: 'Finito', client_id: null, status: 'Completato', notes: '', photos: [] };
+    state.jobs = [job];
+    openJobModal(job);
+    state.jobs = [{ ...job, status: 'In corso' }];
+    renderCurrentView();
+    const untouched = modalOpenedWith.get('job-modal') === modalValues(document.querySelector('#job-modal'));
+    editCard('job-modal');
+    const status = document.querySelector('#job-status').value;
+    closeModal(document.querySelector('#job-modal'));
+    state.jobs = keep;
+    showView('settings');
+    return status + ',' + untouched;
+  })()`);
+  check('Scheda del lavoro riaperto: Modifica parte dallo stato nuovo', reopenedCard === 'In corso,true', reopenedCard);
+
+  // Rete lenta: l'eliminazione finita tardi non chiude la scheda aperta nel frattempo
+  const lateDelete = await evaluate(`(async () => {
+    const kept = state.quotes;
+    const real = Store.deleteQuote;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    state.quotes = ['lenta', 'altra'].map((id) => ({ id, number: id, client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }));
+    Store.deleteQuote = async (id) => { await wait(500); state.quotes = state.quotes.filter((q) => q.id !== id); };
+    const modal = document.querySelector('#quote-modal');
+    const remove = async () => { modal.querySelector('.modal-delete').click(); await wait(100); document.querySelector('#confirm-ok').click(); await wait(100); };
+    openQuoteModal(state.quotes[0]);
+    await remove();
+    closeModal(modal);
+    openQuoteModal(state.quotes[1]);
+    document.querySelector('#quote-notes').value = 'Sto scrivendo';
+    await wait(700);
+    const safe = !modal.hidden && document.querySelector('#quote-notes').value === 'Sto scrivendo' && state.quotes.length === 1;
+    await remove();
+    closeModal(modal);
+    document.querySelector('#btn-logout-settings').focus(); // il pulsante da cui si apre la finestra
+    openJobModal(null);
+    await wait(120); // la finestra appena aperta sposta il cursore da sola
+    document.querySelector('#job-title').focus();
+    await wait(600);
+    const cursor = document.activeElement === document.querySelector('#job-title');
+    closeModal(document.querySelector('#job-modal'));
+    state.quotes = [{ id: 'terza', number: 'terza', client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }];
+    openQuoteModal(state.quotes[0]);
+    await remove();
+    await wait(700);
+    const closed = modal.hidden && state.quotes.length === 0;
+    Store.deleteQuote = real;
+    state.quotes = kept;
+    showView('settings');
+    return [safe, cursor, closed].join(',');
+  })()`);
+  check('Eliminazione lenta: non chiude la scheda aperta nel frattempo', lateDelete === 'true,true,true', lateDelete);
+
+  // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
+  const tapColors = await evaluate(`(async () => {
+    const bad = new Set();
+    for (const view of ['dashboard', 'clients', 'quotes', 'jobs', 'calendar', 'money', 'warehouse', 'settings']) {
+      showView(view);
+      await new Promise((r) => setTimeout(r, 60));
+      document.querySelectorAll('button, a, article, select, input, label, summary').forEach((el) => {
+        if (getComputedStyle(el).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)') bad.add(view + ' ' + el.tagName + '.' + el.className);
+      });
+    }
+    return [...bad].slice(0, 5).join(' | ');
+  })()`);
+  check('Tocco: nessun rettangolo azzurro del telefono sulle schede e sui pulsanti', tapColors === '', tapColors);
+
+  // "Altro": si chiude toccando fuori (senza aprire altro) o scorrendo
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 500, deviceScaleFactor: 1, mobile: true });
+  await evaluate(`showView('settings'); window.scrollTo(0, 0)`);
+  await sleep(300);
+  const moreOpen = `document.querySelector('#bottom-menu').classList.contains('open')`;
+  const moreSteps = [];
+  await evaluate(`document.querySelector('#more-toggle').click()`);
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: 195, y: 60, button: 'left', clickCount: 1 });
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  await evaluate(`document.querySelector('#more-toggle').click()`);
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  await evaluate(`window.scrollBy(0, 120)`);
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  check('Menu "Altro": si chiude toccando fuori o scorrendo', moreSteps.join(',') === 'true,false,true,false', moreSteps.join(','));
   await send('Emulation.clearDeviceMetricsOverride');
 
   // Chi aveva scelto un altro tema, o ha il telefono in modalità scura, trova Metro
@@ -3837,6 +4233,32 @@ async function run() {
   check('Finestra recupero password si apre', await evaluate(`!document.querySelector('#forgot-modal').hidden`));
   await evaluate(`closeModal(document.querySelector('#forgot-modal'))`);
   await sleep(200);
+
+  // Prima dell'accesso, indietro chiude la finestra e resta sulla pagina
+  // (pagina aperta da zero: nessun passo rimasto dalle prove precedenti)
+  await openPage('Page.navigate', { url: BASE_URL + '?indietro=' + Date.now() });
+  await evaluate(`window.__stessaPagina = true`);
+  await realTap('#btn-forgot');
+  const forgotOpen = await evaluate(`!document.querySelector('#forgot-modal').hidden`);
+  await realBack();
+  check('Tasto indietro prima dell\'accesso: chiude la finestra e resta sulla pagina',
+    forgotOpen && await evaluate(`window.__stessaPagina === true && document.querySelector('#forgot-modal').hidden`));
+
+  // Appena entrati, il primo indietro avvisa e non esce
+  await openPage('Page.navigate', { url: BASE_URL + '?entrato=' + Date.now() });
+  await evaluate(`(() => {
+    window.__stessaPagina = true;
+    document.querySelector('[data-auth-tab="signup"]').click();
+    document.querySelector('#auth-email').value = 'indietro@example.com';
+    document.querySelector('#auth-password').value = 'prova-prova-1';
+  })()`);
+  await realTap('#auth-submit');
+  await waitForValue(`!document.querySelector('#app').hidden && !!state.user`, 10000);
+  const backAfterLogin = await realBack();
+  check('Tasto indietro appena entrati: avvisa e resta in Oggi',
+    backAfterLogin === 'dashboard' && await evaluate(`document.body.textContent.includes('premi di nuovo indietro')`), backAfterLogin);
+  await evaluate('localStorage.clear()');
+  await openPage('Page.reload', { ignoreCache: true });
 
   // Recupero password: stessa password rifiutata con messaggio chiaro,
   // password diversa accettata (Supabase simulato, nessun dato vero)
