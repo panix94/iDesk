@@ -2616,6 +2616,38 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Schermate nuove unite al nuovo aspetto
+
+**Obiettivo:** portare `feat/schermate-nuove` (Oggi, schede da leggere, agenda a ore, Cerca) sopra `feat/nuovo-aspetto`. Disegni scelti dall'utente il 24 dicembre 2026.
+
+**Modifiche:**
+- Unione dei due rami; in `tests/smoke.mjs` tenuti i controlli di entrambi. Cache `idesk-v60`.
+- `js/schede.js` - difetto trovato rileggendo: un intervento nuovo riapre il lavoro completato, ma Modifica e Salva lo rimettevano «Completato». Un controllo nuovo.
+
+**Test:** smoke locale **166/166**, «Parte cloud saltata» in locale.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8) e prima va online `feat/nuovo-aspetto`.
+
+---
+
+## 24 dicembre 2026 - Nuovo aspetto online, revisione delle schermate nuove
+
+**Pubblicato:** nuovo aspetto, `5510b3c`, sito in `idesk-v59`. Controlli di GitHub verdi, parte cloud compresa. Sito aperto quattro volte: accesso pronto in 2,1 s la prima volta, sotto 0,4 s dopo; un'apertura precedente era ancora sull'avvio dopo 4 s, non ripetuta.
+
+**Revisione delle schermate nuove:** agente distinto da chi ha scritto, sul commit `f5906d2`: **via libera**, smoke 166/166. Provati 1000 preventivi, 500 lavori, 2000 interventi, rete assente ed eliminazioni.
+
+**Difetti minori trovati, da correggere:**
+- `refreshOpenCards` (`js/schede.js`): la scheda mostra i dati nuovi di un altro dispositivo, ma Modifica apre quelli vecchi e Salva li riscrive. Correzione: riempire di nuovo tutto il modulo; chiamarla anche in `renderAll`.
+- «Crea il lavoro» con rete lenta, toccato due volte, crea due lavori (già presente prima; contro la decisione 3).
+- Lavoro riaperto da dentro il modulo in modifica: Salva lo rimette «Completato» (già presente prima).
+- «Foto» rifiutato dopo la prima foto; due tocchi veloci su «Intervento finito» avviano anche il successivo; interventi finiti sotto «Dopo».
+- Oggi, Lavori e Preventivi oltre i 300 ms con 1000 preventivi su un telefono lento; «Da sollecitare» senza limite (già presenti prima).
+- Rifiniture: lente di Cerca fuori centro di 6 px, «Nuovo intervento» alto 38 px, `aiuto.html` dice «Stampa / PDF».
+
+**Prossimo:** pubblicare le schermate nuove, poi gli altri rami della fila dopo la loro revisione.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

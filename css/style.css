@@ -1438,7 +1438,13 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .bottomnav { display: none; }
 .bottom-menu { display: none; }
 .bottom-sheet { display: none; }
-.quick-menu { display: none; }
+/* Su PC si apre sotto "Nuovo" in Oggi */
+.quick-menu {
+  position: fixed; top: var(--menu-top, 80px); right: var(--menu-right, 24px); z-index: 45;
+  display: flex; flex-direction: column; width: 260px; padding: 8px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+}
+.quick-menu[hidden] { display: none; }
 /* Voci delle azioni rapide: si aprono dal "+" al centro della barra */
 .qa-item {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px;
@@ -1646,6 +1652,7 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
   /* Azioni rapide: pannello che sale dal "+" centrale, sopra la barra */
   .quick-menu {
     position: fixed;
+    top: auto;
     left: 0;
     right: 0;
     bottom: calc(78px + env(safe-area-inset-bottom));

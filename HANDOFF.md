@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | Versione `idesk-v55` |
+| **Sito online** | `idesk-v59` (nuovo aspetto); `idesk-v60` appena pubblicate le schermate nuove |
 | **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
 | **Fase attuale** | Fase 0: revisione e pubblicazione della fila di rami del §2 |
-| **Pronti ma non online** | Nuovo aspetto, schermate nuove, 0.8a, 0.8c, 0.8b, 0.6b: **in attesa di revisione**, rami **solo su questo PC**, vedi §2 |
+| **Pronti ma non online** | 0.8a, 0.8c, 0.8b, 0.6b: **in attesa di revisione**, rami **solo su questo PC**, vedi §2 |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
@@ -81,8 +81,7 @@ quelli sopra: si revisionano e si pubblicano **in quest'ordine**, uno per volta.
 
 | Ramo | Cache | Smoke locale | Revisione |
 |---|---|---|---|
-| `feat/nuovo-aspetto` | v59 | 164/164, tre giri | Via libera su `bed6757` a condizione dello smoke al 100%, ora soddisfatta; dopo solo documenti. **Manca la riga `Revisionato:`** |
-| `feat/schermate-nuove` | v60 | 166/166 | Da fare |
+| `feat/schermate-nuove` | v60 | 166/166 | Via libera su `f5906d2`, in pubblicazione. Difetti minori nel diario |
 | `feat/0-8a-libreria-bloccata` | v67 | 169/169 | Punti B e C corretti, da rivedere |
 | `feat/0-8c-password-8` | v68 | 171/171 | Da fare |
 | `feat/0-8b-pagina-protetta` | v69 | 172/172 | Da fare |

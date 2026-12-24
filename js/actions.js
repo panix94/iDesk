@@ -82,6 +82,15 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'open-search') { openSearch(); return; }
+  if (action === 'edit-card') { editCard(id); return; }
+  if (action === 'job-photo') {
+    editCard('job-modal');
+    $('#job-photos-preview').scrollIntoView({ block: 'center' });
+    $('#job-photo-file').click();
+    return;
+  }
+
   if (action === 'new-client') { openClientModal(null); return; }
 
   if (action === 'toggle-client') {
@@ -236,7 +245,7 @@ async function handleAction(action, id) {
       toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
 
       const saved = state.quotes.find((q) => q.number === number && q.status === 'Bozza');
-      if (saved) openQuoteModal(saved);
+      if (saved) { openQuoteModal(saved); editCard('quote-modal'); }
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
@@ -296,7 +305,7 @@ async function handleAction(action, id) {
       toast('Lavoro duplicato: pronto da modificare.', 'success');
 
       const saved = state.jobs.find((j) => !before.has(j.id));
-      if (saved) openJobModal(saved);
+      if (saved) { openJobModal(saved); editCard('job-modal'); }
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

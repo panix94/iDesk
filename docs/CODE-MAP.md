@@ -32,6 +32,7 @@ Gli script sono caricati in quest'ordine:
 <script src="js/auth.js"></script>
 <script src="js/render.js"></script>
 <script src="js/home.js"></script>
+<script src="js/schede.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
@@ -62,14 +63,15 @@ Gli script sono caricati in quest'ordine:
 | Navigazione | `showView`, `drawView`, `renderCurrentView`, `renderAll` | Nessun router; dopo un salvataggio si usa `renderCurrentView` |
 | Dati in memoria (`js/store.js`) | `TABLE_STATE`, `DELETE_EFFECTS`, `putRows`, `dropRow`, `ROW_BUILDERS` | Aggiornano solo la riga toccata, con ordini ed effetti delle eliminazioni uguali al database |
 | Aiuti viste | `normalizeText`, `clientById`, `clientName`, `statusBadge`, `phoneHref`, `whatsappHref`, `nextQuoteNumber`, `emptyState` | Funzioni condivise |
-| Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `openInterventions`, `renderOtherInterventions`, `interventionAddress`, `todayAgendaItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, interventi in ritardo e prossimi, Da sollecitare compatto, Soldi del mese, Lavori aperti |
+| Home "Oggi" (`js/home.js`) | `staleQuotes`, `todayInterventions`, `openInterventions`, `renderOtherInterventions`, `interventionAddress`, `currentToday`, `todayNowHtml`, `todayLaterItem`, `renderTodayAgenda`, `renderQuoteReminders`, `renderTodayMoney`, `renderTodayJobs`, `todaySummary`, `renderDashboard` | Agenda di oggi, interventi in ritardo e prossimi, Da sollecitare compatto, Soldi del mese, Lavori aperti |
 | Rendering | `renderOnboarding`, `clientLinkParts`, `clientBookItem`, `renderClients`, `renderQuotes`, `renderJobs`, `renderSettingsInfo`, `renderSampleDataPanel`, `fillSettingsForms` | Costruiscono l'HTML; `clientLinkParts` conta preventivi/lavori collegati e dice se il cliente è eliminabile; `renderOnboarding` mostra l'invito ai dati di esempio se l'account è vuoto |
 | Modali | `openModal`, `closeModal`, `askConfirm` | Focus e conferme |
 | Cliente | `openClientModal`, `handleClientSubmit` | Form cliente |
 | Preventivo | `fillClientSelect`, `lineTemplate`, `addLineRow`, `readQuoteLines`, `calculateTotals`, `recalcQuoteTotals`, `openQuoteModal`, `handleQuoteSubmit` | Calcoli e righe |
 | Lavoro | `openJobModal`, `handleJobSubmit` | Form lavoro |
 | Interventi | `openInterventionModal`, `handleInterventionSubmit`, `renderJobInterventions` | Interventi schedulati dentro un lavoro (crea/modifica/completa/riapri) |
-| Calendario | `renderCalendar`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
+| Schede e ricerca (`js/schede.js`) | `fillQuoteCard`, `fillJobCard`, `openAsCard`, `editCard`, `refreshOpenCards`, `openSearch`, `renderSearch` | Scheda da leggere di preventivo e lavoro nella stessa finestra del modulo; ricerca unica. Stile in `css/schede.css` |
+| Agenda | `renderCalendar`, `weekLanes`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
 | Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
 | Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
 | Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |

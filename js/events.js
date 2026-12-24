@@ -34,7 +34,7 @@ function onDocumentClick(event) {
     return;
   }
 
-  const tool = event.target.closest('.modal-tools > *');
+  const tool = event.target.closest('.modal-tools > *, .view-actions [data-action$="-job"], .view-actions [data-action="create-job-from-quote"]');
   if (tool && !readyForTool(tool)) {
     event.preventDefault();
     return;
@@ -44,6 +44,7 @@ function onDocumentClick(event) {
   if (actionEl) {
     event.preventDefault();
     setQuickMenu(false);
+    if (actionEl.closest('#search-results')) closeModal($('#search-modal'));
     handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));
     return;
   }
@@ -108,6 +109,7 @@ function onDocumentClick(event) {
 
 function onDocumentInput(event) {
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
+  if (event.target.id === 'search-text') renderSearch();
 }
 
 function onDocumentChange(event) {
@@ -218,12 +220,23 @@ function bindMoreAndQuick() {
       setQuickMenu(!!(menu && menu.hidden));
     });
   }
+  /* "Nuovo" in Oggi, su PC: lo stesso menu, aperto sotto il pulsante */
+  const homeNew = $('#home-new');
+  if (homeNew) {
+    homeNew.addEventListener('click', () => {
+      const rect = homeNew.getBoundingClientRect();
+      const menu = $('#quick-menu');
+      menu.style.setProperty('--menu-top', (rect.bottom + 8) + 'px');
+      menu.style.setProperty('--menu-right', (document.documentElement.clientWidth - rect.right) + 'px');
+      setQuickMenu(true);
+    });
+  }
   /* Tocco fuori dal pannello: chiudi le azioni rapide */
   document.addEventListener('click', (event) => {
     const menu = $('#quick-menu');
     if (!menu || menu.hidden) return;
     const target = event.target;
-    if (target.closest && (target.closest('#quick-menu') || target.closest('#quick-open'))) return;
+    if (target.closest && (target.closest('#quick-menu') || target.closest('#quick-open, #home-new'))) return;
     setQuickMenu(false);
   });
   /* "Altro" e "+" si chiudono toccando fuori o scorrendo la pagina. Quel

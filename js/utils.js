@@ -81,6 +81,7 @@ const ICONS = {
   chevronLeft: svgWrap('<path d="M14 6l-6 6 6 6"/>'),
   chevronRight: svgWrap('<path d="M10 6l6 6-6 6"/>'),
   package: svgWrap('<path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5V21.5"/>'),
+  camera: svgWrap('<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   mail: svgWrap('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>')
 };
 
@@ -99,15 +100,15 @@ const LS = {
 const LEGACY_TRIAL_KEY = 'idesk_local_data';
 
 /* ---------- Voci del menu ----------
-   La barra del telefono ha sempre Oggi, Clienti, + (azioni rapide),
-   Preventivi e Altro; "Altro" apre le altre voci in questa lista.
-   Sul PC il menu laterale resta completo. */
+   La barra del telefono ha sempre Oggi, Agenda, + (azioni rapide),
+   Lavori e Altro; "Altro" apre le altre voci in questa lista.
+   Sul PC il menu laterale resta completo, nello stesso ordine. */
 const MENU_ITEMS = [
   { name: 'dashboard', label: 'Oggi', icon: 'today' },
-  { name: 'clients', label: 'Clienti', icon: 'users' },
-  { name: 'quotes', label: 'Preventivi', icon: 'file' },
+  { name: 'calendar', label: 'Agenda', icon: 'calendar' },
   { name: 'jobs', label: 'Lavori', icon: 'briefcase' },
-  { name: 'calendar', label: 'Calendario', icon: 'calendar' },
+  { name: 'quotes', label: 'Preventivi', icon: 'file' },
+  { name: 'clients', label: 'Clienti', icon: 'users' },
   { name: 'money', label: 'Soldi', icon: 'euro' },
   { name: 'warehouse', label: 'Magazzino', icon: 'package' },
   { name: 'settings', label: 'Impostazioni', icon: 'settings' }
@@ -128,7 +129,7 @@ const state = {
   priceItems: [],
   interventions: [],
   calendarDate: todayISO(),
-  calendarMode: 'month',
+  calendarMode: '',    // al primo disegno: settimana su PC, mese sul telefono
   moneySearch: '',
   moneyKind: 'all',
   moneyPeriod: 'all',
