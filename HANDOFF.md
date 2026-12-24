@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 24 dicembre 2026 |
-| **Sito online** | `idesk-v59` (nuovo aspetto); `idesk-v60` appena pubblicate le schermate nuove |
-| **Fatto** | Fase R (R.1-R.5), passi grafici 1-4, passi 0.1a-0.6a, blocchi per i lavori delicati, protezione di `main`, larghezza di Impostazioni sul telefono, solo tema Metro, collegamenti fissi, Soldi e Magazzino dentro lo schermo |
-| **Fase attuale** | Fase 0: revisione e pubblicazione della fila di rami del §2 |
-| **Pronti ma non online** | 0.8a, 0.8c, 0.8b, 0.6b: **in attesa di revisione**, rami **solo su questo PC**, vedi §2 |
+| **Sito online** | `idesk-v87` (pubblicata e raggiungibile il 24 dicembre 2026; le quattro aperture di prova sulla v87 non sono state fatte) |
+| **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
+| **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
+| **Pronti ma non online** | 2.1a e 2.1b (via libera), 0.8d, 2.2 e 2.3 (da correggere), 2.4 (a metà) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 24 dicembre 2026: smoke 154/154 in locale sulla versione online; su GitHub gira anche la parte cloud |
+| **Ultimi test** | 24 dicembre 2026, in locale: 185/185 su 2.1b (`1035dcc`), 186/186 su 0.8d (`8632967`), 188/188 su 2.2-2.3 (`59fb0e8`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -76,25 +76,59 @@ di AGENTS §7.
 
 ### Nuovo aspetto e schermate nuove
 
-**Fila dei rami, in attesa di revisione** (24 dicembre 2026). Ogni ramo contiene
-quelli sopra: si revisionano e si pubblicano **in quest'ordine**, uno per volta.
+**Fila dei rami** (24 dicembre 2026, sera). Tutti su GitHub. Ogni ramo contiene
+quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 
-| Ramo | Cache | Smoke locale | Revisione |
+| Ramo | Sha | Cache | Stato |
 |---|---|---|---|
-| `feat/schermate-nuove` | v60 | 166/166 | Via libera su `f5906d2`, in pubblicazione. Difetti minori nel diario |
-| `feat/0-8a-libreria-bloccata` | v67 | 169/169 | Punti B e C corretti, da rivedere |
-| `feat/0-8c-password-8` | v68 | 171/171 | Da fare |
-| `feat/0-8b-pagina-protetta` | v69 | 172/172 | Da fare |
-| `feat/0-6b-modificato-altrove` | v70 | 179/179 | Punto A corretto, da rivedere |
+| `feat/2-1a-orari-database` | `2365444` | v87 | **Via libera.** Migrazioni già applicate al database di prova e al vero. Da pubblicare |
+| `feat/2-1b-orari-app` | `1035dcc` | v89 | **Via libera**, smoke 185/185. Da pubblicare |
+| `feat/0-8d-apertura-veloce` | `8632967` | v90 | Revisione incompleta, **da correggere** (sotto) |
+| `feat/2-2-agenda-a-ore` | `59fb0e8` | v92 | Passi 2.2 e 2.3. Revisione incompleta, **da correggere** (sotto) |
+| `feat/2-4-sposta-e-ripeti` | `bb33f0d` | v93 | **A metà**, controllo nuovo rosso (sotto) |
 
-- Dopo ogni pubblicazione si unisce `main` nel ramo successivo.
-- L'interruzione dello smoke nel tasto indietro non si è più ripetuta (48 prove
-  mirate); causa non dimostrata, dettagli nel diario.
+Prima di ogni pubblicazione si unisce `main` nel ramo. La riga `Revisionato:`
+vale solo per gli sha con il via libera qui sopra: parole dell'utente
+«quando sono verdi pubblica tutto», «nessun artigiano lo usa ancora, vai avanti».
+
+**0.8d, da correggere** (`service-worker.js`, `js/auth.js`):
+1. `activate` cancella anche la copia di una versione **più nuova** che si sta
+   scaricando: cancellare solo quelle con numero più basso. Con controllo nuovo.
+2. Le pagine pubbliche ora si aprono dalla copia salvata: se cambiano senza
+   aumentare `CACHE_NAME` restano vecchie. `checks.yml` è protetto: mettere il
+   controllo nello smoke o chiedere all'utente.
+3. Da provare: avviso perso se lo scaricamento è già partito quando la pagina si
+   apre (seguire subito `registration.installing`); Aggiorna durante
+   l'importazione di un backup o un salvataggio; ricarica in ritardo.
+4. Mai provati: due finestre insieme, `#access_token`, pagine pubbliche, CSP e
+   integrità con il nuovo service worker.
+
+**2.2 e 2.3, da correggere** (`js/render.js`, `css/schede.css`):
+1. PC, vista Giorno: con 3-4 interventi insieme il titolo sparisce (0 px a
+   960 px). Nascondere i pulsanti da 3 affiancati in su anche su PC.
+2. Entrando in Agenda da un'altra schermata non si scorre al primo intervento:
+   `showView` riporta la pagina in cima dopo il disegno.
+3. Da provare per primo: un clic vero su «Inizia» nel giorno ha lasciato lo stato
+   «Programmato» nella prova del revisore; può essere il suo script.
+4. Minori: molti affiancati sul telefono; sotto l'ora, su PC, niente orario nel
+   riquadro. Mai provati dal revisore: mese, settimana e quasi tutto il 2.3.
+
+**2.4, come riprendere:** scritti `openMoveModal`, `handleMoveSubmit` (`js/modals.js`),
+`bindAgendaDrag` (`js/events.js`), `movedIntervention` (`js/utils.js`),
+`Store.repeatIntervention`. Il controllo si ferma su «manca Sposta nella scheda»:
+al modulo dell'intervento in `index.html` manca `<div class="modal-tools" hidden></div>`,
+come negli altri moduli. Poi: far passare il controllo, provare il
+trascinamento, foto, documenti, riga del piano. Dopo: 2.6 (`.ics`) e 2.1c, solo
+quando 2.1b è online da un po'.
+
+- Se `git worktree list` mostra cartelle che non esistono più: `git worktree prune`.
 - Sul computer al massimo due smoke insieme, ognuno con un profilo Chrome
-  **nuovo**, da chiudere a fine giro. `python -m http.server` perde richieste se
-  sono tante insieme: con due smoke usare un server Node (vedi diario).
-- Pagine pubbliche in Metro: schermate in `img/`, fatte con i dati di esempio;
-  da rifare quando cambia l'aspetto dell'app.
+  **nuovo**, da chiudere a fine giro, e un server Node (non `http.server`).
+- Pagine pubbliche: nome del titolare, partita IVA ed email di assistenza sono
+  ancora tra parentesi quadre; li deve dare l'utente. Le schermate in `img/` si
+  rifanno quando cambia l'aspetto dell'app.
+- Annotati e non corretti: velocità con più di 1000 preventivi; avviso di
+  conflitto ripetuto; giacenza del magazzino con due dispositivi (DT-10).
 - **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
   e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
   1. pubblicare i primi due rami della fila;
@@ -112,10 +146,10 @@ quelli sopra: si revisionano e si pubblicano **in quest'ordine**, uno per volta.
 
 | Ordine | Cosa | Note |
 |---|---|---|
-| 1 | Revisione e pubblicazione della fila di rami qui sopra | La revisione la fa un modello forte che non ha scritto il codice, quando l'utente la chiede |
+| 1 | La fila di rami qui sopra | La revisione la fa un modello forte che non ha scritto il codice |
 | 2 | Passi **0.7a** e **0.7b** (archivio foto) | Non iniziati. Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Delicati, con migrazione |
 | 3 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
-| Alla prossima revisione | Togliere DT-7, DT-8, DT-24 e DT-25 da `docs/STANDARD.md` §10 (risolti); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
+| Alla prossima revisione | Togliere DT-6, DT-7, DT-8, DT-12, DT-15, DT-24 e DT-25 da `docs/STANDARD.md` §10 (risolti); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
 | Da confermare | Idee di una bozza "0.9": durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro, calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
 | Annotazioni dei revisori | Il passo 1.2 prevede un trigger su `jobs.client_id`: attenzione a `pg_trigger_depth()` in `set_updated_at()` (0.6a). Il cliente di un preventivo si può cambiare anche dopo averne creato il lavoro: i due possono non coincidere. Il campo «Ora» (`type="time"`) non ha lo stile comune (`css/style.css`) | Fatti osservati, nessun lavoro deciso |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
@@ -167,9 +201,9 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima: `20261224100000_updated_at.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261224180100_orario_inizio_valido.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
-| Cache PWA | `idesk-v55` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
+| Cache PWA | `idesk-v87` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

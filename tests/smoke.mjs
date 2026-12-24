@@ -13,6 +13,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const BASE_URL = process.env.IDESK_URL || 'http://127.0.0.1:8765/';
 const CDP_URL = (process.env.IDESK_CDP || 'http://127.0.0.1:9222').replace(/\/+$/, '');
@@ -1999,6 +2000,54 @@ async function run() {
   })();
   check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
 
+  // Passo 2.2: tre insieme leggibili anche su PC stretto, primo intervento in vista
+  // entrando in Agenda, clic vero su Inizia, orario anche sotto l'ora
+  const dayUse = await (async () => {
+    const bad = [];
+    await evaluate(`(() => {
+      window.__dayKeep = ['clients', 'apartments', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+      window.__daySave = Store.saveIntervention;
+      Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? { ...x, ...i } : x)); };
+      const mk = (id, start_time, end_time) => ({ id, job_id: 'uj', title: 'Montaggio ' + id, date: todayISO(), start_time, end_time, all_day: false, assigned_to: '', status: 'Programmato', notes: '' });
+      state.clients = []; state.apartments = [];
+      state.jobs = [{ id: 'uj', title: 'Cucina', client_id: null, status: 'In corso', photos: [] }];
+      state.interventions = [mk('sera', '18:00', '19:00'), mk('t1', '19:30', '20:30'), mk('t2', '19:30', '20:30'), mk('t3', '19:30', '20:30'), mk('breve', '21:00', '21:30')];
+      state.calendarDate = todayISO(); state.calendarMode = 'day';
+    })()`);
+    for (const [width, height] of [[960, 700], [1366, 800], [360, 740]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 960 });
+      for (const turn of [1, 2]) {
+        const spot = await evaluate(`(() => {
+          showView('dashboard'); showView('calendar');
+          const box = document.querySelector('.cal-day-row:has([data-id="sera"])').getBoundingClientRect();
+          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="toggle-intervention"]').getBoundingClientRect();
+          return { seen: box.top >= 0 && box.bottom <= innerHeight, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+        })()`);
+        if (!spot.seen) bad.push(width + ' primo intervento fuori vista, volta ' + turn);
+        if (turn === 1) continue;
+        await sleep(100);
+        for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: spot.x, y: spot.y, button: 'left', clickCount: 1 });
+        await sleep(200);
+      }
+      const seen = await evaluate(`(() => {
+        const row = (id) => document.querySelector('.cal-day-row:has([data-id="' + id + '"])');
+        const out = [];
+        const status = state.interventions[0].status;
+        if (status !== 'In corso') out.push('clic su Inizia: ' + status);
+        ['t1', 't2', 't3'].forEach((id) => { const n = row(id).querySelector('.m-name').getBoundingClientRect(); if (n.width < (innerWidth < 960 ? 50 : 110)) out.push(id + ' titolo largo ' + Math.round(n.width)); });
+        const meta = row('breve').querySelector('.m-meta'), r = meta.getBoundingClientRect(), b = row('breve').getBoundingClientRect();
+        if (!meta.textContent.startsWith('21:00') || r.width < 60 || r.height < 10 || r.top > b.bottom - 10) out.push('orario sotto l’ora');
+        state.interventions[0].status = 'Programmato'; state.lastToggle = null;
+        return out.join(', ');
+      })()`);
+      if (seen) bad.push(width + ' ' + seen);
+    }
+    await evaluate(`(() => { Store.saveIntervention = window.__daySave; window.__dayKeep.forEach(([k, v]) => { state[k] = v; }); showView('dashboard'); })()`);
+    await send('Emulation.clearDeviceMetricsOverride');
+    return bad.join(' | ');
+  })();
+  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic su Inizia funziona', dayUse === '', dayUse);
+
   // Passo 2.3: avviso di sovrapposizione, senza bloccare
   const overlap = await evaluate(`(async () => {
     const bad = [];
@@ -2151,7 +2200,12 @@ async function run() {
     if (skipped) bad.push('messaggio estraneo accettato');
     on.message({ data: 'aggiorna' });
     if (skipped !== 1) bad.push('Aggiorna non fa partire la versione nuova');
+    const newer = 'idesk-v' + (Number(name.slice(7)) + 1);
+    await open(newer);
+    await open('idesk-v9');
     await wait('activate');
+    if (!stores.has(newer)) bad.push('cancellata la copia di una versione più nuova');
+    stores.delete(newer);
     if ([...stores.keys()].join() !== name) bad.push('copie vecchie rimaste');
     network = async () => new Response('', { status: 503 });
     if (await wait('install').then(() => true, () => false)) bad.push('installata con file mancanti');
@@ -2186,6 +2240,71 @@ async function run() {
     return bad.join(' | ');
   })()`);
   check('Apertura dalla copia salvata; la versione nuova si annuncia e parte solo con Aggiorna', worker === '' && updateNotice === '', worker + ' / ' + updateNotice);
+
+  // Passo 0.8d: avviso anche se lo scaricamento era già partito; mai una ricarica
+  // durante un'importazione o con una finestra aperta (PWA-3)
+  const updateSafe = await evaluate(`(async () => {
+    const bad = [];
+    const banner = document.querySelector('#update-banner');
+    const original = document.querySelector('#btn-update');
+    const button = original.cloneNode(true);
+    original.replaceWith(button);
+    const keep = [state.supa, state.user, state.priceItems];
+    const sw = navigator.serviceWorker;
+    Object.defineProperty(sw, 'controller', { configurable: true, value: {} });
+    let changed = null;
+    sw.addEventListener = (type, fn) => { changed = fn; };
+    window.__swReload = 'resta';
+    const sent = [];
+    const installing = new EventTarget();
+    const registration = { installing, waiting: null, addEventListener() {} };
+    watchUpdates(registration);
+    if (!banner.hidden) bad.push('avviso prima che sia pronta');
+    registration.waiting = { postMessage: (m) => sent.push(m) };
+    installing.dispatchEvent(new Event('statechange'));
+    if (banner.hidden) bad.push('avviso perso se lo scaricamento era già partito');
+    let answer;
+    state.user = { id: 'u' };
+    state.supa = { from: () => ({ insert: () => ({ select: () => new Promise((r) => { answer = r; }) }) }) };
+    const work = Store.insertRecords('price_items', [{ description: 'x', price: 1 }]);
+    button.click();
+    if (sent.length || button.disabled) bad.push('Aggiorna durante una importazione');
+    answer({ data: [], error: null });
+    await work;
+    if (Store.isWriting()) bad.push('scrittura finita ma ancora contata');
+    state.supa = { from: () => ({ insert: () => ({ select: async () => ({ data: null, error: new Error('rete') }) }) }) };
+    await Store.insertRecords('price_items', [{ description: 'x', price: 1 }]).catch(() => {});
+    if (Store.isWriting()) bad.push('scrittura fallita ma ancora contata');
+    button.click();
+    if (sent.join() !== 'aggiorna' || !button.disabled) bad.push('Aggiorna non parte');
+    const modal = document.querySelector('#client-modal');
+    modal.hidden = false;
+    changed();
+    if (button.disabled || banner.hidden) bad.push('finestra aperta: avviso sparito');
+    await new Promise((r) => setTimeout(r, 200));
+    modal.hidden = true;
+    delete sw.addEventListener;
+    delete sw.controller;
+    button.replaceWith(original);
+    banner.hidden = true;
+    [state.supa, state.user, state.priceItems] = keep;
+    return bad.join(' | ');
+  })()`).catch((err) => 'pagina ricaricata: ' + err.message);
+  const stillThere = await evaluate(`window.__swReload || 'ricaricata'`);
+  check('Aggiorna aspetta la fine dei salvataggi e non chiude una finestra aperta', updateSafe === '' && stillThere === 'resta', updateSafe + ' / ' + stillThere);
+
+  // Passo 0.8d: i file salvati per l'uso senza rete cambiano solo con una versione
+  // nuova, comprese le pagine pubbliche: altrimenti resterebbe la copia vecchia (PWA-1)
+  const staleCopies = (() => {
+    const git = (...args) => execFileSync('git', args, { encoding: 'utf8', cwd: new URL('..', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'] });
+    let online = 'origin/main';
+    try { git('rev-parse', '--verify', online); } catch { git('fetch', '-q', '--depth=1', 'origin', 'main'); online = 'FETCH_HEAD'; }
+    const version = (text) => /CACHE_NAME = '([^']+)'/.exec(text)[1];
+    if (version(git('show', online + ':service-worker.js')) !== version(workerSource)) return '';
+    const files = [...workerSource.split('const FILES = [')[1].split('];')[0].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    return files.length < 30 ? 'elenco non letto' : git('diff', '--name-only', online, '--', ...files).trim();
+  })();
+  check('File salvati per l\'uso senza rete cambiati solo con una versione nuova', staleCopies === '', staleCopies);
 
   // Passo 0.8b: Content-Security-Policy (DT-15, SIC-12)
   const csp = await evaluate(`(async () => {

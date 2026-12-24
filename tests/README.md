@@ -221,8 +221,11 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 72. Passo 2.1b: inizio, fine, tutto il giorno e assegnato; valori sbagliati
     fermati; in agenda ogni attività è alta quanto dura.
 73. Passo 0.8d: apertura dalla copia salvata anche se internet non risponde;
-    la versione nuova si annuncia e parte solo con “Aggiorna”.
-74. Passo 2.2: agenda del giorno a ore su PC e telefono; pallini nel mese.
+    la versione nuova si annuncia e parte solo con “Aggiorna”, mai durante un
+    salvataggio o con una finestra aperta. I file salvati per l'uso senza rete
+    cambiano solo con una versione nuova (confronto con `origin/main`).
+74. Passo 2.2: agenda del giorno a ore su PC e telefono; pallini nel mese;
+    primo intervento in vista e clic vero su “Inizia”.
 75. Passo 2.3: avviso quando due interventi si accavallano, senza bloccare.
 76. Nessun errore JavaScript.
 77. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
