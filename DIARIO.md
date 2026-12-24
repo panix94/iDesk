@@ -2995,6 +2995,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.6: aggiungi al calendario del telefono
+
+**Obiettivo:** portare un intervento, o tutta la settimana, nel calendario del telefono con un file `.ics`.
+
+**Modifiche:**
+- `js/utils.js` - `calendarFile` scrive il file, `weekInterventions` sceglie gli interventi della settimana, senza gli annullati.
+- `js/modals.js`, `js/actions.js`, `index.html`, `js/render.js` - «Calendario» nella scheda dell'intervento; pulsante sotto la vista Settimana, solo se c'è qualcosa da aggiungere.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** senza ora di fine dura un'ora, come in agenda; senza ora di inizio occupa tutto il giorno. È una copia: se poi l'intervento cambia in iDesk, il calendario del telefono non si aggiorna da solo.
+
+**Test:** smoke locale 194/194, «Parte cloud saltata» in locale. Foto guardate a 360 e 1366 px. Non provato su un telefono vero.
+
+---
+
 ## 24 dicembre 2026 - Passo 0.8d: correzioni dopo la seconda revisione
 
 **Revisione** di `1c257fe` (agente distinto da chi ha scritto): da correggere. Corretti:
@@ -3039,6 +3054,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Da proporre:** `schema.sql` non ha permessi espliciti nemmeno per le altre 9 tabelle: conta solo per una installazione nuova.
 
 **Pubblicazione:** l'utente ha detto sì ad attivare l'archivio sul database («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»).
+
+---
+
+## 24 dicembre 2026 - Aggiornamento dell'app: due difetti minori
+
+**Obiettivo:** i due difetti minori trovati nella seconda revisione di 0.8d (via libera su `46902c5`).
+
+**Modifiche:**
+- `js/auth.js` - se il salvataggio dei Dati attività fallisce, iDesk non li considera più salvati: «Aggiorna» non butta ciò che è scritto.
+- `js/auth.js` - dalla schermata di accesso «Aggiorna» non resta più fermo per un modulo che non si vede.
+- `tests/smoke.mjs` - controllo di «Aggiorna» allargato ai due casi.
+
+**Nota:** queste righe stanno nel commit di unione del ramo 2.6.
+
+**Test:** smoke locale 196/196, «Parte cloud saltata» in locale.
 
 ---
 

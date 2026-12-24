@@ -2331,6 +2331,52 @@ async function run() {
     edge.changed === ' week' && edge.minutes === '2031-05-07,14:10,15:10 week' && edge.escape === ' week' &&
       edge.list === '2031-05-07,14:10,15:10 week' && edge.form === '', JSON.stringify(edge));
 
+  // Passo 2.6: file .ics per un intervento e per la settimana
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+  const phoneCalendar = await evaluate(`(() => {
+    const bad = [];
+    const keep = ['clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const realDownload = window.downloadFile;
+    const files = [];
+    window.downloadFile = (name, text, type) => files.push({ name, text, type });
+    const mk = (id, date, start_time, end_time, more) => ({ id, job_id: 'ij', title: 'Posa ' + id, date, start_time, end_time, all_day: !start_time, assigned_to: '', status: 'Programmato', notes: '', ...more });
+    state.clients = [{ id: 'ic', name: 'Rossi, Mario; figli', address: 'Via Roma 1, Monza' }];
+    state.jobs = [{ id: 'ij', title: 'Cucina', client_id: 'ic', status: 'In corso', photos: [] }];
+    state.interventions = [mk('a', '2031-05-06', '09:00:00', '11:30:00', { assigned_to: 'Luca', notes: 'Portare \\\\ viti\\nEND:VEVENT ' + 'perché così è più '.repeat(12) }),
+      mk('b', '2031-05-05', '23:30', null), mk('c', '2031-05-31', null, null), mk('d', '2031-05-07', '10:00', null, { status: 'Annullato' }), mk('e', '2031-05-11', null, null), mk('f', '2031-05-12', '08:00', null)];
+    const iso = (text) => new Date(text.replace(/(....)(..)(..)T(..)(..)(..)Z/, '$1-$2-$3T$4:$5:$6Z')).getTime();
+    const line = (text, key) => (text.replace(/\\r\\n /g, '').split('\\r\\n').find((l) => l.startsWith(key)) || '').slice(key.length);
+    handleAction('edit-intervention', 'a');
+    document.querySelector('#intervention-modal [data-action="intervention-to-calendar"]').click();
+    closeModal(document.querySelector('#intervention-modal'));
+    const one = files[0] || { text: '', name: '', type: '' };
+    if (one.name !== 'idesk-intervento-2031-05-06.ics' || !one.type.startsWith('text/calendar')) bad.push('file: ' + one.name);
+    if (iso(line(one.text, 'DTSTART:')) !== new Date('2031-05-06T09:00:00').getTime() || iso(line(one.text, 'DTEND:')) !== new Date('2031-05-06T11:30:00').getTime()) bad.push('ore: ' + line(one.text, 'DTSTART:'));
+    if (line(one.text, 'SUMMARY:') !== 'Posa a - Rossi\\\\, Mario\\\\; figli' || line(one.text, 'LOCATION:') !== 'Via Roma 1\\\\, Monza') bad.push('testi: ' + line(one.text, 'SUMMARY:'));
+    if (!line(one.text, 'DESCRIPTION:').includes('Luca\\\\nPortare \\\\\\\\ viti\\\\nEND:VEVENT') || one.text.split('\\r\\n').filter((l) => l === 'END:VEVENT').length !== 1) bad.push('nota: ' + line(one.text, 'DESCRIPTION:').slice(0, 60));
+    if (one.text.split('\\r\\n').some((l) => new TextEncoder().encode(l).length > 75)) bad.push('righe lunghe');
+    state.calendarDate = '2031-05-08'; state.calendarMode = 'week'; showView('calendar');
+    const button = document.querySelector('#cal-export');
+    if (button.hidden) bad.push('pulsante settimana assente'); else button.click();
+    const size = button.getBoundingClientRect();
+    if (size.right > 360 || size.height < 44 || document.documentElement.scrollWidth > 360) bad.push('pulsante fuori dallo schermo: ' + size.right + ' x ' + size.height);
+    const week = files[1] || { text: '', name: '' };
+    if ((week.text.match(/UID:./g) || []).join() !== 'UID:b,UID:a,UID:e' || week.name !== 'idesk-settimana-2031-05-05.ics') bad.push('settimana: ' + (week.text.match(/UID:./g) || []).join());
+    if (iso(line(week.text, 'DTEND:')) !== new Date('2031-05-06T00:30:00').getTime()) bad.push('un’ora dopo mezzanotte');
+    const whole = calendarFile([state.interventions[2]]);
+    if (line(whole, 'DTSTART;VALUE=DATE:') !== '20310531' || line(whole, 'DTEND;VALUE=DATE:') !== '20310601') bad.push('tutto il giorno');
+    state.calendarDate = '2031-06-20'; renderCalendar();
+    if (!button.hidden) bad.push('pulsante con settimana vuota');
+    state.calendarDate = '2031-05-08'; state.calendarMode = 'day'; renderCalendar();
+    if (!button.hidden) bad.push('pulsante nel giorno');
+    window.downloadFile = realDownload;
+    keep.forEach(([k, v]) => { state[k] = v; });
+    showView('dashboard');
+    return bad.join(' | ');
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Calendario del telefono: file con ore, testi e indirizzo giusti, per un intervento e per la settimana', phoneCalendar === '', phoneCalendar);
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {
@@ -2504,6 +2550,8 @@ async function run() {
       startServiceWorker();
       await new Promise((r) => setTimeout(r, 50));
       if (banner.hidden) bad.push('avviso fermo finché scarica');
+      const outer = document.querySelector('#app'), wasHidden = outer.hidden;
+      outer.hidden = false;
       showView('settings');
       if (businessUnsaved()) bad.push('modulo appena aperto già modificato');
       const name = document.querySelector('#business-name'), before = name.value;
@@ -2519,8 +2567,24 @@ async function run() {
       if (sent.length) bad.push('Aggiorna durante il salvataggio dei dati attività');
       answer({ error: null });
       await saving;
+      const phone = document.querySelector('#business-phone'), kept = JSON.stringify(state.profile);
+      phone.value = '02 555';
+      for (const reply of [async () => ({ error: new Error('no') }), async () => { throw new Error('rete'); }]) {
+        state.supa = { auth: { updateUser: reply } };
+        const failed = await saveBusinessProfile({ ...state.profile, phone: '02 555' }).then(() => false, () => true);
+        if (!failed || JSON.stringify(state.profile) !== kept || phone.value !== '02 555' || Store.isWriting()) bad.push('salvataggio fallito dato per buono');
+      }
+      const app = document.querySelector('#app'), shown = app.hidden;
+      app.hidden = false;
+      button.click();
+      if (sent.length) bad.push('dati attività persi dopo un errore');
+      app.hidden = true;
+      if (businessUnsaved()) bad.push('fuori dall’app Aggiorna resta fermo');
+      app.hidden = shown;
+      phone.value = (state.profile || {}).phone || '';
       button.click();
       if (sent.join() !== 'aggiorna') bad.push('Aggiorna non parte');
+      outer.hidden = wasHidden;
       ['controller', 'getRegistration', 'register', 'addEventListener'].forEach((k) => { delete sw[k]; });
       [state.supa, state.mode, state.profile] = keep;
       if (keep[3] === null) localStorage.removeItem('idesk_business_profile'); else localStorage.setItem('idesk_business_profile', keep[3]);

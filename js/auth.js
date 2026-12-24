@@ -256,6 +256,7 @@ async function handleAuthSubmit(event) {
 async function saveBusinessProfile(profile) {
   const incoming = profile || {};
   const vat = Number(incoming.defaultVat);
+  const before = state.profile;
   state.profile = {
     ...emptyBusinessProfile(),
     name: String(incoming.name || '').trim(),
@@ -275,8 +276,13 @@ async function saveBusinessProfile(profile) {
         business_name: state.profile.name,
         business_profile: state.profile
       }
-    }));
-    if (error) throw error;
+    })).catch((err) => ({ error: err }));
+    if (error) {
+      /* Non salvato: torna il profilo di prima, nel modulo resta ciò che è scritto */
+      state.profile = before;
+      persistBusinessLocal();
+      throw error;
+    }
   }
 
   renderDashboard();
@@ -819,7 +825,7 @@ async function startServiceWorker() {
 
 /* Dati attività scritti nelle Impostazioni e non ancora salvati */
 function businessUnsaved() {
-  if (state.view !== 'settings') return false;
+  if (state.view !== 'settings' || $('#app').hidden) return false;
   const p = state.profile || emptyBusinessProfile();
   const saved = { name: p.name, phone: p.phone, address: p.address, vat: p.vatNumber, email: p.email, 'quote-prefix': p.quotePrefix };
   return logoDraft !== undefined || numVal($('#business-default-vat').value) !== (Number.isFinite(Number(p.defaultVat)) ? Number(p.defaultVat) : 22) ||
