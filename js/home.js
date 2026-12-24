@@ -170,7 +170,7 @@ function renderTodayMoney() {
   if (fill) fill.style.width = percent + '%';
 }
 
-/* Lavori aperti: fino a tre schede con i passi fatti. */
+/* Lavori aperti: fino a tre righe, prima quelli in corso. */
 function renderTodayJobs() {
   const box = $('#today-jobs');
   if (!box) return;
@@ -187,13 +187,10 @@ function renderTodayJobs() {
   }
 
   box.innerHTML = open.map((j) => {
-    const on = j.status === 'In corso' ? 2 : 1;
-    const steps = [0, 1, 2].map((n) => '<i' + (n < on ? ' class="on"' : '') + '></i>').join('');
-    return '<article class="job">' +
-      '<h4><button type="button" class="job-title-btn" data-action="edit-job" data-id="' + esc(j.id) + '">' + esc(j.title || 'Lavoro') + '</button></h4>' +
+    return '<article class="job row-open">' +
+      '<h4>' + rowTitle(j.title || 'Lavoro', 'edit-job', j.id) + '</h4>' +
       '<p>' + esc(clientName(j.client_id)) + '</p>' +
-      '<div class="steps" aria-hidden="true">' + steps + '</div>' +
-      '<p class="step-label">' + esc(j.status || 'Da iniziare') + '</p>' +
+      statusBadge(j.status || 'Da iniziare') +
     '</article>';
   }).join('');
 }

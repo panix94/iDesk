@@ -196,8 +196,17 @@ Non usare mai email vere: sono tutti indirizzi inventati.
     dell'intervento e il cliente dell'appartamento non cambiano mai.
 59. Righe di Soldi, Magazzino, Listino e finestra del lavoro dentro lo schermo
     a 360, 390 e 1366 px, con nome e dettaglio staccati.
-60. Nessun errore JavaScript.
-61. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+60. Nuovo aspetto a 1366, 1024, 390 e 360 px: un titolo solo, niente
+    menu "…" nelle righe, Salva sempre in vista, nomi lunghi e importi grandi dentro lo schermo.
+61. Tasto indietro vero del browser, sei volte di fila senza toccare la
+    pagina: chiude il modulo, ripercorre le schermate, non ricarica l'app.
+62. Tasto indietro dopo 50 schermate visitate.
+63. Schede: la riga si apre ovunque con tocchi veri, azioni dentro, X e Salva
+    in vista anche in fondo, niente stampa con modifiche non salvate.
+64. Tocco: nessun rettangolo azzurro. Menu "Altro": si chiude toccando fuori
+    o scorrendo.
+65. Nessun errore JavaScript.
+66. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

@@ -17,7 +17,7 @@ const VIEW_TITLES = {
   clients: 'Clienti',
   'client-detail': 'Scheda cliente',
   quotes: 'Preventivi',
-  jobs: 'Lavori svolti',
+  jobs: 'Lavori',
   money: 'Soldi',
   warehouse: 'Magazzino',
   calendar: 'Calendario',
@@ -180,6 +180,14 @@ function statusBadge(status) {
   return '<span class="badge ' + (classes[status] || 'badge-gray') + '">' + esc(status) + '</span>';
 }
 
+/* Riga che si apre toccandola in qualsiasi punto: il pulsante del titolo
+   copre tutta la riga (.row-title::after). Le azioni stanno dentro la
+   finestra che si apre (setModalTools in js/modals.js). */
+function rowTitle(text, action, id) {
+  return '<button type="button" class="row-title" data-action="' + action + '" data-id="' + esc(id) + '">' + esc(text) + '</button>';
+}
+const ROW_GO = '<span class="row-go">' + ICONS.chevronRight + '</span>';
+
 function phoneHref(phone) {
   const clean = String(phone || '').replace(/[^\d+]/g, '');
   return 'tel:' + clean;
@@ -320,6 +328,10 @@ function renderOnboarding() {
   }
 
   box.hidden = false;
+  /* Account vuoto: la guida viene prima di tutto. Poi lascia il posto agli
+     appuntamenti e scende in fondo a Oggi. */
+  const board = $('#view-dashboard .home-board');
+  if (board) board[accountIsEmpty() ? 'before' : 'after'](box);
   const sampleInvite = accountIsEmpty()
     ? '<div class="sample-invite" id="onboarding-sample">' +
         '<h4>Prova con dati di esempio</h4>' +
@@ -332,11 +344,11 @@ function renderOnboarding() {
     : '';
   box.innerHTML =
     '<h3>Per iniziare in 4 passi</h3>' +
-    '<p class="muted small">Manca poco: segna in ordine questi quattro punti e iDesk è pronto.</p>' +
+    '<p class="muted small">' + steps.filter((s) => s.done).length + ' passi fatti su 4.</p>' +
     '<ul class="onboarding-list">' +
     steps.map((s) =>
       '<li class="' + (s.done ? 'done' : '') + '">' +
-        '<span class="onb-icon">' + (s.done ? '✓' : '○') + '</span>' +
+        '<span class="onb-icon">' + (s.done ? ICONS.check : '') + '</span>' +
         '<span>' + esc(s.text) + '</span>' +
       '</li>'
     ).join('') +
@@ -392,7 +404,6 @@ function calendarDayListHtml(dateStr) {
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +
         '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-        '<button type="button" class="icon-btn" data-action="edit-intervention" data-id="' + esc(i.id) + '" aria-label="Modifica intervento">' + ICONS.pencil + '</button>' +
         (job ? '<button type="button" class="link-btn" data-action="edit-job" data-id="' + esc(job.id) + '">Lavoro</button>' : '') +
       '</span>' +
     '</div>';
@@ -419,6 +430,7 @@ function renderCalendar() {
 
   const evClass = (i) => {
     if (i.status === 'Completato') return 'done';
+    if (i.status === 'In corso') return 'now';
     const diff = interventionDiffDays(i.date);
     return diff !== null && diff < 0 ? 'late' : '';
   };
@@ -449,6 +461,7 @@ function renderCalendar() {
         evts.map(evButton).join('') +
       '</div>';
     }
+    for (let b = (offset + days) % 7; b > 0 && b < 7; b++) html += '<div class="cal-day blank"></div>';
     grid.className = 'calendar-grid';
     grid.innerHTML = html;
   } else if (mode === 'week') {
@@ -553,15 +566,10 @@ function renderMaterials() {
       const qty = Number(m.quantity || 0);
       const cost = Number(m.unit_cost || 0);
       const low = Number(m.reorder_level || 0) > 0 && qty <= Number(m.reorder_level || 0);
-      return '<div class="payment-row">' +
-        '<span class="m-main"><span class="m-name">' + esc(m.name) + (low ? ' <span class="chip wait">Sottoscorta</span>' : '') + '</span>' +
+      return '<div class="payment-row row-open">' +
+        '<span class="m-main"><span class="m-name">' + rowTitle(m.name, 'edit-material', m.id) + (low ? ' <span class="chip wait">Sottoscorta</span>' : '') + '</span>' +
         '<span class="m-meta">' + esc(formatQty(qty) + ' ' + (m.unit || 'pz')) + ' in magazzino · ' + esc(fmtMoney(cost)) + ' cad. · Valore ' + esc(fmtMoney(round2(qty * cost))) + (m.supplier ? ' · ' + esc(m.supplier) : '') + '</span></span>' +
-        '<span class="card-tools">' +
-          '<button type="button" class="btn small ghost" data-action="new-movement" data-id="acquisto|' + esc(m.id) + '">Compra</button>' +
-          '<button type="button" class="btn small ghost" data-action="new-movement" data-id="uso|' + esc(m.id) + '">Usa</button>' +
-          '<button type="button" class="icon-btn" data-action="edit-material" data-id="' + esc(m.id) + '" aria-label="Modifica materiale">' + ICONS.pencil + '</button>' +
-          '<button type="button" class="icon-btn danger" data-action="delete-material" data-id="' + esc(m.id) + '" aria-label="Elimina materiale">' + ICONS.trash + '</button>' +
-        '</span>' +
+        ROW_GO +
       '</div>';
     }).join('');
   }
@@ -634,16 +642,14 @@ function renderMoney() {
   list.innerHTML = filtered.map((r) => {
     const job = jobById(r.job_id);
     const sign = r.kind === 'entrata' ? '+' : '−';
-    const sourceLabel = r.source === 'quote' ? 'Preventivo' : (r.source === 'purchase' ? 'Acquisto materiale' : 'Registrazione');
-    return '<div class="payment-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(sign + ' ' + fmtMoney(r.amount)) + (r.description ? ' · ' + esc(r.description) : '') + '</span>' +
-      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span>' +
-      '<span class="chip ' + (r.kind === 'entrata' ? 'ok' : 'plain') + '">' + esc(sourceLabel) + '</span>' +
-      (r.source === 'manual'
-        ? '<span class="card-tools"><button type="button" class="icon-btn" data-action="edit-entry" data-id="' + esc(r.id) + '" aria-label="Modifica registrazione">' + ICONS.pencil + '</button><button type="button" class="icon-btn danger" data-action="delete-entry" data-id="' + esc(r.id) + '" aria-label="Elimina registrazione">' + ICONS.trash + '</button></span>'
-        : (r.source === 'quote'
-          ? '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(r.quote_id) + '">Preventivo</button>'
-          : '')) +
+    /* Un acquisto di materiale non si modifica da qui: la riga non si apre */
+    const title = r.description || r.category || 'Movimento';
+    const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : null);
+    return '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
+      '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
+      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
+      '<span class="m-amt' + (r.kind === 'entrata' ? ' in' : '') + '">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
+      (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
   }).join('');
 }
@@ -689,6 +695,7 @@ function clientBookItem(client, index) {
         '<span class="c-name">' + esc(client.name || 'Senza nome') + '</span>' +
         '<span class="c-sub">' + esc(sub) + '</span>' +
       '</span>' +
+      (phone && client.address ? '<span class="c-addr">' + esc(client.address) + '</span>' : '') +
       (links.parts.length ? '<span class="c-tag">' + links.parts.map((part) => '<span>' + esc(part) + '</span>').join('') + '</span>' : '') +
     '</button>' +
     actions +
@@ -817,9 +824,9 @@ function renderClientDetail() {
     ? apartments.map((a) => {
       const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
       const subParts = [a.address, a.city, a.postal_code].filter(Boolean).join(', ');
-      return '<div class="apt-row">' +
+      return '<div class="apt-row row-open">' +
         '<div>' +
-          '<strong>' + esc(titleLine) + '</strong>' +
+          rowTitle(titleLine, 'edit-apartment', a.id) +
           (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
           (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
           '<div class="apt-badges">' + apartmentBadge(a) +
@@ -828,17 +835,14 @@ function renderClientDetail() {
               : '') +
           '</div>' +
         '</div>' +
-        '<div class="card-tools">' +
-          '<button type="button" class="icon-btn" data-action="edit-apartment" data-id="' + esc(a.id) + '" aria-label="Modifica appartamento">' + ICONS.pencil + '</button>' +
-          '<button type="button" class="icon-btn danger" data-action="delete-apartment" data-id="' + esc(a.id) + '" aria-label="Elimina appartamento">' + ICONS.trash + '</button>' +
-        '</div>' +
+        ROW_GO +
       '</div>';
     }).join('')
     : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
 
-  const apartmentsPanel = '<section class="panel" style="margin-top:16px">' +
+  const apartmentsPanel = '<section class="panel detail-block">' +
         '<div class="panel-head"><h3>Appartamenti (' + apartments.length + ')</h3>' +
-        '<button type="button" class="btn small primary" data-action="new-apartment-for-client" data-id="' + esc(client.id) + '">Nuovo appartamento</button></div>' +
+        '<button type="button" class="btn small ghost" data-action="new-apartment-for-client" data-id="' + esc(client.id) + '">Nuovo appartamento</button></div>' +
         apartmentRows +
       '</section>';
 
@@ -965,41 +969,22 @@ function renderQuotes() {
     const righe = Array.isArray(q.lines) ? q.lines.length : 0;
     const paid = quotePaidTotal(q);
     const remaining = quoteRemaining(q);
-    const linkedJob = q.status === 'Accettato' ? jobFromQuote(q.id) : null;
-    return '<article class="quote-card">' +
-      '<div class="quote-main">' +
-        '<div class="quote-top">' +
-          '<span class="quote-number">Preventivo n. ' + esc(q.number || '—') + '</span>' +
-          statusBadge(q.status) +
-        '</div>' +
-        '<p class="quote-client"><strong>Cliente:</strong> ' + esc(clientName(q.client_id)) +
-          (apartmentName(q.apartment_id) ? '<br><strong>Appartamento:</strong> ' + esc(apartmentName(q.apartment_id)) : '') +
-        '</p>' +
-        '<p class="quote-sub">' + esc(fmtDate(q.date)) + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
-        (q.status === 'Accettato'
-          ? '<p class="quote-sub">' + (remaining <= 0 && paid > 0 ? 'Pagato tutto' : 'Pagato ' + esc(fmtMoney(paid)) + ' · Mancano ' + esc(fmtMoney(remaining))) + '</p>'
+    const accepted = q.status === 'Accettato';
+    const apartment = apartmentName(q.apartment_id);
+    return '<article class="quote-card row-open">' +
+      '<div class="row-main">' +
+        rowTitle(clientName(q.client_id), 'edit-quote', q.id) +
+        '<p class="row-sub">N. ' + esc(q.number || '—') + (apartment ? ' · ' + esc(apartment) : '') + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
+      '</div>' +
+      '<p class="row-date">' + esc(fmtDate(q.date)) + '</p>' +
+      '<div class="row-status">' + statusBadge(q.status) + '</div>' +
+      '<div class="row-money">' +
+        '<p class="quote-total">' + esc(fmtMoney(q.total)) + '</p>' +
+        (accepted
+          ? '<p class="row-sub">' + (remaining <= 0 && paid > 0 ? 'Pagato tutto' : 'Mancano ' + esc(fmtMoney(remaining))) + '</p>'
           : '') +
       '</div>' +
-      '<div class="quote-side">' +
-        '<p class="quote-total">' + esc(fmtMoney(q.total)) + '</p>' +
-        '<div class="quote-actions">' +
-          (linkedJob
-            ? '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(linkedJob.id) + '" aria-label="Apri il lavoro collegato" title="Lavoro collegato: aprilo">' + ICONS.briefcase + '</button>'
-            : (q.status === 'Accettato'
-              ? '<button type="button" class="icon-btn" data-action="create-job-from-quote" data-id="' + esc(q.id) + '" aria-label="Crea il lavoro dal preventivo" title="Crea il lavoro dal preventivo">' + ICONS.briefcase + '</button>'
-              : '')) +
-          (q.status === 'Accettato' && remaining > 0
-            ? '<button type="button" class="icon-btn" data-action="new-payment" data-id="' + esc(q.id) + '" aria-label="Registra un pagamento" title="Registra un pagamento">' + ICONS.euro + '</button>'
-            : '') +
-          (q.status === 'Inviato' && quoteWhatsAppHref(q)
-            ? '<a class="btn small wa" href="' + esc(quoteWhatsAppHref(q)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecito</a>'
-            : '') +
-          '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>' +
-          '<button type="button" class="icon-btn" data-action="duplicate-quote" data-id="' + esc(q.id) + '" aria-label="Duplica preventivo" title="Duplica preventivo">' + ICONS.copy + '</button>' +
-          '<button type="button" class="icon-btn" data-action="edit-quote" data-id="' + esc(q.id) + '" aria-label="Modifica preventivo">' + ICONS.pencil + '</button>' +
-          '<button type="button" class="icon-btn danger" data-action="delete-quote" data-id="' + esc(q.id) + '" aria-label="Elimina preventivo">' + ICONS.trash + '</button>' +
-        '</div>' +
-      '</div>' +
+      ROW_GO +
     '</article>';
   }).join('');
 }
@@ -1058,11 +1043,6 @@ function renderJobs() {
   }
 
   list.innerHTML = filtered.map((j) => {
-    const progress = j.status === 'Completato'
-      ? { width: '100%', cls: 'p-green' }
-      : (j.status === 'In corso'
-        ? { width: '55%', cls: 'p-amber' }
-        : { width: '15%', cls: 'p-gray' });
     const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
     const photos = normalizePhotos(j.photos);
     const matCost = jobMaterialCost(j.id);
@@ -1076,43 +1056,32 @@ function renderJobs() {
     const nextInterv = nextInterventionForJob(j.id);
     const workDiff = nextInterv ? interventionDiffDays(nextInterv.date) : null;
 
-    return '<article class="job-card">' +
-      '<div class="job-head">' +
-        '<div>' +
-          '<h3>' + esc(j.title) + '</h3>' +
-          '<p class="muted">' + esc(clientName(j.client_id)) +
-            (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') +
-            (linkedQuote ? ' · da preventivo n. ' + esc(linkedQuote.number || '—') : '') +
-            (nextInterv
-              ? ' · prossimo intervento ' + esc(fmtDate(nextInterv.date)) + (nextInterv.time ? ' ' + esc(nextInterv.time) : '')
-              : (allIntervs.length ? ' · ' + doneIntervs + '/' + allIntervs.length + ' interventi completati' : '')) +
-            ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
-        '</div>' +
-        statusBadge(j.status) +
-        (workDiff !== null && j.status !== 'Completato'
-          ? (workDiff < 0 ? '<span class="chip wait">Scaduto</span>' : (workDiff === 0 ? '<span class="chip ok">Oggi</span>' : ''))
-          : (allIntervs.length && doneIntervs === allIntervs.length ? '<span class="chip ok">Interventi completati</span>' : '')) +
+    const apartment = apartmentName(j.apartment_id);
+    let when = '<span class="row-sub">Nessun intervento</span>';
+    if (nextInterv) {
+      when = '<span>' + esc(fmtDate(nextInterv.date)) + (nextInterv.time ? ' ' + esc(nextInterv.time) : '') + '</span>' +
+        (j.status !== 'Completato' && workDiff < 0 ? ' <span class="chip late">Scaduto</span>'
+          : (j.status !== 'Completato' && workDiff === 0 ? ' <span class="chip ok">Oggi</span>' : ' <span class="row-sub">Prossimo intervento</span>'));
+    } else if (allIntervs.length) {
+      when = '<span class="row-sub">Interventi completati: ' + doneIntervs + ' su ' + allIntervs.length + '</span>';
+    }
+
+    return '<article class="job-card row-open">' +
+      '<div class="row-main">' +
+        rowTitle(j.title, 'edit-job', j.id) +
+        '<p class="row-sub">' + esc(clientName(j.client_id)) +
+          (apartment ? ' · ' + esc(apartment) : '') +
+          (linkedQuote ? ' · da preventivo n. ' + esc(linkedQuote.number || '—') : '') +
+          ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
+        (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
+        (moneyLine ? '<p class="row-sub">' + esc(moneyLine) + '</p>' : '') +
+        (photos.length
+          ? '<div class="job-photos">' + photos.slice(0, 3).map((p) => '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + (photos.length > 3 ? '<span class="job-photos-more">+' + (photos.length - 3) + '</span>' : '') + '</div>'
+          : '') +
       '</div>' +
-      '<div class="progress" aria-hidden="true"><span class="' + progress.cls + '" style="width:' + progress.width + '"></span></div>' +
-      (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
-      (moneyLine ? '<p class="quote-sub">' + esc(moneyLine) + '</p>' : '') +
-      (photos.length
-        ? '<div class="job-photos">' + photos.slice(0, 3).map((p) => '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + (photos.length > 3 ? '<span class="job-photos-more">+' + (photos.length - 3) + '</span>' : '') + '</div>'
-        : '') +
-      '<div class="job-foot">' +
-        '<label class="inline-select">Avanzamento' +
-          '<select data-job-status data-id="' + esc(j.id) + '">' +
-            ['Da iniziare', 'In corso', 'Completato'].map((s) =>
-              '<option value="' + s + '"' + (j.status === s ? ' selected' : '') + '>' + s + '</option>'
-            ).join('') +
-          '</select>' +
-        '</label>' +
-        '<div class="card-tools">' +
-          '<button type="button" class="icon-btn" data-action="edit-job" data-id="' + esc(j.id) + '" aria-label="Modifica lavoro">' + ICONS.pencil + '</button>' +
-          '<button type="button" class="icon-btn" data-action="duplicate-job" data-id="' + esc(j.id) + '" aria-label="Duplica lavoro" title="Duplica lavoro">' + ICONS.copy + '</button>' +
-          '<button type="button" class="icon-btn danger" data-action="delete-job" data-id="' + esc(j.id) + '" aria-label="Elimina lavoro">' + ICONS.trash + '</button>' +
-        '</div>' +
-      '</div>' +
+      '<p class="row-when">' + when + '</p>' +
+      '<div class="row-status">' + statusBadge(j.status) + '</div>' +
+      ROW_GO +
     '</article>';
   }).join('');
 }
@@ -1128,13 +1097,10 @@ function renderPriceItems() {
   }
   list.innerHTML = state.priceItems.map((item) => {
     const normalized = normalizePriceItem(item);
-    return '<div class="payment-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(item.description || 'Voce di listino') + '</span>' +
+    return '<div class="payment-row row-open">' +
+      '<span class="m-main"><span class="m-name">' + rowTitle(item.description || 'Voce di listino', 'edit-price-item', item.id) + '</span>' +
       '<span class="m-meta">' + esc(fmtMoney(normalized.price)) + ' cad. · IVA ' + esc(normalized.vat) + '%' + (normalized.notes ? ' · ' + esc(normalized.notes) : '') + '</span></span>' +
-      '<span class="card-tools">' +
-        '<button type="button" class="icon-btn" data-action="edit-price-item" data-id="' + esc(item.id) + '" aria-label="Modifica voce di listino">' + ICONS.pencil + '</button>' +
-        '<button type="button" class="icon-btn danger" data-action="delete-price-item" data-id="' + esc(item.id) + '" aria-label="Elimina voce di listino">' + ICONS.trash + '</button>' +
-      '</span>' +
+      ROW_GO +
     '</div>';
   }).join('');
 }

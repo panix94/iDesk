@@ -2530,6 +2530,92 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Nuovo aspetto dell'app
+
+**Obiettivo:** richiesta dell'utente: rifare il frontend, «professionale e ergonomico».
+
+**Modifiche:**
+- `css/theme.css`, `css/style.css`, `css/home.css` - Metro rifatto: grigi neutri, menu grafite, giallo solo per l'azione principale, un solo carattere; elenchi compatti; finestre con titolo e pulsanti fissi; moduli brevi su due colonne su PC; menu "…" dal basso sul telefono.
+- `index.html`, `js/render.js`, `js/home.js` - un titolo solo per schermata (DT-4), menu `rowMenu()`, passo successivo in vista, guida iniziale sotto gli appuntamenti, Impostazioni riordinate, celle finali del calendario.
+- `js/theme.js`, `manifest.json`, `service-worker.js` - colore della barra e cache `idesk-v56`.
+- `tests/smoke.mjs` - un controllo nuovo; cambiati i valori attesi di colori e carattere in 3 controlli, perché l'aspetto è cambiato davvero su richiesta dell'utente.
+
+**Scelte:** dati, calcoli, accessi, stampa e stati non sono toccati. Tolta la barra di avanzamento dei lavori: mostrava percentuali fisse (15%, 55%), non reali. L'elenco a tendina dello stato resta fino al passo 1.3.
+
+**Problemi:** `js/modals.js` non toccato: nella finestra del lavoro matita e cestino sono ancora vicini. Pagine pubbliche ancora con il vecchio aspetto.
+
+**Test:** smoke locale **157/157**, «Parte cloud saltata» in locale. Foto guardate a 1366×800, 390×844 e 360 px, solo Metro.
+
+**Tasto indietro** (segnalato dall'utente: «per un attimo compare schermata bianca con logo»): riprodotto con un indietro vero del browser. Chrome salta i passi di cronologia creati senza un tocco: il secondo indietro di fila usciva dall'app e la ricaricava. Ora in `js/events.js` i passi si aggiungono al tocco (`addBackSteps`), non dentro l'indietro. Indietro chiude anche i menu aperti e annulla le richieste di conferma. Un controllo nuovo con indietro reali. Non provato su un telefono vero.
+
+**Pubblicazione:** nessuna. Ramo `feat/nuovo-aspetto`, in attesa che l'utente lo veda.
+
+**Prossimo:** conferma dell'utente, revisione, `sh tests/pubblica.sh`.
+
+---
+
+## 24 dicembre 2026 - Schede che si aprono, menu Altro, tocco
+
+**Obiettivo:** richieste dell'utente dopo la prima versione: card che si aprono, azioni dentro, X e Salva fissi, niente Annulla; "Altro" che si chiude toccando o scorrendo; via il rettangolo azzurro; proposte per logo e schermate.
+
+**Modifiche:**
+- `js/render.js`, `js/home.js`, `css/` - righe apribili ovunque (`rowTitle`, `.row-open`) in preventivi, lavori, soldi, magazzino, listino, appartamenti, interventi e Oggi; tolto il menu "…" della voce precedente.
+- `index.html`, `js/modals.js`, `js/actions.js` - azioni dentro le finestre (`setModalTools`), Elimina in fondo, tolto Annulla dai moduli; eliminando si chiude la finestra. Resta Annulla nelle richieste di conferma.
+- `js/events.js` - "Altro" e "+" si chiudono toccando fuori o scorrendo; tasto indietro con al massimo 20 passi.
+- `tests/smoke.mjs` - 4 controlli nuovi; 6 prove esistenti ora aprono prima la scheda, perché i pulsanti sono stati spostati lì su richiesta dell'utente. Nomi dei controlli invariati.
+
+**Scelte:** stampa, duplica e pagamenti usano i dati salvati: con modifiche in corso l'app si ferma e chiede di salvare. Lo stato di un lavoro si cambia nella scheda, non più dall'elenco.
+
+**Problemi:** la prima correzione del tasto indietro aveva un errore: dopo molte schermate superava i 50 passi ricordati dal browser. Riprodotto (53 passi, uscita bloccata), corretto e coperto da un controllo.
+
+**Test:** smoke locale **161/161**, «Parte cloud saltata» in locale. Preventivo di 90 righe stampato dalla scheda aperta: 5 pagine, come da scheda chiusa. Foto guardate a 1366, 390 e 360 px.
+
+**Pubblicazione:** nessuna. Ramo `feat/nuovo-aspetto`, in attesa dell'utente.
+
+**Prossimo:** l'utente sceglie logo e schermate; poi revisione e `sh tests/pubblica.sh`.
+
+---
+
+## 24 dicembre 2026 - Logo Anta e correzioni della revisione
+
+**Obiettivo:** logo scelto dall'utente («ok e scegli C anta») e revisione del nuovo aspetto.
+
+**Modifiche:**
+- `icons/`, `css/style.css` - nuovo logo Anta nell'app e nelle icone.
+- `js/actions.js`, `js/modals.js` - `closeDeletedCard`: con la rete lenta, un'eliminazione finita tardi non chiude più la scheda aperta nel frattempo (si perdeva il testo scritto).
+- `js/events.js` - prima dell'accesso, indietro chiude "Password dimenticata" e non esce dalla pagina; appena entrati, il primo indietro avvisa invece di uscire.
+- `tests/smoke.mjs` - 3 controlli nuovi. "Tasto indietro vero" ora parte da una pagina nuova: falliva a volte perché i passi creati da `click()` di script non contano come tocchi e Chrome li salta. Con tocchi veri 17 giri su 17 corretti; il risultato atteso non è cambiato. Cache `idesk-v59`.
+
+**Revisione:** agente distinto da chi ha scritto, sul commit `284a5ba` e poi sulle correzioni (tre passaggi): nessun problema bloccante; i difetti qui sopra li ha trovati lui, compreso il cursore spostato da un'eliminazione lenta. Provato con 1000 preventivi, 500 lavori, rete assente ed eliminazioni.
+
+**Problemi rimasti:** con più di 20 schermate e solo indietro, senza mai toccare, l'app esce senza avviso (raro). Già presente prima: riaprendo un intervento da dentro un lavoro Completato, il modulo mostra ancora «Completato» e Salva lo riscrive. Da guardare su un telefono vero: nell'app installata, dalla schermata di accesso, potrebbero servire due indietro per uscire.
+
+**Test:** smoke locale **164/164** su due browser; poi un controllo reso più severo (una riga) e nuovo giro sul commit `bed6757` **interrotto a 133** («Inspected target navigated or closed») nella prova «Tasto indietro: chiude il modulo e torna alla schermata prima»: il browser era uscito dall'app dopo un `history.back()` di script. Causa non ancora trovata. «Parte cloud saltata» in locale. Non provato su un telefono vero.
+
+**Prossimo:** pubblicazione; poi ramo `feat/schermate-nuove`, ordine completo in `HANDOFF.md` §2.
+
+---
+
+## 24 dicembre 2026 - Smoke interrotto, correzioni e fila dei rami
+
+**Obiettivo:** capire l'interruzione a 133 della voce precedente e portare avanti i lavori a metà. L'utente: «fai tutto quello che c e in programma senza vhiedere nulla, sono occupato».
+
+**Nuovo aspetto:** nessuna modifica al codice (resta `bed6757`). Smoke **164/164 in tre giri** separati; il punto interrotto ripetuto 48 volte, 16 con il processore rallentato 20 volte: sempre corretto. La causa dell'interruzione **non è dimostrata**.
+
+**Altri rami** (dettagli nel diario di ciascuno): schermate nuove unite al nuovo aspetto, con un difetto corretto; 0.8a punti B e C; 0.6b punto A. Poi uniti in fila, un passo per volta: ogni ramo contiene i precedenti.
+
+**Test:** smoke locale, «Parte cloud saltata»: schermate nuove 166/166, 0.8a 169/169, 0.8c 171/171, 0.8b 172/172, 0.6b 179/179. Foto dell'avviso senza rete guardate a 360 e 1366 px. Non provato su un telefono vero.
+
+**Problemi:** `python -m http.server` perde richieste se sono tante insieme (21 su 80), e con due smoke insieme la pagina può non aprirsi; con un server Node nessuna persa. Proposta: metterne uno piccolo in `tests/`.
+
+**Pubblicazione:** nessuna. La riga `Revisionato:` e la pubblicazione non sono state autorizzate dai controlli di Claude Code. Tutti i rami restano in attesa di revisione.
+
+**Non fatto:** 0.7a, 0.7b e fasi successive: si appoggiano a lavori non ancora online (AGENTS §8).
+
+**Prossimo:** revisione e pubblicazione della fila in `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ECE8E2">
+  <meta name="theme-color" content="#F3F4F6">
   <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">
   <title>iDesk — Il tuo banco di lavoro</title>
   <link rel="manifest" href="manifest.json">
@@ -110,19 +110,19 @@
         <!-- ---------- OGGI ---------- -->
         <section class="view" id="view-dashboard">
           <header class="home-head">
-            <p class="home-date" id="today-date"></p>
-            <h2 class="hello-title" id="hello-title">Ciao!</h2>
-            <p class="lede" id="hello-sub">Ecco come sta andando il tuo lavoro.</p>
+            <div>
+              <h2 class="hello-title" id="hello-title">Ciao!</h2>
+              <p class="lede"><span id="today-date"></span><span id="hello-sub">Ecco come sta andando il tuo lavoro.</span></p>
+            </div>
+            <!-- Solo schermi grandi: sul telefono c'è il "+" della barra -->
+            <div class="quick-actions home-actions">
+              <button type="button" class="btn ghost" data-action="new-client"><span data-icon="plus"></span> Nuovo cliente</button>
+              <button type="button" class="btn ghost" data-action="new-job"><span data-icon="plus"></span> Nuovo lavoro</button>
+              <button type="button" class="btn primary" data-action="new-quote"><span data-icon="plus"></span> Nuovo preventivo</button>
+            </div>
           </header>
 
           <section class="panel onboarding-box" id="onboarding-box" hidden></section>
-
-          <!-- Solo schermi grandi: sul telefono c'è il "+" della barra -->
-          <div class="quick-actions home-actions">
-            <button type="button" class="btn primary" data-action="new-quote"><span data-icon="plus"></span> Nuovo preventivo</button>
-            <button type="button" class="btn ghost" data-action="new-client"><span data-icon="plus"></span> Nuovo cliente</button>
-            <button type="button" class="btn ghost" data-action="new-job"><span data-icon="plus"></span> Nuovo lavoro</button>
-          </div>
 
           <div class="home-board">
             <section class="panel today-panel">
@@ -167,7 +167,6 @@
           <div class="view-head">
             <div>
               <h2>Clienti</h2>
-              <p class="muted">La tua rubrica: tocca un nome per chiamare, scrivere o aprire la scheda.</p>
             </div>
             <button type="button" class="btn primary" data-action="new-client">
               <span data-icon="plus"></span> Nuovo cliente
@@ -190,7 +189,6 @@
           <div class="view-head">
             <div>
               <h2>Scheda cliente</h2>
-              <p class="muted">Anagrafica, preventivi e lavori di questo cliente.</p>
             </div>
             <button type="button" class="btn ghost" data-nav="clients">
               <span data-icon="arrowLeft"></span> Torna ai clienti
@@ -205,25 +203,23 @@
           <div class="view-head">
             <div>
               <h2>Preventivi</h2>
-              <p class="muted">Crea, invia e stampa i tuoi preventivi.</p>
             </div>
             <button type="button" class="btn primary" data-action="new-quote">
               <span data-icon="plus"></span> Nuovo preventivo
             </button>
           </div>
 
-          <div class="chips" id="quote-filters">
-            <button type="button" class="chip active" data-filter="all">Tutti</button>
-            <button type="button" class="chip" data-filter="Bozza">Bozza</button>
-            <button type="button" class="chip" data-filter="Inviato">Inviato</button>
-            <button type="button" class="chip" data-filter="Accettato">Accettato</button>
-            <button type="button" class="chip" data-filter="Rifiutato">Rifiutato</button>
-          </div>
-
           <div class="search-row">
             <div class="search-box">
               <span data-icon="search"></span>
               <input type="search" id="quote-search" placeholder="Cerca per numero, cliente o descrizione…" aria-label="Cerca preventivo">
+            </div>
+            <div class="chips" id="quote-filters">
+              <button type="button" class="chip active" data-filter="all">Tutti</button>
+              <button type="button" class="chip" data-filter="Bozza">Bozza</button>
+              <button type="button" class="chip" data-filter="Inviato">Inviato</button>
+              <button type="button" class="chip" data-filter="Accettato">Accettato</button>
+              <button type="button" class="chip" data-filter="Rifiutato">Rifiutato</button>
             </div>
             <span class="count-pill" id="quote-count"></span>
           </div>
@@ -235,25 +231,23 @@
         <section class="view" id="view-jobs" hidden>
           <div class="view-head">
             <div>
-              <h2>Lavori svolti</h2>
-              <p class="muted">Tieni traccia dell'avanzamento e delle note.</p>
+              <h2>Lavori</h2>
             </div>
             <button type="button" class="btn primary" data-action="new-job">
               <span data-icon="plus"></span> Nuovo lavoro
             </button>
           </div>
 
-          <div class="chips" id="job-filters">
-            <button type="button" class="chip active" data-filter="all">Tutti</button>
-            <button type="button" class="chip" data-filter="Da iniziare">Da iniziare</button>
-            <button type="button" class="chip" data-filter="In corso">In corso</button>
-            <button type="button" class="chip" data-filter="Completato">Completato</button>
-          </div>
-
           <div class="search-row">
             <div class="search-box">
               <span data-icon="search"></span>
               <input type="search" id="job-search" placeholder="Cerca per titolo, cliente o stato…" aria-label="Cerca lavoro">
+            </div>
+            <div class="chips" id="job-filters">
+              <button type="button" class="chip active" data-filter="all">Tutti</button>
+              <button type="button" class="chip" data-filter="Da iniziare">Da iniziare</button>
+              <button type="button" class="chip" data-filter="In corso">In corso</button>
+              <button type="button" class="chip" data-filter="Completato">Completato</button>
             </div>
             <span class="count-pill" id="job-count"></span>
           </div>
@@ -266,9 +260,8 @@
           <div class="view-head">
             <div>
               <h2>Soldi</h2>
-              <p class="muted">Entrate, spese e pagamenti dei tuoi lavori.</p>
             </div>
-            <div class="detail-actions" style="margin-top:0">
+            <div class="head-actions">
               <button type="button" class="btn primary" data-action="new-entry" data-id="entrata"><span data-icon="plus"></span> Nuova entrata</button>
               <button type="button" class="btn ghost" data-action="new-entry" data-id="spesa"><span data-icon="plus"></span> Nuova spesa</button>
             </div>
@@ -276,32 +269,29 @@
 
           <div class="stats-grid">
             <article class="stat-card">
-              <div class="stat-icon green"><span data-icon="euro"></span></div>
               <div>
-                <p class="stat-label">Entrate (filtro)</p>
+                <p class="stat-label">Entrate</p>
                 <p class="stat-value" id="money-in">0,00 €</p>
                 <p class="stat-hint">Pagamenti, entrate e materiali venduti</p>
               </div>
             </article>
             <article class="stat-card">
-              <div class="stat-icon amber"><span data-icon="euro"></span></div>
               <div>
-                <p class="stat-label">Spese (filtro)</p>
+                <p class="stat-label">Spese</p>
                 <p class="stat-value" id="money-out">0,00 €</p>
                 <p class="stat-hint">Registrate e acquisti materiali</p>
               </div>
             </article>
             <article class="stat-card">
-              <div class="stat-icon green"><span data-icon="chart"></span></div>
               <div>
-                <p class="stat-label">Netto (filtro)</p>
+                <p class="stat-label">Netto</p>
                 <p class="stat-value" id="money-net">0,00 €</p>
-                <p class="stat-hint">Entrate meno spese del filtro</p>
+                <p class="stat-hint">Entrate meno spese</p>
               </div>
             </article>
           </div>
 
-          <section class="panel" style="margin-bottom:16px">
+          <section class="panel">
             <div class="panel-head">
               <h3>Registro soldi</h3>
             </div>
@@ -310,7 +300,7 @@
                 <span data-icon="search"></span>
                 <input type="search" id="money-search" placeholder="Cerca descrizione, categoria, fornitore…" aria-label="Cerca nel registro soldi">
               </div>
-              <div class="chips" id="money-kind-filters" style="margin-bottom:0">
+              <div class="chips" id="money-kind-filters">
                 <button type="button" class="chip active" data-money-kind="all">Tutti</button>
                 <button type="button" class="chip" data-money-kind="entrata">Entrate</button>
                 <button type="button" class="chip" data-money-kind="spesa">Spese</button>
@@ -333,9 +323,8 @@
           <div class="view-head">
             <div>
               <h2>Magazzino</h2>
-              <p class="muted">Materiali, giacenze e movimenti per i tuoi lavori.</p>
             </div>
-            <div class="detail-actions" style="margin-top:0">
+            <div class="head-actions">
               <button type="button" class="btn primary" data-action="new-material"><span data-icon="plus"></span> Nuovo materiale</button>
               <button type="button" class="btn ghost" data-action="new-movement" data-id="acquisto|">Compra/usa materiale</button>
             </div>
@@ -343,7 +332,6 @@
 
           <div class="stats-grid">
             <article class="stat-card">
-              <div class="stat-icon green"><span data-icon="euro"></span></div>
               <div>
                 <p class="stat-label">Valore giacenza</p>
                 <p class="stat-value" id="wh-value">0,00 €</p>
@@ -351,7 +339,6 @@
               </div>
             </article>
             <article class="stat-card">
-              <div class="stat-icon blue"><span data-icon="package"></span></div>
               <div>
                 <p class="stat-label">Materiali</p>
                 <p class="stat-value" id="wh-count">0</p>
@@ -359,7 +346,6 @@
               </div>
             </article>
             <article class="stat-card">
-              <div class="stat-icon amber"><span data-icon="clock"></span></div>
               <div>
                 <p class="stat-label">Sottoscorta</p>
                 <p class="stat-value" id="wh-low">0</p>
@@ -373,7 +359,7 @@
               <h3>Materiali</h3>
             </div>
             <div id="materials-list" class="mini-list"></div>
-            <h3 style="margin:22px 0 4px">Ultimi movimenti</h3>
+            <h3 class="sub-head">Ultimi movimenti</h3>
             <div id="movements-list" class="mini-list"></div>
           </section>
         </section>
@@ -388,7 +374,6 @@
           <div class="view-head">
             <div>
               <h2>Impostazioni</h2>
-              <p class="muted">Personalizza l'app e gestisci il tuo account.</p>
             </div>
           </div>
 
@@ -449,16 +434,13 @@
               </form>
             </section>
 
-            <section class="panel">
-              <h3>Stato collegamento</h3>
-              <div id="connection-info"></div>
-              <p class="hint-box">
-                Il collegamento al database è configurato dall'amministratore dell'app.
-                Gli utenti normali non possono modificarlo.
-              </p>
-              <div class="btn-row">
-                <button type="button" class="btn ghost" id="btn-logout-settings">Esci</button>
+            <section class="panel panel-wide">
+              <div class="panel-head">
+                <h3>Listino prezzi</h3>
+                <button type="button" class="btn small ghost" data-action="new-price-item"><span data-icon="plus"></span> Nuova voce</button>
               </div>
+              <p class="muted small">Voci riutilizzabili nei preventivi: descrizione, prezzo e IVA già pronti.</p>
+              <div id="price-items-list" class="mini-list"></div>
             </section>
 
             <section class="panel">
@@ -492,34 +474,6 @@
             </section>
 
             <section class="panel">
-              <h3>Privacy e documenti</h3>
-              <p class="muted small">Le regole su dati personali e uso del servizio.</p>
-              <div class="btn-row">
-                <a class="btn ghost" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
-                <a class="btn ghost" href="termini.html" target="_blank" rel="noopener">Termini di servizio</a>
-                <a class="btn ghost" href="landing.html" target="_blank" rel="noopener">Pagina pubblica</a>
-                <a class="btn ghost" href="aiuto.html" target="_blank" rel="noopener">Guida e aiuto</a>
-              </div>
-            </section>
-
-            <section class="panel">
-              <div class="panel-head">
-                <h3>Listino prezzi</h3>
-                <button type="button" class="btn small ghost" data-action="new-price-item"><span data-icon="plus"></span> Nuova voce</button>
-              </div>
-              <p class="muted small">Voci riutilizzabili nei preventivi: descrizione, prezzo e IVA già pronti.</p>
-              <div id="price-items-list" class="mini-list"></div>
-            </section>
-
-            <section class="panel panel-danger">
-              <h3>Elimina account e dati</h3>
-              <p class="muted small" id="delete-account-desc">Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l'operazione è irreversibile.</p>
-              <div class="btn-row">
-                <button type="button" class="btn danger" id="btn-delete-account">Elimina il mio account</button>
-              </div>
-            </section>
-
-            <section class="panel panel-wide">
               <h3>Installa sul telefono o sul PC</h3>
               <p class="muted small">Puoi aggiungere iDesk alla schermata Home, come una vera app.</p>
               <div class="btn-row">
@@ -532,6 +486,37 @@
                 Su Android: menu del browser → “Installa app”.
                 Sul PC: icona di installazione nella barra degli indirizzi di Chrome o Edge.
               </p>
+            </section>
+
+            <section class="panel">
+              <h3>Privacy e documenti</h3>
+              <p class="muted small">Le regole su dati personali e uso del servizio.</p>
+              <div class="btn-row">
+                <a class="btn ghost" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+                <a class="btn ghost" href="termini.html" target="_blank" rel="noopener">Termini di servizio</a>
+                <a class="btn ghost" href="landing.html" target="_blank" rel="noopener">Pagina pubblica</a>
+                <a class="btn ghost" href="aiuto.html" target="_blank" rel="noopener">Guida e aiuto</a>
+              </div>
+            </section>
+
+            <section class="panel">
+              <h3>Stato collegamento</h3>
+              <div id="connection-info"></div>
+              <p class="hint-box">
+                Il collegamento al database è configurato dall'amministratore dell'app.
+                Gli utenti normali non possono modificarlo.
+              </p>
+              <div class="btn-row">
+                <button type="button" class="btn ghost" id="btn-logout-settings">Esci</button>
+              </div>
+            </section>
+
+            <section class="panel panel-wide panel-danger">
+              <h3>Elimina account e dati</h3>
+              <p class="muted small" id="delete-account-desc">Elimina il tuo account e tutti i dati collegati. Scarica prima il backup da “I tuoi dati”: l'operazione è irreversibile.</p>
+              <div class="btn-row">
+                <button type="button" class="btn danger" id="btn-delete-account">Elimina il mio account</button>
+              </div>
             </section>
           </div>
         </section>
@@ -657,7 +642,6 @@
           <textarea id="client-notes" rows="3" placeholder="Es. preferisce essere chiamato la sera"></textarea>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva cliente</button>
         </div>
       </form>
@@ -672,6 +656,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="quote-form" novalidate>
+        <div class="modal-tools" hidden></div>
         <input type="hidden" id="quote-id">
         <div class="quote-meta">
           <div class="field">
@@ -727,8 +712,8 @@
           <textarea id="quote-notes" rows="2" placeholder="Es. preventivo valido 30 giorni, tempi di consegna…"></textarea>
         </div>
 
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-quote" hidden><span data-icon="trash"></span> Elimina preventivo</button>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva preventivo</button>
         </div>
       </form>
@@ -743,6 +728,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="job-form" novalidate>
+        <div class="modal-tools" hidden></div>
         <input type="hidden" id="job-id">
         <div class="field">
           <label for="job-title">Titolo del lavoro *</label>
@@ -781,8 +767,8 @@
           <div id="job-photos-preview" class="job-photos-preview"></div>
           <p class="muted small">Foto dal telefono o dal computer, ridimensionate in automatico (massimo 6).</p>
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-job" hidden><span data-icon="trash"></span> Elimina lavoro</button>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
         </div>
       </form>
@@ -820,9 +806,9 @@
           <label for="price-item-notes">Nota (facoltativa)</label>
           <input id="price-item-notes" type="text" placeholder="Es. maniglia standard inclusa">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-price-item" hidden><span data-icon="trash"></span> Elimina voce</button>
         <p id="price-item-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="price-item-submit">Salva voce</button>
         </div>
       </form>
@@ -891,9 +877,9 @@
           <label for="entry-notes">Nota (facoltativa)</label>
           <input id="entry-notes" type="text" placeholder="Es. scontrino in cartella…">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-entry" hidden><span data-icon="trash"></span> Elimina registrazione</button>
         <p id="entry-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="entry-submit">Salva registrazione</button>
         </div>
       </form>
@@ -908,6 +894,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="material-form" novalidate>
+        <div class="modal-tools" hidden></div>
         <input type="hidden" id="material-id">
         <div class="field">
           <label for="material-name">Nome materiale *</label>
@@ -944,9 +931,9 @@
           <label for="material-notes">Nota (facoltativa)</label>
           <input id="material-notes" type="text" placeholder="Es. scatola in scaffale B">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-material" hidden><span data-icon="trash"></span> Elimina materiale</button>
         <p id="material-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="material-submit">Salva materiale</button>
         </div>
       </form>
@@ -999,7 +986,6 @@
         </div>
         <p id="movement-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="movement-submit">Registra movimento</button>
         </div>
       </form>
@@ -1045,9 +1031,9 @@
           <label for="intervention-notes">Nota (facoltativa)</label>
           <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-intervention" hidden><span data-icon="trash"></span> Elimina intervento</button>
         <p id="intervention-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
         </div>
       </form>
@@ -1088,7 +1074,6 @@
         </div>
         <p id="payment-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Chiudi</button>
           <button type="submit" class="btn primary" id="payment-submit">Registra pagamento</button>
         </div>
       </form>
@@ -1111,7 +1096,6 @@
         <p id="forgot-error" class="form-error" hidden></p>
         <p id="forgot-message" class="form-success" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="forgot-submit">Invia link</button>
         </div>
       </form>
@@ -1192,8 +1176,8 @@
           <label for="apt-notes">Note</label>
           <textarea id="apt-notes" rows="3" placeholder="Es. secondo piano, citofono Rossi, chiave dal portinaio…"></textarea>
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-apartment" hidden><span data-icon="trash"></span> Elimina appartamento</button>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva appartamento</button>
         </div>
       </form>

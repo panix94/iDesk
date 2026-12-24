@@ -14,7 +14,7 @@
 const THEME_ACTIVE = 'metro';
 
 /* Colore della barra del browser / dell'app installata per ogni tema */
-const THEME_BAR_COLORS = { betulla: '#F1EBE5', metro: '#ECE8E2', noce: '#221C19' };
+const THEME_BAR_COLORS = { betulla: '#F1EBE5', metro: '#F3F4F6', noce: '#221C19' };
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
