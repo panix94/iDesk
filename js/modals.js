@@ -521,6 +521,9 @@ async function addJobPhotos(files) {
     toast('Scegli una o più immagini.', 'error');
     return;
   }
+  /* Ridurre una foto richiede tempo: se intanto si apre un altro lavoro, la
+     foto non deve finire lì */
+  const staging = jobPhotoStaging;
   for (const file of list) {
     if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
       toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
@@ -528,6 +531,10 @@ async function addJobPhotos(files) {
     }
     try {
       const dataUrl = await resizePhotoFile(file);
+      if (staging !== jobPhotoStaging) {
+        toast('Foto non aggiunta: hai aperto un altro lavoro prima che fosse pronta.', 'error');
+        return;
+      }
       jobPhotoStaging.push({ data_url: dataUrl, caption: '', created_at: new Date().toISOString() });
     } catch (err) {
       console.error(err);

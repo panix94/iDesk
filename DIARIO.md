@@ -2736,6 +2736,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Correzioni alle schede, secondo passaggio
+
+**Revisione** di `bfafcc4` (agente distinto da chi ha scritto): via libera, con tre difetti minori e uno più vecchio. Corretti tutti:
+- `js/actions.js`, `js/events.js` - il blocco del doppio tocco ignorava senza avviso un tocco giusto su un'altra riga dell'agenda. Ora vale per lo stesso intervento e dove il pulsante passa da solo al successivo (riquadro di Oggi, scheda del lavoro).
+- `js/actions.js` - «Crea il lavoro» su due preventivi incrociati, con rete lenta: ancora un lavoro solo per preventivo.
+- `js/schede.js` - chiusi i Pagamenti, il cursore della tastiera torna sul suo pulsante.
+- `js/modals.js` - già presente prima: una foto lenta poteva finire nel lavoro aperto nel frattempo. Ora si scarta con un avviso.
+
+**Test:** il controllo della voce precedente copre anche questi casi. Prova breve verde; giro completo e revisione di questa parte prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

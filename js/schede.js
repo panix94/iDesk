@@ -140,8 +140,14 @@ function refreshOpenCards() {
       if (!record) return;
       if (modal.querySelector('form').classList.contains('reading')) {
         /* Se nel modulo c'è già qualcosa di scritto non si butta via */
+        const from = lastFocused && modal.contains(lastFocused) ? lastFocused.getAttribute('data-action') : '';
         if (modalOpenedWith.get(modalId) === modalValues(modal)) fill(record);
         else openAsCard(modalId, record);
+        /* I pulsanti sono stati ridisegnati: chiudendo la finestra sopra (per
+           esempio Pagamenti) il cursore torna su quello equivalente */
+        if (from && !document.contains(lastFocused)) {
+          lastFocused = modal.querySelector('[data-action="' + from + '"]') || modal.querySelector('[data-close]');
+        }
       } else if (modalId === 'job-modal') syncOpenJobStatus(record);
     });
 }

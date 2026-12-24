@@ -4204,19 +4204,53 @@ async function run() {
     await Promise.all([handleAction('create-job-from-quote', 'fq'), handleAction('create-job-from-quote', 'fq')]);
     say(created === 1, 'lavori creati: ' + created);
     closeModal(jobModal);
+    state.jobs = []; created = 0;
+    state.quotes = state.quotes.concat({ ...quote, id: 'fq2', number: 'F/2' });
+    await Promise.all(['fq', 'fq2', 'fq'].map((q) => handleAction('create-job-from-quote', q)));
+    say(created === 2, 'preventivi incrociati, lavori creati: ' + created);
+    closeModal(jobModal);
 
-    // Doppio tocco: il secondo non preme il pulsante comparso al suo posto
+    // Foto lenta: se intanto si apre un altro lavoro non finisce lì
+    const realResize = resizePhotoFile;
+    resizePhotoFile = async () => { await wait(150); return photo.data_url; };
+    openJobModal({ ...job, id: 'fa' });
+    const adding = addJobPhotos([new File(['x'], 'x.png', { type: 'image/png' })]);
+    openJobModal({ ...job, id: 'fb' });
+    await adding;
+    say(jobPhotoStaging.length === 0, 'foto nel lavoro sbagliato');
+    await addJobPhotos([new File(['x'], 'x.png', { type: 'image/png' })]);
+    say(jobPhotoStaging.length === 1, 'foto normale non aggiunta');
+    resizePhotoFile = realResize;
+    closeModal(jobModal);
+
+    // Pagamenti: chiusa la finestra il cursore torna sul suo pulsante
+    openQuoteModal(state.quotes[0]);
+    quoteModal.querySelector('[data-action="new-payment"]').focus();
+    openPaymentModal(state.quotes[0]);
+    renderCurrentView();
+    closeModal(document.querySelector('#payment-modal'));
+    say((document.activeElement.dataset || {}).action === 'new-payment', 'cursore perso dopo i pagamenti');
+    closeModal(quoteModal);
+
+    // Doppio tocco in Oggi: il secondo non preme il pulsante comparso al suo posto
     const visit = (id, status) => ({ id, job_id: 'new1', title: id, date: todayISO(), time: '', status, notes: '' });
     state.interventions = [visit('uno', 'In corso'), visit('due', 'Programmato')];
     Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? i : x)); };
-    state.lastToggleAt = 0;
+    state.lastToggle = null;
+    showView('dashboard');
+    const tapNow = async () => { document.querySelector('.agenda-now [data-action="toggle-intervention"]').click(); await wait(60); };
     const states = () => state.interventions.map((i) => i.status).join(',');
-    await handleAction('toggle-intervention', 'uno');
-    await handleAction('toggle-intervention', 'due');
+    await tapNow();
+    await tapNow();
     say(states() === 'Completato,Programmato', 'doppio tocco: ' + states());
     await wait(750);
-    await handleAction('toggle-intervention', 'due');
+    await tapNow();
     say(states() === 'Completato,In corso', 'tocco dopo: ' + states());
+    // Nelle liste due righe diverse si toccano di fila, la stessa riga no
+    state.lastToggle = null;
+    state.interventions = [visit('uno', 'In corso'), visit('due', 'In corso'), visit('tre', 'Programmato')];
+    for (const id of ['uno', 'due', 'tre', 'tre']) await handleAction('toggle-intervention', id);
+    say(states() === 'Completato,Completato,In corso', 'righe diverse: ' + states());
 
     Store.saveJob = real.job; Store.saveIntervention = real.visit;
     keep.forEach(([k, v]) => { state[k] = v; });
