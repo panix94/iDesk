@@ -64,6 +64,13 @@ decisioni qui sotto quando dicono altro (per esempio «Inizia → In corso»).
 | 13 | «Nome appartamento» diventa «Etichetta appartamento», vuota, sotto l'indirizzo | Da fare |
 | 14 | Menu laterale: nome dell'attività al posto della mail, logo al posto della lettera, via «Dati sincronizzati online» | Da fare |
 
+| 15 | Ottimizzare il modo di lavorare per consumare **meno token di contesto** | Da fare: prima proporre come, in parole semplici |
+
+**Da dove riprendere:** l'ultimo smoke ha ancora un controllo rosso, «Home Oggi:
+interventi in ritardo e prossimi visibili»: aspettava le vecchie scritte.
+La richiesta 35 su GitHub (2.4) potrebbe essere rimasta aperta: si finisce con
+`sh tests/pubblica.sh` dal ramo 2.4, poi si passa a 2.6.
+
 **Domande dell'utente, già risposte; aspettano una sua decisione:**
 - Google Maps: si può, ma serve un account Google con carta e può costare.
   Consigliato il servizio gratuito (solo Photon mentre si scrive: Nominatim
