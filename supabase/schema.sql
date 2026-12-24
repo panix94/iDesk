@@ -430,8 +430,8 @@ create table if not exists public.media (
   updated_at timestamptz not null default now(),
   constraint media_storage_path_unique unique (storage_path),
   constraint media_own_folder check (
-    split_part(storage_path, '/', 1) = user_id::text
-    and (thumb_path = '' or split_part(thumb_path, '/', 1) = user_id::text)
+    storage_path like user_id::text || '/_%' and storage_path !~ '(^|/)\.{0,2}(/|$)'
+    and (thumb_path = '' or (thumb_path like user_id::text || '/_%' and thumb_path !~ '(^|/)\.{0,2}(/|$)'))
   )
 );
 
@@ -444,6 +444,10 @@ create trigger media_set_updated_at before update on public.media
   for each row execute function public.set_updated_at();
 
 alter table public.media enable row level security;
+
+-- Dal 30 ottobre 2026 Supabase non apre più da solo le tabelle nuove all'app
+grant select, insert, update, delete on public.media to authenticated;
+grant select, insert, update, delete on public.media to service_role;
 
 -- Anche il lavoro e l'intervento devono essere dello stesso utente (SIC-3)
 drop policy if exists "media_owner_all" on public.media;

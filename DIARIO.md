@@ -3004,7 +3004,11 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Test:** migrazione applicata due volte in un Postgres locale (PGlite) con un archivio simulato e due utenti: 28 prove su 28, anche con lo schema completo. Il controllo cloud **non è ancora stato eseguito**: serve la migrazione sul database di prova.
 
-**Pubblicazione:** non applicata a nessun database; aspetta revisione e poi il flusso «Migrazioni Supabase».
+**Revisione** di `58db75c` (agente distinto da chi ha scritto): isolamento fra utenti a posto, ma da correggere. Corretti, in una seconda migrazione (`20261225100100`): permessi espliciti su `media` (Supabase dal 30 ottobre 2026 non li dà più da solo alle tabelle nuove), percorsi con `..` o senza nome rifiutati, controllo cloud che poteva ingannarsi con la copia in memoria di Chrome e non verificava la pulizia. L'eliminazione dei file con l'account è scritta nella scheda 0.7b.
+
+**Da proporre:** `schema.sql` non ha permessi espliciti nemmeno per le altre 9 tabelle: conta solo per una installazione nuova.
+
+**Pubblicazione:** l'utente ha detto sì ad attivare l'archivio sul database («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»).
 
 ---
 

@@ -718,28 +718,37 @@ async function cloudPart() {
       const image = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
       const row = { storage_path: path, mime: 'image/png', size: 4 };
       const out = {};
+      const tried = [path, idA + '/jobs/prova/altro.png', idA + '/jobs/prova/pagina.html'];
+      /* Un indirizzo diverso ogni volta: altrimenti Chrome ridà a B la copia di A */
+      let nonce = 0;
+      const opens = async (box) => !!(await box.download(path, { cacheNonce: 'n' + (nonce += 1) })).data;
+      const listed = (box) => box.list(idA + '/jobs/prova');
       try {
         out.carica = !(await boxA.upload(path, image)).error;
         out.elenca = !(await clientA.from('media').insert({ ...row, user_id: idA })).error;
-        out.apre = !!(await boxA.download(path)).data;
-        out.bNonApre = !(await boxB.download(path)).data;
+        out.apre = await opens(boxA);
+        out.firma = !!((await boxA.createSignedUrl(path, 60)).data || {}).signedUrl;
+        out.vede = ((await listed(boxA)).data || []).length === 1;
+        out.bNonApre = !(await opens(boxB));
         out.bNonFirma = !((await boxB.createSignedUrl(path, 60)).data || {}).signedUrl;
-        out.bNonElenca = ((await boxB.list(idA + '/jobs/prova')).data || []).length === 0;
+        const seenByB = await listed(boxB);
+        out.bNonElenca = !seenByB.error && seenByB.data.length === 0;
         await boxB.remove([path]);
-        out.bNonCancella = !!(await boxA.download(path)).data;
-        out.bNonCarica = !!(await boxB.upload(idA + '/jobs/prova/altro.png', image)).error;
+        out.bNonCancella = await opens(boxA);
+        out.bNonCarica = !!(await boxB.upload(tried[1], image)).error;
         out.bNonVedeRighe = ((await state.supa.from('media').select('id')).data || [0]).length === 0;
         out.bNonScrive = !!(await state.supa.from('media').insert({ ...row, storage_path: path + '2', user_id: idA })).error;
         out.pubblicoChiuso = !(await fetch(boxA.getPublicUrl(path).data.publicUrl)).ok;
-        out.tipoVietato = !!(await boxA.upload(idA + '/jobs/prova/pagina.html', new Blob(['x'], { type: 'text/html' }))).error;
+        out.tipoVietato = !!(await boxA.upload(tried[2], new Blob(['x'], { type: 'text/html' }))).error;
       } finally {
-        out.pulito = !(await boxA.remove([path])).error;
+        const removed = await boxA.remove(tried);
+        out.pulito = !removed.error && removed.data.some((file) => file.name === path);
         await clientA.auth.signOut();
       }
       return out;
     })()`);
     check("Parte cloud: archivio privato, l'utente B non legge, non elenca e non cancella il file di A",
-      Object.keys(files).length === 13 && Object.values(files).every(Boolean), JSON.stringify(files));
+      Object.keys(files).length === 15 && Object.values(files).every(Boolean), JSON.stringify(files));
   } catch (err) {
     check('Parte cloud: esecuzione senza errori', false, redact(err && err.message ? err.message : String(err)));
   } finally {

@@ -110,3 +110,4 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261224180000_orari_interventi.sql`](20261224180000_orari_interventi.sql) | `interventions`: `start_time`, `end_time`, `all_day`, `assigned_to`; trigger che tiene uguale la vecchia `time` |
 | [`20261224180100_orario_inizio_valido.sql`](20261224180100_orario_inizio_valido.sql) | `interventions`: l'inizio non può essere 24:00 |
 | [`20261225100000_archivio_file.sql`](20261225100000_archivio_file.sql) | Archivio privato `idesk-files` e tabella `media` (foto e documenti) |
+| [`20261225100100_archivio_file_permessi.sql`](20261225100100_archivio_file_permessi.sql) | `media`: permessi espliciti e percorsi senza `..` |

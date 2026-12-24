@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Archivio privato di foto e documenti, solo database** (passo 0.7a). Nell'app non si
+  vede ancora niente.
 - **Avviso di sovrapposizione** (passo 2.3): mentre scegli data e ore, iDesk dice
   con quali interventi si accavalla. Puoi salvare lo stesso.
 - **Agenda del giorno a ore** (passo 2.2), anche sul telefono: ogni intervento al
