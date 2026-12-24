@@ -642,7 +642,6 @@
           <textarea id="client-notes" rows="3" placeholder="Es. preferisce essere chiamato la sera"></textarea>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva cliente</button>
         </div>
       </form>
@@ -657,6 +656,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="quote-form" novalidate>
+        <div class="modal-tools" hidden></div>
         <input type="hidden" id="quote-id">
         <div class="quote-meta">
           <div class="field">
@@ -712,8 +712,8 @@
           <textarea id="quote-notes" rows="2" placeholder="Es. preventivo valido 30 giorni, tempi di consegna…"></textarea>
         </div>
 
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-quote" hidden><span data-icon="trash"></span> Elimina preventivo</button>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva preventivo</button>
         </div>
       </form>
@@ -728,6 +728,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="job-form" novalidate>
+        <div class="modal-tools" hidden></div>
         <input type="hidden" id="job-id">
         <div class="field">
           <label for="job-title">Titolo del lavoro *</label>
@@ -766,8 +767,8 @@
           <div id="job-photos-preview" class="job-photos-preview"></div>
           <p class="muted small">Foto dal telefono o dal computer, ridimensionate in automatico (massimo 6).</p>
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-job" hidden><span data-icon="trash"></span> Elimina lavoro</button>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
         </div>
       </form>
@@ -805,9 +806,9 @@
           <label for="price-item-notes">Nota (facoltativa)</label>
           <input id="price-item-notes" type="text" placeholder="Es. maniglia standard inclusa">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-price-item" hidden><span data-icon="trash"></span> Elimina voce</button>
         <p id="price-item-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="price-item-submit">Salva voce</button>
         </div>
       </form>
@@ -876,9 +877,9 @@
           <label for="entry-notes">Nota (facoltativa)</label>
           <input id="entry-notes" type="text" placeholder="Es. scontrino in cartella…">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-entry" hidden><span data-icon="trash"></span> Elimina registrazione</button>
         <p id="entry-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="entry-submit">Salva registrazione</button>
         </div>
       </form>
@@ -893,6 +894,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="material-form" novalidate>
+        <div class="modal-tools" hidden></div>
         <input type="hidden" id="material-id">
         <div class="field">
           <label for="material-name">Nome materiale *</label>
@@ -929,9 +931,9 @@
           <label for="material-notes">Nota (facoltativa)</label>
           <input id="material-notes" type="text" placeholder="Es. scatola in scaffale B">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-material" hidden><span data-icon="trash"></span> Elimina materiale</button>
         <p id="material-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="material-submit">Salva materiale</button>
         </div>
       </form>
@@ -984,7 +986,6 @@
         </div>
         <p id="movement-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="movement-submit">Registra movimento</button>
         </div>
       </form>
@@ -1030,9 +1031,9 @@
           <label for="intervention-notes">Nota (facoltativa)</label>
           <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-intervention" hidden><span data-icon="trash"></span> Elimina intervento</button>
         <p id="intervention-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
         </div>
       </form>
@@ -1073,7 +1074,6 @@
         </div>
         <p id="payment-error" class="form-error" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Chiudi</button>
           <button type="submit" class="btn primary" id="payment-submit">Registra pagamento</button>
         </div>
       </form>
@@ -1096,7 +1096,6 @@
         <p id="forgot-error" class="form-error" hidden></p>
         <p id="forgot-message" class="form-success" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary" id="forgot-submit">Invia link</button>
         </div>
       </form>
@@ -1177,8 +1176,8 @@
           <label for="apt-notes">Note</label>
           <textarea id="apt-notes" rows="3" placeholder="Es. secondo piano, citofono Rossi, chiave dal portinaio…"></textarea>
         </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-apartment" hidden><span data-icon="trash"></span> Elimina appartamento</button>
         <div class="modal-actions">
-          <button type="button" class="btn ghost" data-close>Annulla</button>
           <button type="submit" class="btn primary">Salva appartamento</button>
         </div>
       </form>

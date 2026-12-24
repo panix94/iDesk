@@ -1756,12 +1756,13 @@ async function run() {
   })`);
   check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
 
-  // Come fa l'utente: lo stato si cambia dalla schermata Lavori aperta
+  // Come fa l'utente: tocca il lavoro, cambia lo stato nella scheda e salva
   await evaluate(`showView('jobs')`);
+  await evaluate(`document.querySelector('#jobs-list [data-action="edit-job"]').click()`);
+  await sleep(300);
   await evaluate(`(() => {
-    const select = document.querySelector('[data-job-status]');
-    select.value = 'In corso';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('#job-status').value = 'In corso';
+    document.querySelector('#job-form').requestSubmit();
     return true;
   })()`);
   await sleep(900);
@@ -1930,11 +1931,10 @@ async function run() {
   await evaluate(`showView('quotes')`);
   await sleep(300);
 
+  await evaluate(`document.querySelector('#quotes-list [data-action="edit-quote"]').click()`);
+  await sleep(350);
   const waLink = await evaluate(`(() => {
-    const card = document.querySelector('#quotes-list [data-action="edit-quote"]');
-    const link = card && card.closest('.quote-card')
-      ? card.closest('.quote-card').querySelector('a.btn.wa')
-      : null;
+    const link = document.querySelector('#quote-modal .modal-tools a.btn.wa');
     return link ? link.getAttribute('href') : '';
   })()`);
 
@@ -1943,8 +1943,6 @@ async function run() {
     waLink.startsWith('https://wa.me/39') && waLink.includes('preventivo'),
     waLink.slice(0, 80)
   );
-  await evaluate(`document.querySelector('[data-action="edit-quote"]').click()`);
-  await sleep(350);
   await evaluate(`(() => {
     document.querySelector('#quote-status').value = 'Accettato';
     document.querySelector('#quote-form').requestSubmit();
@@ -1974,7 +1972,9 @@ async function run() {
   // Pagamento completo del preventivo accettato
   await evaluate(`showView('quotes')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="new-payment"]').click()`);
+  await evaluate(`document.querySelector('#quotes-list [data-action="edit-quote"]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#quote-modal [data-action="new-payment"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
     document.querySelector('#payment-amount').value = '244';
@@ -2000,6 +2000,7 @@ async function run() {
   );
 
   await evaluate(`closeModal(document.querySelector('#payment-modal'))`);
+  await evaluate(`closeModal(document.querySelector('#quote-modal'))`);
   await evaluate(`showView('dashboard')`);
   await sleep(400);
 
@@ -2023,7 +2024,9 @@ async function run() {
   // Duplica preventivo: nasce una bozza copia e si apre il suo editor
   await evaluate(`showView('quotes')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="duplicate-quote"]').click()`);
+  await evaluate(`document.querySelector('#quotes-list [data-action="edit-quote"]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#quote-modal [data-action="duplicate-quote"]').click()`);
   await sleep(900);
 
   const duplicated = await evaluate(`({
@@ -2390,7 +2393,9 @@ async function run() {
   check('Ricerca lavori filtra per titolo', jobSearchResult === 1, String(jobSearchResult));
 
   // Duplica lavoro: copia “Da iniziare” creata ed editor aperto
-  await evaluate(`document.querySelector('[data-action="duplicate-job"]').click()`);
+  await evaluate(`document.querySelector('#jobs-list [data-action="edit-job"]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#job-modal [data-action="duplicate-job"]').click()`);
   await sleep(900);
 
   const duplicatedJob = await evaluate(`({
@@ -2413,7 +2418,9 @@ async function run() {
   // Preventivo accettato -> lavoro collegato, poi foto del lavoro
   await evaluate(`showView('quotes')`);
   await sleep(300);
-  await evaluate(`document.querySelector('[data-action="create-job-from-quote"]').click()`);
+  await evaluate(`openQuoteModal(state.quotes.find((q) => q.status === 'Accettato'))`);
+  await sleep(300);
+  await evaluate(`document.querySelector('#quote-modal [data-action="create-job-from-quote"]').click()`);
   await sleep(900);
 
   const converted = await evaluate(`({
@@ -2903,6 +2910,8 @@ async function run() {
   );
 
   const materialId = await evaluate(`state.materials[0].id`);
+  await evaluate(`document.querySelector('#materials-list [data-action="edit-material"][data-id="${materialId}"]').click()`);
+  await sleep(300);
   await evaluate(`document.querySelector('[data-action="new-movement"][data-id="acquisto|${materialId}"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
@@ -2928,6 +2937,8 @@ async function run() {
     JSON.stringify(afterPurchase)
   );
 
+  await evaluate(`document.querySelector('#materials-list [data-action="edit-material"][data-id="${materialId}"]').click()`);
+  await sleep(300);
   await evaluate(`document.querySelector('[data-action="new-movement"][data-id="uso|${materialId}"]').click()`);
   await sleep(400);
   await evaluate(`(() => {
@@ -3492,6 +3503,14 @@ async function run() {
     realBacks.join(',') === 'clients,money,jobs,quotes,dashboard,dashboard',
     realBacks.join(',')
   );
+  // Dopo tante schermate i passi non superano la memoria del browser (50)
+  await evaluate(`state.navHistory = Array.from({ length: 50 }, () => ({ view: 'clients', scrollY: 0 }))`);
+  await realTap('.side-nav [data-nav="quotes"]');
+  await evaluate(`(() => { showView('dashboard'); state.navHistory = []; })()`);
+  const manySteps = await evaluate('backSteps');
+  const afterMany = await realBack();
+  check('Tasto indietro dopo 50 schermate: in Oggi avvisa e non ricarica l\'app',
+    manySteps <= 20 && afterMany === 'dashboard', manySteps + ' ' + afterMany);
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(200);
 
@@ -3605,7 +3624,7 @@ async function run() {
     JSON.stringify(themeMetro)
   );
 
-  // Nuovo aspetto: titolo una volta sola, menu "…" delle righe, Salva sempre in vista,
+  // Nuovo aspetto: titolo una volta sola, niente menu "…" nelle righe, Salva sempre in vista,
   // testi lunghi e importi grandi dentro lo schermo
   const look = [];
   for (const [width, height, mobile] of [[1366, 768, false], [1024, 768, false], [390, 844, true], [360, 740, true]]) {
@@ -3631,24 +3650,12 @@ async function run() {
       showView('quotes');
       await wait(250);
       [...document.querySelectorAll('.quote-card')].forEach((card) => {
-        const boxes = ['.row-main', '.row-date', '.row-status', '.row-money', '.card-tools'].map((s) => card.querySelector(s).getBoundingClientRect());
+        const boxes = ['.row-main', '.row-date', '.row-status', '.row-money', '.row-go'].map((s) => card.querySelector(s).getBoundingClientRect());
         const over = boxes.some((a, n) => boxes.some((b, m) => m > n &&
           Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1));
         say(!over, 'riga preventivo con parti sovrapposte');
       });
-      const menu = document.querySelector('.quote-card:last-child .row-menu');
-      const summary = menu.querySelector('summary');
-      summary.click();
-      await wait(250);
-      const items = [...menu.querySelectorAll('.qa-item')];
-      const r = menu.querySelector('.row-menu-list').getBoundingClientRect();
-      say(menu.open && r.left >= 0 && r.right <= ${width} && r.bottom <= innerHeight, 'menu fuori dallo schermo');
-      say(items.every((b) => b.textContent.trim()) && items.length > 2 && items[items.length - 1].dataset.action === 'delete-quote', 'Elimina non in fondo');
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      say(!menu.open && document.activeElement === summary, 'Esc non chiude il menu');
-      summary.click();
-      document.querySelector('#view-quotes h2').click();
-      say(!menu.open, 'il tocco fuori non chiude il menu');
+      say(!document.querySelector('.row-menu'), 'c’è ancora il menu "…"');
       openQuoteModal(state.quotes[2]);
       await wait(300);
       const s = document.querySelector('#quote-form [type="submit"]').getBoundingClientRect();
@@ -3662,6 +3669,118 @@ async function run() {
     })()`));
   }
   check('Nuovo aspetto: titolo unico, menu "…", Salva in vista e testi lunghi dentro lo schermo', look.length === 0, look.join(' | '));
+  await send('Emulation.clearDeviceMetricsOverride');
+
+  // Schede: si aprono toccando la riga in un punto qualsiasi, le azioni stanno
+  // dentro, X e Salva restano in vista anche scorrendo in fondo (tocchi veri)
+  const cards = [];
+  for (const [width, height, mobile] of [[1366, 768, false], [390, 844, true], [360, 740, true]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await sleep(250);
+    const say = (ok, text) => { if (!ok) cards.push(width + ': ' + text); };
+    const press = async (x, y) => {
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await sleep(300);
+    };
+    await evaluate(`(() => {
+      window.__salvati = [state.clients, state.quotes, state.jobs];
+      state.clients = [{ id: 'sc', name: 'Cliente Scheda', phones: ['+39 333 1234567'] }];
+      const lines = Array.from({ length: 12 }, () => ({ description: 'Voce', qty: 1, price: 10, vat: 22 }));
+      state.quotes = [{ id: 'sq', number: 'S/1', client_id: 'sc', status: 'Accettato', date: todayISO(), total: 146.4, lines, payments: [] }];
+      state.jobs = [{ id: 'sj', title: 'Lavoro scheda', client_id: 'sc', status: 'In corso', updated_at: todayISO() }];
+    })()`);
+    for (const [view, list, modal, wanted] of [
+      ['quotes', '#quotes-list', '#quote-modal', 'new-payment,create-job-from-quote,print-quote,duplicate-quote'],
+      ['jobs', '#jobs-list', '#job-modal', 'duplicate-job']]) {
+      await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
+      await sleep(250);
+      const row = await evaluate(`(() => {
+        const el = document.querySelector('${list} .row-open');
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, controls: el.querySelectorAll('button, a, select').length };
+      })()`);
+      say(row.controls === 1, view + ': pulsanti nella riga');
+      for (const [x, y] of [[row.left + 6, row.bottom - 5], [row.right - 14, (row.top + row.bottom) / 2]]) {
+        await press(x, y);
+        say(await evaluate(`!document.querySelector('${modal}').hidden`), view + ': la riga non si apre');
+        const inside = await evaluate(`(async () => {
+          const box = document.querySelector('${modal} .modal');
+          box.scrollTop = box.scrollHeight;
+          await new Promise((r) => setTimeout(r, 120));
+          const seen = (el) => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return r.top >= 0 && r.bottom <= innerHeight && el.contains(hit);
+          };
+          const x = box.querySelector('[data-close]').getBoundingClientRect();
+          return {
+            scrolls: box.scrollTop > 0 || box.scrollHeight <= box.clientHeight + 1,
+            closeSeen: seen(box.querySelector('[data-close]')), saveSeen: seen(box.querySelector('[type="submit"]')),
+            cancel: /Annulla/.test(box.textContent), remove: !box.querySelector('.modal-delete').hidden,
+            tools: [...box.querySelectorAll('.modal-tools [data-action]')].map((b) => b.dataset.action).join(','),
+            wide: box.scrollWidth > box.clientWidth + 1, x: x.left + x.width / 2, y: x.top + x.height / 2
+          };
+        })()`);
+        say(inside.scrolls && inside.closeSeen && inside.saveSeen && !inside.cancel && inside.remove && !inside.wide && inside.tools === wanted,
+          view + ': ' + JSON.stringify(inside));
+        await press(inside.x, inside.y);
+        say(await evaluate(`document.querySelector('${modal}').hidden`), view + ': la X non chiude');
+      }
+    }
+    // Con modifiche non salvate non si stampa la versione vecchia
+    const guard = await evaluate(`(async () => {
+      const print = window.print; let printed = 0; window.print = () => { printed += 1; };
+      openQuoteModal(state.quotes[0]);
+      document.querySelector('#quote-notes').value = 'Nota nuova';
+      document.querySelector('#quote-modal [data-action="print-quote"]').click();
+      await new Promise((r) => setTimeout(r, 200));
+      const changed = printed;
+      closeModal(document.querySelector('#quote-modal'));
+      openQuoteModal(state.quotes[0]);
+      document.querySelector('#quote-modal [data-action="print-quote"]').click();
+      await new Promise((r) => setTimeout(r, 200));
+      closeModal(document.querySelector('#quote-modal'));
+      window.print = print;
+      return changed + ',' + printed;
+    })()`);
+    say(guard === '0,1', 'stampa con modifiche non salvate: ' + guard);
+    await evaluate(`[state.clients, state.quotes, state.jobs] = window.__salvati; showView('settings')`);
+  }
+  check('Schede: la riga si apre ovunque, azioni dentro, X e Salva sempre in vista', cards.length === 0, cards.join(' | '));
+
+  // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
+  const tapColors = await evaluate(`(async () => {
+    const bad = new Set();
+    for (const view of ['dashboard', 'clients', 'quotes', 'jobs', 'calendar', 'money', 'warehouse', 'settings']) {
+      showView(view);
+      await new Promise((r) => setTimeout(r, 60));
+      document.querySelectorAll('button, a, article, select, input, label, summary').forEach((el) => {
+        if (getComputedStyle(el).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)') bad.add(view + ' ' + el.tagName + '.' + el.className);
+      });
+    }
+    return [...bad].slice(0, 5).join(' | ');
+  })()`);
+  check('Tocco: nessun rettangolo azzurro del telefono sulle schede e sui pulsanti', tapColors === '', tapColors);
+
+  // "Altro": si chiude toccando fuori (senza aprire altro) o scorrendo
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 500, deviceScaleFactor: 1, mobile: true });
+  await evaluate(`showView('settings'); window.scrollTo(0, 0)`);
+  await sleep(300);
+  const moreOpen = `document.querySelector('#bottom-menu').classList.contains('open')`;
+  const moreSteps = [];
+  await evaluate(`document.querySelector('#more-toggle').click()`);
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: 195, y: 60, button: 'left', clickCount: 1 });
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  await evaluate(`document.querySelector('#more-toggle').click()`);
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  await evaluate(`window.scrollBy(0, 120)`);
+  await sleep(300);
+  moreSteps.push(await evaluate(moreOpen));
+  check('Menu "Altro": si chiude toccando fuori o scorrendo', moreSteps.join(',') === 'true,false,true,false', moreSteps.join(','));
   await send('Emulation.clearDeviceMetricsOverride');
 
   // Chi aveva scelto un altro tema, o ha il telefono in modalità scura, trova Metro

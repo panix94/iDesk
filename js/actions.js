@@ -142,6 +142,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteApartment(id);
+      closeModal($('#apartment-modal'));
       renderCurrentView();
       toast('Appartamento eliminato.', 'success');
     } catch (err) {
@@ -257,6 +258,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteQuote(id);
+      closeModal($('#quote-modal'));
       renderCurrentView();
       toast('Preventivo eliminato.', 'success');
     } catch (err) {
@@ -400,6 +402,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteEntry(id);
+      closeModal($('#entry-modal'));
       renderCurrentView();
       toast('Registrazione eliminata.', 'success');
     } catch (err) {
@@ -431,6 +434,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteMaterial(id);
+      closeModal($('#material-modal'));
       renderCurrentView();
       toast('Materiale eliminato.', 'success');
     } catch (err) {
@@ -468,6 +472,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deletePriceItem(id);
+      closeModal($('#price-item-modal'));
       renderCurrentView();
       toast('Voce di listino eliminata.', 'success');
     } catch (err) {
@@ -521,6 +526,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteIntervention(id);
+      closeModal($('#intervention-modal'));
       renderCurrentView();
       const jobIdEl = $('#job-id');
       if (jobIdEl) renderJobInterventions(jobIdEl.value || '');
@@ -557,6 +563,7 @@ async function handleAction(action, id) {
     if (!ok) return;
     try {
       await Store.deleteJob(id);
+      closeModal($('#job-modal'));
       renderCurrentView();
       toast('Lavoro eliminato.', 'success');
     } catch (err) {

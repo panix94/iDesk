@@ -85,7 +85,7 @@
 .agenda .where svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 .agenda .where span { min-width: 0; overflow-wrap: anywhere; }
 .agenda .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.agenda-title, .job-title-btn {
+.agenda-title {
   border: 0;
   background: none;
   padding: 0;
@@ -94,7 +94,7 @@
   text-align: left;
   border-radius: 6px;
 }
-.agenda-title:hover, .job-title-btn:hover { color: var(--primary-ink); }
+.agenda-title:hover { color: var(--primary-ink); }
 
 /* Interventi in ritardo (sopra l'agenda) e prossimi (sotto) */
 #today-late { margin-bottom: 12px; padding-top: 8px; }
@@ -194,7 +194,7 @@
   .home-head { margin-bottom: 14px; }
   .home-actions { display: none; }
   .home-board .panel-top .link-btn,
-  .agenda-title, .job-title-btn { min-height: 44px; }
+  .agenda-title, .job .row-title { min-height: 44px; }
   .home-board { grid-template-columns: 1fr; gap: 14px; }
   .home-side { gap: 14px; }
   .jobs-panel { grid-column: auto; }

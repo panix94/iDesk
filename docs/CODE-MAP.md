@@ -120,7 +120,8 @@ Gli script sono caricati in quest'ordine:
 | Tema in uso | `js/theme.js` (nel `<head>`, prima dei CSS): `THEME_ACTIVE` (`metro`) e `applyTheme(tema)`; nessuna scelta per l'utente (ADR-012) |
 | Pagine pubbliche | `css/public.css`: stili di landing, Privacy, Termini e Guida/Aiuto |
 | Home "Oggi" | `css/home.css`: intestazione con data, griglia della home, agenda di oggi, "Da sollecitare", "Soldi del mese" con nastro, "Lavori aperti" |
-| Menu "…" delle righe | `rowMenu()` in `js/render.js`, `.row-menu` in `css/style.css`: azioni con la scritta, Elimina in fondo; sul telefono sale dal basso |
+| Righe che si aprono | `rowTitle()` in `js/render.js`, `.row-open` in `css/style.css`: tutta la riga è toccabile |
+| Azioni dentro le finestre | `setModalTools()` e `readyForTool()` in `js/modals.js`: `.modal-tools` in alto, `.modal-delete` in fondo; con modifiche non salvate si fermano |
 | Variabili e base | Colori, tipografia, reset |
 | Logo / Bottoni / Campi | Componenti riutilizzabili |
 | Struttura dell'app | Layout, sidebar, main, topbar |

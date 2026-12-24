@@ -187,8 +187,8 @@ function renderTodayJobs() {
   }
 
   box.innerHTML = open.map((j) => {
-    return '<article class="job">' +
-      '<h4><button type="button" class="job-title-btn" data-action="edit-job" data-id="' + esc(j.id) + '">' + esc(j.title || 'Lavoro') + '</button></h4>' +
+    return '<article class="job row-open">' +
+      '<h4>' + rowTitle(j.title || 'Lavoro', 'edit-job', j.id) + '</h4>' +
       '<p>' + esc(clientName(j.client_id)) + '</p>' +
       statusBadge(j.status || 'Da iniziare') +
     '</article>';

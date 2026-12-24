@@ -180,32 +180,13 @@ function statusBadge(status) {
   return '<span class="badge ' + (classes[status] || 'badge-gray') + '">' + esc(status) + '</span>';
 }
 
-/* Menu "…" delle righe: azioni meno usate, con la scritta, ed Eliminare in
-   fondo e staccato (UI-4, UI-5). items: { action, id, icon, label, danger } */
-const ICON_MORE = svgWrap('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>');
-
-function rowMenu(label, items) {
-  return '<details class="row-menu" name="row-menu">' +
-    '<summary class="icon-btn" aria-label="' + esc(label) + '" title="Altre azioni">' + ICON_MORE + '</summary>' +
-    '<div class="row-menu-list">' + items.filter(Boolean).map((i) =>
-      '<button type="button" class="qa-item' + (i.danger ? ' danger' : '') + '" data-action="' + i.action + '" data-id="' + esc(i.id) + '">' +
-        ICONS[i.icon] + esc(i.label) + '</button>').join('') +
-    '</div></details>';
+/* Riga che si apre toccandola in qualsiasi punto: il pulsante del titolo
+   copre tutta la riga (.row-title::after). Le azioni stanno dentro la
+   finestra che si apre (setModalTools in js/modals.js). */
+function rowTitle(text, action, id) {
+  return '<button type="button" class="row-title" data-action="' + action + '" data-id="' + esc(id) + '">' + esc(text) + '</button>';
 }
-
-/* Il menu si chiude scegliendo una voce, toccando fuori o con Esc. */
-document.addEventListener('click', (event) => {
-  $$('.row-menu[open]').forEach((menu) => {
-    if (!menu.contains(event.target) || event.target.closest('.row-menu-list')) menu.open = false;
-  });
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  $$('.row-menu[open]').forEach((menu) => {
-    menu.open = false;
-    menu.querySelector('summary').focus();
-  });
-});
+const ROW_GO = '<span class="row-go">' + ICONS.chevronRight + '</span>';
 
 function phoneHref(phone) {
   const clean = String(phone || '').replace(/[^\d+]/g, '');
@@ -423,7 +404,6 @@ function calendarDayListHtml(dateStr) {
       '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
       '<span class="card-tools">' +
         '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-        '<button type="button" class="icon-btn" data-action="edit-intervention" data-id="' + esc(i.id) + '" aria-label="Modifica intervento">' + ICONS.pencil + '</button>' +
         (job ? '<button type="button" class="link-btn" data-action="edit-job" data-id="' + esc(job.id) + '">Lavoro</button>' : '') +
       '</span>' +
     '</div>';
@@ -586,17 +566,10 @@ function renderMaterials() {
       const qty = Number(m.quantity || 0);
       const cost = Number(m.unit_cost || 0);
       const low = Number(m.reorder_level || 0) > 0 && qty <= Number(m.reorder_level || 0);
-      return '<div class="payment-row">' +
-        '<span class="m-main"><span class="m-name">' + esc(m.name) + (low ? ' <span class="chip wait">Sottoscorta</span>' : '') + '</span>' +
+      return '<div class="payment-row row-open">' +
+        '<span class="m-main"><span class="m-name">' + rowTitle(m.name, 'edit-material', m.id) + (low ? ' <span class="chip wait">Sottoscorta</span>' : '') + '</span>' +
         '<span class="m-meta">' + esc(formatQty(qty) + ' ' + (m.unit || 'pz')) + ' in magazzino · ' + esc(fmtMoney(cost)) + ' cad. · Valore ' + esc(fmtMoney(round2(qty * cost))) + (m.supplier ? ' · ' + esc(m.supplier) : '') + '</span></span>' +
-        '<span class="card-tools">' +
-          '<button type="button" class="btn small ghost" data-action="new-movement" data-id="acquisto|' + esc(m.id) + '">Compra</button>' +
-          '<button type="button" class="btn small ghost" data-action="new-movement" data-id="uso|' + esc(m.id) + '">Usa</button>' +
-          rowMenu('Altre azioni per ' + m.name, [
-            { action: 'edit-material', id: m.id, icon: 'pencil', label: 'Modifica' },
-            { action: 'delete-material', id: m.id, icon: 'trash', label: 'Elimina', danger: true }
-          ]) +
-        '</span>' +
+        ROW_GO +
       '</div>';
     }).join('');
   }
@@ -669,22 +642,14 @@ function renderMoney() {
   list.innerHTML = filtered.map((r) => {
     const job = jobById(r.job_id);
     const sign = r.kind === 'entrata' ? '+' : '−';
-    return '<div class="payment-row money-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(r.description || r.category || 'Movimento') + '</span> ' +
+    /* Un acquisto di materiale non si modifica da qui: la riga non si apre */
+    const title = r.description || r.category || 'Movimento';
+    const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : null);
+    return '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
+      '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
       '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
       '<span class="m-amt' + (r.kind === 'entrata' ? ' in' : '') + '">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
-      '<span class="card-tools">' +
-        (r.source === 'manual'
-          ? rowMenu('Altre azioni per ' + (r.description || 'il movimento'), [
-            { action: 'edit-entry', id: r.id, icon: 'pencil', label: 'Modifica' },
-            { action: 'delete-entry', id: r.id, icon: 'trash', label: 'Elimina', danger: true }
-          ])
-          : (r.source === 'quote'
-            ? rowMenu('Altre azioni per ' + (r.description || 'il pagamento'), [
-              { action: 'edit-quote', id: r.quote_id, icon: 'file', label: 'Apri il preventivo' }
-            ])
-            : '')) +
-      '</span>' +
+      (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
   }).join('');
 }
@@ -859,9 +824,9 @@ function renderClientDetail() {
     ? apartments.map((a) => {
       const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
       const subParts = [a.address, a.city, a.postal_code].filter(Boolean).join(', ');
-      return '<div class="apt-row">' +
+      return '<div class="apt-row row-open">' +
         '<div>' +
-          '<strong>' + esc(titleLine) + '</strong>' +
+          rowTitle(titleLine, 'edit-apartment', a.id) +
           (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
           (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
           '<div class="apt-badges">' + apartmentBadge(a) +
@@ -870,12 +835,7 @@ function renderClientDetail() {
               : '') +
           '</div>' +
         '</div>' +
-        '<div class="card-tools">' +
-          rowMenu('Altre azioni per ' + titleLine, [
-            { action: 'edit-apartment', id: a.id, icon: 'pencil', label: 'Modifica' },
-            { action: 'delete-apartment', id: a.id, icon: 'trash', label: 'Elimina', danger: true }
-          ]) +
-        '</div>' +
+        ROW_GO +
       '</div>';
     }).join('')
     : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
@@ -1010,23 +970,10 @@ function renderQuotes() {
     const paid = quotePaidTotal(q);
     const remaining = quoteRemaining(q);
     const accepted = q.status === 'Accettato';
-    const linkedJob = accepted ? jobFromQuote(q.id) : null;
-    const waHref = q.status === 'Inviato' ? quoteWhatsAppHref(q) : '';
     const apartment = apartmentName(q.apartment_id);
-    /* In vista solo il passo successivo; il resto sta nel menu "…". */
-    let next = '';
-    if (waHref) {
-      next = '<a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a>';
-    } else if (accepted && !linkedJob) {
-      next = '<button type="button" class="btn small ghost" data-action="create-job-from-quote" data-id="' + esc(q.id) + '">' + ICONS.briefcase + ' Crea lavoro</button>';
-    } else if (accepted && remaining > 0) {
-      next = '<button type="button" class="btn small ghost" data-action="new-payment" data-id="' + esc(q.id) + '">' + ICONS.euro + ' Pagamento</button>';
-    } else {
-      next = '<button type="button" class="btn small ghost" data-action="print-quote" data-id="' + esc(q.id) + '">' + ICONS.print + ' Stampa / PDF</button>';
-    }
-    return '<article class="quote-card">' +
+    return '<article class="quote-card row-open">' +
       '<div class="row-main">' +
-        '<button type="button" class="row-title" data-action="edit-quote" data-id="' + esc(q.id) + '">' + esc(clientName(q.client_id)) + '</button>' +
+        rowTitle(clientName(q.client_id), 'edit-quote', q.id) +
         '<p class="row-sub">N. ' + esc(q.number || '—') + (apartment ? ' · ' + esc(apartment) : '') + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
       '</div>' +
       '<p class="row-date">' + esc(fmtDate(q.date)) + '</p>' +
@@ -1037,16 +984,7 @@ function renderQuotes() {
           ? '<p class="row-sub">' + (remaining <= 0 && paid > 0 ? 'Pagato tutto' : 'Mancano ' + esc(fmtMoney(remaining))) + '</p>'
           : '') +
       '</div>' +
-      '<div class="card-tools">' + next +
-        rowMenu('Altre azioni per il preventivo ' + (q.number || ''), [
-          { action: 'edit-quote', id: q.id, icon: 'pencil', label: 'Modifica' },
-          accepted && remaining > 0 && !linkedJob ? { action: 'new-payment', id: q.id, icon: 'euro', label: 'Registra un pagamento' } : null,
-          linkedJob ? { action: 'edit-job', id: linkedJob.id, icon: 'briefcase', label: 'Apri il lavoro' } : null,
-          { action: 'print-quote', id: q.id, icon: 'print', label: 'Stampa / PDF' },
-          { action: 'duplicate-quote', id: q.id, icon: 'copy', label: 'Duplica' },
-          { action: 'delete-quote', id: q.id, icon: 'trash', label: 'Elimina', danger: true }
-        ]) +
-      '</div>' +
+      ROW_GO +
     '</article>';
   }).join('');
 }
@@ -1118,7 +1056,6 @@ function renderJobs() {
     const nextInterv = nextInterventionForJob(j.id);
     const workDiff = nextInterv ? interventionDiffDays(nextInterv.date) : null;
 
-    const statusClass = j.status === 'Completato' ? 'is-done' : (j.status === 'In corso' ? 'is-now' : '');
     const apartment = apartmentName(j.apartment_id);
     let when = '<span class="row-sub">Nessun intervento</span>';
     if (nextInterv) {
@@ -1129,9 +1066,9 @@ function renderJobs() {
       when = '<span class="row-sub">Interventi completati: ' + doneIntervs + ' su ' + allIntervs.length + '</span>';
     }
 
-    return '<article class="job-card">' +
+    return '<article class="job-card row-open">' +
       '<div class="row-main">' +
-        '<button type="button" class="row-title" data-action="edit-job" data-id="' + esc(j.id) + '">' + esc(j.title) + '</button>' +
+        rowTitle(j.title, 'edit-job', j.id) +
         '<p class="row-sub">' + esc(clientName(j.client_id)) +
           (apartment ? ' · ' + esc(apartment) : '') +
           (linkedQuote ? ' · da preventivo n. ' + esc(linkedQuote.number || '—') : '') +
@@ -1143,18 +1080,8 @@ function renderJobs() {
           : '') +
       '</div>' +
       '<p class="row-when">' + when + '</p>' +
-      '<select class="status-select ' + statusClass + '" data-job-status data-id="' + esc(j.id) + '" aria-label="Avanzamento di ' + esc(j.title) + '">' +
-        ['Da iniziare', 'In corso', 'Completato'].map((s) =>
-          '<option value="' + s + '"' + (j.status === s ? ' selected' : '') + '>' + s + '</option>'
-        ).join('') +
-      '</select>' +
-      '<div class="card-tools">' +
-        rowMenu('Altre azioni per il lavoro ' + j.title, [
-          { action: 'edit-job', id: j.id, icon: 'pencil', label: 'Modifica' },
-          { action: 'duplicate-job', id: j.id, icon: 'copy', label: 'Duplica' },
-          { action: 'delete-job', id: j.id, icon: 'trash', label: 'Elimina', danger: true }
-        ]) +
-      '</div>' +
+      '<div class="row-status">' + statusBadge(j.status) + '</div>' +
+      ROW_GO +
     '</article>';
   }).join('');
 }
@@ -1170,15 +1097,10 @@ function renderPriceItems() {
   }
   list.innerHTML = state.priceItems.map((item) => {
     const normalized = normalizePriceItem(item);
-    return '<div class="payment-row">' +
-      '<span class="m-main"><span class="m-name">' + esc(item.description || 'Voce di listino') + '</span>' +
+    return '<div class="payment-row row-open">' +
+      '<span class="m-main"><span class="m-name">' + rowTitle(item.description || 'Voce di listino', 'edit-price-item', item.id) + '</span>' +
       '<span class="m-meta">' + esc(fmtMoney(normalized.price)) + ' cad. · IVA ' + esc(normalized.vat) + '%' + (normalized.notes ? ' · ' + esc(normalized.notes) : '') + '</span></span>' +
-      '<span class="card-tools">' +
-        rowMenu('Altre azioni per ' + (item.description || 'la voce'), [
-          { action: 'edit-price-item', id: item.id, icon: 'pencil', label: 'Modifica' },
-          { action: 'delete-price-item', id: item.id, icon: 'trash', label: 'Elimina', danger: true }
-        ]) +
-      '</span>' +
+      ROW_GO +
     '</div>';
   }).join('');
 }

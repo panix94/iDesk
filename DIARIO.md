@@ -2554,6 +2554,28 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Schede che si aprono, menu Altro, tocco
+
+**Obiettivo:** richieste dell'utente dopo la prima versione: card che si aprono, azioni dentro, X e Salva fissi, niente Annulla; "Altro" che si chiude toccando o scorrendo; via il rettangolo azzurro; proposte per logo e schermate.
+
+**Modifiche:**
+- `js/render.js`, `js/home.js`, `css/` - righe apribili ovunque (`rowTitle`, `.row-open`) in preventivi, lavori, soldi, magazzino, listino, appartamenti, interventi e Oggi; tolto il menu "…" della voce precedente.
+- `index.html`, `js/modals.js`, `js/actions.js` - azioni dentro le finestre (`setModalTools`), Elimina in fondo, tolto Annulla dai moduli; eliminando si chiude la finestra. Resta Annulla nelle richieste di conferma.
+- `js/events.js` - "Altro" e "+" si chiudono toccando fuori o scorrendo; tasto indietro con al massimo 20 passi.
+- `tests/smoke.mjs` - 4 controlli nuovi; 6 prove esistenti ora aprono prima la scheda, perché i pulsanti sono stati spostati lì su richiesta dell'utente. Nomi dei controlli invariati.
+
+**Scelte:** stampa, duplica e pagamenti usano i dati salvati: con modifiche in corso l'app si ferma e chiede di salvare. Lo stato di un lavoro si cambia nella scheda, non più dall'elenco.
+
+**Problemi:** la prima correzione del tasto indietro aveva un errore: dopo molte schermate superava i 50 passi ricordati dal browser. Riprodotto (53 passi, uscita bloccata), corretto e coperto da un controllo.
+
+**Test:** smoke locale **161/161**, «Parte cloud saltata» in locale. Preventivo di 90 righe stampato dalla scheda aperta: 5 pagine, come da scheda chiusa. Foto guardate a 1366, 390 e 360 px.
+
+**Pubblicazione:** nessuna. Ramo `feat/nuovo-aspetto`, in attesa dell'utente.
+
+**Prossimo:** l'utente sceglie logo e schermate; poi revisione e `sh tests/pubblica.sh`.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

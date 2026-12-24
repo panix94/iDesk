@@ -34,6 +34,12 @@ function onDocumentClick(event) {
     return;
   }
 
+  const tool = event.target.closest('.modal-tools > *');
+  if (tool && !readyForTool(tool)) {
+    event.preventDefault();
+    return;
+  }
+
   const actionEl = event.target.closest('[data-action]');
   if (actionEl) {
     event.preventDefault();
@@ -104,7 +110,7 @@ function onDocumentInput(event) {
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
 }
 
-async function onDocumentChange(event) {
+function onDocumentChange(event) {
   if (event.target.id === 'quote-client') {
     fillApartmentSelect($('#quote-apartment'), event.target.value, '');
   }
@@ -113,23 +119,6 @@ async function onDocumentChange(event) {
   }
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
-
-  const select = event.target.closest('[data-job-status]');
-  if (!select) return;
-
-  const id = select.getAttribute('data-id');
-  select.disabled = true;
-
-  try {
-    await Store.updateJobStatus(id, select.value);
-    renderCurrentView();
-    toast('Avanzamento aggiornato.', 'success');
-  } catch (err) {
-    console.error(err);
-    toast(friendlyError(err), 'error');
-  } finally {
-    select.disabled = false;
-  }
 }
 
 /* Ondina al tocco sui pulsanti "a pressione" (scelta del 15 dicembre 2026):
@@ -237,6 +226,21 @@ function bindMoreAndQuick() {
     if (target.closest && (target.closest('#quick-menu') || target.closest('#quick-open'))) return;
     setQuickMenu(false);
   });
+  /* "Altro" e "+" si chiudono toccando fuori o scorrendo la pagina. Quel
+     tocco serve solo a chiudere: non apre la riga che sta sotto il dito. */
+  const barMenuOpen = () => (box && box.classList.contains('open')) || ($('#quick-menu') && !$('#quick-menu').hidden);
+  const outsideBar = (target) => !(target.closest && target.closest('#bottom-menu, #quick-menu'));
+  const closeBarMenus = () => { setMoreSheet(false); setQuickMenu(false); };
+  document.addEventListener('click', (event) => {
+    if (!barMenuOpen() || !outsideBar(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeBarMenus();
+  }, true);
+  window.addEventListener('scroll', () => { if (barMenuOpen()) closeBarMenus(); }, { passive: true });
+  document.addEventListener('touchmove', (event) => {
+    if (barMenuOpen() && outsideBar(event.target)) closeBarMenus();
+  }, { passive: true });
   const grab = $('.sheet-grab');
   if (grab) grab.addEventListener('click', () => setMoreSheet(false));
 
@@ -308,6 +312,9 @@ function bindMoreAndQuick() {
    La schermata a cui tornare sta in navHistory; i moduli non ci stanno,
    quindi indietro non riapre mai un modulo salvato. Il ritorno è leggero:
    se i dati non sono cambiati la schermata riappare com'era. */
+/* Il browser ricorda 50 passi in tutto e butta i più vecchi: restando sotto,
+   la pagina d'ingresso non si perde e si esce sempre nel punto giusto. */
+const MAX_BACK_STEPS = 20;
 let backSteps = 0;
 let droppingSteps = false;
 let exitingByBack = false;
@@ -321,7 +328,8 @@ function stepOf(historyState) {
 function addBackSteps() {
   const appEl = $('#app');
   if (!appEl || appEl.hidden) return;
-  const needed = state.navHistory.length + $$('.modal-backdrop').filter((m) => !m.hidden).length + 3;
+  const open = state.navHistory.length + $$('.modal-backdrop').filter((m) => !m.hidden).length;
+  const needed = Math.min(open + 3, MAX_BACK_STEPS);
   try {
     while (backSteps < needed) {
       history.pushState({ ideskStep: backSteps + 1 }, '', location.href);
@@ -351,11 +359,9 @@ function handleBackButton() {
   if (forward) return;
 
   /* 1) Menu aperto: chiudilo */
-  const menus = $$('.row-menu[open]');
   const quick = $('#quick-menu');
   const sheet = $('#bottom-menu');
-  if (menus.length || (quick && !quick.hidden) || (sheet && sheet.classList.contains('open'))) {
-    menus.forEach((menu) => { menu.open = false; });
+  if ((quick && !quick.hidden) || (sheet && sheet.classList.contains('open'))) {
     setQuickMenu(false);
     setMoreSheet(false);
     return;
