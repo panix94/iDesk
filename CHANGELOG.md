@@ -7,6 +7,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Apertura veloce** (passo 0.8d): iDesk si apre subito dalla copia salvata,
+  anche con poco segnale. La versione nuova si scarica da sola e compare
+  "Nuova versione disponibile, Aggiorna".
 - **Orari degli interventi** (passo 2.1b): inizio, fine, "Tutto il giorno" e
   "Assegnato a". In agenda ogni intervento occupa le sue ore.
 - **Orari veri degli interventi, solo database** (passo 2.1a): inizio, fine,

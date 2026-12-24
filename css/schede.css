@@ -85,3 +85,17 @@
 .hours-pair[hidden] { display: none; }
 .check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
 .check-row input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+
+/* ---------- Nuova versione disponibile ---------- */
+/* Sotto le finestre aperte: non si aggiorna a metà di un modulo */
+.update-banner {
+  position: fixed; right: 24px; bottom: 24px; z-index: 35;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 10px 10px 18px; border-radius: 6px;
+  background: #1f262e; color: #fff; font-weight: 600;
+}
+.update-banner[hidden] { display: none; }
+@media (max-width: 768px) {
+  .update-banner { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media print { .update-banner { display: none; } }

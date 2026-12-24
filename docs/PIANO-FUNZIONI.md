@@ -69,6 +69,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.8a | Libreria Supabase a versione bloccata e disponibile offline (DT-6) | fatto (24 dicembre 2026) |
 | 0.8b | Content-Security-Policy (DT-15) | fatto (24 dicembre 2026) |
 | 0.8c | Password minima di 8 caratteri (DT-15) | fatto (24 dicembre 2026) |
+| 0.8d | Apertura veloce dalla copia salvata e avviso "Nuova versione disponibile" (PWA-3) | fatto (24 dicembre 2026) |
 | **1** | Struttura cliente → immobile → lavoro → preventivi | da fare |
 | **2** | Interventi e agenda | da fare |
 | 2.1a | Orari veri degli interventi: solo database | fatto (24 dicembre 2026) |

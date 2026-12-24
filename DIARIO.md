@@ -2882,6 +2882,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8d: apertura veloce anche con poco segnale
+
+**Obiettivo:** iDesk aspettava internet per ogni file a ogni apertura. Misurato con un server rallentato di 4 secondi: 20 secondi per aprirsi. Spiega bene, ma non lo dimostra, l'apertura oltre i 25 secondi vista una volta dopo la pubblicazione della v78.
+
+**Modifiche:**
+- `service-worker.js` - prima la copia salvata della propria versione. I file nuovi si scaricano con la versione nell'indirizzo, per non salvare copie vecchie; se ne manca uno resta la versione di prima.
+- `js/auth.js` (`watchUpdates`), `index.html`, `css/schede.css` - avviso "Nuova versione disponibile" con il pulsante Aggiorna, sotto le finestre aperte per non interrompere un modulo. Senza premere, la versione nuova parte quando iDesk viene chiusa del tutto.
+- `docs/PIANO-FUNZIONI.md` - passo 0.8d aggiunto: lo chiede la regola PWA-3, non era ancora in elenco.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Prove in Chrome con aggiornamenti veri:** passaggio da v78, server lento 4 secondi (71 ms), senza rete, file mancante, Aggiorna premuto, app chiusa e riaperta: tutte riuscite. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

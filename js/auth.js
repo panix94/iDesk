@@ -800,9 +800,29 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (!location.protocol.startsWith('http')) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch((err) => {
+    navigator.serviceWorker.register('service-worker.js').then(watchUpdates).catch((err) => {
       console.warn('Service worker non attivo:', err);
     });
+  });
+}
+
+/* Una versione nuova si scarica da sola in sottofondo; quando è pronta lo dico.
+   Alla prima visita non c'è niente da aggiornare (nessun controller). */
+function watchUpdates(registration) {
+  const ready = () => {
+    if (registration.waiting && navigator.serviceWorker.controller) $('#update-banner').hidden = false;
+  };
+  ready();
+  registration.addEventListener('updatefound', () => {
+    const worker = registration.installing;
+    if (worker) worker.addEventListener('statechange', ready);
+  });
+  $('#btn-update').addEventListener('click', () => {
+    $('#btn-update').disabled = true;
+    /* Già partita da un'altra finestra: basta ricaricare */
+    if (!registration.waiting) { location.reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    registration.waiting.postMessage('aggiorna');
   });
 }
 

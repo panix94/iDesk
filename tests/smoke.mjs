@@ -1953,6 +1953,79 @@ async function run() {
       library.size > 100000 && library.intact,
     JSON.stringify(library));
 
+  // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
+  // Il service worker vero gira qui con una rete finta che non risponde mai.
+  const worker = await (async () => {
+    const bad = [];
+    const on = {};
+    const scope = 'https://prova.test/iDesk/';
+    const stores = new Map();
+    const open = async (name) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const files = stores.get(name);
+      return { match: async (key) => files.get(key), put: async (key, value) => { files.set(key, value); }, add: async (r) => { files.set(r.url, 'libreria'); } };
+    };
+    let skipped = 0;
+    let network = async (address) => new Response(address);
+    const self = { registration: { scope }, location: { origin: 'https://prova.test' }, clients: { claim: async () => {} },
+      skipWaiting: () => { skipped++; }, addEventListener: (type, fn) => { on[type] = fn; } };
+    new Function('self', 'caches', 'fetch', 'Request', workerSource)(self, { open, keys: async () => [...stores.keys()], delete: async (k) => stores.delete(k) },
+      (...args) => network(...args), class { constructor(url) { this.url = url; } });
+    const wait = async (type, extra) => { let work; on[type]({ ...extra, waitUntil: (p) => { work = p; } }); await work; };
+    const ask = async (url, mode) => {
+      let answer;
+      on.fetch({ request: { method: 'GET', url, mode }, respondWith: (p) => { answer = p; } });
+      const got = await Promise.race([answer, new Promise((r) => setTimeout(() => r(null), 300))]);
+      return got ? got.text() : 'in attesa';
+    };
+    await wait('install');
+    const name = [...stores.keys()][0];
+    if (skipped) bad.push('la versione nuova parte senza chiedere');
+    await (await open('idesk-altra')).put(scope + 'js/utils.js', new Response('altra versione'));
+    network = () => new Promise(() => {});
+    if (await ask(scope + 'js/utils.js') !== scope + 'js/utils.js?v=' + name) bad.push('file non preso dalla sua copia');
+    if (!(await ask(scope + '?code=abc', 'navigate')).includes('index.html')) bad.push('pagina con ?code');
+    if (!(await ask(scope + 'aiuto.html?x=1', 'navigate')).includes('aiuto.html')) bad.push('aiuto con ?x');
+    on.message({ data: 'altro' });
+    if (skipped) bad.push('messaggio estraneo accettato');
+    on.message({ data: 'aggiorna' });
+    if (skipped !== 1) bad.push('Aggiorna non fa partire la versione nuova');
+    await wait('activate');
+    if ([...stores.keys()].join() !== name) bad.push('copie vecchie rimaste');
+    network = async () => new Response('', { status: 503 });
+    if (await wait('install').then(() => true, () => false)) bad.push('installata con file mancanti');
+    return bad.join(' | ');
+  })();
+  const updateNotice = await evaluate(`(async () => {
+    const bad = [];
+    const banner = document.querySelector('#update-banner');
+    const button = document.querySelector('#btn-update');
+    if (!banner.hidden) bad.push('avviso alla prima visita');
+    const copy = button.cloneNode(true);
+    button.replaceWith(copy);
+    const sent = [];
+    const registration = { waiting: { postMessage: (m) => sent.push(m) }, addEventListener() {} };
+    const controller = (value) => Object.defineProperty(navigator.serviceWorker, 'controller', { configurable: true, value });
+    controller(null);
+    watchUpdates(registration);
+    if (!banner.hidden) bad.push('avviso senza una versione precedente');
+    const clean = button.cloneNode(true);
+    copy.replaceWith(clean);
+    controller({});
+    watchUpdates(registration);
+    if (banner.hidden || !banner.textContent.includes('Nuova versione disponibile')) bad.push('avviso assente');
+    if (Number(getComputedStyle(banner).zIndex) >= Number(getComputedStyle(document.querySelector('.modal-backdrop')).zIndex)) bad.push('avviso sopra le finestre');
+    navigator.serviceWorker.addEventListener = () => {};
+    clean.click();
+    if (sent.join() !== 'aggiorna' || !clean.disabled) bad.push('pulsante: ' + sent.join());
+    delete navigator.serviceWorker.addEventListener;
+    delete navigator.serviceWorker.controller;
+    clean.replaceWith(button);
+    banner.hidden = true;
+    return bad.join(' | ');
+  })()`);
+  check('Apertura dalla copia salvata; la versione nuova si annuncia e parte solo con Aggiorna', worker === '' && updateNotice === '', worker + ' / ' + updateNotice);
+
   // Passo 0.8b: Content-Security-Policy (DT-15, SIC-12)
   const csp = await evaluate(`(async () => {
     const policyOf = (doc) => (doc.querySelector('meta[http-equiv="Content-Security-Policy"]') || { content: '' }).content;

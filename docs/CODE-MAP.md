@@ -148,9 +148,10 @@ Gli script sono caricati in quest'ordine:
 |---|---|
 | `CACHE_NAME` | Va incrementato a ogni modifica dell'app shell |
 | `FILES` | Elenco dei file da salvare alla prima visita |
-| `install` | Scarica i file e attiva subito la nuova versione |
+| `install` | Scarica tutti i file con `?v=versione`; se ne manca uno resta la versione di prima. Poi aspetta |
+| `message` | `aggiorna`: attiva la versione nuova (`watchUpdates` in `js/auth.js`) |
 | `activate` | Cancella le cache vecchie |
-| `fetch` | Network-first, fallback alla cache |
+| `fetch` | Prima la copia della propria versione, poi internet |
 
 ## 5. `supabase/schema.sql`
 
