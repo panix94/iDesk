@@ -2517,8 +2517,8 @@ async function run() {
     };
     state.interventions.push(fake);
     renderDashboard();
-    const text = document.querySelector('#today-agenda').textContent;
-    const items = document.querySelectorAll('#today-agenda .agenda li').length;
+    const text = document.querySelector('#view-dashboard').textContent;
+    const items = document.querySelectorAll('#today-agenda .agenda li, #today-later .agenda li').length;
     state.interventions = state.interventions.filter((i) => i.id !== 'test-annullato');
     renderDashboard();
     return { hidden: !text.includes('Intervento annullato'), items };
@@ -2626,7 +2626,7 @@ async function run() {
   })()`);
   check(
     'Calendario: titolo e filtri in alto, attività nel giorno che apre la scheda intervento',
-    calendarTop.title === 'Calendario' && calendarTop.right && !calendarTop.oldText && !calendarTop.detail &&
+    calendarTop.title === 'Agenda' && calendarTop.right && !calendarTop.oldText && !calendarTop.detail &&
       calendarTop.inDay && calendarTop.modal && calendarTop.modalTitle === 'Primo sopralluogo' &&
       calendarTop.mode === 'month' && calendarTop.hiddenElsewhere && calendarTop.dayMode === 'day' && calendarTop.newBtn,
     JSON.stringify(calendarTop)
@@ -2858,7 +2858,7 @@ async function run() {
   await sleep(200);
   check(
     'Home Oggi: pulsanti "Nuovo…" su PC, sul telefono tutto toccabile (44 px)',
-    homeTouch[0].actions === 3 && !homeTouch[0].overflow &&
+    homeTouch[0].actions === 2 && !homeTouch[0].overflow &&
       homeTouch[1].actions === 0 && homeTouch[1].small.length === 0 && !homeTouch[1].overflow,
     JSON.stringify(homeTouch)
   );
@@ -3346,7 +3346,8 @@ async function run() {
     JSON.stringify(brandCheck) + ' manifest=' + manifestTheme
   );
 
-  // Menu telefono: Oggi, Clienti, "+" al centro (azioni rapide), Preventivi, Altro
+  // Menu telefono (disegni scelti dall'utente il 24 dicembre 2026):
+  // Oggi, Agenda, "+" al centro (azioni rapide), Lavori, Altro
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400);
   const mobileNav = await evaluate(`(() => {
@@ -3365,11 +3366,11 @@ async function run() {
   })()`);
   check(
     'Menu telefono: Oggi, Clienti, + al centro, Preventivi, Altro; resto in Altro',
-    mobileNav.order.join(',') === 'dashboard,clients,quick-open,quotes,more-toggle' &&
-      mobileNav.bar.join(',') === 'dashboard,clients,quotes' &&
-      mobileNav.sheet.includes('jobs') && mobileNav.sheet.includes('calendar') && mobileNav.sheet.includes('money') &&
+    mobileNav.order.join(',') === 'dashboard,calendar,quick-open,jobs,more-toggle' &&
+      mobileNav.bar.join(',') === 'dashboard,calendar,jobs' &&
+      mobileNav.sheet.includes('quotes') && mobileNav.sheet.includes('clients') && mobileNav.sheet.includes('money') &&
       mobileNav.sheet.includes('warehouse') && mobileNav.sheet.includes('settings') &&
-      !mobileNav.sheet.includes('dashboard') && !mobileNav.sheet.includes('clients') && !mobileNav.sheet.includes('quotes') &&
+      !mobileNav.sheet.includes('dashboard') && !mobileNav.sheet.includes('calendar') && !mobileNav.sheet.includes('jobs') &&
       mobileNav.plus.w === 54 && mobileNav.plus.h === 54 && mobileNav.plus.centerDiff <= 2 &&
       mobileNav.oneRow && !mobileNav.oldFab,
     JSON.stringify(mobileNav)
@@ -3690,8 +3691,8 @@ async function run() {
       state.jobs = [{ id: 'sj', title: 'Lavoro scheda', client_id: 'sc', status: 'In corso', updated_at: todayISO() }];
     })()`);
     for (const [view, list, modal, wanted] of [
-      ['quotes', '#quotes-list', '#quote-modal', 'new-payment,create-job-from-quote,print-quote,duplicate-quote'],
-      ['jobs', '#jobs-list', '#job-modal', 'duplicate-job']]) {
+      ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
+      ['jobs', '#jobs-list', '#job-modal', 'job-photo,duplicate-job,edit-card']]) {
       await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
       await sleep(250);
       const row = await evaluate(`(() => {
@@ -3712,16 +3713,24 @@ async function run() {
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             return r.top >= 0 && r.bottom <= innerHeight && el.contains(hit);
           };
+          // Prima la scheda da leggere, con X e Modifica in vista; poi il modulo con X e Salva
+          const edit = box.querySelector('[data-action="edit-card"]');
+          const readSeen = seen(box.querySelector('[data-close]')) && seen(edit) && !box.querySelector('[type="submit"]').offsetParent;
+          const tools = [...box.querySelectorAll('.modal-tools [data-action], .view-actions [data-action]')].map((b) => b.dataset.action).join(',');
+          edit.click();
+          box.scrollTop = box.scrollHeight;
+          await new Promise((r) => setTimeout(r, 120));
           const x = box.querySelector('[data-close]').getBoundingClientRect();
           return {
+            readSeen,
             scrolls: box.scrollTop > 0 || box.scrollHeight <= box.clientHeight + 1,
             closeSeen: seen(box.querySelector('[data-close]')), saveSeen: seen(box.querySelector('[type="submit"]')),
             cancel: /Annulla/.test(box.textContent), remove: !box.querySelector('.modal-delete').hidden,
-            tools: [...box.querySelectorAll('.modal-tools [data-action]')].map((b) => b.dataset.action).join(','),
+            tools,
             wide: box.scrollWidth > box.clientWidth + 1, x: x.left + x.width / 2, y: x.top + x.height / 2
           };
         })()`);
-        say(inside.scrolls && inside.closeSeen && inside.saveSeen && !inside.cancel && inside.remove && !inside.wide && inside.tools === wanted,
+        say(inside.readSeen && inside.scrolls && inside.closeSeen && inside.saveSeen && !inside.cancel && inside.remove && !inside.wide && inside.tools === wanted,
           view + ': ' + JSON.stringify(inside));
         await press(inside.x, inside.y);
         say(await evaluate(`document.querySelector('${modal}').hidden`), view + ': la X non chiude');
@@ -3747,6 +3756,67 @@ async function run() {
     await evaluate(`[state.clients, state.quotes, state.jobs] = window.__salvati; showView('settings')`);
   }
   check('Schede: la riga si apre ovunque, azioni dentro, X e Salva sempre in vista', cards.length === 0, cards.join(' | '));
+
+  // Scheda da leggere, Oggi, Cerca e settimana a ore: dati giusti, testo sicuro
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  const newScreens = await evaluate(`(async () => {
+    const keep = ['clients', 'quotes', 'jobs', 'interventions', 'materialMovements', 'entries', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const t = (s) => (document.querySelector(s) || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim();
+    const bad = [];
+    const say = (ok, what) => { if (!ok) bad.push(what); };
+    const evil = '<img src=x>';
+    const mk = (id, time, status) => ({ id, job_id: 'nj', title: 'Att ' + id, date: todayISO(), time, status, notes: '' });
+    state.clients = [{ id: 'nc', name: 'Rossi ' + evil, phones: ['+39 333 1234567'], address: 'Via Roma 1' }];
+    state.quotes = [{ id: 'nq', number: 'N/1', client_id: 'nc', status: 'Accettato', date: todayISO(), total: 122, notes: evil,
+      lines: [{ description: 'Porta ' + evil, qty: 2, price: 50, vat: 22 }], payments: [{ amount: 22, date: todayISO() }] }];
+    state.jobs = [{ id: 'nj', title: 'Cucina ' + evil, client_id: 'nc', quote_id: 'nq', status: 'In corso', notes: evil, updated_at: todayISO() }];
+    state.entries = [{ id: 'ne', kind: 'spesa', amount: 30, date: todayISO(), category: 'Varie', job_id: 'nj' }];
+    state.materialMovements = [{ id: 'nm', kind: 'uso', quantity: -2, unit_cost: 10, job_id: 'nj', date: todayISO() }];
+    state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'In corso'), mk('c', '15:00', 'Programmato')];
+    showView('dashboard');
+    say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Intervento finito'), 'adesso: ' + t('#today-agenda'));
+    say(t('#today-later').includes('Att a') && t('#today-later').includes('Att c') && !t('#today-later').includes('Att b'), 'dopo: ' + t('#today-later'));
+    say(document.querySelector('#today-todo').hidden, 'da sistemare vuoto visibile');
+    openQuoteModal(state.quotes[0]);
+    const quoteText = t('#quote-modal .view-top') + t('#quote-modal .view-body');
+    say(/122,00/.test(quoteText) && /Mancano 100,00/.test(quoteText) && quoteText.includes('Porta <img'), 'preventivo: ' + quoteText);
+    state.quotes[0].payments.push({ amount: 100, date: todayISO() });
+    renderCurrentView();
+    say(t('#quote-modal .view-top').includes('Pagato tutto'), 'scheda non aggiornata dopo il pagamento');
+    document.querySelector('#quote-modal [data-action="edit-card"]').click();
+    say(document.querySelector('#quote-notes').offsetParent && document.querySelector('#quote-notes').value === evil, 'Modifica non apre il modulo');
+    closeModal(document.querySelector('#quote-modal'));
+    openJobModal(state.jobs[0]);
+    const jobText = t('#job-modal .view-body');
+    say(/20,00 € \\+ 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
+    say(t('#job-modal .view-actions').includes('Intervento finito'), 'azione del lavoro');
+    closeModal(document.querySelector('#job-modal'));
+    openSearch();
+    const input = document.querySelector('#search-text');
+    const find = (v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelectorAll('.search-hit').length; };
+    say(find('rossi') === 3 && find('porta') === 1 && find('zzz') === 0 && t('#search-results').includes('Non ho trovato'), 'cerca');
+    find('cucina');
+    document.querySelector('.search-hit').click();
+    await new Promise((r) => setTimeout(r, 200));
+    say(document.querySelector('#search-modal').hidden && !document.querySelector('#job-modal').hidden, 'risultato non aperto');
+    closeModal(document.querySelector('#job-modal'));
+    // Sei attività alla stessa ora e una a tarda sera: niente esce dal giorno
+    state.interventions = Array.from({ length: 6 }, (_, n) => mk('s' + n, '10:00', 'Programmato')).concat([mk('sera', '23:30', 'Programmato'), mk('libera', '', 'Programmato')]);
+    state.calendarMode = 'week'; state.calendarDate = todayISO(); showView('calendar');
+    const box = document.querySelector('.cal-week-day.today .cal-hours');
+    const area = box.getBoundingClientRect();
+    const rects = [...box.querySelectorAll('.cal-ev')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+    say(rects.length === 4 && rects.every((r) => r.left >= area.left && r.right <= area.right + 1 && r.bottom <= area.bottom + 1), 'settimana: ' + rects.length);
+    say(rects.every((r, i) => rects.every((q, j) => i === j || r.right <= q.left + 1 || q.right <= r.left + 1 || r.bottom <= q.top + 1 || q.bottom <= r.top + 1)), 'attività sovrapposte');
+    say(t('.cal-more') === '+4' && t('.cal-week-day.today .cal-week-top').includes('Att libera'), 'altre attività: ' + t('.cal-more'));
+    say(!document.querySelector('#app img[src="x"], .modal img[src="x"]'), 'testo utente non protetto');
+    keep.forEach(([k, v]) => { state[k] = v; });
+    showView('settings');
+    return bad.join(' | ');
+  })()`);
+  check('Schermate nuove: Oggi, scheda preventivo e lavoro, Cerca, settimana a ore', newScreens === '', newScreens);
+  await send('Emulation.clearDeviceMetricsOverride');
 
   // Al tocco niente rettangolo azzurro del telefono, su nessun elemento
   const tapColors = await evaluate(`(async () => {

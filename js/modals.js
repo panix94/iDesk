@@ -53,7 +53,7 @@ function setModalTools(modalId, id, tools) {
   if (box) {
     box.hidden = !id;
     box.innerHTML = !id ? '' : tools.filter(Boolean).map((t) => (t.href
-      ? '<a class="btn wa" href="' + esc(t.href) + '" target="_blank" rel="noopener">'
+      ? '<a class="btn ' + (t.icon === 'chat' ? 'wa' : 'ghost') + '" href="' + esc(t.href) + '"' + (t.icon === 'phone' ? '' : ' target="_blank" rel="noopener"') + '>'
       : '<button type="button" class="btn ghost" data-action="' + t.action + '" data-id="' + esc(t.id || id) + '">') +
       ICONS[t.icon] + '<span>' + esc(t.label) + '</span>' + (t.href ? '</a>' : '</button>')).join('');
   }
@@ -73,7 +73,7 @@ function readyForTool(tool) {
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'new-payment', 'job-photo'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -296,16 +296,15 @@ function openQuoteModal(quote) {
   recalcQuoteTotals();
   $('#quote-modal-title').textContent = quote ? 'Preventivo n. ' + (quote.number || '—') : 'Nuovo preventivo';
   const accepted = !!quote && quote.status === 'Accettato';
-  const linkedJob = accepted ? jobFromQuote(quote.id) : null;
-  const waHref = quote && quote.status === 'Inviato' ? quoteWhatsAppHref(quote) : '';
+  const sent = !!quote && quote.status === 'Inviato';
+  const waHref = !quote || quote.status === 'Rifiutato' ? '' : (sent ? quoteWhatsAppHref(quote) : quoteSendHref(quote));
   setModalTools('quote-modal', quote ? quote.id : '', [
-    waHref ? { href: waHref, icon: 'chat', label: 'Sollecita' } : null,
+    { action: 'print-quote', icon: 'print', label: 'Stampa' },
+    waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Invia' } : null,
     accepted ? { action: 'new-payment', icon: 'euro', label: 'Pagamenti' } : null,
-    accepted && !linkedJob ? { action: 'create-job-from-quote', icon: 'briefcase', label: 'Crea lavoro' } : null,
-    linkedJob ? { action: 'edit-job', id: linkedJob.id, icon: 'briefcase', label: 'Apri lavoro' } : null,
-    { action: 'print-quote', icon: 'print', label: 'Stampa / PDF' },
     { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
   ]);
+  openAsCard('quote-modal', quote && quote.id ? quote : null);
   openModal('quote-modal');
 }
 
@@ -545,10 +544,16 @@ function openJobModal(job) {
 
   $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
   const linkedQuote = job && job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
+  const address = job ? interventionAddress(job) : '';
+  const phone = job ? clientPrimaryPhone(clientById(job.client_id)) : '';
   setModalTools('job-modal', job ? job.id : '', [
-    linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Apri preventivo' } : null,
+    address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
+    phone ? { href: phoneHref(phone), icon: 'phone', label: 'Chiama' } : null,
+    { action: 'job-photo', icon: 'camera', label: 'Foto' },
+    linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Preventivo' } : null,
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
   ]);
+  openAsCard('job-modal', job && job.id ? job : null);
   openModal('job-modal');
 }
 

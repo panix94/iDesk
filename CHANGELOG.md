@@ -7,6 +7,17 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Oggi rifatta**: in cima l'intervento di adesso con "Portami lì",
+  "Chiama" e "Intervento finito"; poi cosa viene dopo, "Da sistemare",
+  i soldi del mese e i lavori aperti.
+- **Schede da leggere** per preventivi e lavori: totale, voci, passi, soldi e
+  foto; "Modifica" apre il modulo.
+- **Agenda** (prima "Calendario"): su PC si apre sulla settimana divisa in
+  ore. Ogni intervento occupa un'ora: la durata non è ancora salvata.
+- **Cerca**: una ricerca sola fra clienti, preventivi e lavori.
+- **Invia su WhatsApp**: numero, voci e totale del preventivo nel messaggio.
+- **Menu nuovo**: Oggi, Agenda, Lavori, Preventivi, Clienti. Sul telefono la
+  barra ha Oggi, Agenda, +, Lavori, Altro.
 - **Nuovo aspetto** (tema Metro rifatto): fondo neutro, menu laterale
   grafite, giallo solo per l'azione principale. Preventivi, lavori e clienti
   in elenchi compatti; la riga si apre toccandola ovunque e le azioni
