@@ -96,8 +96,9 @@ async function retryLoad() {
   btn.disabled = true;
   btn.textContent = 'Attendo…';
   try {
-    if (!navigator.onLine) showLoadFailed(new Error('network'));
-    else if (state.user) await enterCloud();
+    if (state.user) await enterCloud();
+    /* Il browser può credersi senza rete per errore: qui si prova davvero */
+    else if (!navigator.onLine) await openSession(true);
     /* La sessione non si è potuta rinnovare: la libreria Supabase non ci
        riprova per un minuto, anche a rete tornata. Ricaricando riparte subito */
     else location.reload();
@@ -837,9 +838,9 @@ async function boot() {
 
 /* Riapre la sessione salvata. Se è scaduta e manca la rete per rinnovarla,
    l'accesso c'è ancora: si avvisa invece di chiedere la password. */
-async function openSession() {
+async function openSession(retry) {
   /* Senza rete e già entrato: avviso subito, senza l'attesa dei tentativi */
-  if (!navigator.onLine && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) {
+  if (!retry && !navigator.onLine && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) {
     showLoadFailed(new Error('network'));
     return;
   }
