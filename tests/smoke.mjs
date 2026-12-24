@@ -2206,6 +2206,48 @@ async function run() {
   check('Ripeti crea tutte le copie insieme o nessuna; trascinare funziona anche nel giorno e nel mese',
     copies === '' && dragRest === '2031-05-05,11:15,13:15 / 2031-05-14,11:15,13:15', copies + ' ' + dragRest);
 
+  // Passo 2.6: file .ics per un intervento e per la settimana
+  const phoneCalendar = await evaluate(`(() => {
+    const bad = [];
+    const keep = ['clients', 'jobs', 'interventions', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const realDownload = window.downloadFile;
+    const files = [];
+    window.downloadFile = (name, text, type) => files.push({ name, text, type });
+    const mk = (id, date, start_time, end_time, more) => ({ id, job_id: 'ij', title: 'Posa ' + id, date, start_time, end_time, all_day: !start_time, assigned_to: '', status: 'Programmato', notes: '', ...more });
+    state.clients = [{ id: 'ic', name: 'Rossi, Mario; figli', address: 'Via Roma 1, Monza' }];
+    state.jobs = [{ id: 'ij', title: 'Cucina', client_id: 'ic', status: 'In corso', photos: [] }];
+    state.interventions = [mk('a', '2031-05-06', '09:00:00', '11:30:00', { assigned_to: 'Luca', notes: 'Portare \\\\ viti\\nEND:VEVENT ' + 'perché così è più '.repeat(12) }),
+      mk('b', '2031-05-05', '23:30', null), mk('c', '2031-05-31', null, null), mk('d', '2031-05-07', '10:00', null, { status: 'Annullato' }), mk('e', '2031-05-11', null, null), mk('f', '2031-05-12', '08:00', null)];
+    const iso = (text) => new Date(text.replace(/(....)(..)(..)T(..)(..)(..)Z/, '$1-$2-$3T$4:$5:$6Z')).getTime();
+    const line = (text, key) => (text.replace(/\\r\\n /g, '').split('\\r\\n').find((l) => l.startsWith(key)) || '').slice(key.length);
+    handleAction('edit-intervention', 'a');
+    document.querySelector('#intervention-modal [data-action="intervention-to-calendar"]').click();
+    closeModal(document.querySelector('#intervention-modal'));
+    const one = files[0] || { text: '', name: '', type: '' };
+    if (one.name !== 'idesk-intervento-2031-05-06.ics' || !one.type.startsWith('text/calendar')) bad.push('file: ' + one.name);
+    if (iso(line(one.text, 'DTSTART:')) !== new Date('2031-05-06T09:00:00').getTime() || iso(line(one.text, 'DTEND:')) !== new Date('2031-05-06T11:30:00').getTime()) bad.push('ore: ' + line(one.text, 'DTSTART:'));
+    if (line(one.text, 'SUMMARY:') !== 'Posa a - Rossi\\\\, Mario\\\\; figli' || line(one.text, 'LOCATION:') !== 'Via Roma 1\\\\, Monza') bad.push('testi: ' + line(one.text, 'SUMMARY:'));
+    if (!line(one.text, 'DESCRIPTION:').includes('Luca\\\\nPortare \\\\\\\\ viti\\\\nEND:VEVENT') || one.text.split('\\r\\n').filter((l) => l === 'END:VEVENT').length !== 1) bad.push('nota: ' + line(one.text, 'DESCRIPTION:').slice(0, 60));
+    if (one.text.split('\\r\\n').some((l) => new TextEncoder().encode(l).length > 75)) bad.push('righe lunghe');
+    state.calendarDate = '2031-05-08'; state.calendarMode = 'week'; showView('calendar');
+    const button = document.querySelector('#cal-export');
+    if (button.hidden) bad.push('pulsante settimana assente'); else button.click();
+    const week = files[1] || { text: '', name: '' };
+    if ((week.text.match(/UID:./g) || []).join() !== 'UID:b,UID:a,UID:e' || week.name !== 'idesk-settimana-2031-05-05.ics') bad.push('settimana: ' + (week.text.match(/UID:./g) || []).join());
+    if (iso(line(week.text, 'DTEND:')) !== new Date('2031-05-06T00:30:00').getTime()) bad.push('un’ora dopo mezzanotte');
+    const whole = calendarFile([state.interventions[2]]);
+    if (line(whole, 'DTSTART;VALUE=DATE:') !== '20310531' || line(whole, 'DTEND;VALUE=DATE:') !== '20310601') bad.push('tutto il giorno');
+    state.calendarDate = '2031-06-20'; renderCalendar();
+    if (!button.hidden) bad.push('pulsante con settimana vuota');
+    state.calendarDate = '2031-05-08'; state.calendarMode = 'day'; renderCalendar();
+    if (!button.hidden) bad.push('pulsante nel giorno');
+    window.downloadFile = realDownload;
+    keep.forEach(([k, v]) => { state[k] = v; });
+    showView('dashboard');
+    return bad.join(' | ');
+  })()`);
+  check('Calendario del telefono: file con ore, testi e indirizzo giusti, per un intervento e per la settimana', phoneCalendar === '', phoneCalendar);
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

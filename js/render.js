@@ -602,6 +602,7 @@ function renderCalendar() {
     calendarDayShown = shown;
   }
   if (mode !== 'day') calendarDayShown = '';
+  $('#cal-export').hidden = mode !== 'week' || !weekInterventions(selected).length;
 }
 
 /* ---------- Soldi e magazzino ---------- */

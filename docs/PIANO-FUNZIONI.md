@@ -78,6 +78,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 2.2 | Giorno e settimana a ore, mese con pallini colorati | fatto (24 dicembre 2026) |
 | 2.3 | Avviso di sovrapposizione | fatto (24 dicembre 2026) |
 | 2.4 | Sposta (mouse o finestra) e "Ripeti nei giorni…" | fatto (24 dicembre 2026) |
+| 2.6 | Aggiungi al calendario del telefono (file `.ics`) | fatto (24 dicembre 2026) |
 | **3** | Foto e galleria | da fare |
 | **4** | Acquisti, ricevute, magazzino e soldi del lavoro | da fare |
 | **5** | Rifiniture | da fare |

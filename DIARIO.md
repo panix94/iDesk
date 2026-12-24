@@ -2995,6 +2995,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.6: aggiungi al calendario del telefono
+
+**Obiettivo:** portare un intervento, o tutta la settimana, nel calendario del telefono con un file `.ics`.
+
+**Modifiche:**
+- `js/utils.js` - `calendarFile` scrive il file, `weekInterventions` sceglie gli interventi della settimana, senza gli annullati.
+- `js/modals.js`, `js/actions.js`, `index.html`, `js/render.js` - «Calendario» nella scheda dell'intervento; pulsante sotto la vista Settimana, solo se c'è qualcosa da aggiungere.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** senza ora di fine dura un'ora, come in agenda; senza ora di inizio occupa tutto il giorno. È una copia: se poi l'intervento cambia in iDesk, il calendario del telefono non si aggiorna da solo.
+
+**Test:** smoke locale 194/194, «Parte cloud saltata» in locale. Foto guardate a 360 e 1366 px. Non provato su un telefono vero.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

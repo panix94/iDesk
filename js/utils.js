@@ -736,3 +736,54 @@ function isoFromDate(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+/* Interventi della settimana (da lunedì) che contiene il giorno, senza gli annullati */
+function weekInterventions(dateStr) {
+  const monday = new Date(String(dateStr || todayISO()).slice(0, 10) + 'T00:00:00');
+  if (Number.isNaN(monday.getTime())) return [];
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const from = isoFromDate(monday);
+  const to = isoFromDate(sunday);
+  const key = (i) => String(i.date).slice(0, 10) + ' ' + interventionStart(i);
+  return state.interventions
+    .filter((i) => i.date && i.status !== 'Annullato' && String(i.date).slice(0, 10) >= from && String(i.date).slice(0, 10) <= to)
+    .sort((a, b) => key(a).localeCompare(key(b)));
+}
+
+/* File .ics per il calendario del telefono. Le ore sono in UTC, così valgono
+   anche con l'ora legale; senza ora di fine dura un'ora, senza ora di inizio
+   occupa tutto il giorno. */
+function calendarFile(list) {
+  const clean = (text) => String(text || '').replace(/\\/g, '\\\\').replace(/[;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n');
+  const utc = (date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  /* Le righe del formato sono al massimo di 75 byte: il resto va a capo con uno spazio */
+  const fold = (line) => {
+    const rows = [''];
+    let size = 0;
+    for (const char of line) {
+      const bytes = new TextEncoder().encode(char).length;
+      if (size + bytes > 74) { rows.push(' '); size = 1; }
+      rows[rows.length - 1] += char;
+      size += bytes;
+    }
+    return rows.join('\r\n');
+  };
+  const events = list.flatMap((i) => {
+    const { job, address } = interventionPlace(i);
+    const day = String(i.date).slice(0, 10);
+    const start = interventionStart(i);
+    const next = new Date(day + 'T00:00:00');
+    next.setDate(next.getDate() + 1);
+    const from = new Date(day + 'T' + (start || '00:00') + ':00');
+    const end = hourText(i.end_time);
+    const to = end ? new Date(day + 'T' + end + ':00') : new Date(from.getTime() + 3600000);
+    const notes = [job && job.title !== i.title ? 'Lavoro: ' + job.title : '', i.assigned_to ? 'Assegnato a ' + i.assigned_to : '', i.notes].filter(Boolean).join('\n');
+    return ['BEGIN:VEVENT', 'UID:' + i.id + '@idesk', 'DTSTAMP:' + utc(new Date()),
+      ...(start && !i.all_day ? ['DTSTART:' + utc(from), 'DTEND:' + utc(to)]
+        : ['DTSTART;VALUE=DATE:' + day.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + isoFromDate(next).replace(/-/g, '')]),
+      'SUMMARY:' + clean((i.title || 'Intervento') + (job && job.client_id ? ' - ' + clientName(job.client_id) : '')),
+      ...(address ? ['LOCATION:' + clean(address)] : []), ...(notes ? ['DESCRIPTION:' + clean(notes)] : []), 'END:VEVENT'];
+  });
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//iDesk//Agenda//IT', ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
