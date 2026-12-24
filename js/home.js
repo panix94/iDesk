@@ -31,8 +31,10 @@ function todayInterventions() {
 function interventionsInPhase(phase) {
   return state.interventions
     .filter((i) => {
-      const job = jobById(i.job_id);
-      return i.date && interventionPhase(i) === phase && !(phase === 'Da programmare' && job && job.status === 'Completato');
+      if (!i.date || interventionPhase(i) !== phase) return false;
+      /* Il lavoro si cerca solo quando serve: con migliaia di righe è lento */
+      const job = phase === 'Da programmare' ? jobById(i.job_id) : null;
+      return !(job && job.status === 'Completato');
     })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
       (interventionStart(a) || '99:99').localeCompare(interventionStart(b) || '99:99'));
@@ -207,11 +209,15 @@ function renderTodayJobs() {
   const box = $('#today-jobs');
   if (!box) return;
   const rank = { 'In corso': 0, 'Programmato': 1, 'Da iniziare': 2 };
+  /* Una sola passata sugli interventi, non una per ogni confronto */
+  const visits = new Map(state.jobs.filter((j) => j.status !== 'Completato').map((j) => [j.id, []]));
+  state.interventions.forEach((i) => { if (visits.has(i.job_id)) visits.get(i.job_id).push(i); });
   const open = state.jobs
     .filter((j) => j.status !== 'Completato')
-    .slice()
-    .sort((a, b) => rank[jobStatus(a)] - rank[jobStatus(b)])
-    .slice(0, 3);
+    .map((j) => ({ j, order: rank[jobStatus(j, visits.get(j.id))] }))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 3)
+    .map((x) => x.j);
 
   if (!open.length) {
     box.innerHTML = '<p class="mini-empty">Nessun lavoro aperto.</p>';

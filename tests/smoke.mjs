@@ -3348,7 +3348,24 @@ async function run() {
     out.list = list.length === 2 && list[0].startsWith('Via Roma 12/b 20121 Milano') && list[1].startsWith('<b>Via Roma</b> 12/b');
     q('#apt-label').value = '';
     document.querySelector('#apt-suggestions .apt-result').click();
-    out.number = q('#apt-address').value === 'Via Roma 12/b' && q('#apt-verified-status').textContent.includes('numero civico');
+    out.number = q('#apt-address').value === 'Via Roma 12/b' && q('#apt-verified-status').textContent.includes('numero civico') &&
+      q('#apt-verified').value === '0' && q('#apt-lat').value === '';
+    /* L'elenco di prima sparisce alla prima lettera: toccarlo salverebbe un altro civico */
+    answer = [feature({ name: 'Via Roma', city: 'Lodi' })];
+    await type('#apt-address', 'Via Roma Lodi');
+    out.stale = hits('#apt-suggestions').length === 1;
+    await type('#apt-address', 'Via Roma 12 Lodi', 20);
+    out.stale = out.stale && hits('#apt-suggestions').length === 0;
+    /* Civico, numeri della via, interni */
+    const cases = [['Via 1° Maggio 3', 'Via Primo Maggio', '3', ''], ['Via dei 1000 5', 'Via dei Mille', '5', ''], ['Via 7 Fratelli Cervi 10', 'Via Sette Fratelli Cervi', '10', ''],
+      ['Via 25 Aprile 25', 'Via 25 Aprile', '25', ''], ['Via 25 Aprile', 'Via Venticinque Aprile', '', ''], ['Via Roma 12 B', 'Via Roma', '12 B', ''], ['Via Roma 12-b', 'Via Roma', '12-b', ''],
+      ['Via Roma 12/int 3', 'Via Roma', '12', 'int 3'], ['Via Roma scala 2 civico 14', 'Via Roma', '14', 'scala 2'], ['SS16 km 12,500', 'Strada Statale Adriatica', '', 'km 12,500'],
+      ['12 Via Roma', 'Via Roma', '12', ''], ['Via Roma 12 a Milano', 'Via Roma', '12', ''], ['Via della Scala 5 Firenze', 'Via della Scala', '5', ''], ['Via Roma 1, 20121 Milano', 'Via Roma', '1', ''], ['Via Roma snc', 'Via Roma', '', 'snc']];
+    out.cases = cases.filter(([text, road, number, extras]) => {
+      const parts = splitExtras(text);
+      return parts.extras !== extras || (typedHouseNumber(parts.query, road) || { number: '' }).number !== number;
+    }).length === 0;
+    out.town = otherTown('via roma 12 pavia', 'Pavia di Udine') > 0 && otherTown('via roma 12 pavia', 'Pavia') === 0;
     out.label = q('#apt-label').value === '';
     out.closed = hits('#apt-suggestions').length === 0;
     /* Prima la via giusta, anche se un'altra ha lo stesso civico */
@@ -3357,16 +3374,20 @@ async function run() {
     out.order = hits('#apt-suggestions')[0].startsWith('Vico di San Donato 5');
     /* Civico sconosciuto alla mappa: si richiede la via da sola */
     answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' })];
+    q('#apt-city').value = '';
     asked.length = 0;
     await type('#apt-address', 'vico san donato 5 genova');
     out.again = asked.join('|') === 'vico san donato 5 genova|vico san donato genova';
     /* Risposta lenta di un testo vecchio */
-    slow = 300;
-    await type('#apt-address', 'Via Vecchia', 450);
+    answer = [feature({ street: 'Via Vecchia', housenumber: '1', city: 'Lodi' })];
+    slow = 1200;
+    await type('#apt-address', 'Via Vecchia 1', 450);
     slow = 0;
     answer = [feature({ street: 'Via Nuova', housenumber: '5', city: 'Lodi' })];
     await type('#apt-address', 'Via Nuova 5');
     out.late = hits('#apt-suggestions').join().startsWith('Via Nuova 5');
+    await wait(1000);
+    out.late = out.late && hits('#apt-suggestions').join().startsWith('Via Nuova 5');
     out.manual = q('#apt-verified').value === '0';
     const consoleError = console.error;
     console.error = () => {};
@@ -3484,7 +3505,45 @@ async function run() {
     out.entries = saved.map((e) => [e.kind, Number(e.amount), e.job_id].join()).join('|') === 'entrata,80,j2|spesa,30,j2';
     const money = q('#job-modal .view-body').textContent;
     out.money = money.includes('80,00') && money.includes('30,00');
+    /* Dall'intervento si torna al lavoro che si sta modificando: niente si perde */
+    editCard('job-modal');
+    q('#job-notes').value = 'Nota non salvata';
+    await handleAction('edit-job', 'j2');
+    out.unsaved = q('#job-notes').value === 'Nota non salvata';
     closeModal(q('#job-modal'));
+    /* Mai un lavoro nuovo senza appartamento o senza cliente */
+    state.jobs = state.jobs.concat({ id: 'j3', title: 'Vecchio', client_id: 'k1', apartment_id: null, quote_id: null, status: 'Da iniziare', notes: 'n', photos: [] });
+    await handleAction('duplicate-job', 'j3');
+    out.copy = state.jobs.length === 3 && !q('#job-modal').hidden && q('#job-title').value === 'Vecchio' && q('#job-client').value === 'k1' && q('#job-id').value === '';
+    closeModal(q('#job-modal'));
+    state.quotes = state.quotes.concat({ id: 'q3', client_id: null, number: '11', status: 'Accettato', date: todayISO(), total: 5, lines: [], payments: [] });
+    await handleAction('create-job-from-quote', 'q3');
+    out.noClient = state.jobs.length === 3 && q('#job-modal').hidden;
+    /* Soldi incassati su un preventivo tornato bozza: si vedono lo stesso */
+    state.quotes[0].status = 'Bozza';
+    state.quotes[0].payments = [{ id: 'p1', date: todayISO(), amount: 40, note: '' }];
+    openJobModal(state.jobs[0]);
+    out.draftPaid = q('#job-modal .view-body').textContent.includes('40,00');
+    closeModal(q('#job-modal'));
+    /* Doppio tocco su Riapri: parte una volta sola */
+    const realStatus = Store.updateJobStatus;
+    let reopened = 0;
+    Store.updateJobStatus = async () => { reopened += 1; await wait(50); };
+    state.jobs[0].status = 'Completato';
+    await Promise.all([handleAction('reopen-job', 'j1'), handleAction('reopen-job', 'j1')]);
+    Store.updateJobStatus = realStatus;
+    out.reopenOnce = reopened === 1;
+    /* Tanti dati: Oggi resta svelta (prima 0,7 s, adesso molto meno) */
+    const [allJobs, allVisits] = [state.jobs, state.interventions];
+    state.jobs = Array.from({ length: 1000 }, (_, n) => ({ id: 'm' + n, title: 'L' + n, client_id: 'k1', status: n < 100 ? 'Da iniziare' : 'Completato' }));
+    state.interventions = Array.from({ length: 4000 }, (_, n) => ({ id: 'v' + n, job_id: 'm' + (n % 1000), title: 'V', date: '2026-01-10', status: 'Completato' }));
+    let lookups = 0;
+    const realFind = state.jobs.find;
+    state.jobs.find = function (...args) { lookups += 1; return realFind.apply(this, args); };
+    renderDashboard();
+    out.fast = lookups < 100;
+    state.jobs = allJobs;
+    state.interventions = allVisits;
     await handleAction('delete-apartment', 'a1');
     out.kept = q('#confirm-modal').hidden && state.apartments.length === 2;
     state.profile = { ...state.profile, name: 'Rossi <i>Srl</i>', logo: photo };
@@ -3499,7 +3558,7 @@ async function run() {
     return out;
   })()`);
   check('Scheda del lavoro: spesa e pagamento, cliente con i suoi pulsanti; foto, rubrica e menu laterale',
-    Object.values(jobCard).every(Boolean), JSON.stringify(jobCard));
+    Object.values(jobCard).every((v) => v === true), JSON.stringify(jobCard));
 
   // Nuovo cliente: l'indirizzo scelto dall'elenco diventa anche un appartamento
   const clientHomeSaved = await evaluate(`(async () => {
@@ -3515,7 +3574,7 @@ async function run() {
       q('#client-home').checked = home;
     };
     const mine = (name) => { const c = state.clients.find((x) => x.name === name); return state.apartments.filter((a) => a.client_id === c.id); };
-    window.__setAnswer([window.__feature({ name: 'Via Po', city: 'Torino', postcode: '10123' })]);
+    window.__setAnswer([window.__feature({ street: 'Via Po', housenumber: '7', city: 'Torino', postcode: '10123' })]);
     await fill('Con Casa', true);
     out.text = q('#client-address').value === 'Via Po 7, 10123 Torino';
     window.__fakeCalls = [];
@@ -3542,6 +3601,12 @@ async function run() {
     q('#apartment-form').requestSubmit();
     await wait(500);
     out.retry = mine('Casa a Meta').length === 1;
+    openClientModal(null);
+    q('#client-name').value = 'Spunta Vuota';
+    q('#client-home').checked = true;
+    q('#client-form').requestSubmit();
+    await wait(200);
+    out.emptyAddress = !q('#client-modal').hidden && !state.clients.some((c) => c.name === 'Spunta Vuota');
     openClientModal(state.clients[0]);
     out.editing = q('#client-home-field').hidden;
     closeModal(q('#client-modal'));

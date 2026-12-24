@@ -266,7 +266,7 @@ async function handleAction(action, id) {
     if (!quote) return;
     const ok = await askConfirm({
       title: 'Eliminare il preventivo?',
-      message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '? L’operazione non si può annullare.',
+      message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '?' + (quotePaidTotal(quote) ? ' Si eliminano anche i pagamenti registrati, ' + fmtMoney(quotePaidTotal(quote)) + '.' : '') + ' L’operazione non si può annullare.',
       confirmLabel: 'Elimina',
       danger: true
     });
@@ -286,6 +286,9 @@ async function handleAction(action, id) {
   if (action === 'new-job') { openJobModal(null); return; }
 
   if (action === 'edit-job') {
+    /* Dall'intervento si torna al lavoro già aperto sotto: riaprirlo
+       cancellerebbe foto e note non ancora salvate */
+    if (!$('#job-modal').hidden && $('#job-id').value === id) return;
     openJobModal(state.jobs.find((j) => j.id === id) || null);
     return;
   }
@@ -294,11 +297,19 @@ async function handleAction(action, id) {
     const source = state.jobs.find((j) => j.id === id);
     if (!source) return;
 
+    /* Un vecchio lavoro senza appartamento: la copia nasce solo dopo averlo scelto */
+    const known = clientById(source.client_id) ? clientApartments(source.client_id) : [];
+    if (!apartmentById(source.apartment_id) && known.length !== 1) {
+      openPrefilledJob({ client_id: source.client_id, title: source.title || '', notes: source.notes });
+      toast('Indica l’appartamento e salva la copia.', 'info');
+      return;
+    }
+
     // Copia nuova: stesso titolo/cliente/appartamento/note, da ricominciare
     const copy = {
       id: null,
       client_id: source.client_id || null,
-      apartment_id: source.apartment_id || null,
+      apartment_id: apartmentById(source.apartment_id) ? source.apartment_id : known[0].id,
       title: source.title || '',
       status: 'Da iniziare',
       notes: source.notes || ''
@@ -344,6 +355,10 @@ async function handleAction(action, id) {
       message: '“' + job.title + '” risulterà chiuso.' + (open ? ' Ha ancora ' + (open === 1 ? 'un intervento non completato' : open + ' interventi non completati') + '.' : '') + ' Se serve lo potrai riaprire.',
       confirmLabel: 'Chiudi lavoro'
     })) return;
+    /* Doppio tocco: il secondo sembrerebbe una modifica da un altro dispositivo */
+    state.savingJobs = state.savingJobs || new Set();
+    if (state.savingJobs.has(id)) return;
+    state.savingJobs.add(id);
     try {
       await Store.updateJobStatus(id, closing ? 'Completato' : 'In corso');
       renderCurrentView();
@@ -351,6 +366,8 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      state.savingJobs.delete(id);
     }
     return;
   }
@@ -361,6 +378,10 @@ async function handleAction(action, id) {
 
     const linked = jobFromQuote(quote.id);
     if (linked) { openJobModal(linked); return; }
+    if (!clientById(quote.client_id)) {
+      toast('Prima scegli il cliente del preventivo, poi crea il lavoro.', 'error');
+      return;
+    }
     const apartments = clientApartments(quote.client_id);
     const apartmentId = quote.apartment_id || (apartments.length === 1 ? apartments[0].id : null);
     /* Con la rete lenta un secondo tocco creerebbe un secondo lavoro */
@@ -371,14 +392,8 @@ async function handleAction(action, id) {
     }
     const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
     /* Manca solo l'appartamento: il resto è già scritto, si sceglie e si salva */
-    if (!apartmentId && clientById(quote.client_id)) {
-      openJobModal(null);
-      $('#job-client').value = quote.client_id;
-      showJobClient(quote);
-      $('#job-quote-id').value = quote.id;
-      $('#job-title').value = title;
-      $('#job-notes').value = quote.notes || '';
-      fillJobApartment(quote.client_id, '');
+    if (!apartmentId) {
+      openPrefilledJob({ client_id: quote.client_id, title, notes: quote.notes, quote_id: quote.id });
       toast('Indica l’appartamento e salva: il lavoro resta collegato al preventivo.', 'info');
       return;
     }
@@ -612,9 +627,14 @@ async function handleAction(action, id) {
   const outcome = { 'complete-intervention': 'Completato', 'cancel-intervention': 'Annullato', 'undo-intervention': 'Programmato' }[action];
   if (outcome) {
     closeModal($('#skip-modal'));
+    const jobClosed = () => {
+      const row = state.interventions.find((i) => i.id === id);
+      const job = row && jobById(row.job_id);
+      return !!job && job.status === 'Completato';
+    };
     if (outcome === 'Programmato' && !await askConfirm({
       title: 'Tornare indietro?',
-      message: 'L’intervento non sarà più segnato come completato.',
+      message: 'L’intervento non sarà più segnato come completato' + (jobClosed() ? ' e il lavoro, ora chiuso, torna aperto.' : '.'),
       confirmLabel: 'Torna indietro'
     })) return;
     const intervention = state.interventions.find((i) => i.id === id);
@@ -626,7 +646,7 @@ async function handleAction(action, id) {
     try {
       await Store.saveIntervention({ ...intervention, status: outcome });
       refreshInterventions();
-      toast({ Completato: 'Intervento completato.', Annullato: 'Intervento annullato: lo trovi in Oggi, fra quelli da programmare.', Programmato: 'Intervento non più completato.' }[outcome], 'success');
+      toast({ Completato: 'Intervento completato.', Annullato: jobClosed() ? 'Intervento annullato.' : 'Intervento annullato: lo trovi in Oggi, fra quelli da programmare.', Programmato: 'Intervento non più completato.' }[outcome], 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

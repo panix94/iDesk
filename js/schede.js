@@ -108,6 +108,7 @@ function fillJobCard(job) {
   const address = interventionAddress(job);
   const money = (quote && quote.status === 'Accettato'
     ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteRemaining(quote))) : '') +
+    (quote && quote.status !== 'Accettato' && quotePaidTotal(quote) ? viewRow('Pagato sul preventivo', quote.status, fmtMoney(quotePaidTotal(quote))) : '') +
     (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
   const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, quote, next)) +

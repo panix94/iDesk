@@ -8,10 +8,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 25 dicembre 2026 |
-| **Sito online** | `idesk-v103`: fino a sposta e ripeti (2.4), 25 dicembre 2026 |
+| **Sito online** | `idesk-v105`: fino ad aggiungi al calendario (2.6), 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | 2.6 (via libera della revisione e sì dell'utente); richieste del 24 dicembre (in attesa di revisione) |
+| **Pronti ma non online** | Richieste del 24 dicembre (sì dell'utente, seconda revisione in corso); archivio file 0.7a (sì dell'utente, solo database) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 25 dicembre 2026, in locale: 199/199 sul ramo `feat/interventi-senza-inizia`, che contiene tutta la fila |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
@@ -51,9 +51,10 @@ automatici, menu laterale) sono **finite e provate** sul ramo
 ultime due voci del diario. Valgono più delle decisioni qui sotto quando dicono
 altro (per esempio «Inizia → In corso»).
 
-**Da dove riprendere:** la 2.4 è unita a `main` (richiesta 35). Il 25 dicembre
-l'utente ha detto sì a pubblicare anche la 2.6; poi tocca a questo ramo, dopo la
-sua revisione.
+**Da dove riprendere:** 2.4 e 2.6 sono online. Il 25 dicembre l'utente ha detto sì a
+pubblicare anche questo ramo e ad attivare l'archivio file sul database: si
+fanno appena la seconda revisione dà il via libera. Poi interno e piano
+nell'indirizzo (chiesti il 25 dicembre).
 
 **Richiesta 15, meno token di contesto:** proposta fatta, aspetta un sì perché
 tocca `AGENTS.md`: 1) all'inizio leggere solo `HANDOFF.md` e l'ultima voce del

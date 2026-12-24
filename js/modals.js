@@ -29,6 +29,7 @@ function openModal(id) {
 function closeModal(modal) {
   if (!modal) return;
   modal.hidden = true;
+  if (modal.querySelector('.apt-suggestions')) stopAddressSearch();
   const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
   if (!anyOpen) document.body.classList.remove('modal-open');
   if (lastFocused && document.contains(lastFocused)) {
@@ -164,7 +165,8 @@ function openClientModal(client) {
    quello scelto dall'elenco. */
 function clientHome(address) {
   const hit = clientAddressPick && clientAddressPick.text === address ? clientAddressPick.hit : null;
-  return hit ? { ...hit, verified: true, source: 'online' } : { address, verified: false, source: 'manual' };
+  if (!hit) return { address, verified: false, source: 'manual' };
+  return hit.numberTyped ? { ...hit, lat: null, lng: null, verified: false, source: 'manual' } : { ...hit, verified: true, source: 'online' };
 }
 
 async function handleClientSubmit(event) {
@@ -192,6 +194,12 @@ async function handleClientSubmit(event) {
     return;
   }
 
+  if (!client.id && $('#client-home').checked && !client.address) {
+    toast('Scrivi l’indirizzo, oppure togli la spunta dell’appartamento.', 'error');
+    $('#client-address').focus();
+    return;
+  }
+
   const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
 
@@ -206,9 +214,14 @@ async function handleClientSubmit(event) {
         /* Il cliente c'è già: si riprova solo l'appartamento, senza riscriverlo */
         console.error(err);
         renderCurrentView();
+        /* Intanto si sta già scrivendo altro: niente finestre sopra */
+        if (document.querySelector('.modal-backdrop:not([hidden])')) {
+          toast('Cliente aggiunto, ma l’appartamento no: aggiungilo dalla sua scheda.', 'error');
+          return;
+        }
         openApartmentModal(null, saved.id);
-        if (home.verified) fillApartmentAddress(home);
-        else $('#apt-address').value = home.address;
+        $('#apt-address').value = home.address;
+        if (home.city) fillApartmentAddress(home);
         toast('Cliente aggiunto, ma l’appartamento no: controlla e premi Salva.', 'error');
         return;
       }
@@ -596,7 +609,10 @@ function setLinkLocked(selectId, locked) {
   $('#' + selectId + '-fixed').hidden = !locked;
 }
 
+let jobOpening = 0; // cambia a ogni apertura del modulo del lavoro
+
 function fillJobModal(job) {
+  jobOpening += 1;
   rememberOpened(job);
   const form = $('#job-form');
   form.reset();
@@ -627,6 +643,18 @@ function fillJobModal(job) {
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
   ]);
   openAsCard('job-modal', job && job.id ? job : null);
+}
+
+/* Lavoro nuovo già scritto a cui manca solo l'appartamento (o il cliente) */
+function openPrefilledJob(from) {
+  openJobModal(null);
+  $('#job-title').value = from.title;
+  $('#job-notes').value = from.notes || '';
+  $('#job-quote-id').value = from.quote_id || '';
+  if (!clientById(from.client_id)) return;
+  $('#job-client').value = from.client_id;
+  if (from.quote_id) showJobClient(from);
+  fillJobApartment(from.client_id, '');
 }
 
 /* Con un lavoro (o un preventivo) il cliente è già deciso: solo il nome */
@@ -1420,14 +1448,20 @@ function openApartmentModal(apartment, presetClientId) {
 /* Un indirizzo scelto dall'elenco. L'etichetta resta vuota: la scrive l'artigiano. */
 function fillApartmentAddress(hit) {
   $('#apt-address').value = hit.address;
-  $('#apt-city').value = hit.city || '';
-  $('#apt-postal').value = hit.postal_code || '';
+  if (hit.city) $('#apt-city').value = hit.city;
+  if (hit.postal_code) $('#apt-postal').value = hit.postal_code;
+  if (hit.numberTyped) {
+    /* La mappa conosce la via, non il civico: niente "verificato" e niente
+       coordinate, sarebbero quelle di un altro punto della via */
+    markApartmentManual();
+    $('#apt-verified-status').textContent = 'Via trovata online. Il numero civico è quello che hai scritto tu: non verificato.';
+    return;
+  }
   $('#apt-lat').value = hit.lat != null ? String(hit.lat) : '';
   $('#apt-lng').value = hit.lng != null ? String(hit.lng) : '';
   $('#apt-verified').value = '1';
   $('#apt-source').value = 'online';
   setApartmentStatus('verified');
-  if (hit.numberTyped) $('#apt-verified-status').textContent = '✓ Via trovata online. Il numero civico è quello che hai scritto tu.';
 }
 
 async function handleApartmentSubmit(event) {
@@ -1440,9 +1474,8 @@ async function handleApartmentSubmit(event) {
     address: $('#apt-address').value,
     city: $('#apt-city').value,
     postal_code: $('#apt-postal').value,
-    /* Vuoto = nessuna coordinata: '' diventerebbe zero */
-    lat: $('#apt-lat').value || undefined,
-    lng: $('#apt-lng').value || undefined,
+    lat: $('#apt-lat').value,
+    lng: $('#apt-lng').value,
     verified: $('#apt-verified').value === '1',
     source: $('#apt-source').value || ($('#apt-verified').value === '1' ? 'online' : 'manual'),
     notes: $('#apt-notes').value
@@ -1461,12 +1494,14 @@ async function handleApartmentSubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
 
+  const opening = jobOpening;
+
   try {
     const added = await Store.saveApartment({ ...apartment, fromWindow: true });
     closeModal($('#apartment-modal'));
     renderCurrentView();
-    /* Aggiunto mentre si scrive un lavoro: è già scelto */
-    if (!apartment.id && !$('#job-modal').hidden && $('#job-client').value === added.client_id) fillJobApartment(added.client_id, added.id);
+    /* Aggiunto mentre si scrive un lavoro: è già scelto, ma solo in quel lavoro */
+    if (!apartment.id && opening === jobOpening && !$('#job-modal').hidden && $('#job-client').value === added.client_id) fillJobApartment(added.client_id, added.id);
     toast(
       apartment.verified
         ? 'Appartamento salvato e verificato online.'

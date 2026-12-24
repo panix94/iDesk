@@ -3098,6 +3098,33 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Correzioni dopo la revisione delle richieste 1-14
+
+**Obiettivo:** due revisioni separate di `3347b7d` (interventi e lavori; indirizzi e clienti) hanno detto «da correggere».
+
+**Corretto, lavori:**
+- Dall'intervento il pulsante «Lavoro» ricaricava il modulo aperto sotto: foto e note non salvate andavano perse.
+- «Oggi» e la rubrica erano molto lente con migliaia di righe: ora ogni elenco si scorre una volta sola.
+- Copiando un vecchio lavoro senza appartamento, o partendo da un preventivo senza cliente, nasceva un lavoro incompleto.
+- Doppio tocco su «Riapri lavoro», appartamento nuovo finito in un altro lavoro aperto intanto, messaggi non esatti sui lavori chiusi, soldi di un preventivo non più accettato che sparivano dalla scheda.
+
+**Corretto, indirizzi:**
+- A ogni lettera l'elenco vecchio sparisce: toccandolo si perdeva il civico appena scritto.
+- Civico letto bene con «12 B», «1° Maggio», «25 Aprile 25»; interno, scala, piano e km restano nell'indirizzo.
+- «Pavia» non è più scambiata con un paese della provincia o con «Pavia di Udine».
+- Se il civico non è sulla mappa l'indirizzo **non** è più «verificato» e non ha coordinate.
+- Coordinate vuote importate da un backup non diventano 0, 0.
+
+**Corretto, difetti di prima:** togliendo i dati di esempio, un cliente di esempio con un lavoro o preventivo vero resta; eliminando un preventivo si dice che spariscono anche i pagamenti.
+
+**Non corretto, da proporre:** due dispositivi possono ancora creare due lavori dallo stesso preventivo (serve un vincolo nel database); l'elenco completo con 5.000 lavori è lento come prima.
+
+**Test:** smoke locale 199/199, «Parte cloud saltata» in locale; prove nuove sui civici, sui lavori incompleti, sul doppio tocco e sulla velocità. Foto della finestra appartamento guardate a 360 e 1366 px, solo Metro. Non provato su un telefono vero.
+
+**Pubblicazione:** l'utente ha detto sì a mettere online le 14 richieste («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»); si pubblica dopo il via libera di una nuova revisione. La 2.6 è online (richiesta 36, sito `idesk-v105`).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

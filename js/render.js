@@ -759,10 +759,11 @@ function renderMoney() {
 /* Conteggi di preventivi e lavori collegati, usati dalla rubrica (etichetta)
    e dalla scheda (nota "non eliminabile" e regola di eliminazione). In rubrica
    (withState false) un preventivo diventato lavoro conta solo come lavoro;
-   per eliminare il cliente contano tutti. */
-function clientLinkParts(clientId, withState) {
+   per eliminare il cliente contano tutti. withJob sono i preventivi già
+   diventati lavoro: la rubrica li prepara una volta per tutti i clienti. */
+function clientLinkParts(clientId, withState, withJob = quotesWithJob()) {
   const jobs = state.jobs.filter((j) => j.client_id === clientId).length;
-  const quotes = state.quotes.filter((q) => q.client_id === clientId && (withState || !jobFromQuote(q.id))).length;
+  const quotes = state.quotes.filter((q) => q.client_id === clientId && (withState || !withJob.has(q.id))).length;
   const parts = [];
   const stateWord = (n) => (withState ? (n === 1 ? ' collegato' : ' collegati') : '');
   if (quotes > 0) parts.push(quotes + (quotes === 1 ? ' preventivo' : ' preventivi') + stateWord(quotes));
@@ -770,14 +771,18 @@ function clientLinkParts(clientId, withState) {
   return { jobs, quotes, blocked: jobs > 0 || quotes > 0, parts };
 }
 
+function quotesWithJob() {
+  return new Set(state.jobs.map((j) => j.quote_id).filter(Boolean));
+}
+
 /* Una riga della rubrica: toccandola si apre (o richiude) il riquadro
    con Chiama, WhatsApp e Apri la scheda. */
-function clientBookItem(client, index) {
+function clientBookItem(client, index, withJob) {
   const isOpen = state.openClientId === client.id;
   const phones = clientPhones(client);
   const phone = phones[0] || '';
   const sub = phone || String(client.address || '').trim() || String(client.email || '').trim() || 'Nessun recapito';
-  const links = clientLinkParts(client.id, false);
+  const links = clientLinkParts(client.id, false, withJob);
   const initial = (client.name || '?').trim().charAt(0).toUpperCase() || '?';
   const actsId = 'client-acts-' + index;
   let actions = '';
@@ -862,13 +867,14 @@ function renderClients() {
 
   let html = '';
   let letter = '';
+  const withJob = quotesWithJob();
   items.forEach((item, index) => {
     if (item.letter !== letter) {
       if (letter) html += '</ul>';
       letter = item.letter;
       html += '<h3 class="letter">' + esc(letter) + '</h3><ul class="c-list">';
     }
-    html += clientBookItem(item.client, index);
+    html += clientBookItem(item.client, index, withJob);
   });
   if (letter) html += '</ul>';
   list.innerHTML = html;

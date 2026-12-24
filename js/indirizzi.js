@@ -23,15 +23,49 @@ let addressHits = [];
 let addressTimer = null;
 let addressRun = 0;
 
+/* Parole dopo le quali un numero (o "scala", "piano") fa parte del nome della
+   via: "Via 7 Fratelli Cervi", "Via dei 1000", "Via della Scala" */
+const ROAD_WORDS = /(?:^|\s)(?:via|viale|corso|piazza|piazzale|vico|vicolo|largo|strada|statale|provinciale|contrada|ss|sp|sr|dei|degli|delle|del|della|di|i|le|gli)\.?\s+$/i;
+const AFTER_ROAD_NUMBER = /^\s*(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/i;
+const plainText = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/* Interno, scala, piano, km e "snc" la mappa non li conosce: si tolgono dalla
+   domanda e si rimettono dopo l'indirizzo scelto. */
+function splitExtras(text) {
+  const extras = [];
+  const query = String(text || '').replace(/[\s,\/-]*\b(?:(?:interno|int|scala|sc|piano|km)\b\.?\s*(?:\d+(?:[.,]\d+)?[a-z]?\b|(?:terra|rialzato)\b|[a-z]\b(?!['’]))|snc\b)/gi, (found, at, whole) => {
+    const word = found.replace(/^[\s,\/-]+/, '');
+    if (ROAD_WORDS.test(whole.slice(0, at + found.length - word.length))) return found;
+    extras.push(word.trim());
+    return ' ';
+  }).replace(/\s+/g, ' ').trim();
+  return { query, extras: extras.join(', ') };
+}
+
 /* Il civico scritto dall'artigiano: molte vie sulla mappa non hanno i numeri,
-   e senza questo andrebbe perso. Non sono civici il CAP, le date ("Via 25
-   Aprile") e i numeri che fanno parte del nome della via. */
+   e senza questo andrebbe perso. Restituisce anche dove si trova, per poter
+   chiedere la via da sola. */
 function typedHouseNumber(query, road) {
-  const months = /^\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/i;
+  const text = String(query || '');
   const inRoad = String(road || '').match(/\d+/g) || [];
-  const found = [...String(query || '').matchAll(/[^\d/](\d{1,4}(?!\d)(?:\s?\/\s?[a-z0-9]{1,3}\b|\s?(?:bis|ter|rosso)\b|[a-z]\b)?)/gi)]
-    .filter((m) => !months.test(query.slice(m.index + m[0].length)) && !inRoad.includes(m[1].match(/\d+/)[0]));
-  return found.length ? found[0][1].replace(/\s?\/\s?/, '/') : '';
+  const roadWords = plainText(road).split(/[^a-z]+/).filter((word) => word.length > 2);
+  const use = (digits) => { const i = inRoad.indexOf(digits); if (i >= 0) inRoad.splice(i, 1); return i >= 0; };
+  const found = [];
+  /* Lettera staccata ("12 B"): non la "a" o la "e" minuscola di "12 a Milano" */
+  const pattern = /(^|[^\da-z])((\d{1,4})(?!\d)([°º^])?((?:\s?\/\s?[a-z0-9]{1,3}|\s?(?:bis|ter|quater|rosso)|[a-z]|\s?-\s?[a-z]|\s[a-z](?=\s*(?:,|$)|\s+[a-z]{3}))(?![a-z0-9]))?)/gi;
+  for (const m of text.matchAll(pattern)) {
+    const at = m.index + m[1].length;
+    let raw = m[2];
+    if (/\s[ae]$/.test(raw) && /^\s+[a-z]/i.test(text.slice(at + raw.length))) raw = raw.slice(0, -2);
+    const rest = text.slice(at + raw.length);
+    const nextWord = plainText((rest.match(/^\s+([a-zà-ù]{3,})/i) || [])[1]);
+    if (m[4] || AFTER_ROAD_NUMBER.test(rest) || ROAD_WORDS.test(text.slice(0, at)) || (at > 0 && nextWord && roadWords.includes(nextWord))) use(m[3]);
+    else found.push({ digits: m[3], raw, at });
+  }
+  const free = found.filter((f) => !use(f.digits));
+  /* In fondo alla via; un numero all'inizio ("12 Via Roma") solo se è l'unico */
+  const last = free[free.length - 1];
+  return last ? { number: last.raw.replace(/\s?([\/-])\s?/, '$1'), at: last.at, length: last.raw.length } : null;
 }
 
 /* Un risultato di Photon nella forma dei nostri appartamenti */
@@ -40,53 +74,80 @@ function photonToAddress(feature, query) {
   const point = feature && feature.geometry && feature.geometry.coordinates;
   const road = String(p.street || p.name || '').trim();
   if (p.countrycode !== 'IT' || !road || !Array.isArray(point)) return null;
-  const typed = typedHouseNumber(query, road);
-  const number = String(p.housenumber || typed).trim();
+  const typed = (typedHouseNumber(query, road) || { number: '' }).number;
+  const plain = (number) => String(number || '').toLowerCase().replace(/[\s\/-]/g, '');
+  const known = String(p.housenumber || '').trim();
+  /* La mappa ha il 12 ma è scritto 12/B: vale quello scritto */
+  const cut = !!known && plain(typed) !== plain(known) && plain(typed).startsWith(plain(known)) && !/^\d/.test(plain(typed).slice(plain(known).length));
+  const numberTyped = !!typed && (!known || cut);
   return {
-    address: [road, number].filter(Boolean).join(' '),
+    address: [road, numberTyped ? typed : known].filter(Boolean).join(' '),
     city: String(p.city || p.locality || p.district || '').trim(),
     postal_code: String(p.postcode || '').trim(),
-    area: [p.district, p.county].filter((x) => x && x !== p.city).join(', '),
+    district: String(p.district || '').trim(),
+    county: String(p.county || '').trim(),
     lat: point[1],
     lng: point[0],
-    /* La via c'è, il civico no: vale quello scritto */
-    numberTyped: !p.housenumber && !!typed,
-    sameNumber: !!typed && !!p.housenumber && String(p.housenumber).toLowerCase() === typed.toLowerCase()
+    numberTyped,
+    sameNumber: !!typed && plain(typed) === plain(known)
   };
 }
 
-/* Quante parole scritte mancano nel risultato: prima la via giusta, poi il
-   numero giusto. Altrimenti vincerebbe un'altra via con lo stesso civico. */
-function missingWords(query, hit) {
-  const plain = (text) => String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const text = plain([hit.address, hit.city, hit.area].join(' '));
-  return plain(query).split(/[^a-z]+/).filter((word) => word.length > 2 && !text.includes(word)).length;
+/* Quante parole scritte mancano nel risultato: prima la via e il comune
+   giusti, poi il numero. Altrimenti vincerebbe un'altra via con lo stesso
+   civico, o un paese della provincia al posto del capoluogo. */
+function missingWords(query, places) {
+  const words = plainText(places.join(' ')).split(/[^a-z]+/);
+  return plainText(query).split(/[^a-z]+/).filter((word) => word.length > 2 && !words.some((w) => w.startsWith(word))).length;
+}
+
+/* "Pavia" scritto da solo non è "Pavia di Udine": parole in più nel comune */
+function otherTown(query, city) {
+  const typed = plainText(query).split(/[^a-z]+/).filter((word) => word.length > 2);
+  const town = plainText(city).split(/[^a-z]+/).filter((word) => word.length > 2);
+  const extra = town.filter((word) => !typed.some((t) => word.startsWith(t))).length;
+  return extra < town.length ? extra : 0;
 }
 
 /* asked è ciò che si chiede al servizio, query ciò che ha scritto l'artigiano */
 async function askPhoton(asked, query) {
-  const response = await fetch(PHOTON_SEARCH_URL + '?q=' + encodeURIComponent(asked) + PHOTON_FILTERS,
-    { signal: AbortSignal.timeout(ADDRESS_TIMEOUT_MS) });
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-  const data = await response.json();
-  return (data && Array.isArray(data.features) ? data.features : [])
-    .map((feature) => photonToAddress(feature, query))
-    .filter(Boolean)
-    .map((hit) => ({ hit, missing: missingWords(query, hit) }));
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), ADDRESS_TIMEOUT_MS);
+  try {
+    const response = await fetch(PHOTON_SEARCH_URL + '?q=' + encodeURIComponent(asked) + PHOTON_FILTERS, { signal: stop.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    return (data && Array.isArray(data.features) ? data.features : [])
+      .map((feature) => photonToAddress(feature, query))
+      .filter(Boolean)
+      .map((hit) => ({ hit, other: otherTown(query, hit.city), missing: missingWords(query, [hit.address, hit.city, hit.district]),
+        far: missingWords(query, [hit.address, hit.city, hit.district, hit.county]) }));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-async function fetchAddresses(query) {
-  let found = await askPhoton(query, query);
+/* city è la città già scritta nel suo campo: vale se nel testo non ce n'è un'altra */
+async function fetchAddresses(text, city) {
+  const { query, extras } = splitExtras(text);
+  const right = (list) => list.some((f) => !f.missing && !f.other);
+  /* Una domanda in più che non riesce non butta ciò che si è già trovato */
+  const more = async (asked) => { try { return await askPhoton(asked, query); } catch (err) { if (!found.length) throw err; console.error(err); return []; } };
+  let found = [];
+  const inText = !city || !missingWords(city, [query]);
+  if (!inText) found = (await more(query + ' ' + city)).filter((f) => !missingWords(city, [f.hit.city, f.hit.district]));
+  if (!right(found)) found = found.concat(await more(query));
   /* Se quel civico non è sulla mappa Photon può non dare la via: si richiede
      la via da sola, il civico resta quello scritto */
   const number = typedHouseNumber(query, '');
-  if (number && !found.some((f) => !f.missing)) {
-    found = found.concat(await askPhoton(query.replace(/\s?\/\s?/g, '/').replace(number, ' ').replace(/\s+/g, ' ').trim(), query));
+  if (number && !right(found)) {
+    const alone = (query.slice(0, number.at) + ' ' + query.slice(number.at + number.length)).replace(/\s+/g, ' ').trim();
+    found = found.concat(await more(alone));
   }
   const seen = new Set();
   return found
-    .sort((a, b) => a.missing - b.missing || Number(b.hit.sameNumber) - Number(a.hit.sameNumber))
-    .map(({ hit }) => hit)
+    .sort((a, b) => a.missing - b.missing || a.other - b.other || a.far - b.far || Number(b.hit.sameNumber) - Number(a.hit.sameNumber))
+    .map(({ hit }) => ({ ...hit, address: [hit.address, extras].filter(Boolean).join(', ') }))
     .filter((hit) => {
       const key = [hit.address, hit.city, hit.postal_code].join('|').toLowerCase();
       if (seen.has(key)) return false;
@@ -108,10 +169,11 @@ function stopAddressSearch() {
   $$('.apt-suggestions').forEach((box) => { box.innerHTML = ''; });
 }
 
+/* A ogni lettera l'elenco sparisce: toccando quello di prima si salverebbe un
+   indirizzo diverso da quello scritto */
 function typeAddress(input) {
-  clearTimeout(addressTimer);
-  addressRun += 1;
-  if (input.value.trim().length < ADDRESS_MIN_CHARS) { stopAddressSearch(); return; }
+  stopAddressSearch();
+  if (input.value.trim().length < ADDRESS_MIN_CHARS) return;
   addressTimer = setTimeout(() => searchAddresses(input), ADDRESS_PAUSE_MS);
 }
 
@@ -119,13 +181,13 @@ async function searchAddresses(input) {
   const box = addressBox(input);
   const run = ++addressRun;
   try {
-    const hits = await fetchAddresses(input.value.trim());
+    const hits = await fetchAddresses(input.value.trim(), input.id === 'apt-address' ? $('#apt-city').value.trim() : '');
     if (run !== addressRun) return;
     addressHits = hits;
     box.innerHTML = hits.length
       ? hits.map((hit, i) => '<button type="button" class="apt-result" data-address-hit="' + i + '">' +
           '<strong>' + esc(hit.address) + '</strong> ' +
-          '<span>' + esc([[hit.postal_code, hit.city].filter(Boolean).join(' '), hit.area].filter(Boolean).join(', ')) + '</span></button>').join('')
+          '<span>' + esc([[hit.postal_code, hit.city].filter(Boolean).join(' '), ...new Set([hit.district, hit.county].filter((x) => x !== hit.city))].filter(Boolean).join(', ')) + '</span></button>').join('')
       : '<p class="apt-suggest-msg">Nessun indirizzo trovato: aggiungi la città, oppure lascialo scritto così.</p>';
   } catch (err) {
     if (run !== addressRun) return;

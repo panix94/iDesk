@@ -753,10 +753,11 @@ function interventionStarted(i) {
 
 /* Lo stato di un lavoro si capisce dai suoi interventi (richiesta del 24
    dicembre 2026). Solo la chiusura è scelta dall'artigiano, dentro la scheda:
-   nel database resta scritta "Completato". */
-function jobStatus(job) {
+   nel database resta scritta "Completato". Chi ha già gli interventi del
+   lavoro li passa, così non si cercano di nuovo. */
+function jobStatus(job, own) {
   if (job.status === 'Completato') return 'Chiuso';
-  const visits = interventionsForJob(job.id).filter((i) => i.status !== 'Annullato');
+  const visits = (own || interventionsForJob(job.id)).filter((i) => i.status !== 'Annullato');
   if (!visits.length) return 'Da iniziare';
   return visits.some((i) => i.status === 'Completato' || interventionStarted(i)) ? 'In corso' : 'Programmato';
 }
