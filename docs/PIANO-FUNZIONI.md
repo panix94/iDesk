@@ -66,7 +66,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.6b | Avviso "modificato altrove" nei salvataggi (DT-12) | da fare |
 | 0.7a | Archivio file: bucket, regole di accesso e tabella `media` | da fare |
 | 0.7b | Funzioni comuni per ridurre, caricare e mostrare i file | da fare |
-| 0.8a | Libreria Supabase a versione bloccata e disponibile offline (DT-6) | da fare |
+| 0.8a | Libreria Supabase a versione bloccata e disponibile offline (DT-6) | fatto (24 dicembre 2026) |
 | 0.8b | Content-Security-Policy (DT-15) | da fare |
 | 0.8c | Password minima di 8 caratteri (DT-15) | da fare |
 | **1** | Struttura cliente → immobile → lavoro → preventivi | da fare |

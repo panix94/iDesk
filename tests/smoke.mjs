@@ -1623,6 +1623,34 @@ async function run() {
     JSON.stringify(bulkImport)
   );
 
+  // Passo 0.8a: libreria Supabase a versione esatta e disponibile offline (DT-6)
+  const library = await evaluate(`(async () => {
+    const page = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text());
+    const tag = document.querySelector('script[src^="https://"]');
+    const wait = new Promise((resolve) => setTimeout(() => resolve(null), 15000));
+    const registration = await Promise.race([navigator.serviceWorker.ready, wait]);
+    const cached = await caches.match(tag.src);
+    const bytes = cached ? await cached.arrayBuffer() : new ArrayBuffer(0);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', bytes));
+    return {
+      external: [...page.matchAll(/<script[^>]+src="(https?:[^"]+)"/g)].map((m) => m[1]),
+      integrity: tag.integrity,
+      exact: /supabase-js@\\d+\\.\\d+\\.\\d+\\//.test(tag.src),
+      crossorigin: tag.crossOrigin === 'anonymous',
+      worker: !!registration,
+      size: bytes.byteLength,
+      intact: tag.integrity === 'sha384-' + btoa(String.fromCharCode(...hash))
+    };
+  })()`);
+  const workerSource = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  check('Service worker: la libreria si salva solo se è integra, stesso codice di index.html',
+    workerSource.includes(`LIBRARY_INTEGRITY = '${library.integrity}'`) && /new Request\(LIBRARY, \{ integrity: LIBRARY_INTEGRITY \}\)/.test(workerSource),
+    library.integrity);
+  check('Libreria Supabase: versione esatta, integrità e copia per aprire l’app senza rete',
+    library.external.length === 1 && library.exact && library.crossorigin && library.worker &&
+      library.size > 100000 && library.intact,
+    JSON.stringify(library));
+
   // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
   const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
     .map((name) => readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8')).join('\n');
@@ -2056,6 +2084,83 @@ async function run() {
     'Dati persistono dopo ricarica',
     persisted.app && persisted.clients === 1 && persisted.quotes === 2 && persisted.jobs === 1 && persisted.total === 244
   );
+
+  // Passo 0.8a: già entrato ma senza rete, l'app non deve sembrare vuota (DAT-8)
+  const noData = await evaluate(`(async () => {
+    const seen = (sel) => { const el = document.querySelector(sel); return !!el && el.offsetParent !== null; };
+    const look = () => ({ app: seen('#app'), notice: seen('#load-failed'), out: seen('#btn-load-logout'),
+      big: document.querySelector('#btn-load-retry').offsetHeight >= 44,
+      title: document.querySelector('#load-failed-title').textContent });
+    const before = state.quotes.length;
+    const realError = console.error;
+    console.error = () => {};
+    ['clients', 'quotes', 'jobs'].forEach((key) => { state[key] = []; });
+    window.__fakeFail = { table: 'quotes', op: 'select' };
+    showScreen('splash');
+    await enterCloud();
+    const first = look();
+    document.querySelector('#btn-load-retry').click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const again = look();
+    window.__fakeFail = null;
+    document.querySelector('#btn-load-retry').click();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const back = look();
+    /* Sessione scaduta che non si può rinnovare senza rete: niente password */
+    const { auth } = state.supa;
+    const real = auth.getSession;
+    auth.getSession = async () => ({ data: { session: null }, error: { message: 'Failed to fetch' } });
+    await openSession();
+    const expired = look();
+    auth.getSession = real;
+    await openSession();
+    console.error = realError;
+    return { first, again, back, expired, end: look(), same: before > 0 && state.quotes.length === before };
+  })()`);
+  const offlineNotice = (v) => !v.app && v.notice && v.big && !v.out && v.title.startsWith('Sei offline');
+  check('Senza rete: avviso fisso con Riprova, mai l’app vuota; tornata la rete ci sono tutti i dati',
+    [noData.first, noData.again, noData.expired].every(offlineNotice) &&
+      [noData.back, noData.end].every((v) => v.app && !v.notice) && noData.same,
+    JSON.stringify(noData));
+
+  // Sessione scaduta: Riprova ricarica la pagina, perché la libreria vera non
+  // ritenta il rinnovo per un minuto. Senza rete invece risponde subito.
+  const expiredNotice = await evaluate(`(async () => {
+    const { auth } = state.supa;
+    const real = auth.getSession;
+    const user = state.user;
+    const seen = () => !document.querySelector('#load-failed').hidden;
+    let asked = 0;
+    state.user = null;
+    auth.getSession = async () => { asked += 1; return { data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Bad Gateway' } }; };
+    await openSession();
+    const gateway = seen() && document.querySelector('#btn-load-logout').hidden;
+    localStorage.setItem('sb-prova-auth-token', '{}');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    showScreen('splash');
+    await openSession();
+    const instant = seen() && asked === 1;
+    window.__primaDiRiprova = true;
+    await retryLoad();
+    const stays = seen() && asked === 2 && window.__primaDiRiprova;
+    // Il browser si crede senza rete per errore: Riprova entra lo stesso
+    auth.getSession = async () => ({ data: { session: { user } }, error: null });
+    await retryLoad();
+    const wrongOffline = !document.querySelector('#app').hidden && !seen();
+    state.user = null;
+    showLoadFailed(new Error('network'));
+    delete navigator.onLine;
+    localStorage.removeItem('sb-prova-auth-token');
+    auth.getSession = real;
+    return { gateway, instant, stays, wrongOffline, user: !!user };
+  })()`);
+  await evaluate(`document.querySelector('#btn-load-retry').click()`);
+  const reloaded = await waitForValue(`!window.__primaDiRiprova && typeof state === 'object' && !!state.user &&
+    !document.querySelector('#app').hidden`, 20000);
+  await sleep(500);
+  check('Sessione scaduta senza rete: avviso subito, e Riprova a rete tornata fa rientrare',
+    expiredNotice.gateway && expiredNotice.instant && expiredNotice.stays && expiredNotice.wrongOffline && !!reloaded,
+    JSON.stringify({ ...expiredNotice, reloaded }));
 
   // Dati attività (profilo professionale)
   await evaluate(`showView('settings')`);

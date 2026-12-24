@@ -456,6 +456,9 @@ function bindEvents() {
   });
 
   $('#auth-form').addEventListener('submit', handleAuthSubmit);
+  $('#btn-load-retry').addEventListener('click', retryLoad);
+  $('#btn-load-logout').addEventListener('click', logout);
+
   const localBackupBtn = $('#btn-download-local-backup');
   if (localBackupBtn) localBackupBtn.addEventListener('click', downloadLegacyTrialBackup);
 

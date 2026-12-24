@@ -4,9 +4,15 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v60';
+const CACHE_NAME = 'idesk-v78';
+
+/* Unico file che arriva da fuori: la libreria Supabase, a versione esatta
+   (lo stesso indirizzo di index.html). Serve per aprire l'app senza rete. */
+const LIBRARY = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
+const LIBRARY_INTEGRITY = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
 
 const FILES = [
+  LIBRARY,
   'index.html',
   'landing.html',
   'privacy.html',
@@ -48,7 +54,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(
-        FILES.map((file) => new URL(file, self.registration.scope).toString())
+        /* Con il controllo di integrità una copia rovinata non si installa */
+        FILES.map((file) => (file === LIBRARY
+          ? new Request(LIBRARY, { integrity: LIBRARY_INTEGRITY })
+          : new URL(file, self.registration.scope).toString()))
       ))
       .then(() => self.skipWaiting())
   );
@@ -71,6 +80,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
+
+  /* La libreria ha una versione fissa, quindi non cambia mai: prima la copia
+     salvata. Il controllo di integrità lo fa comunque il browser. */
+  if (request.url === LIBRARY) {
+    event.respondWith(caches.match(LIBRARY).then((cached) => cached || fetch(request)));
+    return;
+  }
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;

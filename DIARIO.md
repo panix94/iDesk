@@ -2648,6 +2648,55 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.8a: libreria Supabase bloccata e offline
+
+**Obiettivo:** nessuno può cambiare da fuori il codice dell'app, e l'app si apre anche senza rete (DT-6, SIC-7, PWA-2).
+
+**Modifiche:**
+- `index.html` - Supabase `2.121.0` esatta, con `integrity` e `crossorigin`. È la stessa versione che il sito usava già oggi con `@2`.
+- `service-worker.js` - la libreria è nella copia salvata e si usa per prima. Cache `idesk-v56`.
+- `tests/smoke.mjs` - un controllo nuovo: versione esatta, copia presente e integra.
+
+**Scelte:** file `supabase.js` e non `supabase.min.js`: il secondo è generato dalla CDN, che sconsiglia di usarlo con `integrity`. L'impronta coincide con quella del pacchetto ufficiale npm. I passi 0.8 si fanno prima di 0.7 perché 0.6a aspetta la migrazione del database (vedi `HANDOFF.md`) e 0.8 non ne dipende.
+
+**Test:** `node --check` valido; smoke locale **156/156**, «Parte cloud saltata» in locale. Prova vera: server spento e internet bloccato, la schermata di accesso si apre con la libreria caricata.
+
+**Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
+
+**Prossimo:** passi 0.8c e 0.8b.
+
+---
+
+## 24 dicembre 2026 - Passo 0.8a: correzioni della revisione
+
+**Obiettivo:** punti B e C di `HANDOFF.md` §2: chi era già entrato, senza rete vedeva l'app vuota.
+
+**Modifiche:**
+- `js/auth.js`, `index.html`, `js/events.js`, `css/style.css` - se il primo caricamento fallisce l'app non si mostra: avviso fisso «Sei offline: i tuoi dati sono al sicuro online» con «Riprova». Lo stesso se la sessione è scaduta e non si può rinnovare senza rete. Se il problema non è la rete, il testo cambia e compare «Esci».
+- `service-worker.js` - la libreria si salva con il controllo di integrità: una copia rovinata non si installa.
+- `tests/smoke.mjs` - due controlli nuovi.
+
+**Test:** smoke locale **158/158**, «Parte cloud saltata» in locale. Foto guardate a 390 e 360 px, solo Metro. Non provato spegnendo davvero la rete di un telefono.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8).
+
+---
+
+## 24 dicembre 2026 - Passo 0.8a: Riprova con la sessione scaduta
+
+**Revisione** di `c5ce68c` (agente distinto da chi ha scritto): da correggere. Con la sessione scaduta «Riprova» restava bloccato circa un minuto anche a rete tornata: la libreria Supabase non ritenta il rinnovo per 60 secondi.
+
+**Modifiche:**
+- `js/auth.js` - senza utente, Riprova ricarica la pagina; senza rete e con una sessione salvata l'avviso esce subito, prima si aspettavano fino a 25 secondi; un errore temporaneo del server mostra l'avviso, non la richiesta della password. «Esci» si vede solo a chi è già entrato.
+- `css/style.css` - rimessa la riga di stampa dalla scheda aperta, persa in un'unione.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Test:** smoke locale **170/170**, «Parte cloud saltata» in locale. Con la libreria vera e risposte simulate: rientro entro 4 secondi dal ritorno della rete, prima 63.
+
+**Seconda revisione** di `2299276`: se il browser si crede senza rete per errore (VPN, reti particolari) l'avviso non lasciava più entrare. Ora «Riprova» prova sempre davvero. Il controllo nuovo, mai pubblicato, è stato adattato: prima pretendeva che Riprova senza rete non chiedesse nulla, ora che chieda e che entri se la rete c'è.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
