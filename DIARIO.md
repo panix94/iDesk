@@ -2490,7 +2490,7 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Scelte:** file `supabase.js` e non `supabase.min.js`: il secondo è generato dalla CDN, che sconsiglia di usarlo con `integrity`. L'impronta coincide con quella del pacchetto ufficiale npm. I passi 0.8 si fanno prima di 0.7 perché 0.6a aspetta la migrazione del database (vedi `HANDOFF.md`) e 0.8 non ne dipende.
 
-**Test:** `node --check` valido; smoke locale **155/155**, «Parte cloud saltata» in locale. Prova vera: server spento e internet bloccato, la schermata di accesso si apre con la libreria caricata.
+**Test:** `node --check` valido; smoke locale **156/156**, «Parte cloud saltata» in locale. Prova vera: server spento e internet bloccato, la schermata di accesso si apre con la libreria caricata.
 
 **Pubblicazione:** con `sh tests/pubblica.sh`, dopo la revisione.
 
