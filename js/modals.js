@@ -63,6 +63,14 @@ function setModalTools(modalId, id, tools) {
   modalOpenedWith.set(modalId, modalValues(modal));
 }
 
+/* Dopo un'eliminazione. Con la rete lenta, nel frattempo l'utente può aver
+   aperto un'altra scheda e scriverci: quella non si tocca, e se la finestra
+   è già chiusa non si sposta nemmeno il cursore (lo fa closeModal). */
+function closeDeletedCard(modalId, id) {
+  const modal = document.getElementById(modalId);
+  if (!modal.hidden && modal.querySelector('.modal-delete').dataset.id === id) closeModal(modal);
+}
+
 /* Stampa, duplica e le altre usano i dati SALVATI: con modifiche in corso
    uscirebbe un preventivo vecchio, quindi prima si salva. Le azioni che
    portano altrove chiudono la finestra di partenza. */

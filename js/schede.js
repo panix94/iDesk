@@ -133,7 +133,14 @@ function refreshOpenCards() {
     const modal = document.getElementById(modalId);
     if (modal.hidden || !modal.querySelector('form').classList.contains('reading')) return;
     const record = rows.find((r) => r.id === $(idField).value);
-    if (record) openAsCard(modalId, record);
+    if (!record) return;
+    openAsCard(modalId, record);
+    /* Un intervento nuovo riapre il lavoro completato: il modulo nascosto
+       deve saperlo, altrimenti Modifica e Salva rimettono "Completato" */
+    if (modalId === 'job-modal') {
+      $('#job-status').value = record.status;
+      modalOpenedWith.set(modalId, modalValues(modal));
+    }
   });
 }
 

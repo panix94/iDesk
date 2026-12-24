@@ -2576,6 +2576,40 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Logo Anta e correzioni della revisione
+
+**Obiettivo:** logo scelto dall'utente («ok e scegli C anta») e revisione del nuovo aspetto.
+
+**Modifiche:**
+- `icons/`, `css/style.css` - nuovo logo Anta nell'app e nelle icone.
+- `js/actions.js`, `js/modals.js` - `closeDeletedCard`: con la rete lenta, un'eliminazione finita tardi non chiude più la scheda aperta nel frattempo (si perdeva il testo scritto).
+- `js/events.js` - prima dell'accesso, indietro chiude "Password dimenticata" e non esce dalla pagina; appena entrati, il primo indietro avvisa invece di uscire.
+- `tests/smoke.mjs` - 3 controlli nuovi. "Tasto indietro vero" ora parte da una pagina nuova: falliva a volte perché i passi creati da `click()` di script non contano come tocchi e Chrome li salta. Con tocchi veri 17 giri su 17 corretti; il risultato atteso non è cambiato. Cache `idesk-v59`.
+
+**Revisione:** agente distinto da chi ha scritto, sul commit `284a5ba` e poi sulle correzioni (tre passaggi): nessun problema bloccante; i difetti qui sopra li ha trovati lui, compreso il cursore spostato da un'eliminazione lenta. Provato con 1000 preventivi, 500 lavori, rete assente ed eliminazioni.
+
+**Problemi rimasti:** con più di 20 schermate e solo indietro, senza mai toccare, l'app esce senza avviso (raro). Già presente prima: riaprendo un intervento da dentro un lavoro Completato, il modulo mostra ancora «Completato» e Salva lo riscrive. Da guardare su un telefono vero: nell'app installata, dalla schermata di accesso, potrebbero servire due indietro per uscire.
+
+**Test:** smoke locale **164/164** su due browser; poi un controllo reso più severo (una riga) e nuovo giro sul commit `bed6757` **interrotto a 133** («Inspected target navigated or closed») nella prova «Tasto indietro: chiude il modulo e torna alla schermata prima»: il browser era uscito dall'app dopo un `history.back()` di script. Causa non ancora trovata. «Parte cloud saltata» in locale. Non provato su un telefono vero.
+
+**Prossimo:** pubblicazione; poi ramo `feat/schermate-nuove`, ordine completo in `HANDOFF.md` §2.
+
+---
+
+## 24 dicembre 2026 - Schermate nuove unite al nuovo aspetto
+
+**Obiettivo:** portare `feat/schermate-nuove` (Oggi, schede da leggere, agenda a ore, Cerca) sopra `feat/nuovo-aspetto`. Disegni scelti dall'utente il 24 dicembre 2026.
+
+**Modifiche:**
+- Unione dei due rami; in `tests/smoke.mjs` tenuti i controlli di entrambi. Cache `idesk-v60`.
+- `js/schede.js` - difetto trovato rileggendo: un intervento nuovo riapre il lavoro completato, ma Modifica e Salva lo rimettevano «Completato». Un controllo nuovo.
+
+**Test:** smoke locale **166/166**, «Parte cloud saltata» in locale.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8) e prima va online `feat/nuovo-aspetto`.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
