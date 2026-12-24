@@ -2142,18 +2142,24 @@ async function run() {
     const instant = seen() && asked === 1;
     window.__primaDiRiprova = true;
     await retryLoad();
-    const stays = seen() && asked === 1 && window.__primaDiRiprova;
+    const stays = seen() && asked === 2 && window.__primaDiRiprova;
+    // Il browser si crede senza rete per errore: Riprova entra lo stesso
+    auth.getSession = async () => ({ data: { session: { user } }, error: null });
+    await retryLoad();
+    const wrongOffline = !document.querySelector('#app').hidden && !seen();
+    state.user = null;
+    showLoadFailed(new Error('network'));
     delete navigator.onLine;
     localStorage.removeItem('sb-prova-auth-token');
     auth.getSession = real;
-    return { gateway, instant, stays, user: !!user };
+    return { gateway, instant, stays, wrongOffline, user: !!user };
   })()`);
   await evaluate(`document.querySelector('#btn-load-retry').click()`);
   const reloaded = await waitForValue(`!window.__primaDiRiprova && typeof state === 'object' && !!state.user &&
     !document.querySelector('#app').hidden`, 20000);
   await sleep(500);
   check('Sessione scaduta senza rete: avviso subito, e Riprova a rete tornata fa rientrare',
-    expiredNotice.gateway && expiredNotice.instant && expiredNotice.stays && !!reloaded,
+    expiredNotice.gateway && expiredNotice.instant && expiredNotice.stays && expiredNotice.wrongOffline && !!reloaded,
     JSON.stringify({ ...expiredNotice, reloaded }));
 
   // Dati attività (profilo professionale)
