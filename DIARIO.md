@@ -2590,7 +2590,7 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Problemi rimasti:** con più di 20 schermate e solo indietro, senza mai toccare, l'app esce senza avviso (raro). Già presente prima: riaprendo un intervento da dentro un lavoro Completato, il modulo mostra ancora «Completato» e Salva lo riscrive. Da guardare su un telefono vero: nell'app installata, dalla schermata di accesso, potrebbero servire due indietro per uscire.
 
-**Test:** smoke locale SMOKE_QUI, «Parte cloud saltata» in locale. Non provato su un telefono vero.
+**Test:** smoke locale **164/164** su due browser; poi un controllo reso più severo (una riga) e nuovo giro sul commit `bed6757` **interrotto a 133** («Inspected target navigated or closed») nella prova «Tasto indietro: chiude il modulo e torna alla schermata prima»: il browser era uscito dall'app dopo un `history.back()` di script. Causa non ancora trovata. «Parte cloud saltata» in locale. Non provato su un telefono vero.
 
 **Prossimo:** pubblicazione; poi ramo `feat/schermate-nuove`, ordine completo in `HANDOFF.md` §2.
 

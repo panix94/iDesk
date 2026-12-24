@@ -76,9 +76,16 @@ di AGENTS §7.
 
 ### Nuovo aspetto e schermate nuove
 
-- Ramo `feat/nuovo-aspetto` (cache `idesk-v59`): approvato dall'utente con il
-  logo **Anta**, revisionato, da pubblicare con `sh tests/pubblica.sh`. I rami
-  qui sotto vanno poi allineati a `main`, cache compresa.
+- Ramo `feat/nuovo-aspetto` (cache `idesk-v59`, codice in `bed6757`): **non
+  online**. L'utente ha approvato («ok vai avanti e pubblica quando è pronto»)
+  e un revisore distinto ha dato il via su `bed6757`, **a condizione che lo
+  smoke sia al 100%**. L'ultimo giro si è interrotto a 133 controlli nella
+  prova «Tasto indietro: chiude il modulo…» (dettagli nel diario).
+  **Da fare:** capire se è la prova o l'app (`addBackSteps`, `dropBackSteps` in
+  `js/events.js`); smoke al 100% più di una volta; se il codice cambia, nuova
+  revisione; altrimenti commit `chore: revisione superata` con la riga
+  `Revisionato:` su `bed6757` e `sh tests/pubblica.sh`. I rami qui sotto vanno
+  poi allineati a `main`, cache compresa.
 - Ramo `feat/schermate-nuove` (`8949ba8`, solo su questo PC, **non online**):
   Oggi, scheda preventivo, scheda lavoro, agenda a ore e Cerca, scelti
   dall'utente il 24 dicembre 2026. Codice finito, smoke locale 162/162, foto
