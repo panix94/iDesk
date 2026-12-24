@@ -2911,6 +2911,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 2.3: avviso di sovrapposizione
+
+**Obiettivo:** dire quando due interventi si accavallano, senza bloccare.
+
+**Modifiche:** `js/utils.js` (`interventionOverlaps`), `js/modals.js` e `js/events.js` (`renderInterventionOverlap`), `index.html`, `css/schede.css`, un controllo nuovo in `tests/smoke.mjs`.
+
+**Scelte:** l'avviso sta nel modulo, sotto le ore, e compare mentre si scelgono: nessun clic in più. Senza ora di fine si conta un'ora, come in agenda. Non contano quelli completati, annullati, senza ora o "Tutto il giorno". Avvisa anche se sono assegnati a persone diverse, ma scrive a chi.
+
+**Test:** controllo nuovo verde. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

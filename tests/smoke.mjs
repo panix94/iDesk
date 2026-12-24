@@ -1999,6 +1999,43 @@ async function run() {
   })();
   check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
 
+  // Passo 2.3: avviso di sovrapposizione, senza bloccare
+  const overlap = await evaluate(`(async () => {
+    const bad = [];
+    const keep = ['clients', 'jobs', 'interventions'].map((k) => [k, state[k]]);
+    const q = (s) => document.querySelector(s);
+    const note = q('#intervention-overlap');
+    const mk = (id, start_time, end_time, status) => ({ id, job_id: 'sj', title: 'Att ' + id, date: '2031-05-05', start_time, end_time, all_day: !start_time, assigned_to: '', status: status || 'Programmato', notes: '' });
+    state.clients = [{ id: 'sc', name: 'Rossi <img src=x>' }];
+    state.jobs = [{ id: 'sj', title: 'Cucina', client_id: 'sc', status: 'In corso', photos: [] }];
+    state.interventions = [mk('a', '09:00:00', '12:00:00'), mk('b', '14:00', null), mk('c', '16:00', '17:00', 'Completato'), mk('d', null, null)];
+    openInterventionModal(null, { jobId: 'sj', date: '2031-05-05' });
+    const set = (values) => { Object.entries(values).forEach(([k, v]) => { q('#intervention-' + k).value = v; }); q('#intervention-time').dispatchEvent(new Event('change', { bubbles: true })); };
+    const says = (text, label) => { if (text ? note.hidden || !note.textContent.includes(text) : !note.hidden) bad.push(label + ': ' + note.textContent); };
+    says('', 'senza ora');
+    set({ time: '11:00', end: '13:00' }); says('09:00–12:00 Att a, Rossi <img src=x>', 'accavallato');
+    if (note.querySelector('img')) bad.push('testo non protetto');
+    set({ time: '12:00', end: '14:00' }); says('', 'uno dopo l’altro');
+    set({ time: '14:30', end: '' }); says('Att b', 'senza fine');
+    set({ time: '16:00', end: '17:00' }); says('', 'già completato');
+    set({ time: '10:00', end: '11:00', date: '2031-05-06' }); says('', 'altro giorno');
+    set({ date: '2031-05-05' }); says('Att a', 'giorno rimesso');
+    q('#intervention-all-day').click(); says('', 'tutto il giorno');
+    q('#intervention-all-day').click(); says('Att a', 'di nuovo a ore');
+    const realSave = Store.saveIntervention;
+    let saved = 0;
+    Store.saveIntervention = async () => { saved++; };
+    await handleInterventionSubmit({ preventDefault() {}, target: q('#intervention-form') });
+    Store.saveIntervention = realSave;
+    if (saved !== 1) bad.push('l’avviso blocca il salvataggio');
+    openInterventionModal(state.interventions[0]); says('', 'con sé stesso');
+    closeModal(q('#intervention-modal'));
+    keep.forEach(([k, v]) => { state[k] = v; });
+    renderAll();
+    return bad.join(' | ');
+  })()`);
+  check('Interventi accavallati: avviso mentre si scelgono le ore, ma si può salvare', overlap === '', overlap);
+
   // Passo 0.8d: si apre dalla copia salvata; la versione nuova si annuncia e aspetta (PWA-3)
   // Il service worker vero gira qui con una rete finta che non risponde mai.
   const worker = await (async () => {

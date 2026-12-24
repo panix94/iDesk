@@ -639,6 +639,19 @@ function interventionSpan(i) {
   return start ? { at: hour(start), end: end ? hour(end) : hour(start) + 1 } : null;
 }
 
+/* Interventi ancora da finire che si accavallano con questo, nello stesso giorno.
+   Uno finito o annullato, o senza ora, non si accavalla. */
+function interventionOverlaps(item) {
+  const open = (i) => i.status !== 'Completato' && i.status !== 'Annullato';
+  const span = interventionSpan(item);
+  if (!span || !open(item)) return [];
+  return state.interventions.filter((i) => {
+    if (i.id === item.id || !open(i) || String(i.date || '').slice(0, 10) !== item.date) return false;
+    const other = interventionSpan(i);
+    return !!other && other.at < span.end && other.end > span.at;
+  }).sort((a, b) => interventionStart(a).localeCompare(interventionStart(b)));
+}
+
 /* Come si legge l'orario: "09:00–12:30", "09:00", "Tutto il giorno" o "" */
 function interventionHours(i) {
   if (i.all_day) return 'Tutto il giorno';

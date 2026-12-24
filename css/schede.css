@@ -143,3 +143,5 @@
   .calendar-grid .cal-ev.now { background: var(--primary); }
   .calendar-grid .cal-ev.late { background: var(--red); }
 }
+
+.overlap-note { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-weight: 600; overflow-wrap: anywhere; }

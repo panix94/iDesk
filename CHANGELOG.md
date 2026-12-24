@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Avviso di sovrapposizione** (passo 2.3): mentre scegli data e ore, iDesk dice
+  con quali interventi si accavalla. Puoi salvare lo stesso.
 - **Agenda del giorno a ore** (passo 2.2), anche sul telefono: ogni intervento al
   suo posto con cliente, immobile e indirizzo. Nel mese, sul telefono, un pallino
   colorato per intervento.
