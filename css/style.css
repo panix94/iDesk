@@ -1538,6 +1538,7 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; }
+  body.modal-open { overflow: visible; } /* si stampa anche dalla scheda aperta */
   #app, #auth-screen, #splash, #load-failed,
   .modal-backdrop, .toasts, .bottomnav, .bottom-menu, .bottom-sheet, .quick-menu { display: none !important; }
   #print-area { display: block !important; }
