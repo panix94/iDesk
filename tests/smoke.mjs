@@ -1712,6 +1712,76 @@ async function run() {
       reopened.status === 'In corso' && reopened.notes === 'Nota dal telefono' && reopened.same,
     JSON.stringify(reopened));
 
+  // Finestra aperta e dati ricaricati sotto: conta la data dell'apertura
+  const staleWindows = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const consoleError = console.error;
+    console.error = () => {};
+    const windows = {
+      clients: [openClientModal, 'client'], apartments: [openApartmentModal, 'apartment'], quotes: [openQuoteModal, 'quote'],
+      jobs: [openJobModal, 'job'], entries: [openEntryModal, 'entry'], materials: [openMaterialModal, 'material'],
+      price_items: [openPriceItemModal, 'price-item'], interventions: [openInterventionModal, 'intervention']
+    };
+    const bad = [];
+    for (const [table, [open, name]] of Object.entries(windows)) {
+      const rowId = state[TABLE_STATE[table].key][0].id;
+      const modal = document.querySelector('#' + name + '-modal');
+      const submit = async () => { document.querySelector('#' + name + '-form').requestSubmit(); await wait(150); };
+      open(state[TABLE_STATE[table].key][0]);
+      window.__elsewhere(table, rowId, { notes: 'Dal telefono' });
+      await Store.loadAll();
+      const before = JSON.stringify(window.__inDb(table, rowId));
+      await submit();
+      if (modal.hidden) bad.push(table + ': finestra chiusa');
+      if (JSON.stringify(window.__inDb(table, rowId)) !== before) bad.push(table + ': sovrascritta');
+      closeModal(modal);
+      open(state[TABLE_STATE[table].key].find((row) => row.id === rowId));
+      await submit();
+      if (!modal.hidden) { bad.push(table + ': riaperta non si salva'); closeModal(modal); }
+    }
+    console.error = consoleError;
+    return bad;
+  })()`);
+  check('Finestra aperta e dati aggiornati sotto: nessuna sovrascrittura, riaperta si salva',
+    staleWindows.length === 0, staleWindows.join(' | '));
+
+  const reopenOpen = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const consoleError = console.error;
+    console.error = () => {};
+    const id = state.jobs[0].id;
+    const modal = document.querySelector('#job-modal');
+    const visit = () => Store.saveIntervention({ job_id: id, title: 'Ritorno', date: todayISO(), status: 'Programmato' });
+    const round = async (elsewhere) => {
+      await Store.updateJobStatus(id, 'Completato');
+      openJobModal(state.jobs.find((j) => j.id === id));
+      if (elsewhere) window.__elsewhere('jobs', id, { notes: 'Nota e foto dal telefono' });
+      await visit();
+      document.querySelector('#job-notes').value = 'Nota dal PC';
+      document.querySelector('#job-form').requestSubmit();
+      await wait(150);
+      const out = { saved: modal.hidden, notes: window.__inDb('jobs', id).notes };
+      closeModal(modal);
+      return out;
+    };
+    const changed = await round(true);
+    const alone = await round(false);
+    /* Un pagamento registrato qui, con il preventivo aperto, non è un'altra mano */
+    const quote = state.quotes[0];
+    openQuoteModal(quote);
+    await Store.saveQuote({ ...quote, notes: 'Mia' });
+    document.querySelector('#quote-form').requestSubmit();
+    await wait(150);
+    const own = document.querySelector('#quote-modal').hidden;
+    closeModal(document.querySelector('#quote-modal'));
+    console.error = consoleError;
+    return { changed, alone, own, same: await window.__same() };
+  })()`);
+  check('Lavoro riaperto con la sua finestra aperta: la nota del telefono resta, senza falsi avvisi',
+    !reopenOpen.changed.saved && reopenOpen.changed.notes === 'Nota e foto dal telefono' &&
+      reopenOpen.alone.saved && reopenOpen.alone.notes === 'Nota dal PC' && reopenOpen.own && reopenOpen.same,
+    JSON.stringify(reopenOpen));
+
   const quoteAfterDelete = await evaluate(`(async () => {
     const quote = state.quotes.find((q) => clientById(q.client_id));
     await Store.deleteClient(quote.client_id);

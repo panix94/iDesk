@@ -33,6 +33,22 @@ const DELETE_EFFECTS = {
   materials: { remove: [['material_movements', 'material_id']], clear: [] }
 };
 
+/* Che data (updated_at) aveva la riga quando si è aperta la sua finestra:
+   i campi a schermo sono quelli di allora, anche se nel frattempo i dati
+   in memoria si sono ricaricati. Chiave: id della riga. */
+const openedRows = new Map();
+
+function rememberOpened(row) {
+  if (row) openedRows.set(row.id, row.updated_at);
+}
+
+/* Questo dispositivo ha appena scritto la riga: la finestra aperta resta
+   valida solo se partiva dalla stessa versione, cioè se nessun altro
+   l'aveva cambiata nel frattempo. */
+function advanceOpened(row, previous) {
+  if (openedRows.get(row.id) === previous) openedRows.set(row.id, row.updated_at);
+}
+
 function putRows(table, rows) {
   const { key, order, asc } = TABLE_STATE[table];
   const fresh = new Map(rows.map((row) => [row.id, row]));
@@ -194,18 +210,22 @@ const Store = {
   /* Scrive una riga (nuova o esistente) e restituisce la risposta del server.
      Una modifica vale solo se nel database la riga è ancora quella letta:
      updated_at lo scrive il database e si rimanda così com'è, senza
-     riformattarlo (una data riscritta perderebbe i microsecondi). */
+     riformattarlo (una data riscritta perderebbe i microsecondi). Se il
+     salvataggio viene da una finestra (fromWindow) vale la data di quando è
+     stata aperta, non quella dei dati ricaricati dopo. */
   async writeRow(table, record, payload) {
     const query = state.supa.from(table);
     const known = record.id && state[TABLE_STATE[table].key].find((row) => row.id === record.id);
     if (record.id && !known) throw conflictError();
+    const version = known && (record.fromWindow ? openedRows.get(known.id) : known.updated_at);
     const result = await (known
-      ? query.update(payload).eq('id', known.id).eq('updated_at', known.updated_at)
+      ? query.update(payload).eq('id', known.id).eq('updated_at', version)
       : query.insert({ ...payload, is_sample: record.is_sample === true, user_id: state.user.id })
     ).select().single();
     /* PGRST116 = nessuna riga aggiornata; 23503 = il cliente o il lavoro
        collegato è stato eliminato da un altro dispositivo */
     if (result.error && ['PGRST116', '23503'].includes(result.error.code)) throw conflictError();
+    if (known && result.data) advanceOpened(result.data, version);
     return result;
   },
 
@@ -267,8 +287,13 @@ const Store = {
   /* Riapre un lavoro completato. Non è una modifica scritta dall'utente:
      tocca solo lo stato e lascia le modifiche fatte da altri dispositivi. */
   async reopenJob(id) {
-    const { data, error } = await state.supa.from('jobs').update({ status: 'In corso' })
-      .eq('id', id).eq('status', 'Completato').select().single();
+    const known = state.jobs.find((j) => j.id === id);
+    const reopen = () => state.supa.from('jobs').update({ status: 'In corso' })
+      .eq('id', id).eq('status', 'Completato');
+    /* Prima sulla versione letta: se riesce, nessun altro l'aveva cambiata */
+    let { data, error } = await reopen().eq('updated_at', known.updated_at).select().single();
+    if (data) advanceOpened(data, known.updated_at);
+    else if (error && error.code === 'PGRST116') ({ data, error } = await reopen().select().single());
     if (error && error.code !== 'PGRST116') throw error;
     if (data) putRows('jobs', [data]);
   },

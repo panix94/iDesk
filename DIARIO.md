@@ -2517,6 +2517,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Passo 0.6b: correzioni della revisione
+
+**Obiettivo:** punto A di `HANDOFF.md` §2: con una finestra aperta e i dati ricaricati sotto, si sovrascriveva ancora in silenzio.
+
+**Modifiche:**
+- `js/store.js` - `openedRows` ricorda `updated_at` di quando la finestra si è aperta; un salvataggio dalla finestra (`fromWindow`) usa quella data. Una scrittura di questo stesso dispositivo la aggiorna solo se partiva dalla stessa versione, così non escono falsi avvisi. `reopenJob` prova prima sulla versione letta.
+- `js/modals.js` - le otto finestre (cliente, appartamento, preventivo, lavoro, soldi, materiale, listino, intervento) ricordano e usano quella data.
+- `tests/smoke.mjs` - due controlli nuovi: finestra aperta e dati ricaricati, per tutte e otto; lavoro riaperto con la sua finestra aperta.
+
+**Test:** smoke locale **161/161**, «Parte cloud saltata» in locale.
+
+**Pubblicazione:** nessuna, serve la revisione (AGENTS §8).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
