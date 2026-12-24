@@ -192,8 +192,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 57. Lavori delicati: la revisione è richiesta su GitHub e prima di pubblicare.
 58. Collegamenti fissi: in modifica il cliente del lavoro, il lavoro
     dell'intervento e il cliente dell'appartamento non cambiano mai.
-59. Nessun errore JavaScript.
-60. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+59. Righe di Soldi, Magazzino, Listino e finestra del lavoro dentro lo schermo
+    a 360, 390 e 1366 px, con nome e dettaglio staccati.
+60. Nessun errore JavaScript.
+61. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;
