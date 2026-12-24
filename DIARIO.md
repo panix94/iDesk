@@ -2820,10 +2820,12 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 **Obiettivo:** difetto trovato dal revisore: premendo Salva mentre una foto si stava ancora preparando, il lavoro si salvava senza la foto e senza avviso.
 
 **Modifiche:**
-- `js/modals.js` - `addJobPhotos` ricorda le foto in preparazione (`jobPhotosWork`); `handleJobSubmit` le aspetta con un messaggio e poi legge il modulo, così salva anche ciò che si scrive nell'attesa. Se la finestra viene chiusa nel frattempo non salva.
+- `js/modals.js` - `addJobPhotos` ricorda le foto in preparazione (`jobPhotosWork`); `handleJobSubmit` le aspetta con un messaggio e poi legge il modulo, così salva anche ciò che si scrive nell'attesa. Se la finestra viene chiusa nel frattempo non salva e lo dice. Con due scelte di fila le foto non superano più il limite di 6.
 - `tests/smoke.mjs` - un controllo nuovo.
 
-**Test:** `node --check` valido, controllo nuovo verde. Il giro completo si riporta prima di pubblicare.
+**Revisione** di `2140fbf` (agente distinto da chi ha scritto): via libera; corretti i due difetti minori trovati (avviso alla chiusura, limite di 6).
+
+**Test:** `node --check` valido, controllo nuovo verde; smoke locale 183/183 prima di queste due correzioni. Il giro completo si rifà sul ramo delle pagine pubbliche, che contiene questo.
 
 ---
 
