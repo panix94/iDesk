@@ -216,8 +216,10 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 69. Scheda da leggere e modulo sempre sugli stessi dati, anche dopo “Aggiorna
     i dati”; un solo lavoro per preventivo e nessun effetto dei doppi tocchi.
 70. Salva premuto mentre le foto si preparano: le aspetta e le salva tutte.
-71. Nessun errore JavaScript.
-72. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
+71. Pagine pubbliche: aspetto dell'app, immagini presenti, nessuno script,
+    niente che esce dallo schermo a 360 px.
+72. Nessun errore JavaScript.
+73. Parte cloud (solo con `IDESK_TEST_URL` e `IDESK_TEST_KEY`): il browser
     usa il database di prova; utente A registrato, uscita e nuovo accesso;
     dati di esempio caricati ed eliminati senza residui; cliente,
     preventivo, lavoro e intervento salvati e riletti dopo la ricarica;

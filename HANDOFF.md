@@ -93,7 +93,8 @@ quelli sopra: si revisionano e si pubblicano **in quest'ordine**, uno per volta.
 - Sul computer al massimo due smoke insieme, ognuno con un profilo Chrome
   **nuovo**, da chiudere a fine giro. `python -m http.server` perde richieste se
   sono tante insieme: con due smoke usare un server Node (vedi diario).
-- Restano in Betulla le pagine pubbliche (landing, aiuto, privacy, termini).
+- Pagine pubbliche in Metro: schermate in `img/`, fatte con i dati di esempio;
+  da rifare quando cambia l'aspetto dell'app.
 - **Chiesto e approvato dall'utente il 24 dicembre 2026** («ok fai tutto questo
   e fallo nell ordine che ritieni opportuno»). Ordine scelto, un passo per volta:
   1. pubblicare i primi due rami della fila;

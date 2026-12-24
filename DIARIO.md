@@ -2827,6 +2827,22 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Pagine pubbliche con il nuovo aspetto
+
+**Obiettivo:** richiesta dell'utente: «rifai anche le pagine pubbliche con il nuovo look».
+
+**Modifiche:**
+- `landing.html` - testata grafite, metro giallo e quattro schermate vere dell'app (`img/`, dati di esempio) al posto del finto preventivo e dei riquadri. Testi e prezzi invariati.
+- `aiuto.html`, `privacy.html`, `termini.html` - solo tema Metro e colore della barra: nessuna parola cambiata.
+- `css/public.css` riscritto con le variabili dell'app; `css/theme.css` solo il commento.
+- `tests/smoke.mjs` - un controllo nuovo.
+
+**Scelte:** tema scritto nell'HTML, perché queste pagine non ammettono script. Le immagini non sono fra i file salvati in anticipo per l'uso senza rete.
+
+**Test:** foto guardate a 360 e 1366 px; misure anche a 390 px, nessuna pagina esce dallo schermo. Il giro completo si riporta prima di pubblicare.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

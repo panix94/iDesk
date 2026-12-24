@@ -1119,6 +1119,30 @@ async function run() {
   check('Pagina Termini raggiungibile', publicPages.termini);
   check('Pagina Aiuto raggiungibile', publicPages.help);
 
+  // Pagine pubbliche con l'aspetto dell'app, senza script e dentro lo schermo
+  const publicLook = await evaluate(`(async () => {
+    const out = {};
+    for (const name of ['landing', 'aiuto', 'privacy', 'termini']) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;left:-2000px;top:0;width:360px;height:740px';
+      const loaded = new Promise((r) => { frame.onload = r; });
+      frame.src = name + '.html';
+      document.body.appendChild(frame);
+      await loaded;
+      const doc = frame.contentDocument;
+      const css = (sel, prop) => frame.contentWindow.getComputedStyle(doc.querySelector(sel))[prop];
+      doc.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
+      const images = await Promise.all([...doc.images].map((img) => img.decode().then(() => !!img.alt || !!img.closest('.brand'), () => false)));
+      out[name] = doc.scripts.length === 0 && css('header', 'backgroundColor') === 'rgb(32, 38, 45)' &&
+        css('body', 'fontFamily').includes('Hanken Grotesk') && images.every(Boolean) &&
+        doc.documentElement.scrollWidth <= 360;
+      frame.remove();
+    }
+    return out;
+  })()`);
+  check('Pagine pubbliche con l’aspetto dell’app, a 360 px senza uscire dallo schermo',
+    Object.values(publicLook).length === 4 && Object.values(publicLook).every(Boolean), JSON.stringify(publicLook));
+
   // Modalità invito: la scheda di registrazione si nasconde e riappare
   const inviteCheck = await evaluate(`(() => {
     const tab = document.querySelector('[data-auth-tab="signup"]');

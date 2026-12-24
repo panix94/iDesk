@@ -18,8 +18,8 @@
      o bordo su fondo --surface. Mai usare --primary per i testi.
    - Raggi: --radius per riquadri e finestre, --radius-sm per pulsanti,
      campi e riquadri piccoli. Non scrivere raggi a mano nei CSS.
-   - Le pagine pubbliche (landing, privacy, termini, aiuto) usano solo
-     il blocco :root (Betulla).
+   - Le pagine pubbliche (landing, privacy, termini, aiuto) non hanno
+     script: data-theme="metro" è scritto direttamente nel loro <html>.
    ============================================================ */
 
 /* ---------- Caratteri (dentro il progetto, licenza OFL: fonts/LICENZE.md).
