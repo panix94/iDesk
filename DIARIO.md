@@ -3198,6 +3198,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Passaggio di consegne: meno revisioni, si costruisce la galleria
+
+**Obiettivo:** parole dell'utente: «voglio che adesso fai meno revisioni e pubblicazioni e ti concentri sul costruire quello ch emanca oppure fare modifiche», poi «segna questo e fai handoff cosi da riprendere con meno contesto».
+
+**Fatto in giornata:** online richieste 1-14 e indirizzi dall'elenco (`idesk-v112`); scritto 0.7b (`65feda3`); «piano e interno» corretto e con il via libera della revisione (`b4bb607`): «Carica dati di esempio» si sarebbe rotto sul database vero, perché in un inserimento a gruppi i campi mancanti diventano NULL.
+
+**Scelta:** una revisione e una pubblicazione sola a fine blocco, più passi di fila con lo smoke locale.
+
+**Test:** 0.7b smoke locale 201/201; piano e interno 202/202. Il secondo giro di revisione di 0.7b e la prova cloud su GitHub non erano conclusi. Dopo quei risultati sono cambiati solo i documenti.
+
+**Prossimi passi:** Fase 3 sul ramo `feat/3-galleria-foto`, di cui non c'è ancora codice. Per «piano e interno» serve il sì dell'utente al database.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
