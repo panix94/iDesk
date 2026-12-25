@@ -4,7 +4,7 @@
    e a renderla installabile su PC e telefono.
    ============================================================ */
 
-const CACHE_NAME = 'idesk-v117';
+const CACHE_NAME = 'idesk-v118';
 
 /* Unico file che arriva da fuori: la libreria Supabase, a versione esatta
    (lo stesso indirizzo di index.html). Serve per aprire l'app senza rete. */

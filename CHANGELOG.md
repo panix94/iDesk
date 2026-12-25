@@ -20,6 +20,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Lavoro sempre con cliente e appartamento**; nella sua scheda i pulsanti "Spesa" e
   "Pagamento", con chiamata e WhatsApp accanto al nome del cliente.
 - Un nuovo cliente può avere subito il suo indirizzo come appartamento.
+- **Piano e interno** dell'appartamento, facoltativi: si leggono sul lavoro, in Oggi, in
+  Agenda e sul preventivo stampato.
 - **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
 - **Archivio privato di foto e documenti** (passi 0.7a e 0.7b): database e funzioni sono
   pronti, anche nel backup. Nell'app non si vede ancora niente.

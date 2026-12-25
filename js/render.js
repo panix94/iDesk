@@ -413,9 +413,9 @@ function shiftCalendarDate(dateStr, mode, dir) {
 
 /* Cliente, immobile e indirizzo di un intervento, su una riga */
 function interventionPlaceText(i) {
-  const { job, address, where } = interventionPlace(i);
+  const { job, address, inside, where } = interventionPlace(i);
   const label = job ? apartmentName(job.apartment_id) : '';
-  return label && !where.includes(label) ? [clientName(job.client_id), label, address].filter(Boolean).join(', ') : where;
+  return label && !where.includes(label) ? [clientName(job.client_id), label, address, inside].filter(Boolean).join(', ') : where;
 }
 
 /* Un intervento nella vista Giorno, in elenco o dentro la sua fascia oraria */
@@ -932,7 +932,7 @@ function renderClientDetail() {
   const apartmentRows = apartments.length
     ? apartments.map((a) => {
       const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
-      const subParts = [a.address, a.city, a.postal_code].filter(Boolean).join(', ');
+      const subParts = [a.address, a.city, a.postal_code, apartmentInside(a)].filter(Boolean).join(', ');
       return '<div class="apt-row row-open">' +
         '<div>' +
           rowTitle(titleLine, 'edit-apartment', a.id) +

@@ -817,6 +817,8 @@ function bindEvents() {
   const apartmentForm = $('#apartment-form');
   if (apartmentForm) apartmentForm.addEventListener('submit', handleApartmentSubmit);
 
+  const home = $('#client-home');
+  if (home) home.addEventListener('change', () => { $('#client-home-inside').hidden = !home.checked; });
   ['#apt-address', '#client-address'].forEach((sel) => {
     $(sel).addEventListener('input', (event) => typeAddress(event.target));
   });

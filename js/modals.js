@@ -153,6 +153,7 @@ function openClientModal(client) {
   openAddress('client', splitClientAddress(client && client.address));
   $('#client-notes').value = client ? (client.notes || '') : '';
   $('#client-home-field').hidden = !!client;
+  $('#client-home-inside').hidden = true;
   $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
   openModal('client-modal');
 }
@@ -197,7 +198,8 @@ async function handleClientSubmit(event) {
 
   try {
     const home = !client.id && client.address && $('#client-home').checked
-      ? { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('client') ? 'online' : 'manual' } : null;
+      ? { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('client') ? 'online' : 'manual',
+        floor: $('#client-floor').value, unit: $('#client-unit').value } : null;
     const saved = await Store.saveClient({ ...client, fromWindow: true });
     closeModal($('#client-modal'));
     if (home) {
@@ -216,6 +218,8 @@ async function handleClientSubmit(event) {
         /* Già scelto o confermato: non si chiede due volte */
         writeAddress('apt', where);
         addressPicks.apt = where;
+        $('#apt-floor').value = home.floor;
+        $('#apt-unit').value = home.unit;
         toast('Cliente aggiunto, ma l’appartamento no: controlla e premi Salva.', 'error');
         return;
       }
@@ -576,7 +580,7 @@ function fillJobApartment(clientId, selectedId) {
   select.options[0].textContent = 'Scegli l’appartamento…';
   select.hidden = !list.length || !!only;
   $('#job-apartment-field').hidden = !clientId;
-  $('#job-apartment-name').textContent = only ? apartmentName(only.id) : (list.length ? '' : 'Questo cliente non ha ancora un appartamento.');
+  $('#job-apartment-name').textContent = only ? [apartmentName(only.id), apartmentInside(only)].filter(Boolean).join(', ') : (list.length ? '' : 'Questo cliente non ha ancora un appartamento.');
   $('#job-apartment-new').hidden = list.length > 0;
   $('#job-apartment-new').dataset.id = clientId || '';
 }
@@ -1278,6 +1282,8 @@ function openApartmentModal(apartment, presetClientId) {
     : (presetClientId || state.selectedClientId || '');
   $('#apt-label').value = apartment ? (apartment.label || '') : '';
   openAddress('apt', apartment ? { ...splitRoad(apartment.address), city: apartment.city, postal: apartment.postal_code } : {});
+  $('#apt-floor').value = apartment ? (apartment.floor || '') : '';
+  $('#apt-unit').value = apartment ? (apartment.unit || '') : '';
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
   setModalTools('apartment-modal', apartment ? apartment.id : '', []);
@@ -1296,6 +1302,8 @@ async function handleApartmentSubmit(event) {
     ...(opened
       ? { address: opened.address, city: opened.city, postal_code: opened.postal_code, lat: opened.lat, lng: opened.lng, verified: opened.verified, source: opened.source }
       : { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('apt') ? 'online' : 'manual' }),
+    floor: $('#apt-floor').value,
+    unit: $('#apt-unit').value,
     notes: $('#apt-notes').value
   };
 
