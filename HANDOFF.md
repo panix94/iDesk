@@ -74,13 +74,13 @@ lavoro, regole più leggere (sotto).
    che l'utente le autorizzi in chat. La riga **non** è stata scritta. Non aggirare.
    La richiesta 39 (0.7b) è contenuta qui e poi si chiude.
 2. **Fase 1**, ramo `feat/1-struttura`: passi 1.1-1.6 scritti e provati in locale. Mancano:
-   revisione di un agente distinto (`git diff 7355ba0 HEAD`); le quattro migrazioni
-   `20261225120000`, `130000`, `140000`, `150000`, prima sul database di prova e poi sul
+   via libera del revisore (primo giro su `5d55223`: da correggere, corretto; rivedere `git diff 5d55223 HEAD`); le cinque migrazioni
+   `20261225120000`, `125000`, `130000`, `140000`, `150000`, prima sul database di prova e poi sul
    vero; la parte cloud dello smoke; la pubblicazione. **Prima le migrazioni, poi il
    codice**, uno dopo l'altro: con la 130000 l'app vecchia non salva più un lavoro senza
    appartamento, con la 140000 non vede i collegamenti nuovi fra preventivo e lavoro.
 3. **Dopo**, una migrazione sola che toglie le colonne non più usate `jobs.photos` (3.5)
-   e `jobs.quote_id` (1.4), con `supabase/schema.sql` e `docs/DATA-MODEL.md`.
+   e `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`), con `supabase/schema.sql` e `docs/DATA-MODEL.md`.
 4. Poi **Fase 4** (piano §8).
 
 **In sospeso:**
@@ -156,7 +156,7 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | `feat/interno-e-piano` | `b4bb607`, via libera | v115 | **Online** il 25 dicembre 2026 |
 | `feat/0-7b-archivio-foto` | `65feda3` | v116 | Richiesta 39, via libera; esce con la Fase 3 |
 | `feat/3-galleria-foto` | `7355ba0`, via libera | v122 | Richiesta 42: aspetta la pubblicazione |
-| `feat/1-struttura` | ultimo commit | v128 | Da revisionare |
+| `feat/1-struttura` | ultimo commit | v129 | Da revisionare |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha

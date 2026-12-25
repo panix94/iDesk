@@ -12,6 +12,8 @@
    AZIONI DEI PULSANTI
    ============================================================ */
 
+let duplicatingQuote = false; // un doppio tocco non fa due copie
+
 async function handleAction(action, id) {
   if (action.startsWith('photo-')) { await handlePhotoAction(action, id); return; }
 
@@ -237,7 +239,7 @@ async function handleAction(action, id) {
 
   if (action === 'duplicate-quote') {
     const source = state.quotes.find((q) => q.id === id);
-    if (!source) return;
+    if (!source || duplicatingQuote) return;
 
     const lines = (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
       description: l.description || '',
@@ -262,6 +264,7 @@ async function handleAction(action, id) {
       notes: source.notes || ''
     };
 
+    duplicatingQuote = true;
     try {
       const number = await Store.nextQuoteNumber();
       copy.number = number;
@@ -274,6 +277,8 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      duplicatingQuote = false;
     }
     return;
   }
@@ -396,12 +401,13 @@ async function handleAction(action, id) {
     return;
   }
 
-  /* Con un preventivo il pagamento è lo stesso che si vede lì: si conta una volta */
+  /* Con un preventivo mandato il pagamento è lo stesso che si vede lì: si conta
+     una volta. Su una bozza o un rifiutato no: resta un pagamento del lavoro */
   if (action === 'job-payment') {
     const job = jobById(id);
     if (!job) return;
     const quote = jobQuote(job.id);
-    if (quote) openPaymentModal(quote);
+    if (quote && ['Accettato', 'Inviato'].includes(quote.status)) openPaymentModal(quote);
     else openEntryModal(null, 'entrata', job);
     return;
   }

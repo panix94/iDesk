@@ -191,7 +191,7 @@ function renderTodayMoney() {
   const spent = round2(monthRows.filter((r) => r.kind === 'spesa').reduce((sum, r) => sum + r.amount, 0));
   const accepted = state.quotes.filter((q) => q.status === 'Accettato');
   const acceptedTotal = round2(accepted.reduce((sum, q) => sum + Number(q.total || 0), 0));
-  const missing = round2(accepted.reduce((sum, q) => sum + quoteRemaining(q), 0));
+  const missing = round2(accepted.reduce((sum, q) => sum + quoteDue(q), 0));
   const acceptedPaid = round2(acceptedTotal - missing);
   let percent = acceptedTotal > 0 ? Math.round((acceptedPaid / acceptedTotal) * 100) : 0;
   if (missing > 0) percent = Math.min(percent, 99); // 100% solo se è pagato tutto

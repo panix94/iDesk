@@ -35,10 +35,12 @@ function fillCard(modal, title, sub, top, body, actions) {
 /* ---------- Preventivo ---------- */
 function quotePaidLine(quote) {
   if (quote.status !== 'Accettato') return '';
-  const remaining = quoteRemaining(quote);
+  const remaining = quoteDue(quote);
   const paid = quotePaidTotal(quote);
-  if (remaining > 0 || paid <= 0) {
-    return '<p class="view-paid">Mancano ' + esc(fmtMoney(remaining)) + (paid > 0 ? ', già pagati ' + esc(fmtMoney(paid)) : '') + '</p>';
+  const elsewhere = quotePaidElsewhere(quote);
+  if (remaining > 0 || paid + elsewhere <= 0) {
+    return '<p class="view-paid">Mancano ' + esc(fmtMoney(remaining)) + (paid > 0 ? ', già pagati ' + esc(fmtMoney(paid)) : '') +
+      (elsewhere > 0 ? ', ' + esc(fmtMoney(elsewhere)) + ' pagati su altri preventivi del lavoro' : '') + '</p>';
   }
   const last = normalizePayments(quote.payments).map((p) => String(p.date || '')).sort().pop();
   return '<p class="view-paid done">' + ICONS.check + 'Pagato tutto' + (last ? ' il ' + esc(fmtDate(last)) : '') + '</p>';
@@ -123,7 +125,8 @@ function fillJobCard(job) {
   const apartment = apartmentById(job.apartment_id);
   const address = interventionAddress(job);
   const money = (quote && quote.status === 'Accettato'
-    ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteRemaining(quote))) : '') +
+    ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteDue(quote))) : '') +
+    (quotePaidElsewhere(quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(quote))) : '') +
     (quote && quote.status !== 'Accettato' && quotePaidTotal(quote) ? viewRow('Pagato sul preventivo', quote.status, fmtMoney(quotePaidTotal(quote))) : '') +
     (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');

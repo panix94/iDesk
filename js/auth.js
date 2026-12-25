@@ -516,19 +516,27 @@ async function importBackupData(data) {
     (a) => ({ ...a, client_id: clientMap.get(a.client_id) }), apartmentMap);
 
   /* Un lavoro ha sempre cliente e appartamento: nei backup vecchi potevano
-     mancare, e se ne crea uno «Da completare» per cliente */
+     mancare. Si prendono dal preventivo del lavoro; se non ci sono nemmeno lì
+     se ne crea uno «Da completare» per cliente */
   const homes = new Map();
-  const homeKey = (j) => (clientMap.has(j.client_id) ? j.client_id : '');
-  for (const job of jobs.filter((j) => !apartmentMap.has(j.apartment_id))) {
+  const quoteOf = (j) => quotes.find((q) => j.quote_id && q.id === j.quote_id) || {};
+  const ownerOf = (id) => (apartments.find((a) => a.id === id && apartmentMap.has(id)) || {}).client_id;
+  const homeKey = (j) => [j.client_id, quoteOf(j).client_id, ownerOf(quoteOf(j).apartment_id)].find((id) => clientMap.has(id)) || '';
+  const placeOf = (j) => {
+    if (apartmentMap.has(j.apartment_id)) return apartmentMap.get(j.apartment_id);
+    const other = quoteOf(j).apartment_id;
+    return apartmentMap.has(other) && ownerOf(other) === homeKey(j) ? apartmentMap.get(other) : null;
+  };
+  for (const job of jobs.filter((j) => !placeOf(j))) {
     const key = homeKey(job);
     if (homes.has(key)) continue;
-    const mark = { is_sample: jobs.every((j) => apartmentMap.has(j.apartment_id) || homeKey(j) !== key || j.is_sample === true) };
+    const mark = { is_sample: jobs.every((j) => placeOf(j) || homeKey(j) !== key || j.is_sample === true) };
     const owner = clientMap.get(key) || (await Store.insertRecords('clients', [{ name: 'Cliente da completare', phones: [], ...mark }]))[0];
     homes.set(key, (await Store.insertRecords('apartments', [{ client_id: owner, label: 'Da completare', ...mark }]))[0]);
   }
 
   counts.jobs = await insertAll('jobs', jobs, (j) => ({
-    apartment_id: apartmentMap.get(j.apartment_id) || homes.get(homeKey(j)),
+    apartment_id: placeOf(j) || homes.get(homeKey(j)),
     work_date: String(j.work_date || '').slice(0, 10) || null,
     title: String(j.title || '').trim() || 'Lavoro importato',
     status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
@@ -536,10 +544,15 @@ async function importBackupData(data) {
   }), jobMap);
 
   /* Dalla versione 3 il lavoro è scritto nel preventivo, prima era il contrario.
-     Cliente uguale a quello del lavoro, un solo accettato per lavoro. */
-  const oldLinks = new Map();
-  jobs.forEach((j) => { if (j.quote_id && !oldLinks.has(j.quote_id)) oldLinks.set(j.quote_id, j.id); });
+     Cliente uguale a quello del lavoro (altrimenti il preventivo resta da solo),
+     un solo accettato per lavoro. Fra due lavori vale il più vecchio, come nella
+     migrazione. */
   const jobOwner = new Map(state.jobs.map((j) => [j.id, j.client_id]));
+  const sameClient = (jobId, q) => !clientMap.has(q.client_id) || jobOwner.get(jobId) === clientMap.get(q.client_id);
+  const oldLinks = new Map();
+  jobs.slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach((j) => {
+    if (j.quote_id && !oldLinks.has(j.quote_id) && sameClient(jobMap.get(j.id), quoteOf(j))) oldLinks.set(j.quote_id, j.id);
+  });
   const accepted = new Set();
   /* Un numero già usato prende una parte finale: 2026-004 (2) */
   const numbers = new Set(state.quotes.filter((q) => !q.is_sample).map((q) => q.number));
@@ -560,6 +573,7 @@ async function importBackupData(data) {
     })).filter((l) => l.description || l.qty > 0 || l.price > 0);
     const totals = calculateTotals(lines);
     let jobId = jobMap.get(q.job_id) || jobMap.get(oldLinks.get(q.id)) || null;
+    if (jobId && !sameClient(jobId, q)) jobId = null;
     if (jobId && q.status === 'Accettato') {
       if (accepted.has(jobId)) jobId = null;
       else accepted.add(jobId);

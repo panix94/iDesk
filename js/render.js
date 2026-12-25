@@ -1077,8 +1077,8 @@ function renderQuotes() {
 
   list.innerHTML = filtered.map((q) => {
     const righe = Array.isArray(q.lines) ? q.lines.length : 0;
-    const paid = quotePaidTotal(q);
-    const remaining = quoteRemaining(q);
+    const paid = quotePaidTotal(q) + quotePaidElsewhere(q);
+    const remaining = quoteDue(q);
     const accepted = q.status === 'Accettato';
     const apartment = apartmentName(q.apartment_id);
     return '<article class="quote-card row-open">' +

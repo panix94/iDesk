@@ -559,6 +559,17 @@ function jobQuote(jobId) {
   return quotes.find((q) => q.status === 'Accettato') || quotes.filter((q) => q.status !== 'Rifiutato').pop() || quotes.pop() || null;
 }
 
+/* Pagato su altri preventivi dello stesso lavoro: per esempio l'acconto su una
+   versione poi sostituita. Quello che manca all'accettato è già meno. */
+function quotePaidElsewhere(quote) {
+  if (!quote || !quote.job_id || quote.status !== 'Accettato') return 0;
+  return round2(jobQuotes(quote.job_id).filter((q) => q.id !== quote.id).reduce((sum, q) => sum + quotePaidTotal(q), 0));
+}
+
+function quoteDue(quote) {
+  return round2(Math.max(0, quoteRemaining(quote) - quotePaidElsewhere(quote)));
+}
+
 /* ---------- Soldi (entrate/spese) e magazzino: aiuti condivisi ---------- */
 const ENTRY_KINDS = ['entrata', 'spesa'];
 const MATERIAL_KINDS = ['acquisto', 'uso', 'rettifica'];

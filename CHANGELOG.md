@@ -25,6 +25,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Scheda dell'appartamento**: come si entra, chi chiamare, i suoi lavori, "Nuovo lavoro".
   "Cerca" trova anche gli appartamenti e i referenti.
 - **Numeri dei preventivi mai doppi**, nemmeno da due dispositivi: li dà il database.
+- **Quanto manca da incassare** tiene conto degli acconti su altri preventivi dello stesso lavoro.
 - **Più preventivi per lavoro**: "Nuovo preventivo" e "Variante" dalla scheda, uno solo accettato.
   "Trasforma in lavoro" crea il lavoro una volta sola. Backup versione 3 (i vecchi si importano ancora).
 - **Stato del preventivo a passaggi**: Invia, Accettato o Rifiutato, e "Torna a…" se si sbaglia.

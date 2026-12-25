@@ -4207,6 +4207,87 @@ async function run() {
   check('Schede cliente, appartamento, lavoro e preventivo: la nuova sta sopra, indietro torna a quella di prima',
     Object.values(cardTrail).every((v) => v === true), JSON.stringify(cardTrail));
 
+  // Revisione della Fase 1: soldi su più preventivi, clienti dei backup vecchi, rete lenta
+  const phaseOne = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const known = Object.fromEntries(['clients', 'quotes', 'jobs'].map((k) => [k, new Set(state[k].map((r) => r.id))]));
+    const fresh = (key) => state[key].filter((r) => !known[key].has(r.id));
+    const client = await Store.saveRow('clients', { name: 'Revisione', phones: [] });
+    const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Cinque 5' });
+    const job = await Store.saveRow('jobs', { title: 'Soldi', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+    const add = (number, status, total, paid) => Store.saveRow('quotes', { client_id: client.id, job_id: job.id, number, date: '2026-12-01', status,
+      lines: [{ description: 'V', qty: 1, price: total, vat: 0 }], subtotal: total, vat_total: 0, total, payments: paid ? [{ date: '2026-12-01', amount: paid }] : [] });
+    /* Acconto di 500 su una versione poi sostituita da una da 1.000 */
+    await add('R-1', 'Inviato', 800, 500);
+    renderDashboard();
+    const before = numVal(q('#today-missing').textContent.replace(/[^0-9,]/g, ''));
+    const good = await add('R-2', 'Accettato', 1000, 0);
+    openJobModal(jobById(job.id));
+    const card = q('#job-modal .view-body').textContent.replace(/\\s/g, ' ');
+    out.due = quoteDue(good) === 500 && card.includes('Ancora da incassaresu 1.000,00 €500,00 €') && card.includes('Già pagato su altri preventivi');
+    renderDashboard();
+    out.today = round2(numVal(q('#today-missing').textContent.replace(/[^0-9,]/g, '')) - before) === 500;
+    await handleAction('job-payment', job.id);
+    out.payAccepted = !q('#payment-modal').hidden && paymentQuoteId === good.id;
+    closeModal(q('#payment-modal'));
+    /* Bozza o rifiutato: il pagamento resta del lavoro */
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    for (const status of ['Bozza', 'Rifiutato']) {
+      const only = await add('R-3', status, 100, 0);
+      await handleAction('job-payment', job.id);
+      out['pay' + status] = q('#payment-modal').hidden && !q('#entry-modal').hidden;
+      closeModal(q('#entry-modal'));
+      await Store.deleteQuote(only.id);
+    }
+    closeModal(q('#job-modal'));
+    /* Due tocchi su Duplica: una copia sola */
+    const single = await add('R-4', 'Bozza', 100, 0);
+    await Promise.all([handleAction('duplicate-quote', single.id), handleAction('duplicate-quote', single.id)]);
+    out.copy = fresh('quotes').length === 2;
+    closeModal(q('#quote-modal'));
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    /* Rete lenta: il modulo aperto dopo non si chiude e non eredita il numero */
+    const realNumber = Store.nextQuoteNumber;
+    Store.nextQuoteNumber = async () => { await wait(300); return realNumber.call(Store); };
+    openQuoteModal(null);
+    q('#quote-client').value = client.id;
+    q('#quote-lines input').value = 'Primo';
+    q('#quote-form').requestSubmit();
+    closeModal(q('#quote-modal'));
+    openQuoteModal(null);
+    q('#quote-notes').value = 'Sto scrivendo';
+    await wait(700);
+    Store.nextQuoteNumber = realNumber;
+    out.slow = fresh('quotes').length === 1 && !q('#quote-modal').hidden && q('#quote-notes').value === 'Sto scrivendo' && q('#quote-number').dataset.given === '';
+    closeModal(q('#quote-modal'));
+    /* Backup vecchio: cliente e appartamento presi dal preventivo del lavoro */
+    await importBackupData({
+      clients: [{ id: 'r', name: 'Rossi R' }, { id: 'b', name: 'Bianchi R' }, { id: 'v', name: 'Verdi R' }],
+      apartments: [{ id: 'ra', client_id: 'r', address: 'Via Rossi 1' }, { id: 'ba', client_id: 'b', address: 'Via Bianchi 2' }],
+      quotes: [{ id: '1', client_id: 'r', apartment_id: 'ra', number: 'B-1', status: 'Accettato', lines: [] },
+        { id: '2', client_id: 'b', number: 'B-2', status: 'Inviato', lines: [] },
+        { id: '3', client_id: 'v', number: 'B-3', status: 'Inviato', lines: [] },
+        { id: '4', client_id: null, apartment_id: 'ba', number: 'B-4', status: 'Inviato', lines: [] }],
+      jobs: [{ id: 'n', title: 'L nuovo', quote_id: '1', created_at: '2026-02-01' }, { id: 'o', title: 'L vecchio', quote_id: '1', created_at: '2026-01-01' },
+        { id: 'p', title: 'L Bianchi', quote_id: '2' }, { id: 's', title: 'L Rossi', client_id: 'r', apartment_id: 'ra', quote_id: '3' }, { id: 't', title: 'L solo casa', quote_id: '4' }] });
+    const jobOf = (title) => fresh('jobs').find((j) => j.title === title);
+    const quoteOf = (number) => fresh('quotes').find((x) => x.number === number);
+    const names = (row) => clientName(row.client_id);
+    out.kept = names(quoteOf('B-1')) === 'Rossi R' && names(quoteOf('B-2')) === 'Bianchi R' && names(quoteOf('B-3')) === 'Verdi R' && names(quoteOf('B-4')) === 'Bianchi R';
+    out.place = apartmentById(jobOf('L nuovo').apartment_id).address === 'Via Rossi 1' && names(jobOf('L Bianchi')) === 'Bianchi R' && apartmentById(jobOf('L solo casa').apartment_id).address === 'Via Bianchi 2';
+    out.links = quoteOf('B-1').job_id === jobOf('L vecchio').id && quoteOf('B-2').job_id === jobOf('L Bianchi').id && quoteOf('B-3').job_id === null;
+    out.noFake = !fresh('clients').some((c) => c.name === 'Cliente da completare');
+    for (const j of fresh('jobs')) await Store.deleteJob(j.id);
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    for (const c of fresh('clients')) await Store.deleteClient(c.id);
+    renderCurrentView();
+    return out;
+  })()`);
+  check('Acconto su un altro preventivo tolto da quanto manca, clienti dei backup vecchi conservati, rete lenta senza danni',
+    Object.values(phaseOne).every((v) => v === true), JSON.stringify(phaseOne));
+
   // Passo 1.1: tipo, referente sul posto e note di accesso
   const siteFields = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));

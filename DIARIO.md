@@ -3362,6 +3362,25 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Correzioni dopo la revisione della Fase 1
+
+**Obiettivo:** correggere i difetti trovati da un agente distinto su `5d55223` (esito: da correggere).
+
+**Fatto:**
+- Un lavoro vecchio senza cliente o appartamento li prende dal suo preventivo, nella migrazione nuova `20261225125000` (da applicare prima della 130000) e nell'importazione dei backup. Prima finivano tutti sotto «Cliente da completare», preventivi compresi.
+- Se lavoro e preventivo vecchi hanno due clienti diversi, il preventivo resta da solo: il suo cliente non si cambia più di nascosto. Fra due lavori sullo stesso preventivo vale il più vecchio, anche importando.
+- «Quanto manca» toglie i pagamenti fatti su altri preventivi dello stesso lavoro: scheda del lavoro, preventivo, elenco e Oggi.
+- «Pagamento» dal lavoro va sul preventivo solo se accettato o inviato; altrimenti resta un pagamento del lavoro.
+- Rete lenta: il salvataggio di un preventivo non chiude e non numera il modulo aperto dopo. Un doppio tocco su «Duplica» fa una copia sola.
+
+Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vieta, quindi la correzione sta in una nuova. Nessuna è ancora applicata.
+
+**Da ricordare:** la migrazione che toglierà `jobs.quote_id` ripete prima la copia dei collegamenti, per chi avesse usato l'app vecchia nel frattempo.
+
+**Test:** smoke locale (numero nel commit) con un controllo nuovo, parte cloud saltata; le cinque migrazioni di fila su un PostgreSQL locale con dati vecchi incompleti.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

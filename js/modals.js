@@ -334,7 +334,11 @@ function recalcQuoteTotals() {
 
 /* Riempie la finestra. La usa anche refreshOpenCards: la scheda da leggere
    e il modulo che sta sotto devono partire sempre dagli stessi dati. */
+/* Cambia a ogni apertura: un salvataggio lento non tocca il modulo aperto dopo */
+let quoteOpening = 0;
+
 function fillQuoteModal(quote) {
+  quoteOpening += 1;
   rememberOpened(quote);
   const form = $('#quote-form');
   form.reset();
@@ -424,15 +428,16 @@ async function handleQuoteSubmit(event) {
 
   const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
+  const opening = quoteOpening;
 
   try {
     /* Se poi il salvataggio non riesce, riprovando si usa lo stesso numero */
     if (automatic) {
-      field.dataset.given = field.dataset.given || await Store.nextQuoteNumber();
-      quote.number = field.dataset.given;
+      quote.number = field.dataset.given || await Store.nextQuoteNumber();
+      if (opening === quoteOpening) field.dataset.given = quote.number;
     }
     await Store.saveQuote({ ...quote, fromWindow: true });
-    closeModal($('#quote-modal'));
+    if (opening === quoteOpening) closeModal($('#quote-modal'));
     renderCurrentView();
     toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo n. ' + quote.number + ' creato.', 'success');
   } catch (err) {
