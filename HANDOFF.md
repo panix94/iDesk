@@ -80,6 +80,10 @@ lavoro, regole più leggere (sotto).
    `supabase/schema.sql` e `docs/DATA-MODEL.md`.
 
 **In sospeso:**
+- **Controllo «Consegne rispettate» rosso su `main`** dopo le richieste 42 e 44: non è
+  l'app (test 240/240). La regola vuole un passo «fatto» per volta, ma l'unione porta su
+  `main` un blocco intero. Per il futuro serve un sì dell'utente: cambiare
+  `tests/regole.mjs` perché sulle unioni guardi i singoli commit. Non toccato.
 - **Piano e interno**: online il 25 dicembre 2026, prima il database e poi le caselle.
 
 **Scaletta data all'utente:** foto e Fase 1 (online) · Fase 4 (acquisti,

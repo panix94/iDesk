@@ -3407,6 +3407,8 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 **Test:** 36 prove su un PostgreSQL locale con due artigiani, sia sul database di oggi sia su un'installazione nuova: tutte riuscite. Smoke dell'app non rieseguito: nessun file dell'app è cambiato.
 
+**Problema trovato:** su `main` il controllo «Consegne rispettate» è rosso dopo le richieste 42 e 44, perché l'unione segna «fatto» più passi insieme. Sintassi e test sono verdi. La regola è protetta e non è stata toccata: vedi `HANDOFF.md` §2.
+
 **Prossimo:** `Store` e schermata Acquisti.
 
 ---
