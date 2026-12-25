@@ -34,6 +34,9 @@ create table if not exists public.apartments (
   postal_code text default '',
   floor text not null default '',
   unit text not null default '',
+  kind text not null default 'appartamento',
+  contact_name text not null default '',
+  contact_phone text not null default '',
   lat numeric(10,7),
   lng numeric(10,7),
   verified boolean not null default false,
@@ -42,7 +45,9 @@ create table if not exists public.apartments (
   is_sample boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint apartments_floor_unit_check check (char_length(floor) <= 20 and char_length(unit) <= 20)
+  constraint apartments_floor_unit_check check (char_length(floor) <= 20 and char_length(unit) <= 20),
+  constraint apartments_kind_check check (kind in ('appartamento', 'negozio', 'ufficio', 'struttura', 'altro')),
+  constraint apartments_contact_check check (char_length(contact_name) <= 120 and char_length(contact_phone) <= 40)
 );
 
 -- ------------------------------------------------------------
@@ -74,8 +79,9 @@ create table if not exists public.quotes (
 create table if not exists public.jobs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  client_id uuid references public.clients(id) on delete set null,
-  apartment_id uuid references public.apartments(id) on delete set null,
+  -- Sempre un appartamento, e il cliente è il suo (trigger jobs_set_client)
+  client_id uuid not null references public.clients(id) on delete no action,
+  apartment_id uuid not null references public.apartments(id) on delete no action,
   quote_id uuid references public.quotes(id) on delete set null,
   title text not null,
   status text not null default 'Da iniziare'
@@ -192,6 +198,15 @@ create index if not exists apartments_client_idx on public.apartments(client_id)
 create index if not exists quotes_user_idx on public.quotes(user_id);
 create index if not exists quotes_client_idx on public.quotes(client_id);
 create index if not exists quotes_apartment_idx on public.quotes(apartment_id);
+-- Preventivi del lavoro: più d'uno, uno solo accettato. Qui e non nella
+-- tabella, perché i lavori si creano dopo.
+alter table public.quotes add column if not exists job_id uuid;
+alter table public.quotes drop constraint if exists quotes_job_id_fkey;
+alter table public.quotes add constraint quotes_job_id_fkey
+  foreign key (job_id) references public.jobs(id) on delete set null;
+create index if not exists quotes_job_idx on public.quotes(job_id);
+create unique index if not exists quotes_one_accepted_idx
+  on public.quotes(job_id) where status = 'Accettato' and job_id is not null;
 create index if not exists jobs_user_idx on public.jobs(user_id);
 create index if not exists jobs_client_idx on public.jobs(client_id);
 create index if not exists jobs_apartment_idx on public.jobs(apartment_id);
@@ -301,6 +316,118 @@ $$;
 drop trigger if exists interventions_sync_time on public.interventions;
 create trigger interventions_sync_time before insert or update on public.interventions
   for each row execute function public.sync_intervention_time();
+
+-- Il cliente del lavoro lo decide l'appartamento
+create or replace function public.set_job_client()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  owner uuid;
+begin
+  select a.client_id into owner from public.apartments a
+    where a.id = new.apartment_id and a.user_id = new.user_id;
+  if owner is null then
+    raise exception 'L''appartamento del lavoro non c''è' using errcode = '23503';
+  end if;
+  if tg_op = 'UPDATE' and owner is distinct from old.client_id then
+    raise exception 'Il cliente di un lavoro non si cambia' using errcode = '23514';
+  end if;
+  new.client_id := owner;
+  return new;
+end;
+$$;
+
+drop trigger if exists jobs_set_client on public.jobs;
+create trigger jobs_set_client before insert or update of client_id, apartment_id on public.jobs
+  for each row execute function public.set_job_client();
+
+-- Il lavoro è dello stesso artigiano e dello stesso cliente, e una volta
+-- collegato non si cambia. Eliminando il lavoro il collegamento si svuota da
+-- solo: quello non passa di qui (pg_trigger_depth maggiore di 1).
+create or replace function public.check_quote_job()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if pg_trigger_depth() > 1 then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and old.job_id is not null and new.job_id is distinct from old.job_id then
+    raise exception 'Il lavoro di un preventivo non si cambia' using errcode = '23514';
+  end if;
+  if new.job_id is not null and not exists (
+    select 1 from public.jobs j
+    where j.id = new.job_id and j.user_id = new.user_id and j.client_id = new.client_id
+  ) then
+    raise exception 'Il lavoro del preventivo non c''è o ha un altro cliente' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists quotes_check_job on public.quotes;
+create trigger quotes_check_job before insert or update of job_id, client_id on public.quotes
+  for each row execute function public.check_quote_job();
+
+-- Trasforma in lavoro: lavoro e collegamento insieme, oppure niente. Se il
+-- preventivo ha già il suo lavoro restituisce quello, senza crearne un altro.
+create or replace function public.create_job_from_quote(
+  p_quote uuid, p_apartment uuid, p_title text, p_notes text)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  q public.quotes;
+  j public.jobs;
+begin
+  select * into q from public.quotes where id = p_quote and user_id = auth.uid() for update;
+  if q.id is null then
+    raise exception 'Il preventivo non c''è più' using errcode = '23503';
+  end if;
+  if q.job_id is null then
+    if q.status <> 'Accettato' then
+      raise exception 'Il preventivo non è accettato' using errcode = '23514';
+    end if;
+    insert into public.jobs (user_id, apartment_id, title, notes, status, is_sample)
+      values (auth.uid(), p_apartment, p_title, coalesce(p_notes, ''), 'Da iniziare', q.is_sample)
+      returning * into j;
+    update public.quotes set job_id = j.id where id = q.id returning * into q;
+  else
+    select * into j from public.jobs where id = q.job_id;
+  end if;
+  return jsonb_build_object('job', to_jsonb(j), 'quote', to_jsonb(q));
+end;
+$$;
+
+revoke all on function public.create_job_from_quote(uuid, uuid, text, text) from public, anon;
+grant execute on function public.create_job_from_quote(uuid, uuid, text, text) to authenticated;
+
+-- Collegamenti fissi: il nome della colonna arriva dal trigger
+create or replace function public.keep_link()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if to_jsonb(new) ->> tg_argv[0] is distinct from to_jsonb(old) ->> tg_argv[0] then
+    raise exception 'Questo collegamento non si cambia: %', tg_argv[0] using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists apartments_keep_client on public.apartments;
+create trigger apartments_keep_client before update of client_id on public.apartments
+  for each row execute function public.keep_link('client_id');
+
+drop trigger if exists interventions_keep_job on public.interventions;
+create trigger interventions_keep_job before update of job_id on public.interventions
+  for each row execute function public.keep_link('job_id');
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)
@@ -468,3 +595,67 @@ create policy "media_owner_all" on public.media
 -- ============================================================
 -- Fatto! Ora l'app può salvare clienti, appartamenti, preventivi e lavori.
 -- ============================================================
+
+-- ------------------------------------------------------------
+-- NUMERI DEI PREVENTIVI — li dà il database, mai doppi
+-- ------------------------------------------------------------
+create table if not exists public.quote_counters (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  prefix text not null default '' check (char_length(prefix) <= 40),
+  last_number bigint not null default 0,
+  primary key (user_id, prefix)
+);
+
+alter table public.quote_counters enable row level security;
+drop policy if exists "Ognuno gestisce i propri numeri" on public.quote_counters;
+create policy "Ognuno gestisce i propri numeri" on public.quote_counters
+  for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+revoke all on public.quote_counters from anon;
+grant select, insert, update on public.quote_counters to authenticated;
+
+create unique index if not exists quotes_number_idx
+  on public.quotes(user_id, number) where number <> '' and not is_sample;
+
+-- Il prossimo numero: PREFISSO001, oppure ANNO-001 senza prefisso. Parte dal
+-- più alto fra quelli già dati e quelli scritti a mano.
+create or replace function public.next_quote_number(p_prefix text)
+returns text
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  series text := trim(coalesce(p_prefix, ''));
+  head text;
+  n bigint;
+  found_max bigint;
+begin
+  if auth.uid() is null then
+    raise exception 'Utente non collegato';
+  end if;
+  head := case when series = '' then to_char(now() at time zone 'Europe/Rome', 'YYYY') || '-' else series end;
+
+  insert into public.quote_counters (user_id, prefix) values (auth.uid(), series)
+    on conflict do nothing;
+  -- La riga resta bloccata: un altro dispositivo aspetta il suo turno
+  select last_number into n from public.quote_counters
+    where user_id = auth.uid() and prefix = series for update;
+
+  select max(substring(substr(q.number, char_length(series) + 1) from '(\d{1,9})\s*$')::bigint) into found_max
+    from public.quotes q
+    where q.user_id = auth.uid() and starts_with(q.number, series);
+  n := greatest(n, coalesce(found_max, 0)) + 1;
+
+  while exists (select 1 from public.quotes q
+    where q.user_id = auth.uid() and q.number = head || lpad(n::text, greatest(3, length(n::text)), '0')) loop
+    n := n + 1;
+  end loop;
+
+  update public.quote_counters set last_number = n where user_id = auth.uid() and prefix = series;
+  return head || lpad(n::text, greatest(3, length(n::text)), '0');
+end;
+$$;
+
+revoke all on function public.next_quote_number(text) from public, anon;
+grant execute on function public.next_quote_number(text) to authenticated;
