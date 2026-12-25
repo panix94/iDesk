@@ -294,10 +294,14 @@ function quoteSendHref(quote) {
       business ? 'A presto,\n' + business : 'A presto!').join('\n'));
 }
 
+function quotePrefix() {
+  return String((state.profile && state.profile.quotePrefix) || '').trim().slice(0, 40);
+}
+
+/* Il numero da mostrare nel modulo. Quello vero arriva dal database quando si
+   salva (Store.nextQuoteNumber) e di solito è lo stesso. */
 function nextQuoteNumber() {
-  const prefix = (state.profile && state.profile.quotePrefix)
-    ? String(state.profile.quotePrefix).trim()
-    : '';
+  const prefix = quotePrefix();
   const year = new Date().getFullYear();
   let max = 0;
 
@@ -306,7 +310,7 @@ function nextQuoteNumber() {
     : state.quotes;
 
   candidates.forEach((q) => {
-    const m = String(q.number || '').match(/(\d+)\s*$/);
+    const m = String(q.number || '').slice(prefix.length).match(/(\d{1,9})\s*$/);
     if (m) max = Math.max(max, parseInt(m[1], 10));
   });
 

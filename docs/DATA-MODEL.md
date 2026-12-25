@@ -89,7 +89,7 @@ lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 | `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
 | `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
 | `job_id` | `uuid` | FK `jobs(id)` on delete set null | Lavoro del preventivo, vuoto se è da solo. Stesso cliente del lavoro, non si cambia; un solo `Accettato` per lavoro. Lo crea `create_job_from_quote()` |
-| `number` | `text` | NOT NULL, default `''` | Numero preventivo |
+| `number` | `text` | NOT NULL, default `''`, unico per utente (esempi e vuoti esclusi) | Numero preventivo. Lo dà `next_quote_number(prefisso)`, che ricorda l'ultimo dato in `quote_counters` (`user_id`, `prefix`, `last_number`; RLS attiva) |
 | `date` | `date` | NOT NULL, default `current_date` | Formato `YYYY-MM-DD` |
 | `status` | `text` | NOT NULL, default `'Bozza'`, check | Vedi stati sotto |
 | `lines` | `jsonb` | NOT NULL, default `'[]'` | Array di righe |

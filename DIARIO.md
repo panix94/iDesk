@@ -3334,6 +3334,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Numeri dei preventivi dal database (1.5)
+
+**Obiettivo:** passo 1.5 del piano, difetto DT-11.
+
+**Fatto:** il numero lo dà la funzione `next_quote_number()` quando si salva (migrazione `20261225150000`, non ancora applicata), uno alla volta, e un numero eliminato non torna. Il modulo mostra quello previsto; se è cambiato, il messaggio dice quello vero. Un numero scritto a mano vale, ma non due volte. I doppioni già presenti e quelli di un backup importato prendono una parte finale, «2026-004 (2)».
+
+**Scelte:** i preventivi di esempio restano fuori dal vincolo. Senza prefisso la numerazione continua fra un anno e l'altro, come prima. Se la rete cade dopo aver preso il numero, riprovando si usa lo stesso; chiudendo il modulo quel numero resta saltato.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata; funzione provata su un PostgreSQL locale (prefissi con cifre, oltre 999, due artigiani, eliminazioni).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

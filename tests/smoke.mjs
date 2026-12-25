@@ -879,6 +879,9 @@ function fakeSupabaseBootstrap() {
       if (!db.tables.jobs.some((j) => j.id === row.job_id && j.client_id === row.client_id && j.user_id === row.user_id)) return { code: '23514', message: 'Il lavoro del preventivo non c\'è o ha un altro cliente' };
       if (row.status === 'Accettato' && db.tables.quotes.some((q) => q.id !== row.id && q.job_id === row.job_id && q.status === 'Accettato')) return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_one_accepted_idx"' };
     }
+    if (table === 'quotes' && row.number && !row.is_sample && db.tables.quotes.some((q) => q.id !== row.id && q.user_id === row.user_id && !q.is_sample && q.number === row.number)) {
+      return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_number_idx"' };
+    }
     if (old && table === 'quotes' && old.job_id && row.job_id !== old.job_id) return { code: '23514', message: 'Il lavoro di un preventivo non si cambia' };
     const fixed = { apartments: 'client_id', interventions: 'job_id' }[table];
     return old && fixed && row[fixed] !== old[fixed] ? { code: '23514', message: 'Questo collegamento non si cambia' } : null;
@@ -980,6 +983,21 @@ function fakeSupabaseBootstrap() {
         db.session = null;
         save(db);
         return { data: null, error: null };
+      }
+      if (name === 'next_quote_number') {
+        const fail = window.__fakeFail;
+        if (fail && fail.op === 'rpc') return { data: null, error: { message: 'Failed to fetch' } };
+        const series = String(args.p_prefix || '').trim();
+        const head = series || new Date().getFullYear() + '-';
+        const mine = db.tables.quotes.filter((q) => q.user_id === user.id && q.number.startsWith(series));
+        db.counters = db.counters || {};
+        const key = user.id + '|' + series;
+        let n = Math.max(db.counters[key] || 0, ...mine.map((q) => Number((/(\d{1,9})\s*$/.exec(q.number.slice(series.length)) || [])[1]) || 0)) + 1;
+        const text = () => head + String(n).padStart(3, '0');
+        while (mine.some((q) => q.number === text())) n += 1;
+        db.counters[key] = n;
+        save(db);
+        return { data: text(), error: null };
       }
       if (name === 'create_job_from_quote') {
         (window.__fakeCalls = window.__fakeCalls || []).push('rpc ' + name);
@@ -4059,7 +4077,7 @@ async function run() {
     const text = JSON.stringify(buildBackupJson(null, { clients: [client], apartments: [home], jobs: [job], quotes: jobQuotes(job.id) }));
     await importBackupData(JSON.parse(text));
     const copy = fresh('jobs').find((j) => j.id !== job.id);
-    out.backup = jobQuotes(copy.id).length === 3 && jobQuote(copy.id).number === 'Q-1';
+    out.backup = jobQuotes(copy.id).length === 3 && jobQuote(copy.id).number === 'Q-1 (2)';
     await importBackupData({ clients: [{ id: 'c', name: 'Vecchio' }], quotes: [{ id: 'v', client_id: 'c', number: 'V-1', status: 'Accettato', lines: [] }], jobs: [{ id: 'l', title: 'Vecchio lavoro', client_id: 'c', quote_id: 'v' }] });
     const old = fresh('jobs').find((j) => j.title === 'Vecchio lavoro');
     out.old = jobQuotes(old.id).length === 1 && jobQuote(old.id).number === 'V-1';
@@ -4076,6 +4094,60 @@ async function run() {
   })()`);
   check('Preventivo in lavoro una volta sola, più preventivi per lavoro e uno solo accettato, backup compresi',
     Object.values(jobFromQuotes).every((v) => v === true), JSON.stringify(jobFromQuotes));
+
+  // Passo 1.5: numeri dei preventivi dal database, mai doppi
+  const quoteNumbers = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const consoleError = console.error;
+    console.error = () => {};
+    const known = new Set(state.quotes.map((r) => r.id));
+    const fresh = () => state.quotes.filter((r) => !known.has(r.id));
+    const client = await Store.saveRow('clients', { name: 'Numeri', phones: [] });
+    const open = () => { openQuoteModal(null); q('#quote-client').value = client.id; q('#quote-lines input').value = 'V'; };
+    const save = async () => { q('#quote-form').requestSubmit(); await wait(200); };
+    const last = (text) => Number(/(\\d+)$/.exec(text)[1]);
+    /* Mentre il modulo è aperto un altro dispositivo prende lo stesso numero */
+    open();
+    const shown = q('#quote-number').value;
+    const taken = await Store.nextQuoteNumber();
+    out.same = last(taken) >= last(shown);
+    window.__fakeFail = { op: 'insert', table: 'quotes' };
+    await save();
+    window.__fakeFail = null;
+    out.kept = !q('#quote-modal').hidden && fresh().length === 0;
+    const given = q('#quote-number').dataset.given;
+    await save();
+    out.next = fresh().length === 1 && fresh()[0].number === given && last(given) === last(taken) + 1 && q('#toasts').textContent.includes(given + ' creato');
+    /* Eliminato: quel numero non torna */
+    await Store.deleteQuote(fresh()[0].id);
+    out.gone = last(await Store.nextQuoteNumber()) === last(given) + 1;
+    /* Scritto a mano: vale, ma non due volte */
+    open(); q('#quote-number').value = 'MANO-7'; await save();
+    out.hand = fresh().length === 1 && fresh()[0].number === 'MANO-7';
+    open(); q('#quote-number').value = 'MANO-7'; await save();
+    out.twice = fresh().length === 1 && !q('#quote-modal').hidden && q('#toasts').textContent.includes('già un preventivo n. MANO-7');
+    closeModal(q('#quote-modal'));
+    let refused = '';
+    try { await Store.saveRow('quotes', { ...fresh()[0], id: null }); } catch (err) { refused = friendlyError(err); }
+    out.refused = refused.includes('già un preventivo con questo numero');
+    /* Importare due volte lo stesso backup */
+    const data = { quotes: [{ id: 'x', number: 'MANO-7', status: 'Bozza', lines: [] }, { id: 'y', number: 'MANO-7', status: 'Bozza', lines: [] }] };
+    await importBackupData(data);
+    out.backup = fresh().map((r) => r.number).sort().join() === 'MANO-7,MANO-7 (2),MANO-7 (3)';
+    /* Un prefisso che finisce con una cifra */
+    const profile = state.profile;
+    state.profile = { ...profile, quotePrefix: 'P26' };
+    out.prefix = nextQuoteNumber() === 'P26001' && await Store.nextQuoteNumber() === 'P26001' && await Store.nextQuoteNumber() === 'P26002';
+    state.profile = profile;
+    for (const r of fresh()) await Store.deleteQuote(r.id);
+    await Store.deleteClient(client.id);
+    console.error = consoleError;
+    return out;
+  })()`);
+  check('Numeri dei preventivi dal database: mai doppi, nemmeno da due dispositivi o reimportando',
+    Object.values(quoteNumbers).every((v) => v === true), JSON.stringify(quoteNumbers));
 
   // Passo 1.1: tipo, referente sul posto e note di accesso
   const siteFields = await evaluate(`(async () => {

@@ -541,6 +541,16 @@ async function importBackupData(data) {
   jobs.forEach((j) => { if (j.quote_id && !oldLinks.has(j.quote_id)) oldLinks.set(j.quote_id, j.id); });
   const jobOwner = new Map(state.jobs.map((j) => [j.id, j.client_id]));
   const accepted = new Set();
+  /* Un numero già usato prende una parte finale: 2026-004 (2) */
+  const numbers = new Set(state.quotes.filter((q) => !q.is_sample).map((q) => q.number));
+  const freeNumber = (q) => {
+    const number = String(q.number || '').trim();
+    if (!number || q.is_sample === true) return number;
+    let free = number;
+    for (let n = 2; numbers.has(free); n += 1) free = number + ' (' + n + ')';
+    numbers.add(free);
+    return free;
+  };
   counts.quotes = await insertAll('quotes', quotes, (q) => {
     const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
       description: String(l.description || '').trim(),
@@ -558,7 +568,7 @@ async function importBackupData(data) {
       job_id: jobId,
       client_id: jobOwner.get(jobId) || clientMap.get(q.client_id) || null,
       apartment_id: apartmentMap.get(q.apartment_id) || null,
-      number: String(q.number || '').trim(),
+      number: freeNumber(q),
       date: String(q.date || '').slice(0, 10) || todayISO(),
       status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
       lines,

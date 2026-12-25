@@ -338,6 +338,13 @@ const Store = {
 
   async saveJob(job) { await this.saveRow('jobs', job); },
 
+  /* Il numero lo dà il database: due dispositivi insieme non prendono lo stesso */
+  async nextQuoteNumber() {
+    const { data, error } = await state.supa.rpc('next_quote_number', { p_prefix: quotePrefix() });
+    if (error) throw error;
+    return data;
+  },
+
   /* Lavoro e collegamento al preventivo insieme, oppure niente. Se il lavoro
      c'è già il database restituisce quello. */
   async createJobFromQuote(quoteId, job) {

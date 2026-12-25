@@ -237,14 +237,13 @@ async function handleAction(action, id) {
       vat: Number(l.vat) || 0
     }));
     const totals = calculateTotals(lines);
-    const number = nextQuoteNumber();
 
     const copy = {
       id: null,
       client_id: source.client_id || null,
       job_id: source.job_id || null,
       apartment_id: source.apartment_id || null,
-      number,
+      number: '',
       date: todayISO(),
       status: 'Bozza',
       lines,
@@ -255,6 +254,8 @@ async function handleAction(action, id) {
     };
 
     try {
+      const number = await Store.nextQuoteNumber();
+      copy.number = number;
       await Store.saveQuote(copy);
       renderCurrentView();
       toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');

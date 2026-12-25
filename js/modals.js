@@ -336,6 +336,8 @@ function fillQuoteModal(quote) {
   $('#quote-job-id').value = quote ? (quote.job_id || '') : '';
   $('#quote-client').disabled = !!(quote && quote.job_id);
   $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
+  $('#quote-number').dataset.shown = quote ? '' : $('#quote-number').value;
+  $('#quote-number').dataset.given = '';
   $('#quote-date').value = quote ? (quote.date || todayISO()) : todayISO();
   $('#quote-notes').value = quote ? (quote.notes || '') : '';
   fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
@@ -394,7 +396,7 @@ async function handleQuoteSubmit(event) {
     client_id: clientId,
     job_id: $('#quote-job-id').value || null,
     apartment_id: getSelectedApartmentId(clientId, '#quote-apartment'),
-    number: $('#quote-number').value.trim() || nextQuoteNumber(),
+    number: $('#quote-number').value.trim(),
     date: $('#quote-date').value || todayISO(),
     status: existingQuote ? existingQuote.status : 'Bozza',
     lines,
@@ -405,14 +407,27 @@ async function handleQuoteSubmit(event) {
     notes: $('#quote-notes').value.trim()
   };
 
+  const field = $('#quote-number');
+  const automatic = !quote.number || quote.number === field.dataset.shown;
+  if (!automatic && state.quotes.some((q) => q.id !== quote.id && !q.is_sample && q.number === quote.number)) {
+    toast('C’è già un preventivo n. ' + quote.number + ': scrivi un altro numero.', 'error');
+    field.focus();
+    return;
+  }
+
   const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
 
   try {
+    /* Se poi il salvataggio non riesce, riprovando si usa lo stesso numero */
+    if (automatic) {
+      field.dataset.given = field.dataset.given || await Store.nextQuoteNumber();
+      quote.number = field.dataset.given;
+    }
     await Store.saveQuote({ ...quote, fromWindow: true });
     closeModal($('#quote-modal'));
     renderCurrentView();
-    toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
+    toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo n. ' + quote.number + ' creato.', 'success');
   } catch (err) {
     console.error(err);
     toast(friendlyError(err), 'error');

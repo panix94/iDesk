@@ -340,6 +340,7 @@ function conflictError() {
 function friendlyError(err) {
   if (err && err.code === CONFLICT_CODE) return err.message;
   if (err && err.code === '23505' && String(err.message).includes('quotes_one_accepted')) return 'In questo lavoro c’è già un preventivo accettato.';
+  if (err && err.code === '23505' && String(err.message).includes('quotes_number')) return 'C’è già un preventivo con questo numero: scrivine un altro.';
   if (err && err.code === '23503') return 'Ci sono dati collegati, forse aggiunti da un altro dispositivo: premi “Aggiorna i dati” e riprova.';
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
   if (msg.includes('relation') && msg.includes('does not exist')) {
