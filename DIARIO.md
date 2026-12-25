@@ -3265,6 +3265,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Revisione della galleria e correzioni
+
+**Revisione** (agente distinto) di `7d2e260`: «da correggere». Uscendo dall'account con foto ancora in coda si perdevano senza avviso.
+
+**Corretto:** la conferma di uscita dice quante foto si perderebbero; «Aggiorna» aspetta che la coda sia vuota; una risposta lenta non segna più «Non disponibile» foto buone. Nei dati di esempio non c'è più la vecchia colonna `photos`, che si toglie dopo la pubblicazione. Controlli aggiunti per ognuna.
+
+**Sospetto annotato, non provato:** eliminando un lavoro nell'istante in cui una foto è già scritta ma la risposta non è arrivata, resterebbe una foto senza lavoro.
+
+**Test:** parte cloud verde su GitHub per `7d2e260`; l'esito sulle correzioni è nella voce di pubblicazione.
+
+---
+
 ## 25 dicembre 2026 - Tipo e referente dell'appartamento (1.1)
 
 **Obiettivo:** passo 1.1 del piano, primo della Fase 1, sul ramo `feat/1-struttura`.
