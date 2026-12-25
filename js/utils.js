@@ -128,6 +128,7 @@ const state = {
   materialMovements: [],
   priceItems: [],
   interventions: [],
+  media: [],
   calendarDate: todayISO(),
   calendarMode: '',    // al primo disegno: settimana su PC, mese sul telefono
   moneySearch: '',

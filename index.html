@@ -829,12 +829,8 @@
           <label for="job-notes">Note</label>
           <textarea id="job-notes" rows="3" placeholder="Es. materiali da ordinare, misure, appuntamento…"></textarea>
         </div>
-        <div class="field">
-          <label for="job-photo-file">Foto del lavoro</label>
-          <input type="file" id="job-photo-file" accept="image/*" multiple>
-          <div id="job-photos-preview" class="job-photos-preview"></div>
-          <p class="muted small">Foto dal telefono o dal computer, ridimensionate in automatico (massimo 6).</p>
-        </div>
+        <input type="file" id="job-photo-file" accept="image/*" multiple hidden>
+        <input type="file" id="job-photo-camera" accept="image/*" capture="environment" hidden>
         <button type="button" class="btn ghost danger modal-delete" data-action="delete-job" hidden><span data-icon="trash"></span> Elimina lavoro</button>
         <div class="modal-actions">
           <button type="submit" class="btn primary">Salva lavoro</button>
@@ -1302,6 +1298,39 @@
   </div>
 
   <!-- ================= CONFERMA ================= -->
+  <div class="modal-backdrop photo-backdrop" id="photo-modal" hidden>
+    <div class="photo-box" role="dialog" aria-modal="true" aria-labelledby="photo-title">
+      <div class="photo-head">
+        <h2 id="photo-title">Foto</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <div class="photo-stage" id="photo-stage">
+        <img id="photo-image" alt="">
+        <p id="photo-error" hidden>Non riesco a mostrare questa foto. Controlla la rete e riprova.</p>
+        <button type="button" class="icon-btn" id="photo-prev" data-action="photo-move" data-id="-1" aria-label="Foto precedente"><span data-icon="chevronLeft"></span></button>
+        <button type="button" class="icon-btn" id="photo-next" data-action="photo-move" data-id="1" aria-label="Foto successiva"><span data-icon="chevronRight"></span></button>
+      </div>
+      <div class="photo-foot" id="photo-view">
+        <p id="photo-caption"></p>
+        <p id="photo-info"></p>
+        <div class="photo-tools">
+          <button type="button" class="btn" data-action="photo-share">Condividi</button>
+          <button type="button" class="btn" data-action="photo-edit">Modifica</button>
+          <button type="button" class="btn" data-action="photo-delete">Elimina</button>
+        </div>
+      </div>
+      <form class="photo-foot" id="photo-form" novalidate hidden>
+        <div class="field"><label for="photo-form-caption">Didascalia</label><input type="text" id="photo-form-caption" maxlength="300" placeholder="Es. Porta della camera"></div>
+        <div class="field"><label for="photo-form-phase">Momento</label><select id="photo-form-phase"></select></div>
+        <div class="field"><label for="photo-form-visit">Intervento</label><select id="photo-form-visit"></select></div>
+        <div class="photo-tools">
+          <button type="button" class="btn" data-action="photo-edit-cancel">Annulla</button>
+          <button type="submit" class="btn primary">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="confirm-modal" hidden>
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <h2 id="confirm-title">Sei sicuro?</h2>
@@ -1334,11 +1363,13 @@
   <script src="js/utils.js"></script>
   <script src="js/esempio.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/media.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/render.js"></script>
   <script src="js/home.js"></script>
   <script src="js/schede.js"></script>
   <script src="js/indirizzi.js"></script>
+  <script src="js/galleria.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>

@@ -153,7 +153,7 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `quote_id` | `uuid` | FK `quotes(id)` on delete set null | Preventivo di origine (facoltativo; l'app crea un solo lavoro per preventivo) |
 | `title` | `text` | NOT NULL | Titolo del lavoro |
 | `status` | `text` | NOT NULL, default `'Da iniziare'`, check | Vedi stati sotto |
-| `photos` | `jsonb` | NOT NULL, default `'[]'` | Foto ridotte `[{data_url, caption, created_at}]` (massimo 6 dall'app) |
+| `photos` | `jsonb` | NOT NULL, default `'[]'` | **Non più usata** dall'app (Fase 3): le foto stanno in `media`. La colonna si toglie con una migrazione dopo la pubblicazione |
 | `work_date` | `date` | NULL | Data (prevista) di intervento; alimenta il pannello omonimo del Riepilogo |
 | `notes` | `text` | default `''` | Note |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |

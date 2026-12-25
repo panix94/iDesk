@@ -7,6 +7,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Foto del lavoro**: più foto insieme anche dalla fotocamera, "Riprova" se cade la rete,
+  prima/durante/dopo, didascalia, schermo intero e condivisione. Stanno nell'archivio
+  privato, senza più il limite di 6. Eliminando un lavoro si eliminano anche le sue foto.
 - **Interventi senza "Inizia"**: all'ora prevista iniziano da soli. Dalla scheda si
   dice "Completato" o "Saltato"; uno annullato resta in Oggi, "Da programmare".
 - **Stato del lavoro automatico**: Da iniziare, Programmato, In corso; "Chiuso" si
@@ -20,8 +23,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Piano e interno** dell'appartamento, facoltativi: si leggono sul lavoro, in Oggi, in
   Agenda e sul preventivo stampato.
 - **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
-- **Archivio privato di foto e documenti, solo database** (passo 0.7a). Nell'app non si
-  vede ancora niente.
+- **Archivio privato di foto e documenti** (passi 0.7a e 0.7b): database e funzioni sono
+  pronti, anche nel backup. Nell'app non si vede ancora niente.
 - **Calendario del telefono** (passo 2.6): un intervento, o tutta la settimana, in un
   file da aprire per aggiungerlo al proprio calendario.
 - **Sposta e ripeti un intervento** (passo 2.4): su PC trascinandolo nell'agenda,

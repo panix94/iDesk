@@ -161,11 +161,15 @@ async function loadAndRender() {
 
 /* ---------- Uscire ---------- */
 async function logout() {
+  /* Le foto in coda stanno solo in questa pagina: uscendo si perdono */
+  const waiting = photoQueue.length;
   const ok = await askConfirm({
-    title: 'Vuoi uscire?',
-    message: 'Potrai rientrare quando vuoi con la tua email e la tua password.',
-    confirmLabel: 'Esci',
-    danger: false
+    title: waiting ? 'Uscire senza queste foto?' : 'Vuoi uscire?',
+    message: waiting
+      ? (waiting === 1 ? 'Una foto non è ancora stata caricata: se esci si perde.' : waiting + ' foto non sono ancora state caricate: se esci si perdono.')
+      : 'Potrai rientrare quando vuoi con la tua email e la tua password.',
+    confirmLabel: waiting ? 'Esci lo stesso' : 'Esci',
+    danger: waiting > 0
   });
   if (!ok) return;
 
@@ -338,7 +342,8 @@ function buildBackupJson(profile, data) {
     entries: asArray(data && data.entries),
     materials: asArray(data && data.materials),
     materialMovements: asArray(data && data.materialMovements),
-    priceItems: asArray(data && data.priceItems)
+    priceItems: asArray(data && data.priceItems),
+    media: asArray(data && data.media)
   };
 }
 
@@ -366,13 +371,35 @@ function downloadLegacyTrialBackup() {
   if (done) done.hidden = false;
 }
 
-function exportData(kind) {
+async function exportData(kind) {
   const today = todayISO();
 
   if (kind === 'json') {
-    const backup = buildBackupJson(state.profile || emptyBusinessProfile(), state);
-    downloadFile('idesk-backup-' + today + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
-    toast('Backup scaricato.', 'success');
+    let missing = 0;
+    let left = 0;
+    let media = [];
+    if (state.media.length) {
+      toast('Preparo il backup con foto e documenti: può servire qualche minuto.', 'info');
+      const files = await mediaForBackup(state.media);
+      media = files.rows;
+      missing = files.failed;
+      left = files.left;
+    }
+    const text = (list) => JSON.stringify(buildBackupJson(state.profile || emptyBusinessProfile(), { ...state, media: list }), null, 2);
+    let content;
+    try {
+      content = text(media);
+    } catch (err) {
+      /* I dati escono sempre, anche se i file non ci stanno */
+      console.error(err);
+      left = media.length;
+      missing = 0;
+      content = text(state.media);
+    }
+    downloadFile('idesk-backup-' + today + '.json', content, 'application/json;charset=utf-8');
+    if (left) toast('Backup scaricato con tutti i dati, ma ' + (left + missing) + ' foto o documenti non ci sono entrati: sono troppi per un file solo.', 'error');
+    else if (missing) toast('Backup scaricato, ma ' + missing + ' foto o documenti non ci sono entrati: controlla la rete e riprova.', 'error');
+    else toast('Backup scaricato.', 'success');
     return;
   }
 
@@ -463,7 +490,8 @@ async function importBackupData(data) {
   const quoteMap = new Map();
   const jobMap = new Map();
   const materialMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0 };
+  const interventionMap = new Map();
+  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -514,7 +542,6 @@ async function importBackupData(data) {
     client_id: clientMap.get(j.client_id) || null,
     apartment_id: apartmentMap.get(j.apartment_id) || null,
     quote_id: quoteMap.get(j.quote_id) || null,
-    photos: j.photos,
     work_date: String(j.work_date || '').slice(0, 10) || null,
     title: String(j.title || '').trim() || 'Lavoro importato',
     status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
@@ -522,7 +549,7 @@ async function importBackupData(data) {
   }), jobMap);
 
   counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
-    (i) => ({ ...i, job_id: jobMap.get(i.job_id) }));
+    (i) => ({ ...i, job_id: jobMap.get(i.job_id) }), interventionMap);
 
   counts.materials = await insertAll('materials', materials,
     (m) => ({ ...m, name: String(m.name || '').trim() || 'Materiale importato' }), materialMap);
@@ -534,6 +561,30 @@ async function importBackupData(data) {
     (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null }));
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
+
+  /* Un file che non si carica non ferma gli altri: alla fine si dice quanti mancano */
+  for (const item of asArray(data.media)) {
+    try {
+      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null });
+      counts.media += 1;
+    } catch (err) {
+      console.error(err);
+      counts.mediaMissing += 1;
+    }
+  }
+
+  /* Nei backup vecchi le foto stavano dentro il lavoro */
+  for (const job of jobs) {
+    for (const photo of normalizePhotos(job.photos)) {
+      try {
+        await restoreMedia({ file: photo.data_url, caption: photo.caption, taken_at: photo.created_at }, { job_id: jobMap.get(job.id) });
+        counts.media += 1;
+      } catch (err) {
+        console.error(err);
+        counts.mediaMissing += 1;
+      }
+    }
+  }
 
   if (data.profile && (data.profile.name || data.profile.vatNumber)) {
     await saveBusinessProfile(data.profile);
@@ -565,7 +616,8 @@ async function handleImportBackupFile(file) {
     countOf('interventions') + ' interventi, ' +
     countOf('materials') + ' materiali, ' +
     countOf('entries') + ' registrazioni soldi, ' +
-    countOf('priceItems') + ' voci di listino. ' +
+    countOf('priceItems') + ' voci di listino, ' +
+    countOf('media') + ' foto e documenti. ' +
     'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
     'I dati attività del file sostituiranno quelli attuali. Continuare?';
 
@@ -580,7 +632,8 @@ async function handleImportBackupFile(file) {
   try {
     const counts = await importBackupData(data);
     renderAll();
-    toast('Backup importato: ' + counts.clients + ' clienti, ' + counts.quotes + ' preventivi, ' + counts.jobs + ' lavori, ' + counts.interventions + ' interventi, ' + counts.materials + ' materiali aggiunti.', 'success');
+    toast('Backup importato: ' + counts.clients + ' clienti, ' + counts.quotes + ' preventivi, ' + counts.jobs + ' lavori, ' + counts.interventions + ' interventi, ' + counts.materials + ' materiali, ' + counts.media + ' foto e documenti aggiunti.', 'success');
+    if (counts.mediaMissing) toast(counts.mediaMissing + ' foto o documenti del backup non sono stati aggiunti.', 'error');
   } catch (err) {
     console.error(err);
     toast('Importazione non riuscita: ' + (err.message || 'riprova con un altro file.'), 'error');
@@ -731,7 +784,10 @@ async function deleteAccount() {
     return;
   }
 
+  let filesGone = 0;
   try {
+    /* Prima i file: il database toglie solo le righe (SIC-10) */
+    await Store.deleteAllFiles((count) => { filesGone += count; });
     const { error } = await supa.rpc('delete_my_account');
     if (error) throw error;
 
@@ -740,6 +796,7 @@ async function deleteAccount() {
     state.clients = [];
     state.quotes = [];
     state.jobs = [];
+    state.media = [];
   state.apartments = [];
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;
@@ -751,7 +808,10 @@ async function deleteAccount() {
     console.error(err);
     const msg = String((err && err.message) || '').toLowerCase();
     if (msg.includes('function') || msg.includes('schema') || msg.includes('does not exist') || msg.includes('404') || msg.includes('could not find')) {
-      toast('La cancellazione automatica non è ancora attiva sul server: nessun dato è stato toccato. Contatta l’amministratore.', 'error');
+      toast('La cancellazione automatica non è ancora attiva sul server: ' +
+        (filesGone ? 'foto e documenti sono stati eliminati, gli altri dati no' : 'nessun dato è stato toccato') + '. Contatta l’amministratore.', 'error');
+    } else if (filesGone) {
+      toast('Eliminazione interrotta: ' + filesGone + ' foto o documenti sono già stati eliminati. Controlla la rete, rientra e riprova.', 'error');
     } else {
       toast(friendlyError(err), 'error');
     }
@@ -850,11 +910,12 @@ function watchUpdates(registration) {
   /* Ricaricare a metà di un salvataggio o di un modulo perderebbe dati:
      in quel caso l'avviso resta e si preme di nuovo dopo. */
   const reload = () => {
-    if (!Store.isWriting() && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
+    if (!Store.isWriting() && !photoQueue.length && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
     button.disabled = false;
   };
   button.addEventListener('click', () => {
     if (Store.isWriting()) { toast('Sto ancora salvando: premi Aggiorna tra un momento.', 'info'); return; }
+    if (photoQueue.length) { toast('Ci sono foto non ancora caricate: apri il lavoro e aspetta o tocca Riprova, poi premi Aggiorna.', 'info'); return; }
     if (businessUnsaved()) { toast('Prima salva i dati dell’attività, poi premi Aggiorna.', 'info'); return; }
     button.disabled = true;
     /* Già partita da un'altra finestra: basta ricaricare */

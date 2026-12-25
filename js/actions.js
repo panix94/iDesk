@@ -13,6 +13,8 @@
    ============================================================ */
 
 async function handleAction(action, id) {
+  if (action.startsWith('photo-')) { await handlePhotoAction(action, id); return; }
+
   if (action === 'refresh-data') {
     const btn = $('#btn-refresh-data');
     btn.disabled = true;
@@ -84,12 +86,7 @@ async function handleAction(action, id) {
 
   if (action === 'open-search') { openSearch(); return; }
   if (action === 'edit-card') { editCard(id); return; }
-  if (action === 'job-photo') {
-    editCard('job-modal');
-    $('#job-photos-preview').scrollIntoView({ block: 'center' });
-    $('#job-photo-file').click();
-    return;
-  }
+  if (action === 'job-photo') { $('#job-photo-file').click(); return; }
 
   if (action === 'new-client') { openClientModal(null); return; }
 
@@ -404,7 +401,6 @@ async function handleAction(action, id) {
       client_id: quote.client_id || null,
       apartment_id: apartmentId,
       quote_id: quote.id,
-      photos: [],
       title: title || 'Lavoro da preventivo',
       status: 'Da iniziare',
       notes: quote.notes || ''
@@ -464,15 +460,6 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
-    }
-    return;
-  }
-
-  if (action === 'remove-job-photo') {
-    const index = Number(id);
-    if (Number.isInteger(index) && jobPhotoStaging[index]) {
-      jobPhotoStaging.splice(index, 1);
-      renderJobPhotoStaging();
     }
     return;
   }
@@ -696,18 +683,23 @@ async function handleAction(action, id) {
   if (action === 'delete-job') {
     const job = state.jobs.find((j) => j.id === id);
     if (!job) return;
+    let photos = jobPhotos(id);
+    let left = 0;
     const ok = await askConfirm({
       title: 'Eliminare il lavoro?',
-      message: 'Vuoi eliminare “' + job.title + '”? L’operazione non si può annullare.',
+      message: 'Vuoi eliminare “' + job.title + '”?' + (photos.length ? ' Si elimina' + (photos.length === 1 ? ' anche la sua foto.' : 'no anche le sue ' + photos.length + ' foto.') : '') + ' L’operazione non si può annullare.',
       confirmLabel: 'Elimina',
       danger: true
     });
     if (!ok) return;
     try {
+      photos = jobPhotos(id);
       await Store.deleteJob(id);
+      left = await deletePhotosOf(photos);
       closeDeletedCard('job-modal', id);
       renderCurrentView();
-      toast('Lavoro eliminato.', 'success');
+      if (left) toast('Lavoro eliminato, ma ' + left + ' delle sue foto sono rimaste nell’archivio: la rete non rispondeva.', 'error');
+      else toast('Lavoro eliminato.', 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

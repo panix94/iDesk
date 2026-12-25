@@ -11,9 +11,9 @@
 | **Sito online** | `idesk-v115`: fino a «piano e interno», 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 3, foto e galleria**, ramo `feat/3-galleria-foto` (contiene già 0.7b). Vedi §2 |
-| **Pronti ma non online** | 0.7b archivio foto (richiesta 39, via libera su `65feda3`): vedi §2 |
+| **Pronti ma non online** | 0.7b e galleria foto, stesso ramo: vedi §2 |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: 0.7b: smoke locale 201/201. Piano e interno: 202/202 |
+| **Ultimi test** | 25 dicembre 2026: ramo della galleria, smoke locale 207/207 con `main` unito; parte cloud non ancora girata |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 3 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -67,29 +67,29 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 **Domande messe da parte per l'utente:** Google Maps, pagamento sul cliente senza
 lavoro, regole più leggere (sotto).
 
-**Da dove riprendere: Fase 3, galleria foto.** Ramo `feat/3-galleria-foto`, che
-contiene 0.7b. Della galleria **non c'è ancora codice**, solo lo studio:
-- Le funzioni ci sono già in `js/media.js` (`uploadMedia`, `mediaUrls`) e in `Store`
-  (`addMedia`, `deleteMedia`); le righe sono in `state.media`.
-- Oggi le foto stanno in `jobs.photos`: `jobPhotoStaging`, `prepareJobPhotos` e
-  `handleJobSubmit` in `js/modals.js`; riquadro «Foto» in `fillJobCard`
-  (`js/schede.js`); pulsante `job-photo` in `js/actions.js`; campo
-  `#job-photo-file` in `index.html`.
-- 3.1-3.4 non toccano il database. 3.5 (togliere `jobs.photos`) sì.
-- Da decidere: eliminando un lavoro le sue foto dell'archivio restano senza
-  collegamento. Entro la Fase 3: caricamento oltre 1000 righe per tabella.
+**Da dove riprendere: chiudere la Fase 3 (foto).** Ramo `feat/3-galleria-foto`, che
+contiene 0.7b e `main`. Il codice della galleria c'è (`js/galleria.js`, passi
+3.1-3.4 e la parte dell'app di 3.5), provato in locale. **Non revisionato e non
+online.** In quest'ordine:
+1. **Oltre 1000 righe per tabella:** `Store.loadAll` legge ogni tabella in una
+   richiesta sola e Supabase può fermarsi a 1000 righe. Leggere a pagine (`range`,
+   secondo ordine per `id`); aggiungere `range` al database finto dello smoke.
+2. **Controlli mancanti nello smoke:** lavoro di esempio con un intervento
+   fotografato (`deleteSampleData`); collegamento foto-intervento dopo l'importazione.
+3. **Prova con 50 foto** su un lavoro («Finita quando» del piano §7).
+4. Piano: segnare 0.7a (vuole una prova nuova nello stesso commit) e la Fase 3.
+5. **Revisione** di un agente distinto su tutto il ramo (0.7b ha già il via libera su
+   `65feda3`: basta `git diff 65feda3 HEAD`), riga `Revisionato:`, `sh tests/pubblica.sh`.
+   La richiesta 39 di 0.7b diventa superflua: è contenuta qui.
+6. **Dopo la pubblicazione**, da sola: migrazione che toglie `jobs.photos` (3.5), con
+   `supabase/schema.sql` e `docs/DATA-MODEL.md`. Mai prima: la versione vecchia
+   dell'app ci scrive ancora. Autorizzata.
+Poi **Fase 1** (piano §5).
 
 **In sospeso:**
-1. **0.7b**, richiesta 39, `65feda3`: la prima revisione aveva detto «da correggere»
-   (backup con troppe foto), corretto: **via libera**, prova su GitHub 224/224. Esce
-   insieme alla Fase 3. Mancano nello smoke: lavoro di esempio con intervento
-   fotografato, collegamento foto-intervento dopo l'importazione.
-2. **Piano e interno**: online il 25 dicembre 2026, prima il database e poi le caselle.
-3. Nel piano 0.7a è ancora «da fare»: è fatto, ma il controllo vuole una prova nuova
-   nello stesso commit.
+- **Piano e interno**: online il 25 dicembre 2026, prima il database e poi le caselle.
 
-**Scaletta data all'utente:** foto insieme con «Riprova» · prima/durante/dopo e
-didascalia · galleria a schermo intero · condivisione · poi Fase 1 (immobile completo,
+**Scaletta data all'utente:** foto (fatte, da pubblicare) · poi Fase 1 (immobile completo,
 percorso del lavoro, più preventivi per lavoro, numeri mai doppi) · Fase 4 (acquisti,
 pagamenti a parte, guadagno del lavoro, registro Soldi) · rifiniture e velocità ·
 2.1c · prima della vendita: dati del titolare, Privacy/Termini, prezzo, dominio,
@@ -159,7 +159,7 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | `feat/interventi-senza-inizia` | `0af4c04` | v112 | **Online** il 25 dicembre 2026 |
 | `feat/interno-e-piano` | `b4bb607`, via libera | v115 | **Online** il 25 dicembre 2026 |
 | `feat/0-7b-archivio-foto` | `65feda3` | v116 | Richiesta 39, via libera; esce con la Fase 3 |
-| `feat/3-galleria-foto` | ancora niente codice | v116 | Da costruire, parte da 0.7b |
+| `feat/3-galleria-foto` | ultimo commit | v118 | Galleria scritta e provata; da finire, revisionare e pubblicare |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha

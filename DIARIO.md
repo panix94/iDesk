@@ -3191,6 +3191,92 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Archivio foto: riduzione, caricamento, backup (0.7b)
+
+**Obiettivo:** passo 0.7b del piano. Parole dell'utente di oggi: «poi vai avanti con compiti piu pesanti».
+
+**Prima:** le richieste 1-14 e gli indirizzi semplificati sono online (richiesta 38, sito `idesk-v112`), con i tre controlli di GitHub verdi.
+
+**Fatto:**
+- `js/media.js` (nuovo): foto ridotte a 1600 px, miniatura da 320 px, PDF fino a 10 MB lasciati com'è, indirizzi temporanei riusati per meno di un'ora.
+- `js/store.js`: prima si caricano i file, poi la riga. Se qualcosa si interrompe non resta una riga senza foto.
+- Il backup contiene anche i file; importandolo tornano nell'archivio, collegati al lavoro giusto. Se qualcuno manca, l'app dice quanti.
+- Eliminando l'account si tolgono prima tutti i file, anche quelli rimasti senza riga. Se non ci si riesce l'account resta.
+
+**Scelte:** nessuna schermata, arriva con la Fase 3; le foto di oggi restano dentro il lavoro. Eliminando un lavoro le sue foto dell'archivio restano senza collegamento: da decidere con la Fase 3.
+
+**Revisione** (agente distinto) di `449a7b1`: «da correggere». Con più di mille foto il backup non usciva e non lo diceva. Ora entrano al massimo 200 MB di file, i dati escono sempre e l'app dice quante foto mancano. Corretti anche i messaggi quando l'eliminazione dell'account si interrompe e la protezione di un lavoro di esempio con una foto vera.
+
+**Annotato, da fare entro la Fase 3:** oltre 1000 righe per tabella il caricamento potrebbe non prenderle tutte (vale già per le altre tabelle); un backup diviso in più file quando le foto sono tante.
+
+**Controllo cambiato:** all'avvio le richieste sono 10 e non 9, perché si carica anche l'elenco dei file. Il nome del controllo è rimasto uguale.
+
+**Test:** smoke locale 201/201, «Parte cloud saltata» in locale: gira su GitHub. Sito `idesk-v112` aperto in Chrome a 390 e 1366 px senza errori. Niente da fotografare: a schermo non cambia niente.
+
+---
+
+## 25 dicembre 2026 - Passaggio di consegne: meno revisioni, si costruisce la galleria
+
+**Obiettivo:** parole dell'utente: «voglio che adesso fai meno revisioni e pubblicazioni e ti concentri sul costruire quello ch emanca oppure fare modifiche», poi «segna questo e fai handoff cosi da riprendere con meno contesto».
+
+**Fatto in giornata:** online richieste 1-14 e indirizzi dall'elenco (`idesk-v112`); scritto 0.7b (`65feda3`); «piano e interno» corretto e con il via libera della revisione (`b4bb607`): «Carica dati di esempio» si sarebbe rotto sul database vero, perché in un inserimento a gruppi i campi mancanti diventano NULL.
+
+**Scelta:** una revisione e una pubblicazione sola a fine blocco, più passi di fila con lo smoke locale.
+
+**Test:** 0.7b smoke locale 201/201; piano e interno 202/202. Il secondo giro di revisione di 0.7b e la prova cloud su GitHub non erano conclusi. Dopo quei risultati sono cambiati solo i documenti.
+
+**Prossimi passi:** Fase 3 sul ramo `feat/3-galleria-foto`, di cui non c'è ancora codice. Per «piano e interno» serve il sì dell'utente al database.
+
+---
+
+## 25 dicembre 2026 - Fase 3: galleria delle foto del lavoro
+
+**Obiettivo:** passi 3.1-3.4 e la parte dell'app di 3.5. Parole dell'utente: «puoi procedere con il piano».
+
+**Fatto:**
+- Nuovo `js/galleria.js`: riquadro Foto nella scheda del lavoro. Più foto insieme, una per volta e anche a scheda chiusa; quelle non riuscite restano con «Riprova». Filtri Prima/Durante/Dopo e per intervento, schermo intero (frecce, dito), didascalia, elimina, condivisione (dove non c'è, scarica).
+- La foto nuova prende il filtro scelto; con «Tutte» prende il momento dallo stato del lavoro e l'intervento di oggi, se è uno solo. Si cambia dalla foto.
+- Eliminando un lavoro la conferma dice quante foto se ne vanno, poi si tolgono anche i file.
+- L'app non legge e non scrive più `jobs.photos`. Le foto dentro i backup vecchi entrano nell'archivio. La colonna c'è ancora: si toglie dopo la pubblicazione.
+
+**Scelte tecniche:** le foto si aggiungono dalla scheda, quindi a lavoro già salvato. La data dello scatto è quella del file.
+
+**Controlli cambiati** perché è cambiato il comportamento: tolto «Foto lente: Salva le aspetta e le salva tutte», perché le foto non passano più dal Salva; aggiunti cinque controlli sulla galleria. L'archivio finto dei test ora dà immagini vere in memoria.
+
+**Test:** smoke locale 205/205 prima di unire `main`; dopo l'unione vedi il commit e `HANDOFF.md`. Schermate guardate a 360, 390 e 1366 px, solo Metro. **Non fatto:** revisione, parte cloud, telefono vero, 50 foto vere.
+
+**Pubblicazione di oggi:** online «piano e interno», `idesk-v115`: migrazione applicata prima ai due database, poi il codice; file del sito identici a `main`.
+
+---
+
+## 25 dicembre 2026 - Galleria: oltre 1000 righe e 50 foto
+
+**Obiettivo:** chiudere i punti 1-4 di `HANDOFF.md` §2 prima della revisione. Parole dell'utente: «riprendi», poi «adesso lavorerai da solo per delle ore».
+
+**Fatto:**
+- `js/store.js`, `readTable()`: ogni tabella si legge a blocchi di 1000 righe. Se fra un blocco e l'altro un altro dispositivo aggiunge o toglie righe, si ricomincia, così non se ne salta nessuna.
+- Tre controlli nuovi: più di 1000 righe; intervento di esempio con una foto vera; 50 foto su un lavoro. Il controllo sul backup ora verifica anche il collegamento fra foto e intervento.
+- Il database finto dei test si ferma a 1000 righe come quello vero e, quando si legge a blocchi, mescola le righe a pari ordine.
+- Piano: 0.7a segnato fatto (era già nel database, provato nella parte cloud).
+
+**Test:** smoke locale 210/210, parte cloud saltata in locale. 50 foto da 4000×3000 a 390 px con processore rallentato 4 volte: miniature tutte visibili in 0,3 s, foto intera in 0,27 s; rete simulata, non un telefono vero.
+
+**Annotato:** eliminando gli esempi, un lavoro di esempio con una foto vera resta, ma il suo cliente e il suo appartamento di esempio se ne vanno.
+
+---
+
+## 25 dicembre 2026 - Revisione della galleria e correzioni
+
+**Revisione** (agente distinto) di `7d2e260`: «da correggere». Uscendo dall'account con foto ancora in coda si perdevano senza avviso.
+
+**Corretto:** la conferma di uscita dice quante foto si perderebbero; «Aggiorna» aspetta che la coda sia vuota; una risposta lenta non segna più «Non disponibile» foto buone. Nei dati di esempio non c'è più la vecchia colonna `photos`, che si toglie dopo la pubblicazione. Controlli aggiunti per ognuna.
+
+**Sospetto annotato, non provato:** eliminando un lavoro nell'istante in cui una foto è già scritta ma la risposta non è arrivata, resterebbe una foto senza lavoro.
+
+**Test:** parte cloud verde su GitHub per `7d2e260`; l'esito sulle correzioni è nella voce di pubblicazione.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

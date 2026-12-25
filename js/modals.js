@@ -45,7 +45,7 @@ const modalOpenedWith = new Map();
 
 function modalValues(modal) {
   const fields = modal.querySelectorAll('form input:not([type="file"]), form select:not(#quote-price-item), form textarea');
-  return JSON.stringify([[...fields].map((el) => (el.type === 'checkbox' ? el.checked : el.value)), modal.id === 'job-modal' ? jobPhotoStaging : null]);
+  return JSON.stringify([...fields].map((el) => (el.type === 'checkbox' ? el.checked : el.value)));
 }
 
 function setModalTools(modalId, id, tools) {
@@ -513,94 +513,6 @@ async function handlePaymentSubmit(event) {
 }
 
 /* ---------- Lavoro ---------- */
-/* ---------- Foto del lavoro ---------- */
-let jobPhotoStaging = [];
-const MAX_JOB_PHOTOS = 6;
-
-function resizePhotoFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('lettura foto'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('immagine non valida'));
-      img.onload = () => {
-        const maxSide = 1200;
-        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function renderJobPhotoStaging() {
-  const box = $('#job-photos-preview');
-  if (!box) return;
-  if (!jobPhotoStaging.length) {
-    box.innerHTML = '<p class="muted small">Nessuna foto: aggiungila dal telefono o dal computer.</p>';
-    return;
-  }
-  box.innerHTML = jobPhotoStaging.map((p, i) =>
-    '<figure class="job-thumb"><img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">' +
-    '<button type="button" class="icon-btn danger" data-action="remove-job-photo" data-id="' + i + '" aria-label="Rimuovi foto">' + ICONS.trash + '</button>' +
-    (p.caption ? '<figcaption>' + esc(p.caption) + '</figcaption>' : '') +
-    '</figure>'
-  ).join('');
-}
-
-/* Foto ancora in preparazione: Salva le aspetta, altrimenti si perderebbero */
-let jobPhotosWork = null;
-
-async function addJobPhotos(files) {
-  const work = Promise.all([jobPhotosWork, prepareJobPhotos(files)]);
-  jobPhotosWork = work;
-  try {
-    await work;
-  } finally {
-    if (jobPhotosWork === work) jobPhotosWork = null;
-  }
-}
-
-async function prepareJobPhotos(files) {
-  const list = Array.from(files || []).filter((f) => f && String(f.type || '').startsWith('image/'));
-  if (!list.length) {
-    toast('Scegli una o più immagini.', 'error');
-    return;
-  }
-  /* Ridurre una foto richiede tempo: se intanto si apre un altro lavoro, la
-     foto non deve finire lì */
-  const staging = jobPhotoStaging;
-  for (const file of list) {
-    if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
-      toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
-      break;
-    }
-    try {
-      const dataUrl = await resizePhotoFile(file);
-      if (staging !== jobPhotoStaging) {
-        toast('Foto non aggiunta: hai aperto un altro lavoro prima che fosse pronta.', 'error');
-        return;
-      }
-      /* Con due scelte di fila il posto può essere finito nel frattempo */
-      if (jobPhotoStaging.length >= MAX_JOB_PHOTOS) {
-        toast('Massimo ' + MAX_JOB_PHOTOS + ' foto per lavoro.', 'error');
-        break;
-      }
-      jobPhotoStaging.push({ data_url: dataUrl, caption: '', created_at: new Date().toISOString() });
-    } catch (err) {
-      console.error(err);
-      toast("Non sono riuscito a usare una foto: prova un'altra immagine.", 'error');
-    }
-  }
-  renderJobPhotoStaging();
-}
-
 /* Collegamento fisso: si sceglie alla creazione, poi si legge soltanto. */
 function setLinkLocked(selectId, locked) {
   $('#' + selectId).disabled = locked;
@@ -624,10 +536,6 @@ function fillJobModal(job) {
   showJobClient(job);
   fillJobApartment(job ? job.client_id : '', job ? job.apartment_id : '');
   renderJobInterventions(job ? job.id : '');
-  jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
-  renderJobPhotoStaging();
-  const photoInput = $('#job-photo-file');
-  if (photoInput) photoInput.value = '';
 
   $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
   const linkedQuote = job && job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
@@ -686,21 +594,6 @@ async function handleJobSubmit(event) {
   event.preventDefault();
   const btn = event.target.querySelector('button[type="submit"]');
 
-  if (jobPhotosWork) {
-    const staging = jobPhotoStaging;
-    toast('Preparo le foto, poi salvo…');
-    btn.disabled = true;
-    try {
-      while (jobPhotosWork) await jobPhotosWork;
-    } finally {
-      btn.disabled = false;
-    }
-    if (staging !== jobPhotoStaging || $('#job-modal').hidden) {
-      toast('Lavoro non salvato: hai chiuso la finestra prima che le foto fossero pronte.', 'error');
-      return;
-    }
-  }
-
   const existingJob = $('#job-id').value
     ? state.jobs.find((j) => j.id === $('#job-id').value)
     : null;
@@ -713,7 +606,6 @@ async function handleJobSubmit(event) {
     status: existingJob ? existingJob.status : 'Da iniziare',
     notes: $('#job-notes').value.trim(),
     quote_id: existingJob ? (existingJob.quote_id || null) : ($('#job-quote-id').value || null),
-    photos: jobPhotoStaging,
     work_date: existingJob ? (existingJob.work_date || null) : null
   };
 
