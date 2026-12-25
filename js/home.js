@@ -79,7 +79,9 @@ function interventionAddress(job) {
 function interventionPlace(i) {
   const job = jobById(i.job_id);
   const address = interventionAddress(job);
-  return { job, address, where: job ? clientName(job.client_id) + (address ? ', ' + address : '') : 'Lavoro eliminato' };
+  /* Piano e interno si leggono, ma non vanno nell'indirizzo della mappa */
+  const inside = job ? apartmentInside(apartmentById(job.apartment_id)) : '';
+  return { job, address, inside, where: job ? [clientName(job.client_id), address, inside].filter(Boolean).join(', ') : 'Lavoro eliminato' };
 }
 
 /* Gli interventi iniziano e finiscono guardando l'orologio: ogni minuto, se

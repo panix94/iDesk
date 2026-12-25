@@ -103,6 +103,8 @@ const ROW_BUILDERS = {
       address: String(apartment.address || '').trim(),
       city: String(apartment.city || '').trim(),
       postal_code: String(apartment.postal_code || '').trim(),
+      floor: String(apartment.floor || '').trim().slice(0, 20),
+      unit: String(apartment.unit || '').trim().slice(0, 20),
       lat: Number.isFinite(lat) ? lat : null,
       lng: Number.isFinite(lng) ? lng : null,
       verified: apartment.verified === true,

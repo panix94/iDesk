@@ -8,13 +8,13 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 25 dicembre 2026 |
-| **Sito online** | `idesk-v112`: fino alle richieste 1-14 e agli indirizzi dall'elenco, 25 dicembre 2026 |
+| **Sito online** | `idesk-v115`: fino a «piano e interno», 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
-| **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | Interno e piano: ramo a parte, da revisionare. **Archivio file 0.7a: attivo** sui due database e unito a `main` |
+| **Fase attuale** | **Fase 3, foto e galleria**, ramo `feat/3-galleria-foto` (contiene già 0.7b). Vedi §2 |
+| **Pronti ma non online** | 0.7b archivio foto (richiesta 39, via libera su `65feda3`): vedi §2 |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: smoke locale 200/200; la parte cloud gira su GitHub |
-| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
+| **Ultimi test** | 25 dicembre 2026: 0.7b: smoke locale 201/201. Piano e interno: 202/202 |
+| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 3 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
 ---
@@ -50,16 +50,50 @@ automatici, menu laterale) sono **finite, provate e revisionate** sul ramo
 `feat/interventi-senza-inizia`. Dettagli nelle ultime voci del diario. Valgono più delle decisioni qui sotto quando dicono
 altro (per esempio «Inizia → In corso»).
 
-**Da dove riprendere (25 dicembre 2026), in quest'ordine:**
+**Come lavorare adesso, parole dell'utente del 25 dicembre 2026:** «voglio che
+adesso fai meno revisioni e pubblicazioni e ti concentri sul costruire quello ch
+emanca oppure fare modifiche». Quindi: più passi di fila sullo stesso ramo, un
+commit per passo con smoke locale; **una revisione e una pubblicazione sola a fine
+blocco**. Vale più di «si pubblica a ogni passo» (AGENTS §7 punto 7).
 
-1. **Richieste 1-14**: indirizzi rifatti in forma semplice (via dall'elenco, civico
-   a parte, niente «verificato»). Revisionate e pubblicate il 25 dicembre 2026.
-2. **Interno e piano nell'indirizzo** (chiesti il 25 dicembre), ramo
-   `feat/interno-e-piano`: codice, migrazione `20261225110000` e prove ci sono.
-   Unire prima l'altro ramo, rifare lo smoke, revisione; poi chiedere all'utente un
-   sì solo per la modifica al database e la pubblicazione. Prima il database.
-3. **0.7b**, foto nell'archivio. Nel piano 0.7a è ancora «da fare»: è fatto, ma il
-   controllo vuole una prova nuova nello stesso commit; segnarlo insieme a 0.7b.
+**Autorizzazioni, parole dell'utente del 25 dicembre 2026:** «se lavora claude opus
+allora non servono i miei si e che puoi procedere con il piano. se ti ritrovi domande
+a cui serve necessariamente mia risposta (per esempio per prendere decisione perche ci
+sono piu opzioni) allora mettile da parte e procedi con altri punti. se invece ti serve
+si solo per autorizzare una cosa, allora ti do gia si a tutto». Vale solo per Claude
+Opus e per i lavori del piano; test e revisione restano. Spese, password e dati di
+artigiani veri: ci si ferma ancora (AGENTS §5).
+
+**Domande messe da parte per l'utente:** Google Maps, pagamento sul cliente senza
+lavoro, regole più leggere (sotto).
+
+**Da dove riprendere: Fase 3, galleria foto.** Ramo `feat/3-galleria-foto`, che
+contiene 0.7b. Della galleria **non c'è ancora codice**, solo lo studio:
+- Le funzioni ci sono già in `js/media.js` (`uploadMedia`, `mediaUrls`) e in `Store`
+  (`addMedia`, `deleteMedia`); le righe sono in `state.media`.
+- Oggi le foto stanno in `jobs.photos`: `jobPhotoStaging`, `prepareJobPhotos` e
+  `handleJobSubmit` in `js/modals.js`; riquadro «Foto» in `fillJobCard`
+  (`js/schede.js`); pulsante `job-photo` in `js/actions.js`; campo
+  `#job-photo-file` in `index.html`.
+- 3.1-3.4 non toccano il database. 3.5 (togliere `jobs.photos`) sì.
+- Da decidere: eliminando un lavoro le sue foto dell'archivio restano senza
+  collegamento. Entro la Fase 3: caricamento oltre 1000 righe per tabella.
+
+**In sospeso:**
+1. **0.7b**, richiesta 39, `65feda3`: la prima revisione aveva detto «da correggere»
+   (backup con troppe foto), corretto: **via libera**, prova su GitHub 224/224. Esce
+   insieme alla Fase 3. Mancano nello smoke: lavoro di esempio con intervento
+   fotografato, collegamento foto-intervento dopo l'importazione.
+2. **Piano e interno**: online il 25 dicembre 2026, prima il database e poi le caselle.
+3. Nel piano 0.7a è ancora «da fare»: è fatto, ma il controllo vuole una prova nuova
+   nello stesso commit.
+
+**Scaletta data all'utente:** foto insieme con «Riprova» · prima/durante/dopo e
+didascalia · galleria a schermo intero · condivisione · poi Fase 1 (immobile completo,
+percorso del lavoro, più preventivi per lavoro, numeri mai doppi) · Fase 4 (acquisti,
+pagamenti a parte, guadagno del lavoro, registro Soldi) · rifiniture e velocità ·
+2.1c · prima della vendita: dati del titolare, Privacy/Termini, prezzo, dominio,
+piano Supabase a pagamento.
 
 Difetti bassi annotati e non corretti: diario, ultime voci.
 
@@ -122,8 +156,10 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | `feat/2-2-agenda-a-ore` | `6482661` | v101 | **Online** |
 | `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | **Unita a `main`** il 25 dicembre 2026 |
 | `feat/2-6-calendario-telefono` | `1fa811a` | v105 | **Online** il 25 dicembre 2026 |
-| `feat/interventi-senza-inizia` | `0af4c04` | v112 | Via libera; pubblicazione del 25 dicembre 2026 |
-| `feat/interno-e-piano` | ultimo commit del ramo | v113 | Da revisionare; ha una migrazione non applicata |
+| `feat/interventi-senza-inizia` | `0af4c04` | v112 | **Online** il 25 dicembre 2026 |
+| `feat/interno-e-piano` | `b4bb607`, via libera | v115 | **Online** il 25 dicembre 2026 |
+| `feat/0-7b-archivio-foto` | `65feda3` | v116 | Richiesta 39, via libera; esce con la Fase 3 |
+| `feat/3-galleria-foto` | ancora niente codice | v116 | Da costruire, parte da 0.7b |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha
@@ -213,9 +249,9 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261224180100_orario_inizio_valido.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261225110000_interno_piano.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
-| Cache PWA | `idesk-v87` in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
+| Cache PWA | versione in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
 | Riferimento grafico | [`docs/prove-grafiche.html`](docs/prove-grafiche.html) (schermata "Oggi", rubrica, barra con "Nuovo") |
 

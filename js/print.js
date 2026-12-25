@@ -25,7 +25,8 @@ function printQuote(id) {
     ? 'Immobile: ' + [
         (apartment.label || '').trim() || apartment.address || 'Appartamento',
         apartment.address && (apartment.label || '').trim() ? apartment.address : '',
-        [apartment.postal_code, apartment.city].filter(Boolean).join(' ')
+        [apartment.postal_code, apartment.city].filter(Boolean).join(' '),
+        apartmentInside(apartment)
       ].filter(Boolean).join(' · ')
     : '';
   const lines = Array.isArray(quote.lines) ? quote.lines : [];

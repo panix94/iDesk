@@ -58,10 +58,10 @@ function buildSampleData(baseDate) {
 
   /* ---------- immobili ---------- */
   const apartments = [
-    { id: 'a1', client_id: 'c1', label: 'Casa (appartamento 3° piano)', address: 'Via Washington 18', city: 'Milano', postal_code: '20146', notes: 'Citofono Conti-Riva. Ascensore stretto: pannelli max 2,40 m.' },
+    { id: 'a1', client_id: 'c1', label: 'Casa', floor: '3', unit: '7', address: 'Via Washington 18', city: 'Milano', postal_code: '20146', notes: 'Citofono Conti-Riva. Ascensore stretto: pannelli max 2,40 m.' },
     { id: 'a2', client_id: 'c1', label: 'Casa al lago', address: 'Via Lungolago 4', city: 'Menaggio', postal_code: '22017', notes: 'Chiavi dal vicino, Sig. Tosi.' },
     { id: 'a3', client_id: 'c2', label: 'Locale bar', address: 'Corso Garibaldi 45', city: 'Monza', postal_code: '20900', notes: 'Carico/scarico dal retro, Via Carlo Alberto.' },
-    { id: 'a4', client_id: 'c3', label: 'Studio (1° piano)', address: 'Via Manzoni 10', city: 'Lecco', postal_code: '23900', notes: 'Parcheggio riservato pazienti: chiedere il permesso.' },
+    { id: 'a4', client_id: 'c3', label: 'Studio', floor: '1', address: 'Via Manzoni 10', city: 'Lecco', postal_code: '23900', notes: 'Parcheggio riservato pazienti: chiedere il permesso.' },
     { id: 'a5', client_id: 'c4', label: 'Corpo principale (32 camere)', address: 'Via Lungolago 22', city: 'Menaggio', postal_code: '22017', notes: 'Montacarichi sul retro.' },
     { id: 'a6', client_id: 'c4', label: 'Dependance Villa Glicine', address: 'Via Lungolago 24', city: 'Menaggio', postal_code: '22017', notes: '8 camere, piano terra e primo.' },
     { id: 'a7', client_id: 'c5', label: 'Appartamento', address: 'Via Dante 3', city: 'Bergamo', postal_code: '24122', notes: 'ZTL: permesso da chiedere al cliente.' },
@@ -71,6 +71,10 @@ function buildSampleData(baseDate) {
     { id: 'a11', client_id: 'c8', label: 'Negozio e laboratorio', address: 'Piazza Roma 2', city: 'Arcore', postal_code: '20862', notes: 'Il laboratorio è sul retro, pavimento in pendenza.' }
   ];
   apartments.forEach((a, i) => {
+    /* Tutte le righe con gli stessi campi: in un inserimento a gruppi quello che
+       manca diventa NULL, e il database lo rifiuta */
+    a.floor = a.floor || '';
+    a.unit = a.unit || '';
     a.lat = null;
     a.lng = null;
     a.verified = false;
