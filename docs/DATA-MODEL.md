@@ -179,7 +179,8 @@ compatibilità; la programmazione vera è nella tabella `interventions`
 
 - `entries`: registrazioni manuali di soldi. `kind` è `entrata` o `spesa`
   (check), `amount > 0`, `date`, `category`/`description`/`contact_name`
-  (fornitore o cliente), `method`, `job_id` e `quote_id` facoltativi,
+  (fornitore o cliente), `method`, `client_id`, `job_id` e `quote_id` facoltativi
+  (il lavoro è sempre di quel cliente; eliminando il cliente resta vuoto),
   `notes`. I pagamenti dei preventivi **non** stanno qui: restano in
   `quotes.payments` e la vista Soldi li unisce a lettura.
 - `materials`: magazzino. `name`, `unit` (testo libero: pz, kg, m…),
@@ -274,7 +275,8 @@ cartella. La tabella `media` ne tiene l'elenco. L'app la userà dal passo 0.7b.
 Eliminando un lavoro la riga resta senza collegamento: l'app deve togliere
 prima i file, poi le righe. Vale anche per l'eliminazione dell'account: il
 database toglie le righe, **non** i file (da fare nel passo 0.7b).
-`purchase_id` collega la ricevuta al suo acquisto (passo 4.1).
+`purchase_id` collega la ricevuta al suo acquisto (passo 4.1), `entry_id`
+l'allegato alla sua entrata o spesa.
 
 ## 6. Indici
 
