@@ -2614,6 +2614,10 @@ async function run() {
     state.supa = { from: () => ({ insert: () => ({ select: async () => ({ data: null, error: new Error('rete') }) }) }) };
     await Store.insertRecords('price_items', [{ description: 'x', price: 1 }]).catch(() => {});
     if (Store.isWriting()) bad.push('scrittura fallita ma ancora contata');
+    photoQueue = [{ jobId: 'x', failed: true }];
+    button.click();
+    if (sent.length || button.disabled) bad.push('Aggiorna con foto ancora in coda');
+    photoQueue = [];
     button.click();
     if (sent.join() !== 'aggiorna' || !button.disabled) bad.push('Aggiorna non parte');
     const modal = document.querySelector('#client-modal');
@@ -5684,6 +5688,18 @@ async function run() {
     openJobModal(other);
     await first;
     Store.addMedia = realAdd;
+    /* Con una foto in coda, uscire lo dice; Aggiorna non ricarica */
+    let leave = null;
+    const realAsk = askConfirm;
+    askConfirm = async (o) => { leave = o; return false; };
+    await logout();
+    const queued = photoQueue;
+    photoQueue = [];
+    const said = leave.message;
+    await logout();
+    photoQueue = queued;
+    askConfirm = realAsk;
+    out.leaving = said.includes('Una foto non è ancora stata caricata') && !leave.message.includes('foto') && !!state.user;
     out.right = jobPhotos(job.id).length === 2 && jobPhotos(other.id).length === 0 && tiles().length === 0;
     const stop = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(stop);
@@ -5696,6 +5712,16 @@ async function run() {
     const rows = jobPhotos(job.id);
     out.order = rows.map((m) => new Date(m.taken_at).getDate()).join() === '1,2,3' && rows.every((m) => m.intervention_id === visit.id);
     out.thumbs = await until(() => tiles().every((el) => (el.querySelector('img').getAttribute('src') || '').includes('-mini.jpg')));
+    /* Una risposta lenta per altre foto non segna «Non disponibile» queste */
+    const realUrls = mediaUrls;
+    mediaUrls = async () => new Map();
+    await showThumbs(q('#job-gallery'), [{ id: 'altra' }]);
+    out.slow = !q('#job-gallery .photo-tile.missing');
+    await showThumbs(q('#job-gallery'), [rows[0]]);
+    out.slow = out.slow && document.querySelectorAll('#job-gallery .photo-tile.missing').length === 1;
+    mediaUrls = realUrls;
+    await showThumbs(q('#job-gallery'), rows);
+    out.slow = out.slow && !q('#job-gallery .photo-tile.missing');
     /* Un file che non è una foto non resta in coda */
     await addJobPhotos(job.id, [new File(['x'], 'rotta.png', { type: 'image/png' })]);
     out.broken = photoQueue.length === 0 && jobPhotos(job.id).length === 3;
@@ -5807,9 +5833,9 @@ async function run() {
   const galleryOk = (...keys) => keys.every((k) => galleryRun[k] === true);
   const galleryBad = JSON.stringify(Object.entries(galleryRun).filter(([, v]) => v !== true));
   check('Galleria: più foto insieme, Riprova dopo un errore, mai nel lavoro sbagliato',
-    galleryOk('empty', 'progress', 'right', 'warned', 'failed', 'retry', 'broken'), galleryBad);
+    galleryOk('empty', 'progress', 'right', 'leaving', 'warned', 'failed', 'retry', 'broken'), galleryBad);
   check('Galleria: ordine, filtri per momento e intervento, miniature',
-    galleryOk('order', 'thumbs', 'none', 'filter', 'visits'), galleryBad);
+    galleryOk('order', 'thumbs', 'slow', 'none', 'filter', 'visits'), galleryBad);
   check('Galleria: 50 foto su un lavoro, solo miniature e una richiesta sola', galleryOk('fifty'), galleryBad);
   check('Galleria: schermo intero con frecce e dito, didascalia, elimina',
     galleryOk('open', 'full', 'key', 'edge', 'swipe', 'tap', 'still', 'edit', 'saved', 'deleted'), galleryBad);

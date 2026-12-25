@@ -80,12 +80,15 @@ async function showThumbs(box, rows) {
   } catch (err) {
     console.error(err);
   }
+  const asked = new Set(rows.map((row) => row.id));
   box.querySelectorAll('.photo-tile').forEach((tile) => {
+    /* Il riquadro può essere stato ridisegnato intanto con altre foto */
+    if (!asked.has(tile.dataset.id)) return;
     const url = urls.get(tile.dataset.id);
+    tile.classList.toggle('missing', !url);
     const img = tile.querySelector('img');
     img.onerror = () => tile.classList.add('missing');
     if (url) img.src = url;
-    else tile.classList.add('missing');
   });
 }
 
