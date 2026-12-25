@@ -93,8 +93,10 @@ const ROW_BUILDERS = {
   },
 
   apartments(apartment) {
-    const lat = Number(apartment.lat);
-    const lng = Number(apartment.lng);
+    /* Vuoto = nessuna coordinata: Number('') e Number(null) darebbero zero */
+    const point = (value) => (value === '' || value == null ? NaN : Number(value));
+    const lat = point(apartment.lat);
+    const lng = point(apartment.lng);
     return {
       client_id: apartment.client_id,
       label: String(apartment.label || '').trim(),
@@ -235,6 +237,7 @@ const Store = {
     const { data, error } = await this.writeRow(table, record, payload);
     if (error) throw error;
     putRows(table, [data]);
+    return data;
   },
 
   async deleteRow(table, id) {
@@ -264,11 +267,11 @@ const Store = {
     return rows.map((row) => row.id);
   },
 
-  async saveClient(client) { await this.saveRow('clients', client); },
+  async saveClient(client) { return this.saveRow('clients', client); },
 
   async deleteClient(id) { await this.deleteRow('clients', id); },
 
-  async saveApartment(apartment) { await this.saveRow('apartments', apartment); },
+  async saveApartment(apartment) { return this.saveRow('apartments', apartment); },
 
   async deleteApartment(id) { await this.deleteRow('apartments', id); },
 
@@ -491,7 +494,8 @@ const Store = {
     const realRows = (key) => (Array.isArray(state[key]) ? state[key] : []).filter((row) => row && row.is_sample !== true);
     const idsOf = (list, field) => new Set(list.map((row) => row && row[field]).filter(Boolean));
     const protectedIds = {
-      clients: idsOf(realRows('apartments'), 'client_id'),
+      /* Un cliente di esempio con un lavoro o un preventivo vero resta */
+      clients: new Set(['apartments', 'jobs', 'quotes'].flatMap((key) => [...idsOf(realRows(key), 'client_id')])),
       apartments: new Set([
         ...idsOf(realRows('quotes'), 'apartment_id'),
         ...idsOf(realRows('jobs'), 'apartment_id')

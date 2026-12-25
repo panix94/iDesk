@@ -128,7 +128,7 @@ Non usare mai email vere: sono tutti indirizzi inventati.
 20. Ricerche in Preventivi e Lavori (filtri per stato e titolo).
 21. Duplicazione lavoro (copia “Da iniziare”, editor aperto).
 22. Appartamenti del cliente: salvataggio e verifica online con coordinate.
-23. Ricerca indirizzi con due motori (Nominatim + Photon uniti, senza doppioni).
+23. Ricerca indirizzi automatica su Photon: civico, interni, comune giusto, risposte in ritardo.
 24. Collegamento appartamento salvato su preventivo e lavoro; immobile in stampa.
 25. Schermo telefono (375px): campi attività e righe preventivo in una colonna;
     Impostazioni sta nello schermo a 390 e 360 px nei tre temi.

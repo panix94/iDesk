@@ -426,6 +426,7 @@ function exportData(kind) {
   if (kind === 'jobs') {
     const rows = state.jobs.map((j) => ({
       ...j,
+      status: jobStatus(j),
       cliente: clientName(j.client_id),
       di_esempio: j.is_sample === true ? 'Sì' : 'No'
     }));
@@ -759,12 +760,11 @@ async function deleteAccount() {
 
 /* ---------- Stato grafico della modalità ---------- */
 function updateModeUI() {
-  $('#side-mode').textContent = 'Dati sincronizzati online';
-
-  const name = state.user && state.user.email ? state.user.email : 'Account';
+  const name = (state.profile && state.profile.name) || 'La tua attività';
   $('#side-user-name').textContent = name;
   $('#side-user-name').title = name;
-  $('#side-avatar').textContent = (name[0] || 'i').toUpperCase();
+  const logo = safeLogoSrc(state.profile && state.profile.logo);
+  $('#side-avatar').innerHTML = logo ? '<img src="' + esc(logo) + '" alt="">' : esc(name[0].toUpperCase());
 
   const trialPill = $('#trial-pill');
   if (trialPill) {

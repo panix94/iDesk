@@ -34,7 +34,7 @@ function onDocumentClick(event) {
     return;
   }
 
-  const tool = event.target.closest('.modal-tools > *, .view-actions [data-action$="-job"], .view-actions [data-action="create-job-from-quote"]');
+  const tool = event.target.closest('.modal-tools > *, #intervention-outcome [data-action], .view-actions [data-action$="-job"], .view-actions [data-action="create-job-from-quote"]');
   if (tool && !readyForTool(tool)) {
     event.preventDefault();
     return;
@@ -43,8 +43,6 @@ function onDocumentClick(event) {
   const actionEl = event.target.closest('[data-action]');
   if (actionEl) {
     event.preventDefault();
-    /* Qui il pulsante passa da solo all'intervento dopo */
-    if (actionEl.matches('.agenda-now [data-action="toggle-intervention"], .view-actions [data-action="toggle-intervention"]') && justToggled()) return;
     setQuickMenu(false);
     if (actionEl.closest('#search-results')) closeModal($('#search-modal'));
     handleAction(actionEl.getAttribute('data-action'), actionEl.getAttribute('data-id'));
@@ -86,9 +84,9 @@ function onDocumentClick(event) {
     return;
   }
 
-  const aptResult = event.target.closest('[data-apt-result]');
-  if (aptResult) {
-    applyApartmentResult(aptSearchResults[Number(aptResult.getAttribute('data-apt-result'))]);
+  const addressHit = event.target.closest('[data-address-hit]');
+  if (addressHit) {
+    pickAddress(addressHit);
     return;
   }
 
@@ -119,7 +117,7 @@ function onDocumentChange(event) {
     fillApartmentSelect($('#quote-apartment'), event.target.value, '');
   }
   if (event.target.id === 'job-client') {
-    fillApartmentSelect($('#job-apartment'), event.target.value, '');
+    fillJobApartment(event.target.value, '');
   }
 
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
@@ -573,6 +571,9 @@ function bindEvents() {
     btn.addEventListener('click', () => setAuthTab(btn.getAttribute('data-auth-tab')));
   });
 
+  setInterval(refreshPhases, 60000);
+  document.addEventListener('visibilitychange', refreshPhases);
+
   $('#auth-form').addEventListener('submit', handleAuthSubmit);
   $('#btn-load-retry').addEventListener('click', retryLoad);
   $('#btn-load-logout').addEventListener('click', logout);
@@ -609,6 +610,7 @@ function bindEvents() {
       await saveBusinessProfile(profile);
       logoDraft = undefined;
       renderLogoPreview();
+      updateModeUI();
       toast('Dati attività salvati.', 'success');
     } catch (err) {
       console.error(err);
@@ -822,39 +824,8 @@ function bindEvents() {
   const apartmentForm = $('#apartment-form');
   if (apartmentForm) apartmentForm.addEventListener('submit', handleApartmentSubmit);
 
-  const aptSearchBtn = $('#btn-apt-search');
-  if (aptSearchBtn) {
-    aptSearchBtn.addEventListener('click', () => {
-      const input = $('#apt-search');
-      searchApartmentsOnline(input ? input.value : '');
-    });
-  }
-
-  const aptSearchInput = $('#apt-search');
-  if (aptSearchInput) {
-    aptSearchInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        searchApartmentsOnline(aptSearchInput.value);
-      }
-    });
-    aptSearchInput.addEventListener('input', () => {
-      clearTimeout(aptSearchTimer);
-      const query = aptSearchInput.value.trim();
-      if (query.length >= 6) {
-        aptSearchTimer = setTimeout(() => searchApartmentsOnline(query), 800);
-      }
-    });
-  }
-
-  ['#apt-address', '#apt-city', '#apt-postal'].forEach((sel) => {
-    const el = $(sel);
-    if (el) {
-      el.addEventListener('input', () => {
-        const verified = $('#apt-verified');
-        if (verified && verified.value === '1') markApartmentManual();
-      });
-    }
+  ['#apt-address', '#client-address'].forEach((sel) => {
+    $(sel).addEventListener('input', (event) => typeAddress(event.target));
   });
 }
 

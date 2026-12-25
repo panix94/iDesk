@@ -178,7 +178,10 @@ function statusBadge(status) {
     'Da iniziare': 'badge-gray',
     'In corso': 'badge-amber',
     'Completato': 'badge-green',
-    'Programmato': 'badge-blue'
+    'Chiuso': 'badge-green',
+    'Programmato': 'badge-blue',
+    'Da confermare': 'badge-red',
+    'Da programmare': 'badge-red'
   };
   return '<span class="badge ' + (classes[status] || 'badge-gray') + '">' + esc(status) + '</span>';
 }
@@ -418,16 +421,11 @@ function interventionPlaceText(i) {
 /* Un intervento nella vista Giorno, in elenco o dentro la sua fascia oraria */
 function calendarDayRow(i, cls, style) {
   const job = jobById(i.job_id);
-  const meta = [interventionHours(i), i.status === 'Programmato' ? '' : i.status, interventionPlaceText(i),
+  const meta = [interventionHours(i), interventionPhase(i) === 'Programmato' ? '' : interventionPhase(i), interventionPlaceText(i),
     job && job.title !== i.title ? job.title : '', i.assigned_to ? 'Assegnato a ' + i.assigned_to : '', i.notes];
   return '<div class="payment-row cal-day-row ' + cls + '"' + (style || '') + '>' +
     '<button type="button" class="m-main cal-open" data-action="edit-intervention" data-id="' + esc(i.id) + '"><span class="m-name">' + esc(i.title || 'Intervento') + '</span> ' +
-    '<span class="m-meta">' + esc(meta.filter(Boolean).join(' · ')) + '</span></button>' +
-    '<span class="card-tools">' +
-      '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-      (job ? '<button type="button" class="link-btn" data-action="edit-job" data-id="' + esc(job.id) + '">Lavoro</button>' : '') +
-    '</span>' +
-  '</div>';
+    '<span class="m-meta">' + esc(meta.filter(Boolean).join(' · ')) + '</span></button></div>';
 }
 
 /* Un'attività è alta quanto dura; senza ora di fine occupa un'ora. Mai meno di
@@ -507,10 +505,7 @@ function renderCalendar() {
   });
 
   const evClass = (i) => {
-    if (i.status === 'Completato') return 'done';
-    if (i.status === 'In corso') return 'now';
-    const diff = interventionDiffDays(i.date);
-    return diff !== null && diff < 0 ? 'late' : '';
+    return { 'Completato': 'done', 'In corso': 'now', 'Da confermare': 'late' }[interventionPhase(i)] || '';
   };
   /* Un'attività dentro il suo giorno: toccandola si apre la scheda dell'intervento. */
   const evButton = (i) => {
@@ -594,7 +589,7 @@ function renderCalendar() {
       evts.filter((i) => !timed.includes(i)).map((i) => calendarDayRow(i, 'cal-free ' + evClass(i))).join('') +
       (spots.length ? '<div class="cal-day-hours">' + calendarGutterHtml(start, end) +
         '<div class="cal-hours" style="--span:' + (end - start) + '">' + spots.map((p) => calendarDayRow(p.item,
-          evClass(p.item) + (p.len < 1 ? ' cal-short' : '') + (p.lanes > 1 ? ' cal-half' : '') + (p.lanes > 2 ? ' cal-third' : ''), spotStyle(p, start))).join('') + '</div></div>' : '') +
+          evClass(p.item) + (p.len < 1 ? ' cal-short' : ''), spotStyle(p, start))).join('') + '</div></div>' : '') +
       '<button type="button" class="btn ghost" data-action="new-intervention-day" data-id="' + esc(shown) + '">' + ICONS.plus + ' Nuovo intervento</button>';
     /* Solo quando cambio giorno: dopo un salvataggio la pagina resta ferma.
        Entrando in Agenda ci pensa showView. */
@@ -762,10 +757,13 @@ function renderMoney() {
 
 /* ---------- Clienti ---------- */
 /* Conteggi di preventivi e lavori collegati, usati dalla rubrica (etichetta)
-   e dalla scheda (nota "non eliminabile" e regola di eliminazione). */
-function clientLinkParts(clientId, withState) {
+   e dalla scheda (nota "non eliminabile" e regola di eliminazione). In rubrica
+   (withState false) un preventivo diventato lavoro conta solo come lavoro;
+   per eliminare il cliente contano tutti. withJob sono i preventivi già
+   diventati lavoro: la rubrica li prepara una volta per tutti i clienti. */
+function clientLinkParts(clientId, withState, withJob = quotesWithJob()) {
   const jobs = state.jobs.filter((j) => j.client_id === clientId).length;
-  const quotes = state.quotes.filter((q) => q.client_id === clientId).length;
+  const quotes = state.quotes.filter((q) => q.client_id === clientId && (withState || !withJob.has(q.id))).length;
   const parts = [];
   const stateWord = (n) => (withState ? (n === 1 ? ' collegato' : ' collegati') : '');
   if (quotes > 0) parts.push(quotes + (quotes === 1 ? ' preventivo' : ' preventivi') + stateWord(quotes));
@@ -773,14 +771,18 @@ function clientLinkParts(clientId, withState) {
   return { jobs, quotes, blocked: jobs > 0 || quotes > 0, parts };
 }
 
+function quotesWithJob() {
+  return new Set(state.jobs.map((j) => j.quote_id).filter(Boolean));
+}
+
 /* Una riga della rubrica: toccandola si apre (o richiude) il riquadro
    con Chiama, WhatsApp e Apri la scheda. */
-function clientBookItem(client, index) {
+function clientBookItem(client, index, withJob) {
   const isOpen = state.openClientId === client.id;
   const phones = clientPhones(client);
   const phone = phones[0] || '';
   const sub = phone || String(client.address || '').trim() || String(client.email || '').trim() || 'Nessun recapito';
-  const links = clientLinkParts(client.id, false);
+  const links = clientLinkParts(client.id, false, withJob);
   const initial = (client.name || '?').trim().charAt(0).toUpperCase() || '?';
   const actsId = 'client-acts-' + index;
   let actions = '';
@@ -865,13 +867,14 @@ function renderClients() {
 
   let html = '';
   let letter = '';
+  const withJob = quotesWithJob();
   items.forEach((item, index) => {
     if (item.letter !== letter) {
       if (letter) html += '</ul>';
       letter = item.letter;
       html += '<h3 class="letter">' + esc(letter) + '</h3><ul class="c-list">';
     }
-    html += clientBookItem(item.client, index);
+    html += clientBookItem(item.client, index, withJob);
   });
   if (letter) html += '</ul>';
   list.innerHTML = html;
@@ -920,7 +923,7 @@ function renderClientDetail() {
           '<span class="mini-title">' + esc(j.title) + '</span>' +
           '<span class="mini-sub">Aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + (apartmentName(j.apartment_id) ? ' · ' + esc(apartmentName(j.apartment_id)) : '') + '</span>' +
         '</span>' +
-        statusBadge(j.status) +
+        statusBadge(jobStatus(j)) +
       '</button>'
     ).join('')
     : '<p class="mini-empty">Nessun lavoro per questo cliente.</p>';
@@ -935,16 +938,11 @@ function renderClientDetail() {
           rowTitle(titleLine, 'edit-apartment', a.id) +
           (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
           (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
-          '<div class="apt-badges">' + apartmentBadge(a) +
-            (a.lat != null && a.lng != null
-              ? '<span class="badge badge-gray">' + esc(a.lat) + ', ' + esc(a.lng) + '</span>'
-              : '') +
-          '</div>' +
         '</div>' +
         ROW_GO +
       '</div>';
     }).join('')
-    : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
+    : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo.</p>';
 
   const apartmentsPanel = '<section class="panel detail-block">' +
         '<div class="panel-head"><h3>Appartamenti (' + apartments.length + ')</h3>' +
@@ -1107,11 +1105,11 @@ function renderJobs() {
   const query = normalizeText(state.jobSearch);
   const byStatus = state.jobFilter === 'all'
     ? state.jobs
-    : state.jobs.filter((j) => j.status === state.jobFilter);
+    : state.jobs.filter((j) => jobStatus(j) === state.jobFilter);
 
   const filtered = query
     ? byStatus.filter((j) =>
-      normalizeText([j.title, j.status, j.notes, clientName(j.client_id), apartmentText(apartmentById(j.apartment_id))].join(' ')).includes(query))
+      normalizeText([j.title, jobStatus(j), j.notes, clientName(j.client_id), apartmentText(apartmentById(j.apartment_id))].join(' ')).includes(query))
     : byStatus;
 
   const countEl = $('#job-count');
@@ -1150,9 +1148,8 @@ function renderJobs() {
 
   list.innerHTML = filtered.map((j) => {
     const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
-    const photos = normalizePhotos(j.photos);
     const matCost = jobMaterialCost(j.id);
-    const linkedExp = jobLinkedExpenses(j.id);
+    const linkedExp = jobLinkedEntries(j.id, 'spesa');
     const moneyLine = [
       matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
       linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
@@ -1166,8 +1163,8 @@ function renderJobs() {
     let when = '<span class="row-sub">Nessun intervento</span>';
     if (nextInterv) {
       when = '<span>' + esc(fmtDate(nextInterv.date)) + (interventionHours(nextInterv) ? ' ' + esc(interventionHours(nextInterv)) : '') + '</span>' +
-        (j.status !== 'Completato' && workDiff < 0 ? ' <span class="chip late">Scaduto</span>'
-          : (j.status !== 'Completato' && workDiff === 0 ? ' <span class="chip ok">Oggi</span>' : ' <span class="row-sub">Prossimo intervento</span>'));
+        (workDiff < 0 ? ' <span class="chip late">Da confermare</span>'
+          : (workDiff === 0 ? ' <span class="chip ok">Oggi</span>' : ' <span class="row-sub">Prossimo intervento</span>'));
     } else if (allIntervs.length) {
       when = '<span class="row-sub">Interventi completati: ' + doneIntervs + ' su ' + allIntervs.length + '</span>';
     }
@@ -1181,12 +1178,9 @@ function renderJobs() {
           ' · aggiornato ' + esc(fmtDate(j.updated_at || j.created_at)) + '</p>' +
         (j.notes ? '<p class="job-notes">' + esc(j.notes) + '</p>' : '') +
         (moneyLine ? '<p class="row-sub">' + esc(moneyLine) + '</p>' : '') +
-        (photos.length
-          ? '<div class="job-photos">' + photos.slice(0, 3).map((p) => '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + (photos.length > 3 ? '<span class="job-photos-more">+' + (photos.length - 3) + '</span>' : '') + '</div>'
-          : '') +
       '</div>' +
       '<p class="row-when">' + when + '</p>' +
-      '<div class="row-status">' + statusBadge(j.status) + '</div>' +
+      '<div class="row-status">' + statusBadge(jobStatus(j)) + '</div>' +
       ROW_GO +
     '</article>';
   }).join('');

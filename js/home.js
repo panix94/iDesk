@@ -26,15 +26,15 @@ function todayInterventions() {
       String(a.title || '').localeCompare(String(b.title || ''), 'it'));
 }
 
-/* Interventi ancora da fare in altri giorni: dir -1 = in ritardo, 1 = prossimi.
-   Sempre dal più vecchio al più lontano. */
-function openInterventions(dir) {
-  const today = todayISO();
+/* Interventi in un certo punto (vedi interventionPhase), dal più vecchio al più
+   lontano. Quelli di un lavoro chiuso non si programmano più. */
+function interventionsInPhase(phase) {
   return state.interventions
     .filter((i) => {
-      const day = String(i.date || '').slice(0, 10);
-      return day && (dir < 0 ? day < today : day > today) &&
-        i.status !== 'Completato' && i.status !== 'Annullato';
+      if (!i.date || interventionPhase(i) !== phase) return false;
+      /* Il lavoro si cerca solo quando serve: con migliaia di righe è lento */
+      const job = phase === 'Da programmare' ? jobById(i.job_id) : null;
+      return !(job && job.status === 'Completato');
     })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
       (interventionStart(a) || '99:99').localeCompare(interventionStart(b) || '99:99'));
@@ -42,22 +42,25 @@ function openInterventions(dir) {
 
 const HOME_OTHER_MAX = 3;
 
-/* Elenco breve (in ritardo / prossimi): toccando una riga si apre l'intervento. */
-function renderOtherInterventions(selector, title, list) {
+/* Elenco breve: toccando una riga si apre l'intervento. Con label la riga è una
+   cosa da sistemare e finisce con quella scritta. */
+function renderOtherInterventions(selector, title, list, label) {
   const box = $(selector);
   if (!box) return;
   box.hidden = !list.length;
   if (!list.length) { box.innerHTML = ''; return; }
-  const more = list.length - HOME_OTHER_MAX;
+  /* Quelli da programmare non stanno in agenda: qui si vedono tutti */
+  const max = selector === '#today-unplanned' ? Infinity : HOME_OTHER_MAX;
+  const more = list.length - max;
   box.innerHTML = '<h4 class="other-title">' + esc(title) + '</h4>' +
-    list.slice(0, HOME_OTHER_MAX).map((i) => {
+    list.slice(0, max).map((i) => {
       const job = jobById(i.job_id);
       const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date).replace(' ' + new Date().getFullYear(), '');
       return '<button type="button" class="other-row" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
-        '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ' +
+        (selector === '#today-unplanned' ? '' : '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ') +
         '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + ' · ' +
           esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +
-        (selector === '#today-late' ? '<span class="btn small ghost">' + ICONS.calendar + 'Sposta</span>' : '') +
+        (label ? '<span class="btn small ghost">' + ICONS.calendar + esc(label) + '</span>' : '') +
       '</button>';
     }).join('') +
     (more > 0 ? '<p class="other-more">' + (more === 1 ? 'E un altro' : 'E altri ' + more) + ' in agenda.</p>' : '');
@@ -79,9 +82,22 @@ function interventionPlace(i) {
   return { job, address, where: job ? clientName(job.client_id) + (address ? ', ' + address : '') : 'Lavoro eliminato' };
 }
 
-/* L'intervento da fare adesso: quello iniziato, altrimenti il primo non finito. */
+/* Gli interventi iniziano e finiscono guardando l'orologio: ogni minuto, se
+   qualcosa è cambiato, si ridisegna la schermata. Mai sotto una finestra aperta. */
+let phasesShown = '';
+
+function refreshPhases() {
+  if (document.hidden || document.querySelector('.modal-backdrop:not([hidden]), .dragging')) return;
+  const phases = todayISO() + state.interventions.map((i) => i.id + interventionPhase(i)).join();
+  if (phases === phasesShown) return;
+  phasesShown = phases;
+  if (['dashboard', 'calendar', 'jobs'].includes(state.view)) renderCurrentView();
+  else state.dataMutatedAt = Date.now();
+}
+
+/* L'intervento da fare adesso: quello iniziato, altrimenti il primo che deve ancora iniziare. */
 function currentToday(list) {
-  return list.find((i) => i.status === 'In corso') || list.find((i) => i.status !== 'Completato') || null;
+  return list.find((i) => interventionPhase(i) === 'In corso') || list.find((i) => interventionPhase(i) === 'Programmato') || null;
 }
 
 function mapHref(address) {
@@ -92,20 +108,20 @@ function mapHref(address) {
 function todayNowHtml(i) {
   const { job, address, where } = interventionPlace(i);
   const phone = clientPrimaryPhone(job ? clientById(job.client_id) : null);
-  const started = i.status === 'In corso';
+  const started = interventionPhase(i) === 'In corso';
   const start = interventionStart(i);
   const end = hourText(i.end_time);
   const hours = i.all_day ? ', tutto il giorno'
     : (start ? ', ' + (started || end ? 'dalle' : 'ore') + ' <span class="t num">' + esc(start) + '</span>' + (end ? ' alle <span class="num">' + esc(end) + '</span>' : '') : '');
   return '<ul class="agenda"><li class="agenda-now">' +
     '<div class="now-head"><span>' + (started ? 'Adesso' : 'Prossimo di oggi') + hours + '</span>' +
-      statusBadge(i.status) + '</div>' +
+      statusBadge(interventionPhase(i)) + '</div>' +
     '<h3><button type="button" class="agenda-title" data-action="edit-intervention" data-id="' + esc(i.id) + '">' + esc(i.title || (job && job.title) || 'Intervento') + '</button></h3>' +
     '<p class="where">' + esc(where + (i.assigned_to ? ' · Assegnato a ' + i.assigned_to : '')) + '</p>' +
     '<div class="acts">' +
       (address ? '<a class="btn on-dark" href="' + esc(mapHref(address)) + '" target="_blank" rel="noopener">' + ICONS.route + ' Portami lì</a>' : '') +
       (phone ? '<a class="btn on-dark" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' : '') +
-      '<button type="button" class="btn primary" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + (started ? ICONS.check + ' Intervento finito' : ICONS.clock + ' Inizia') + '</button>' +
+      (started ? '<button type="button" class="btn primary" data-action="edit-intervention" data-id="' + esc(i.id) + '">' + ICONS.check + ' Com’è andata?</button>' : '') +
     '</div></li></ul>';
 }
 
@@ -114,16 +130,17 @@ function todayLaterItem(i) {
   return '<li class="row-open"><div class="t num">' + esc(interventionStart(i) || '—') + '</div><div>' +
     rowTitle(i.title || (job && job.title) || 'Intervento', 'edit-intervention', i.id) +
     '<p class="row-sub">' + esc([i.all_day ? 'Tutto il giorno' : (hourText(i.end_time) ? 'Fino alle ' + hourText(i.end_time) : ''), where, i.assigned_to ? 'Assegnato a ' + i.assigned_to : ''].filter(Boolean).join(' · ')) + '</p></div>' +
-    (i.status === 'Programmato' ? '' : statusBadge(i.status)) + ROW_GO + '</li>';
+    (interventionPhase(i) === 'Programmato' ? '' : statusBadge(interventionPhase(i))) + ROW_GO + '</li>';
 }
 
 function renderTodayAgenda(list) {
   const box = $('#today-agenda');
   if (!box) return;
   const current = currentToday(list);
-  const later = list.filter((i) => i !== current);
+  /* Quelli da confermare stanno in "Da sistemare" */
+  const later = list.filter((i) => i !== current && interventionPhase(i) !== 'Da confermare');
   box.innerHTML = current ? todayNowHtml(current)
-    : '<p class="panel agenda-empty">' + (list.length ? 'Interventi di oggi finiti.' : 'Nessun intervento in programma oggi.') + '</p>';
+    : '<p class="panel agenda-empty">' + (list.length ? (list.every((i) => i.status === 'Completato') ? 'Interventi di oggi finiti.' : 'Per oggi non c’è altro in programma.') : 'Nessun intervento in programma oggi.') + '</p>';
   $('#today-later').innerHTML = later.length ? '<ul class="agenda">' + later.map(todayLaterItem).join('') + '</ul>' : '';
 }
 
@@ -191,12 +208,16 @@ function renderTodayMoney() {
 function renderTodayJobs() {
   const box = $('#today-jobs');
   if (!box) return;
-  const rank = { 'In corso': 0, 'Da iniziare': 1 };
+  const rank = { 'In corso': 0, 'Programmato': 1, 'Da iniziare': 2 };
+  /* Una sola passata sugli interventi, non una per ogni confronto */
+  const visits = new Map(state.jobs.filter((j) => j.status !== 'Completato').map((j) => [j.id, []]));
+  state.interventions.forEach((i) => { if (visits.has(i.job_id)) visits.get(i.job_id).push(i); });
   const open = state.jobs
     .filter((j) => j.status !== 'Completato')
-    .slice()
-    .sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2))
-    .slice(0, 3);
+    .map((j) => ({ j, order: rank[jobStatus(j, visits.get(j.id))] }))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 3)
+    .map((x) => x.j);
 
   if (!open.length) {
     box.innerHTML = '<p class="mini-empty">Nessun lavoro aperto.</p>';
@@ -207,16 +228,17 @@ function renderTodayJobs() {
     return '<article class="job row-open">' +
       '<h4>' + rowTitle(j.title || 'Lavoro', 'edit-job', j.id) + '</h4>' +
       '<p>' + esc(clientName(j.client_id)) + '</p>' +
-      statusBadge(j.status || 'Da iniziare') +
+      statusBadge(jobStatus(j)) +
     '</article>';
   }).join('');
 }
 
-function todaySummary(interventions, stale, late) {
-  if (!interventions && !stale && !late) return 'Nessun intervento oggi e nessun preventivo da sollecitare.';
+function todaySummary(interventions, stale, late, unplanned) {
+  if (!interventions && !stale && !late && !unplanned) return 'Nessun intervento oggi e nessun preventivo da sollecitare.';
   const parts = [];
   if (interventions) parts.push(interventions + (interventions === 1 ? ' intervento' : ' interventi'));
-  if (late) parts.push(late + (late === 1 ? ' intervento in ritardo' : ' interventi in ritardo'));
+  if (late) parts.push(late + (late === 1 ? ' intervento da confermare' : ' interventi da confermare'));
+  if (unplanned) parts.push(unplanned + (unplanned === 1 ? ' intervento da programmare' : ' interventi da programmare'));
   if (stale) parts.push(stale + (stale === 1 ? ' preventivo da sollecitare' : ' preventivi da sollecitare'));
   const last = parts.pop();
   return 'Oggi hai ' + (parts.length ? parts.join(', ') + ' e ' : '') + last + '.';
@@ -231,16 +253,18 @@ function renderDashboard() {
 
   const todayList = todayInterventions();
   renderTodayAgenda(todayList);
-  const late = openInterventions(-1);
-  renderOtherInterventions('#today-late', 'In ritardo', late);
-  const next = openInterventions(1);
+  const late = interventionsInPhase('Da confermare');
+  renderOtherInterventions('#today-late', 'Com’è andata?', late, 'Rispondi');
+  const unplanned = interventionsInPhase('Da programmare');
+  renderOtherInterventions('#today-unplanned', 'Da programmare', unplanned, 'Programma');
+  const next = interventionsInPhase('Programmato').filter((i) => interventionDiffDays(i.date) > 0);
   renderOtherInterventions('#today-next', 'Nei prossimi giorni', next);
   const stale = staleQuotes();
   renderQuoteReminders();
-  $('#today-todo').hidden = !late.length && !stale.length;
+  $('#today-todo').hidden = !late.length && !unplanned.length && !stale.length;
   $('#today-after').hidden = !next.length && !$('#today-later').innerHTML;
   const helloSub = $('#hello-sub');
-  if (helloSub) helloSub.textContent = todaySummary(todayList.length, stale.length, late.length);
+  if (helloSub) helloSub.textContent = todaySummary(todayList.filter((i) => interventionPhase(i) !== 'Da confermare').length, stale.length, late.length, unplanned.length);
 
   renderTodayMoney();
   renderTodayJobs();

@@ -480,6 +480,10 @@ function fillApartmentSelect(selectEl, clientId, selectedId) {
   if (selectedId) selectEl.value = selectedId;
 }
 
+function clientApartments(clientId) {
+  return clientId ? state.apartments.filter((a) => a.client_id === clientId) : [];
+}
+
 function getSelectedApartmentId(clientId, apartmentSelectId) {
   const sel = $(apartmentSelectId);
   if (!sel || !sel.value) return null;
@@ -592,11 +596,11 @@ function jobMaterialCost(jobId) {
     .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
 }
 
-function jobLinkedExpenses(jobId) {
+function jobLinkedEntries(jobId, kind) {
   if (!jobId) return 0;
   return round2(state.entries
     .map(normalizeEntry)
-    .filter((e) => e.kind === 'spesa' && e.job_id === jobId)
+    .filter((e) => e.kind === kind && e.job_id === jobId)
     .reduce((sum, e) => sum + e.amount, 0));
 }
 
@@ -720,16 +724,42 @@ function interventionDiffDays(dateStr) {
   return Math.round((d - t) / 86400000);
 }
 
-function interventionNextStatus(status) {
-  if (status === 'In corso') return 'Completato';
-  if (status === 'Completato' || status === 'Annullato') return 'Programmato';
-  return 'In corso';
+/* L'ora di adesso con i decimali (9.5 = 09:30) */
+function hourNow() {
+  const now = new Date();
+  return now.getHours() + now.getMinutes() / 60;
 }
 
-function interventionNextLabel(status) {
-  if (status === 'In corso') return 'Completa';
-  if (status === 'Completato' || status === 'Annullato') return 'Riapri';
-  return 'Inizia';
+/* A che punto è un intervento, guardando l'orologio (richiesta del 24 dicembre
+   2026): all'ora prevista inizia da solo, dopo la fine aspetta che l'artigiano
+   dica com'è andata. Uno annullato torna fra quelli da programmare. Il vecchio
+   stato "In corso" del database vale come "Programmato". */
+function interventionPhase(i) {
+  if (i.status === 'Completato') return 'Completato';
+  if (i.status === 'Annullato') return 'Da programmare';
+  const diff = interventionDiffDays(i.date);
+  if (diff === null || diff > 0) return 'Programmato';
+  if (diff < 0) return 'Da confermare';
+  if (i.all_day) return 'In corso';
+  const span = interventionSpan(i);
+  if (!span || hourNow() < span.at) return 'Programmato';
+  return hourNow() < span.end ? 'In corso' : 'Da confermare';
+}
+
+/* Iniziato e senza ancora un esito */
+function interventionStarted(i) {
+  return ['In corso', 'Da confermare'].includes(interventionPhase(i));
+}
+
+/* Lo stato di un lavoro si capisce dai suoi interventi (richiesta del 24
+   dicembre 2026). Solo la chiusura è scelta dall'artigiano, dentro la scheda:
+   nel database resta scritta "Completato". Chi ha già gli interventi del
+   lavoro li passa, così non si cercano di nuovo. */
+function jobStatus(job, own) {
+  if (job.status === 'Completato') return 'Chiuso';
+  const visits = (own || interventionsForJob(job.id)).filter((i) => i.status !== 'Annullato');
+  if (!visits.length) return 'Da iniziare';
+  return visits.some((i) => i.status === 'Completato' || interventionStarted(i)) ? 'In corso' : 'Programmato';
 }
 
 function isoFromDate(d) {

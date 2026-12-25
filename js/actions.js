@@ -12,16 +12,6 @@
    AZIONI DEI PULSANTI
    ============================================================ */
 
-const DOUBLE_TAP_MS = 700;
-
-/* Appena salvato, nello stesso punto compare il pulsante del passo dopo: il
-   secondo tocco di un doppio tocco non deve premerlo. Con un id vale solo per
-   quell'intervento, così nelle liste si può passare subito alla riga dopo. */
-function justToggled(id) {
-  const last = state.lastToggle;
-  return !!last && (!id || last.id === id) && Date.now() - last.at < DOUBLE_TAP_MS;
-}
-
 async function handleAction(action, id) {
   if (action === 'refresh-data') {
     const btn = $('#btn-refresh-data');
@@ -135,7 +125,7 @@ async function handleAction(action, id) {
     openJobModal(null);
     const sel = $('#job-client');
     if (sel) sel.value = id;
-    fillApartmentSelect($('#job-apartment'), id, '');
+    fillJobApartment(id, '');
     return;
   }
 
@@ -152,6 +142,12 @@ async function handleAction(action, id) {
   if (action === 'delete-apartment') {
     const apartment = state.apartments.find((a) => a.id === id);
     if (!apartment) return;
+    /* Un lavoro ha sempre il suo appartamento (richiesta del 24 dicembre 2026) */
+    const jobs = state.jobs.filter((j) => j.apartment_id === id).length;
+    if (jobs) {
+      toast('Non puoi eliminare questo appartamento: ' + (jobs === 1 ? 'c’è un lavoro collegato.' : 'ci sono ' + jobs + ' lavori collegati.'), 'error');
+      return;
+    }
     const ok = await askConfirm({
       title: 'Eliminare l’appartamento?',
       message: 'Vuoi eliminare “' + (apartment.label || apartment.address || 'Appartamento') + '”? L’operazione non si può annullare.',
@@ -270,7 +266,7 @@ async function handleAction(action, id) {
     if (!quote) return;
     const ok = await askConfirm({
       title: 'Eliminare il preventivo?',
-      message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '? L’operazione non si può annullare.',
+      message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '?' + (quotePaidTotal(quote) ? ' Si eliminano anche i pagamenti registrati, ' + fmtMoney(quotePaidTotal(quote)) + '.' : '') + ' L’operazione non si può annullare.',
       confirmLabel: 'Elimina',
       danger: true
     });
@@ -290,6 +286,9 @@ async function handleAction(action, id) {
   if (action === 'new-job') { openJobModal(null); return; }
 
   if (action === 'edit-job') {
+    /* Dall'intervento si torna al lavoro già aperto sotto: riaprirlo
+       cancellerebbe foto e note non ancora salvate */
+    if (!$('#job-modal').hidden && $('#job-id').value === id) return;
     openJobModal(state.jobs.find((j) => j.id === id) || null);
     return;
   }
@@ -298,11 +297,19 @@ async function handleAction(action, id) {
     const source = state.jobs.find((j) => j.id === id);
     if (!source) return;
 
+    /* Un vecchio lavoro senza appartamento: la copia nasce solo dopo averlo scelto */
+    const known = clientById(source.client_id) ? clientApartments(source.client_id) : [];
+    if (!apartmentById(source.apartment_id) && known.length !== 1) {
+      openPrefilledJob({ client_id: source.client_id, title: source.title || '', notes: source.notes });
+      toast('Indica l’appartamento e salva la copia.', 'info');
+      return;
+    }
+
     // Copia nuova: stesso titolo/cliente/appartamento/note, da ricominciare
     const copy = {
       id: null,
       client_id: source.client_id || null,
-      apartment_id: source.apartment_id || null,
+      apartment_id: apartmentById(source.apartment_id) ? source.apartment_id : known[0].id,
       title: source.title || '',
       status: 'Da iniziare',
       notes: source.notes || ''
@@ -323,25 +330,79 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'job-expense') {
+    openEntryModal(null, 'spesa', jobById(id));
+    return;
+  }
+
+  /* Con un preventivo il pagamento è lo stesso che si vede lì: si conta una volta */
+  if (action === 'job-payment') {
+    const job = jobById(id);
+    if (!job) return;
+    const quote = job.quote_id && state.quotes.find((q) => q.id === job.quote_id);
+    if (quote) openPaymentModal(quote);
+    else openEntryModal(null, 'entrata', job);
+    return;
+  }
+
+  if (action === 'close-job' || action === 'reopen-job') {
+    const job = jobById(id);
+    if (!job) return;
+    const closing = action === 'close-job';
+    const open = interventionsForJob(id).filter((i) => i.status === 'Programmato' || i.status === 'In corso').length;
+    if (closing && !await askConfirm({
+      title: 'Chiudere il lavoro?',
+      message: '“' + job.title + '” risulterà chiuso.' + (open ? ' Ha ancora ' + (open === 1 ? 'un intervento non completato' : open + ' interventi non completati') + '.' : '') + ' Se serve lo potrai riaprire.',
+      confirmLabel: 'Chiudi lavoro'
+    })) return;
+    /* Doppio tocco: il secondo sembrerebbe una modifica da un altro dispositivo */
+    state.savingJobs = state.savingJobs || new Set();
+    if (state.savingJobs.has(id)) return;
+    state.savingJobs.add(id);
+    try {
+      await Store.updateJobStatus(id, closing ? 'Completato' : 'In corso');
+      renderCurrentView();
+      toast(closing ? 'Lavoro chiuso.' : 'Lavoro riaperto.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    } finally {
+      state.savingJobs.delete(id);
+    }
+    return;
+  }
+
   if (action === 'create-job-from-quote') {
     const quote = state.quotes.find((q) => q.id === id);
     if (!quote) return;
 
     const linked = jobFromQuote(quote.id);
     if (linked) { openJobModal(linked); return; }
+    if (!clientById(quote.client_id)) {
+      toast('Prima scegli il cliente del preventivo, poi crea il lavoro.', 'error');
+      return;
+    }
+    const apartments = clientApartments(quote.client_id);
+    const apartmentId = quote.apartment_id || (apartments.length === 1 ? apartments[0].id : null);
     /* Con la rete lenta un secondo tocco creerebbe un secondo lavoro */
     state.creatingJobFor = state.creatingJobFor || new Set();
     if (state.creatingJobFor.has(quote.id)) {
       toast('Sto già creando il lavoro: aspetta un momento.', 'info');
       return;
     }
+    const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
+    /* Manca solo l'appartamento: il resto è già scritto, si sceglie e si salva */
+    if (!apartmentId) {
+      openPrefilledJob({ client_id: quote.client_id, title, notes: quote.notes, quote_id: quote.id });
+      toast('Indica l’appartamento e salva: il lavoro resta collegato al preventivo.', 'info');
+      return;
+    }
     state.creatingJobFor.add(quote.id);
 
-    const title = ((quote.number ? 'Preventivo n. ' + quote.number + ' — ' : '') + clientName(quote.client_id)).trim();
     const job = {
       id: null,
       client_id: quote.client_id || null,
-      apartment_id: quote.apartment_id || null,
+      apartment_id: apartmentId,
       quote_id: quote.id,
       photos: [],
       title: title || 'Lavoro da preventivo',
@@ -547,23 +608,45 @@ async function handleAction(action, id) {
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
     closeModal($('#intervention-modal'));
+    closeModal($('#skip-modal'));
     openMoveModal(intervention, action === 'repeat-intervention');
     return;
   }
 
-  if (action === 'toggle-intervention') {
+  /* "Saltato": si chiede se va in un altro giorno o se è da programmare */
+  if (action === 'skip-intervention') {
+    const intervention = state.interventions.find((i) => i.id === id);
+    if (!intervention) return;
+    $('#skip-what').textContent = (intervention.title || 'Intervento') + ' · ' + fmtDate(intervention.date);
+    $$('#skip-modal [data-action]').forEach((button) => { button.dataset.id = id; });
+    openModal('skip-modal');
+    return;
+  }
+
+  /* L'esito di un intervento lo dice l'artigiano, dalla scheda */
+  const outcome = { 'complete-intervention': 'Completato', 'cancel-intervention': 'Annullato', 'undo-intervention': 'Programmato' }[action];
+  if (outcome) {
+    closeModal($('#skip-modal'));
+    const jobClosed = () => {
+      const row = state.interventions.find((i) => i.id === id);
+      const job = row && jobById(row.job_id);
+      return !!job && job.status === 'Completato';
+    };
+    if (outcome === 'Programmato' && !await askConfirm({
+      title: 'Tornare indietro?',
+      message: 'L’intervento non sarà più segnato come completato' + (jobClosed() ? ' e il lavoro, ora chiuso, torna aperto.' : '.'),
+      confirmLabel: 'Torna indietro'
+    })) return;
     const intervention = state.interventions.find((i) => i.id === id);
     if (!intervention) return;
     /* Doppio tocco: il secondo aspetta, altrimenti sembrerebbe una modifica altrove */
     state.savingInterventions = state.savingInterventions || new Set();
-    if (state.savingInterventions.has(id) || justToggled(id)) return;
+    if (state.savingInterventions.has(id)) return;
     state.savingInterventions.add(id);
-    const target = interventionNextStatus(intervention.status);
     try {
-      await Store.saveIntervention({ ...intervention, status: target });
-      state.lastToggle = { id, at: Date.now() };
+      await Store.saveIntervention({ ...intervention, status: outcome });
       refreshInterventions();
-      toast(target === 'Completato' ? 'Intervento completato.' : (target === 'In corso' ? 'Intervento iniziato.' : 'Intervento riaperto.'), 'success');
+      toast({ Completato: 'Intervento completato.', Annullato: jobClosed() ? 'Intervento annullato.' : 'Intervento annullato: lo trovi in Oggi, fra quelli da programmare.', Programmato: 'Intervento non più completato.' }[outcome], 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

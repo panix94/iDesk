@@ -311,9 +311,10 @@ async function cloudPart() {
     }
     await evaluate(`(() => {
       document.querySelector('#client-name').value = 'Cliente Prova Cloud A';
-      document.querySelector('#client-address').value = 'Via Prova 1';
+      writeAddress('client', { address: 'Via Prova', number: '1', city: 'Milano', postal: '20121' });
       document.querySelector('#client-notes').value = 'Dati inventati per il test automatico';
       document.querySelector('#client-form').requestSubmit();
+      document.querySelector('#confirm-ok').click();
       return true;
     })()`);
     const clientSaved = !!(await waitForValue(`state.clients.length === 1 &&
@@ -355,15 +356,18 @@ async function cloudPart() {
       check('Parte cloud: lavoro salvato nel database di prova', false, 'modulo lavoro non aperto');
       throw new Error('modulo lavoro non aperto');
     }
-    await evaluate(`(() => {
+    await evaluate(`(async () => {
+      await Store.saveApartment({ client_id: state.clients[0].id, address: 'Via Cloud 1' });
       document.querySelector('#job-title').value = 'Lavoro Prova Cloud A';
       const select = document.querySelector('#job-client');
       select.value = state.clients[0].id;
+      fillJobApartment(select.value, '');
       document.querySelector('#job-form').requestSubmit();
       return true;
     })()`);
     const jobSaved = !!(await waitForValue(`state.jobs.length === 1 &&
-      state.jobs[0].title === 'Lavoro Prova Cloud A' && state.jobs[0].client_id === state.clients[0].id`, 20000));
+      state.jobs[0].title === 'Lavoro Prova Cloud A' && state.jobs[0].client_id === state.clients[0].id &&
+      state.jobs[0].apartment_id === state.apartments[0].id`, 20000));
     check('Parte cloud: lavoro salvato nel database di prova', jobSaved);
     if (!jobSaved) throw new Error('lavoro non salvato nel database di prova');
 
@@ -1121,7 +1125,7 @@ async function run() {
 
   // Passo 0.2: nel codice dell'app non restano la modalità locale né i suoi dati.
   const appSource = await evaluate(`(async () => {
-    const files = ['index.html', 'js/utils.js', 'js/store.js', 'js/auth.js', 'js/render.js', 'js/modals.js', 'js/actions.js', 'js/print.js', 'js/events.js'];
+    const files = ['index.html', 'js/utils.js', 'js/store.js', 'js/auth.js', 'js/render.js', 'js/indirizzi.js', 'js/modals.js', 'js/actions.js', 'js/print.js', 'js/events.js'];
     const parts = await Promise.all(files.map((name) => fetch(name, { cache: 'no-store' }).then((r) => r.text())));
     return parts.join('\\n');
   })()`);
@@ -1541,11 +1545,13 @@ async function run() {
   const fixedJob = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const client = document.querySelector('#job-client');
-    const hint = document.querySelector('#job-client-fixed');
+    const field = document.querySelector('#job-client-field');
+    const line = document.querySelector('#job-client-line');
     const job = state.jobs.find((j) => j.title === 'Lavoro 03');
     const other = state.clients.find((c) => c.id !== job.client_id);
     openJobModal(job);
-    const edit = { locked: client.disabled, hint: !hint.hidden, shown: client.selectedOptions[0].textContent, value: client.value === job.client_id };
+    const edit = { name: field.hidden && !line.hidden && line.querySelector('strong').textContent, links: line.querySelectorAll('a').length,
+      select: !document.querySelector('#job-apartment').hidden, home: document.querySelector('#job-apartment-name').textContent, words: line.textContent.includes('non si cambia') };
     client.value = other.id;
     document.querySelector('#job-title').value = 'Lavoro 03 rivisto';
     document.querySelector('#job-form').requestSubmit();
@@ -1553,7 +1559,7 @@ async function run() {
     const saved = state.jobs.find((j) => j.id === job.id);
     const out = { edit, title: saved.title, kept: saved.client_id === job.client_id };
     openJobModal(null);
-    out.create = { locked: client.disabled, hint: !hint.hidden };
+    out.create = !field.hidden && line.hidden;
     closeModal(document.querySelector('#job-modal'));
     await Store.saveJob({ ...saved, title: 'Lavoro 03', apartment_id: job.apartment_id });
     out.same = await window.__same();
@@ -1561,9 +1567,8 @@ async function run() {
   })()`);
   check(
     'Lavoro: in modifica il cliente si legge ma non si cambia',
-    fixedJob.edit.locked && fixedJob.edit.hint && fixedJob.edit.shown === 'Molti 03' && fixedJob.edit.value &&
-      fixedJob.title === 'Lavoro 03 rivisto' && fixedJob.kept &&
-      !fixedJob.create.locked && !fixedJob.create.hint && fixedJob.same,
+    fixedJob.edit.name === 'Molti 03' && fixedJob.edit.links === 2 && !fixedJob.edit.select && fixedJob.edit.home === 'Casa 03' && !fixedJob.edit.words &&
+      fixedJob.title === 'Lavoro 03 rivisto' && fixedJob.kept && fixedJob.create && fixedJob.same,
     JSON.stringify(fixedJob)
   );
 
@@ -1922,7 +1927,7 @@ async function run() {
     const [a, b] = state.interventions;
     const second = b || { ...a, id: 'altro' };
     if (!b) state.interventions = state.interventions.concat(second);
-    await Promise.all([a.id, second.id, a.id].map((one) => handleAction('toggle-intervention', one)));
+    await Promise.all([a.id, second.id, a.id].map((one) => handleAction('complete-intervention', one)));
     out.saves = saves.length;
     Store.saveIntervention = realSave;
     await Store.saveQuote({ ...quote(), payments: original });
@@ -2023,8 +2028,9 @@ async function run() {
       if (['Rossi <b>x</b>', 'Scala B', 'Via Prova 1', '08:00–12:00'].some((s) => !box('lunga').textContent.includes(s))) bad.push('testo: ' + box('lunga').textContent);
       if (at('tutto').bottom > hours.top) bad.push('tutto il giorno non in alto');
       if ([1, 2, 3].some((n) => at('insieme' + n).right > at('insieme' + (n + 1)).left + 1) || at('insieme4').right > hours.right + 1) bad.push('insieme non affiancati');
-      const name = box('mezz').querySelector('.m-name').getBoundingClientRect(), start = box('mezz').querySelector('[data-action="toggle-intervention"]').getBoundingClientRect();
-      if (name.height < 15 || name.bottom > at('mezz').bottom + 1 || start.bottom > at('mezz').bottom + 1 || start.height < (${width} < 960 ? 44 : 30)) bad.push('mezz’ora: ' + [name.height, start.height, at('mezz').height]);
+      const name = box('mezz').querySelector('.m-name').getBoundingClientRect(), open = box('mezz').querySelector('.cal-open').getBoundingClientRect();
+      if (name.height < 15 || name.bottom > at('mezz').bottom + 1 || open.height < (${width} < 960 ? 43 : 30)) bad.push('mezz’ora: ' + [name.height, open.height, at('mezz').height]);
+      if (q('#calendar-grid .cal-day-row button:not(.cal-open)')) bad.push('pulsanti nella riga');
       if (document.documentElement.scrollWidth > ${width}) bad.push('esce di lato');
       state.calendarMode = 'month'; renderCalendar();
       const dot = q('.cal-day.today .cal-ev'), size = dot.getBoundingClientRect();
@@ -2049,7 +2055,7 @@ async function run() {
   check('Agenda del giorno a ore con cliente, immobile e indirizzo; nel mese un pallino colorato sul telefono', dayHours === '', dayHours);
 
   // Passo 2.2: tre insieme leggibili anche su PC stretto, primo intervento in vista
-  // entrando in Agenda, clic vero su Inizia, orario anche sotto l'ora
+  // entrando in Agenda, clic vero sulla riga, orario anche sotto l'ora
   const dayUse = await (async () => {
     const bad = [];
     await evaluate(`(() => {
@@ -2068,7 +2074,7 @@ async function run() {
         const spot = await evaluate(`(() => {
           showView('dashboard'); showView('calendar');
           const box = document.querySelector('.cal-day-row:has([data-id="sera"])').getBoundingClientRect();
-          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="toggle-intervention"]').getBoundingClientRect();
+          const b = document.querySelector('.cal-hours [data-id="sera"][data-action="edit-intervention"]').getBoundingClientRect();
           return { seen: box.top >= 0 && box.bottom <= innerHeight, x: b.left + b.width / 2, y: b.top + b.height / 2 };
         })()`);
         if (!spot.seen) bad.push(width + ' primo intervento fuori vista, volta ' + turn);
@@ -2080,12 +2086,11 @@ async function run() {
       const seen = await evaluate(`(() => {
         const row = (id) => document.querySelector('.cal-day-row:has([data-id="' + id + '"])');
         const out = [];
-        const status = state.interventions[0].status;
-        if (status !== 'In corso') out.push('clic su Inizia: ' + status);
+        if (document.querySelector('#intervention-modal').hidden || document.querySelector('#intervention-id').value !== 'sera') out.push('la riga non si apre');
+        closeModal(document.querySelector('#intervention-modal'));
         ['t1', 't2', 't3'].forEach((id) => { const n = row(id).querySelector('.m-name').getBoundingClientRect(); if (n.width < (innerWidth < 960 ? 50 : 110)) out.push(id + ' titolo largo ' + Math.round(n.width)); });
         const meta = row('breve').querySelector('.m-meta'), r = meta.getBoundingClientRect(), b = row('breve').getBoundingClientRect();
         if (!meta.textContent.startsWith('21:00') || r.width < 60 || r.height < 10 || r.top > b.bottom - 10) out.push('orario sotto l’ora');
-        state.interventions[0].status = 'Programmato'; state.lastToggle = null;
         return out.join(', ');
       })()`);
       if (seen) bad.push(width + ' ' + seen);
@@ -2094,7 +2099,7 @@ async function run() {
     await send('Emulation.clearDeviceMetricsOverride');
     return bad.join(' | ');
   })();
-  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic su Inizia funziona', dayUse === '', dayUse);
+  check('Giorno: tre interventi insieme si leggono, il primo è in vista e il clic apre la scheda', dayUse === '', dayUse);
 
   // Passo 2.3: avviso di sovrapposizione, senza bloccare
   const overlap = await evaluate(`(async () => {
@@ -2632,7 +2637,7 @@ async function run() {
     return {
       inlineRan: !!window.__inlineRan, outside, blocked,
       scripts: part('script-src'),
-      connects: [getConfig().url, new URL(NOMINATIM_SEARCH_URL).origin, new URL(PHOTON_SEARCH_URL).origin]
+      connects: [getConfig().url, new URL(PHOTON_SEARCH_URL).origin]
         .every((url) => part('connect-src').includes(url)),
       photos: ['data:', 'blob:', getConfig().url].every((src) => part('img-src').includes(src)),
       publicPages: Object.values(pages).every((p) => p.startsWith("default-src 'none'"))
@@ -2645,7 +2650,7 @@ async function run() {
     JSON.stringify(csp));
 
   // Passo 0.5: via il codice di ripiego per colonne mancanti (DT-8, DAT-7)
-  const appSources = ['actions', 'auth', 'events', 'home', 'modals', 'render', 'store', 'utils']
+  const appSources = ['actions', 'auth', 'events', 'home', 'indirizzi', 'modals', 'render', 'store', 'utils']
     .map((name) => readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8')).join('\n');
   const noFallback = await evaluate(`(async () => {
     const calls = await window.__count(() => Store.loadAll());
@@ -2702,9 +2707,10 @@ async function run() {
   await evaluate(`(() => {
     document.querySelector('#client-name').value = 'Mario Rossi';
     document.querySelector('#client-phones .phone-number').value = '333 1234567';
-    document.querySelector('#client-address').value = 'Via Roma 1';
+    writeAddress('client', { address: 'Via Roma', number: '1', city: 'Milano' });
     document.querySelector('#client-notes').value = 'Cliente di prova';
     document.querySelector('#client-form').requestSubmit();
+    document.querySelector('#confirm-ok').click();
     return true;
   })()`);
   await sleep(800);
@@ -2762,10 +2768,34 @@ async function run() {
   // Lavoro
   await evaluate(`document.querySelector('[data-action="new-job"]').click()`);
   await sleep(300);
-  await evaluate(`(() => {
-    document.querySelector('#job-title').value = 'Tapparella camera';
-    const select = document.querySelector('#job-client');
+  const jobNeeds = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const shown = (s) => q(s).getClientRects().length > 0;
+    q('#job-title').value = 'Tapparella camera';
+    const out = { before: !shown('#job-apartment-field') };
+    q('#job-form').requestSubmit();
+    await wait(100);
+    out.client = q('#toast-root, #toasts, body').textContent.includes('Scegli il cliente del lavoro');
+    const select = q('#job-client');
     select.value = select.options[1].value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    q('#job-form').requestSubmit();
+    await wait(100);
+    out.none = shown('#job-apartment-new') && !shown('#job-apartment') && state.jobs.length === 0;
+    q('#job-apartment-new').click();
+    await wait(100);
+    writeAddress('apt', { address: 'Via Prima', number: '1', city: 'Milano' });
+    q('#apartment-form').requestSubmit();
+    q('#confirm-ok').click();
+    await wait(500);
+    out.only = !q('#job-modal').hidden && !shown('#job-apartment') && q('#job-apartment-name').textContent === 'Via Prima, 1' && q('#job-title').value === 'Tapparella camera';
+    out.zero = state.apartments[0].lat === null;
+    return out;
+  })()`);
+  check('Un lavoro ha sempre cliente e appartamento: si aggiunge dal modulo, uno solo si legge e basta',
+    Object.values(jobNeeds).every(Boolean), JSON.stringify(jobNeeds));
+  await evaluate(`(() => {
     document.querySelector('#job-form').requestSubmit();
     return true;
   })()`);
@@ -2775,19 +2805,41 @@ async function run() {
     count: state.jobs.length,
     status: state.jobs[0] && state.jobs[0].status
   })`);
-  check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare');
+  check('Lavoro creato', job.count === 1 && job.status === 'Da iniziare' && await evaluate(`state.jobs[0].apartment_id === state.apartments[0].id`));
 
-  // Come fa l'utente: tocca il lavoro, cambia lo stato nella scheda e salva
-  await evaluate(`showView('jobs')`);
-  await evaluate(`document.querySelector('#jobs-list [data-action="edit-job"]').click()`);
-  await sleep(300);
-  await evaluate(`(() => {
-    document.querySelector('#job-status').value = 'In corso';
-    document.querySelector('#job-form').requestSubmit();
-    return true;
+  // Lo stato si capisce dagli interventi; si chiude e si riapre dalla scheda
+  const derived = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const keep = state.interventions, realHour = hourNow, job = state.jobs[0], seen = [];
+    const visit = (date, start_time, status) => ({ id: 'v' + Math.random(), job_id: job.id, title: 'V', date, start_time, end_time: null, all_day: false, status: status || 'Programmato', notes: '' });
+    hourNow = () => 10;
+    const say = (list) => { state.interventions = list; seen.push(jobStatus(job)); };
+    say([]);
+    say([visit('2099-01-01', '09:00', 'Annullato')]);
+    say([visit('2099-01-01', '09:00')]);
+    say([visit(todayISO(), '10:30')]);
+    say([visit(todayISO(), '10:00'), visit('2099-01-01', '09:00')]);
+    say([visit('2020-01-01', '09:00', 'Completato')]);
+    state.interventions = keep; hourNow = realHour;
+    showView('jobs');
+    document.querySelector('#jobs-list [data-action="edit-job"]').click();
+    const modal = document.querySelector('#job-modal');
+    modal.querySelector('[data-action="close-job"]').click();
+    await wait(200);
+    document.querySelector('#confirm-ok').click();
+    await wait(600);
+    seen.push(jobStatus(state.jobs[0]), modal.querySelector('.view-status').textContent);
+    modal.querySelector('[data-action="reopen-job"]').click();
+    await wait(600);
+    seen.push(jobStatus(state.jobs[0]));
+    closeModal(modal);
+    return seen.join(',') + (document.querySelector('#job-status, #intervention-status') ? ' tendina' : '');
   })()`);
-  await sleep(900);
-  check('Stato lavoro = In corso', (await evaluate('state.jobs[0].status')) === 'In corso');
+  const steps = derived.split(',');
+  check('Stato del lavoro ricavato da solo dagli interventi',
+    steps.slice(0, 6).join() === 'Da iniziare,Da iniziare,Programmato,Programmato,In corso,In corso', derived);
+  check('Lavoro chiuso e riaperto dalla scheda, senza tendine',
+    steps.slice(6).join() === 'Chiuso,Chiuso,Da iniziare', derived);
   await evaluate(`showView('dashboard')`);
 
   // Home Oggi prima dell'accettazione
@@ -3287,133 +3339,393 @@ async function run() {
     clientDetail.view === 'client-detail' && clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes && !!clientDetail.openRowId
   );
 
-  // Appartamento del cliente: prima a mano (non verificato)
+  // Appartamento con una via che non è nell'elenco: si salva solo dopo la conferma
   await evaluate(`document.querySelector('[data-action="new-apartment-for-client"]').click()`);
   await sleep(400);
-  await evaluate(`(() => {
-    document.querySelector('#apt-label').value = 'Casa Via Roma';
-    document.querySelector('#apt-address').value = 'Via Roma 1';
-    document.querySelector('#apt-city').value = 'Milano';
-    document.querySelector('#apt-postal').value = '20121';
-    document.querySelector('#apartment-form').requestSubmit();
-    return true;
-  })()`);
-  await sleep(700);
-
-  const manualApartment = await evaluate(`({
-    count: state.apartments.length,
-    verified: state.apartments[0] && state.apartments[0].verified,
-    hasSearch: !!document.querySelector('#btn-apt-search')
-  })`);
-
-  check(
-    'Appartamento salvato a mano (non verificato)',
-    manualApartment.count === 1 && manualApartment.verified === false && manualApartment.hasSearch
-  );
-
-  // Risultato del motore online applicato: diventa verificato con coordinate
-  await evaluate(`document.querySelector('[data-action="edit-apartment"]').click()`);
-  await sleep(400);
-  await evaluate(`applyApartmentResult({
-    lat: '45.4642',
-    lon: '9.1900',
-    display_name: 'Via Roma 1, 20121 Milano, Italia',
-    address: { road: 'Via Roma', house_number: '1', postcode: '20121', city: 'Milano' }
-  })`);
-  await sleep(300);
-
-  const verifiedFields = await evaluate(`({
-    flag: document.querySelector('#apt-verified').value,
-    city: document.querySelector('#apt-city').value,
-    lat: document.querySelector('#apt-lat').value
-  })`);
-
-  check(
-    'Risultato online applicato (verificato)',
-    verifiedFields.flag === '1' && verifiedFields.city === 'Milano' && verifiedFields.lat === '45.4642'
-  );
-
-  await evaluate(`document.querySelector('#apartment-form').requestSubmit()`);
-  await sleep(700);
-
-  const savedApartment = await evaluate(`({
-    verified: state.apartments[0] && state.apartments[0].verified,
-    lat: state.apartments[0] && state.apartments[0].lat,
-    source: state.apartments[0] && state.apartments[0].source
-  })`);
-
-  check(
-    'Appartamento verificato salvato con coordinate',
-    savedApartment.verified === true &&
-      Number(savedApartment.lat) === 45.4642 &&
-      savedApartment.source === 'online'
-  );
-
-  // Ricerca online con due motori (fetch simulato): OpenStreetMap da solo
-  // trova solo il Molise, Photon aggiunge Genova; i doppioni spariscono.
-  await evaluate(`(() => {
-    window.__origFetch = window.fetch;
-    window.fetch = async (url) => {
-      const u = String(url);
-      if (u.includes('photon.komoot.io')) {
-        return { ok: true, json: async () => ({ type: 'FeatureCollection', features: [
-          { type: 'Feature', geometry: { type: 'Point', coordinates: [8.9318006, 44.4054927] },
-            properties: { osm_type: 'W', osm_id: 295298467, name: 'Vico di San Donato', city: 'Genova', postcode: '16123', country: 'Italia', countrycode: 'IT' } },
-          { type: 'Feature', geometry: { type: 'Point', coordinates: [14.9123183, 41.9124230] },
-            properties: { osm_type: 'W', osm_id: 723476504, name: 'Vico San Donato', city: 'Guglionesi', postcode: '86034', country: 'Italia', countrycode: 'IT' } },
-          { type: 'Feature', geometry: { type: 'Point', coordinates: [-90, 40] },
-            properties: { osm_type: 'N', osm_id: 999, name: 'Vico San Donato', city: 'Genova', country: 'United States', countrycode: 'US' } }
-        ] }) };
-      }
-      if (u.includes('nominatim.openstreetmap.org')) {
-        return { ok: true, json: async () => ([
-          { lat: '41.9124230', lon: '14.9123183', osm_type: 'way', osm_id: 723476504,
-            display_name: 'Vico San Donato, Guglionesi, Campobasso, Molise, Italia',
-            address: { road: 'Vico San Donato', town: 'Guglionesi', postcode: '86034' } }
-        ]) };
-      }
-      return window.__origFetch(url);
+  const manualApartment = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const before = state.apartments.length;
+    const out = {};
+    const refused = async (parts) => {
+      writeAddress('apt', parts);
+      q('#apartment-form').requestSubmit();
+      await wait(50);
+      return q('#confirm-modal').hidden && !q('#apartment-modal').hidden && state.apartments.length === before;
     };
-    return true;
+    q('#apt-label').value = 'Casa Via Roma';
+    out.noRoad = await refused({ number: '1', city: 'Milano' });
+    out.noNumber = await refused({ address: 'Via Roma', city: 'Milano' });
+    out.badNumber = await refused({ address: 'Via Roma', number: 'primo', city: 'Milano' });
+    out.noCity = await refused({ address: 'Via Roma', number: '1' });
+    out.badPostal = await refused({ address: 'Via Roma', number: '1', city: 'Milano', postal: '201' });
+    writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    q('#apartment-form').requestSubmit();
+    out.asked = !q('#confirm-modal').hidden && q('#confirm-message').textContent.includes('Via Roma, 1, 20121 Milano') && q('#confirm-ok').textContent === 'Usa lo stesso';
+    q('#confirm-cancel').click();
+    await wait(300);
+    out.cancel = !q('#apartment-modal').hidden && state.apartments.length === before;
+    q('#apartment-form').requestSubmit();
+    q('#confirm-ok').click();
+    await wait(700);
+    out.saved = state.apartments.length === before + 1 && state.apartments[0].address === 'Via Roma, 1' && state.apartments[0].source === 'manual';
+    out.label = q('#apt-label').compareDocumentPosition(q('#apt-address')) === Node.DOCUMENT_POSITION_PRECEDING && q('label[for="apt-label"]').textContent === 'Etichetta appartamento';
+    out.noBadge = !/verificat/i.test(document.body.textContent);
+    return out;
   })()`);
+  check('Indirizzo incompleto non salvato: servono via, civico valido, città e CAP di 5 cifre',
+    ['noRoad', 'noNumber', 'badNumber', 'noCity', 'badPostal'].every((k) => manualApartment[k] === true), JSON.stringify(manualApartment));
+  check('Indirizzo fuori dall’elenco: si salva solo dopo la conferma',
+    Object.values(manualApartment).every((v) => v === true), JSON.stringify(manualApartment));
 
-  await evaluate(`openApartmentModal(null, state.clients[0].id)`);
-  await sleep(400);
-  await evaluate(`searchApartmentsOnline('Vico San Donato')`);
-  await sleep(400);
+  // Ricerca automatica mentre si scrive (Photon simulato): nessun pulsante,
+  // il civico sta nella sua casella, le risposte in ritardo si scartano
+  const addressSearch = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    window.__origFetch = window.fetch;
+    const asked = [];
+    const feature = (props) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [9.19, 45.4642] }, properties: { countrycode: 'IT', ...props } });
+    let answer = [];
+    let slow = 0;
+    window.fetch = async (url, options) => {
+      if (!String(url).startsWith(PHOTON_SEARCH_URL)) return window.__origFetch(url, options);
+      asked.push(decodeURIComponent(String(url).split('q=')[1].split('&')[0]));
+      const now = answer;
+      if (slow) await wait(slow);
+      if (now === 'errore') throw new TypeError('Failed to fetch');
+      return { ok: true, json: async () => ({ features: now }) };
+    };
+    const type = async (sel, text, pause) => { q(sel).value = text; q(sel).dispatchEvent(new Event('input', { bubbles: true })); await wait(pause === undefined ? 550 : pause); };
+    const hits = (sel) => [...document.querySelectorAll(sel + ' .apt-result')].map((b) => b.textContent);
+    window.__closeSearch = () => { window.fetch = window.__origFetch; };
+    window.__setAnswer = (value) => { answer = value; };
+    window.__typeAddress = type;
+    window.__feature = feature;
 
-  const aptSearchMerged = await evaluate(`({
-    count: aptSearchResults.length,
-    text: document.querySelector('#apt-suggestions').textContent
-  })`);
+    q('[data-action="edit-apartment"]').click();
+    await wait(200);
+    out.opened = JSON.stringify(readAddress('apt')) === JSON.stringify({ address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    answer = [feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' }), feature({ street: 'Via Roma', housenumber: '14', city: 'Milano', postcode: '20121' }),
+      feature({ name: 'Via Roma', city: 'Koper', countrycode: 'SI' }), feature({ type: 'house', name: 'Bar Roma', city: 'Milano' }), feature({ street: '<b>Via Roma</b>', housenumber: '12/b', city: 'Monza', postcode: '20900' })];
+    await type('#apt-address', 'Via', 550);
+    out.short = asked.length === 0;
+    await type('#apt-address', 'Via Rom', 50);
+    await type('#apt-address', 'Via Roma Milano');
+    out.once = asked.length === 1 && asked[0] === 'Via Roma Milano';
+    const list = hits('#apt-suggestions');
+    out.list = list.length === 2 && list[0].trim() === 'Via Roma 20121 Milano' && list[1].startsWith('<b>Via Roma</b>');
+    /* Il civico della mappa non sostituisce mai quello scritto */
+    q('#apt-number').value = '12/B';
+    q('#apt-suggestions .apt-result').click();
+    out.number = JSON.stringify(readAddress('apt')) === JSON.stringify({ address: 'Via Roma', number: '12/B', city: 'Milano', postal: '20121' });
+    out.fromList = addressFromList('apt') && await checkAddress('apt');
+    q('#apt-city').value = 'Milan';
+    out.changed = !addressFromList('apt');
+    /* L'elenco di prima sparisce alla prima lettera */
+    q('#apt-city').value = '';
+    answer = [feature({ name: 'Via Roma', city: 'Lodi' })];
+    await type('#apt-address', 'Via Roma Lodi');
+    out.stale = hits('#apt-suggestions').length === 1;
+    await type('#apt-address', 'Via Romagna Lodi', 20);
+    out.stale = out.stale && hits('#apt-suggestions').length === 0;
+    answer = [feature({ name: 'Via Roma', city: 'Pavia di Udine', county: 'Udine' }), feature({ name: 'Via Roma', city: 'Siziano', county: 'Pavia' }), feature({ name: 'Via Roma', city: 'Pavia', county: 'Pavia' })];
+    await type('#apt-address', 'via roma pavia');
+    out.order2 = hits('#apt-suggestions')[0].trim() === 'Via Roma Pavia';
+    /* La città del suo campo entra nella domanda; un altro comune svuota il CAP vecchio */
+    q('#apt-city').value = 'Lodi';
+    q('#apt-postal').value = '26900';
+    asked.length = 0;
+    answer = [feature({ name: 'Via Roma', city: 'Torino' })];
+    await type('#apt-address', 'via roma');
+    out.cityAsked = asked[0] === 'via roma Lodi';
+    q('#apt-suggestions .apt-result').click();
+    out.postal = q('#apt-city').value === 'Torino' && q('#apt-postal').value === '';
+    /* Finestra chiusa: nessuna domanda parte più */
+    asked.length = 0;
+    q('#apt-address').value = 'via chiusa';
+    q('#apt-address').dispatchEvent(new Event('input', { bubbles: true }));
+    closeModal(q('#apartment-modal'));
+    await wait(700);
+    out.stopped = asked.length === 0;
+    openApartmentModal(null, state.clients[0].id);
+    out.empty0 = Object.values(readAddress('apt')).every((v) => v === '') && !addressFromList('apt');
+    out.town = otherTown('via roma pavia', 'Pavia di Udine') > 0 && otherTown('via roma pavia', 'Pavia') === 0;
+    out.closed = hits('#apt-suggestions').length === 0;
+    /* Prima la via giusta; con un civico che la mappa non ha si richiede senza numeri */
+    answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' }), feature({ name: 'Vico di San Donato', city: 'Genova' })];
+    await type('#apt-address', 'vico san donato genova');
+    out.order = hits('#apt-suggestions')[0].startsWith('Vico di San Donato');
+    answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' })];
+    asked.length = 0;
+    await type('#apt-address', 'vico san donato 5/a genova');
+    out.again = asked.join('|') === 'vico san donato 5/a genova|vico san donato genova';
+    /* Risposta lenta di un testo vecchio */
+    answer = [feature({ name: 'Via Vecchia', city: 'Lodi' })];
+    slow = 1200;
+    await type('#apt-address', 'Via Vecchia', 450);
+    slow = 0;
+    answer = [feature({ name: 'Via Nuova', city: 'Lodi' })];
+    await type('#apt-address', 'Via Nuova');
+    out.late = hits('#apt-suggestions').join().startsWith('Via Nuova');
+    await wait(1000);
+    out.late = out.late && hits('#apt-suggestions').join().startsWith('Via Nuova');
+    const consoleError = console.error;
+    console.error = () => {};
+    answer = 'errore';
+    await type('#apt-address', 'Via Senza Rete');
+    console.error = consoleError;
+    out.offline = q('#apt-suggestions').textContent.includes('a mano') && q('#apt-address').value === 'Via Senza Rete';
+    answer = [];
+    await type('#apt-address', 'Via Inesistente');
+    out.empty = q('#apt-suggestions').textContent.includes('Nessuna via');
+    closeModal(q('#apartment-modal'));
+    return out;
+  })()`);
+  check('Indirizzi: vie vere mentre si scrive, civico nella sua casella, risposte vecchie scartate, senza rete si scrive a mano',
+    Object.values(addressSearch).every((v) => v === true), JSON.stringify(addressSearch));
 
-  check(
-    'Ricerca indirizzi: due motori uniti, Genova trovata',
-    aptSearchMerged.count === 2 &&
-      aptSearchMerged.text.includes('Genova') &&
-      aptSearchMerged.text.includes('Vico di San Donato'),
-    'count=' + aptSearchMerged.count
-  );
+  const addressParts = await evaluate(`(() => {
+    /* Salvato e riaperto: ogni parte torna nella sua casella */
+    const wrong = [];
+    for (const [address, number] of [['Via Roma', '12'], ['Via 25 Aprile', '25'], ['Via dei 1000', '5'], ['Via Lorenzo Lotto', '12-14'], ['Via della Scala', '12 scala A'], ['Località 7 Fratelli', 'snc'], ['Strada Statale 16', 'km 3,5'], ['Via Roma', '12, int. 3'], ['Via Roma', '12 p. 2']]) {
+      const back = splitRoad(joinRoad({ address, number }));
+      const whole = splitClientAddress(joinClientAddress({ address, number, city: "L'Aquila", postal: '67100' }));
+      const noPostal = splitClientAddress(joinClientAddress({ address, number, city: 'Reggio Emilia', postal: '' }));
+      if ([back, whole, noPostal].some((p) => p.address !== address || p.number !== number) || whole.city !== "L'Aquila" || whole.postal !== '67100' || noPostal.city !== 'Reggio Emilia' || noPostal.postal) wrong.push(address + ' ' + number);
+    }
+    for (const [text, address, number] of [['Via Roma 12', 'Via Roma', '12'], ['Via dei 1000', 'Via dei 1000', ''], ['Via 25 Aprile', 'Via 25 Aprile', ''], ['Via Roma, snc', 'Via Roma', 'snc'], ['Via Roma', 'Via Roma', ''], ['Via Roma 12, scala B', 'Via Roma 12, scala B', ''], ['', '', '']]) {
+      const p = splitClientAddress(text);
+      if (p.address !== address || p.number !== number || p.city) wrong.push('vecchio ' + text);
+    }
+    return wrong.join(' | ');
+  })()`);
+  check('Indirizzo salvato e riaperto: via, civico, città e CAP tornano ognuno nella sua casella', addressParts === '', String(addressParts));
 
-  await evaluate(`applyApartmentResult(aptSearchResults[1])`);
-  await sleep(300);
+  // Scelto dall'elenco: nessuna domanda. Senza modifiche l'indirizzo vecchio resta identico
+  const listApartment = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const id = state.apartments[0].id;
+    openApartmentModal(apartmentById(id));
+    window.__setAnswer([window.__feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' })]);
+    await window.__typeAddress('#apt-address', 'Via Roma');
+    q('#apt-suggestions .apt-result').click();
+    q('#apt-number').value = '12';
+    q('#apartment-form').requestSubmit();
+    out.noQuestion = q('#confirm-modal').hidden;
+    await wait(500);
+    out.saved = q('#apartment-modal').hidden && apartmentById(id).address === 'Via Roma, 12' && apartmentById(id).city === 'Milano' && apartmentById(id).source === 'online';
+    const old = { ...apartmentById(id), address: 'Via Vecchia 7', city: '', postal_code: '' };
+    state.apartments = state.apartments.map((a) => (a.id === id ? old : a));
+    openApartmentModal(old);
+    out.split = q('#apt-address').value === 'Via Vecchia' && q('#apt-number').value === '7';
+    q('#apt-notes').value = 'solo la nota';
+    q('#apartment-form').requestSubmit();
+    out.noQuestion2 = q('#confirm-modal').hidden;
+    await wait(500);
+    out.kept = apartmentById(id).address === 'Via Vecchia 7' && apartmentById(id).notes === 'solo la nota';
+    openApartmentModal(apartmentById(id));
+    writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    q('#apartment-form').requestSubmit();
+    q('#confirm-ok').click();
+    await wait(500);
+    return out;
+  })()`);
+  const roadChanged = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const wrong = [];
+    const base = { ...state.apartments[0], city: 'Milano', postal_code: '20121' };
+    /* [salvato, scritto, via toccata, civico atteso: vuoto = va riscritto] */
+    for (const [saved, typed, road, want] of [['Via Roma, 12', 'Via Verdi 5 Milano', 'Via Verdi', ''], ['Via Roma, 12', 'Via Roma 15', 'Via Roma', ''], ['Via Roma, 12', 'Via Verdi', 'Via Verdi', ''],
+      ['Via Roma 12 int 3', 'Via Roma 12 int', 'Via Roma', ''], ['Strada Statale 16', 'Strada Statale', 'Strada Statale 16', ''], ['Via Roma, 12', 'Via Rom', 'Via Roma', '12']]) {
+      openApartmentModal({ ...base, address: saved });
+      window.__setAnswer([window.__feature({ name: road, city: 'Milano', postcode: '20121' })]);
+      await window.__typeAddress('#apt-address', typed);
+      q('#apt-suggestions .apt-result').click();
+      q('#apartment-form').requestSubmit();
+      await wait(50);
+      if (want ? q('#apt-number').value !== want : q('#apt-number').value !== '' || q('#apartment-modal').hidden) wrong.push(saved + ' > ' + road + ': ' + q('#apt-number').value);
+      await wait(want ? 500 : 0);
+      closeModal(q('#apartment-modal'));
+    }
+    openApartmentModal(apartmentById(base.id));
+    writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    q('#apartment-form').requestSubmit();
+    if (!q('#confirm-modal').hidden) q('#confirm-ok').click();
+    await wait(500);
+    return wrong.join(' | ');
+  })()`);
+  check('Cambiando via il civico di prima non resta: va riscritto', roadChanged === '', String(roadChanged));
+  check('Via scelta dall’elenco salvata senza domande; un indirizzo vecchio non cambia se non lo si tocca',
+    Object.values(listApartment).every((v) => v === true), JSON.stringify(listApartment));
 
-  const aptPhotonApplied = await evaluate(`({
-    address: document.querySelector('#apt-address').value,
-    city: document.querySelector('#apt-city').value,
-    verified: document.querySelector('#apt-verified').value
-  })`);
+  // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
+  const jobCard = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const keep = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'profile'].map((k) => [k, state[k]]);
+    const view = state.view;
+    const real = Store.saveEntry;
+    const out = {};
+    closeModal(q('#apartment-modal'));
+    const photo = 'data:image/png;base64,iVBORw0KGgo=';
+    state.clients = [{ id: 'k1', name: 'Rossi <b>x</b>', phones: ['+39 333 1112223'], phone: '+39 333 1112223' }];
+    state.apartments = [{ id: 'a1', client_id: 'k1', label: '', address: 'Via Uno 1' }, { id: 'a2', client_id: 'k1', label: 'Mare', address: 'Via Due 2' }];
+    state.quotes = [{ id: 'q1', client_id: 'k1', number: '9', status: 'Accettato', date: todayISO(), total: 100, lines: [], payments: [] },
+      { id: 'q2', client_id: 'k1', number: '10', status: 'Bozza', date: todayISO(), total: 50, lines: [], payments: [] }];
+    state.jobs = [{ id: 'j1', title: 'Con preventivo', client_id: 'k1', apartment_id: 'a1', quote_id: 'q1', status: 'Da iniziare', photos: [{ data_url: photo }] },
+      { id: 'j2', title: 'Senza preventivo', client_id: 'k1', apartment_id: 'a2', quote_id: null, status: 'Da iniziare', photos: [] }];
+    state.entries = [];
+    out.book = clientLinkParts('k1', false).parts.join() === '1 preventivo,2 lavori' && clientLinkParts('k1', true).quotes === 2;
+    showView('jobs');
+    out.list = !q('#jobs-list img');
+    openJobModal(state.jobs[0]);
+    const tools = [...document.querySelectorAll('#job-modal .modal-tools .btn')].map((b) => b.textContent.trim());
+    out.tools = tools.includes('Spesa') && tools.includes('Pagamento') && !tools.includes('Chiama');
+    const line = q('#job-modal .view-top .client-line');
+    out.client = line.textContent.includes('Rossi <b>x</b>') && [...line.querySelectorAll('a')].map((a) => a.getAttribute('aria-label')).join() === 'Chiama,WhatsApp';
+    out.photo = !!q('#job-modal .view-photos img');
+    /* Dal preventivo senza appartamento: si apre il modulo già scritto */
+    state.quotes[1].status = 'Accettato';
+    state.quotes[1].apartment_id = null;
+    await handleAction('create-job-from-quote', 'q2');
+    out.fromQuote = q('#job-quote-id').value === 'q2' && q('#job-client-field').hidden && !q('#job-apartment').hidden && q('#job-apartment').value === '' && state.jobs.length === 2;
+    openJobModal(state.jobs[0]);
+    q('#job-modal [data-action="job-payment"]').click();
+    out.quotePayment = !q('#payment-modal').hidden && paymentQuoteId === 'q1';
+    closeModal(q('#payment-modal'));
+    closeModal(q('#job-modal'));
+    openJobModal(state.jobs[1]);
+    out.choice = !q('#job-apartment').hidden && q('#job-apartment').value === 'a2';
+    const saved = [];
+    Store.saveEntry = async (entry) => { saved.push(entry); state.entries = state.entries.concat({ ...entry, id: 'e' + saved.length }); };
+    for (const [action, amount] of [['job-payment', '80'], ['job-expense', '30']]) {
+      q('#job-modal [data-action="' + action + '"]').click();
+      q('#entry-amount').value = amount;
+      q('#entry-form').requestSubmit();
+      await wait(100);
+    }
+    Store.saveEntry = real;
+    out.entries = saved.map((e) => [e.kind, Number(e.amount), e.job_id].join()).join('|') === 'entrata,80,j2|spesa,30,j2';
+    const money = q('#job-modal .view-body').textContent;
+    out.money = money.includes('80,00') && money.includes('30,00');
+    /* Dall'intervento si torna al lavoro che si sta modificando: niente si perde */
+    editCard('job-modal');
+    q('#job-notes').value = 'Nota non salvata';
+    await handleAction('edit-job', 'j2');
+    out.unsaved = q('#job-notes').value === 'Nota non salvata';
+    closeModal(q('#job-modal'));
+    /* Mai un lavoro nuovo senza appartamento o senza cliente */
+    state.jobs = state.jobs.concat({ id: 'j3', title: 'Vecchio', client_id: 'k1', apartment_id: null, quote_id: null, status: 'Da iniziare', notes: 'n', photos: [] });
+    await handleAction('duplicate-job', 'j3');
+    out.copy = state.jobs.length === 3 && !q('#job-modal').hidden && q('#job-title').value === 'Vecchio' && q('#job-client').value === 'k1' && q('#job-id').value === '';
+    closeModal(q('#job-modal'));
+    state.quotes = state.quotes.concat({ id: 'q3', client_id: null, number: '11', status: 'Accettato', date: todayISO(), total: 5, lines: [], payments: [] });
+    await handleAction('create-job-from-quote', 'q3');
+    out.noClient = state.jobs.length === 3 && q('#job-modal').hidden;
+    /* Soldi incassati su un preventivo tornato bozza: si vedono lo stesso */
+    state.quotes[0].status = 'Bozza';
+    state.quotes[0].payments = [{ id: 'p1', date: todayISO(), amount: 40, note: '' }];
+    openJobModal(state.jobs[0]);
+    out.draftPaid = q('#job-modal .view-body').textContent.includes('40,00');
+    closeModal(q('#job-modal'));
+    /* Doppio tocco su Riapri: parte una volta sola */
+    const realStatus = Store.updateJobStatus;
+    let reopened = 0;
+    Store.updateJobStatus = async () => { reopened += 1; await wait(50); };
+    state.jobs[0].status = 'Completato';
+    await Promise.all([handleAction('reopen-job', 'j1'), handleAction('reopen-job', 'j1')]);
+    Store.updateJobStatus = realStatus;
+    out.reopenOnce = reopened === 1;
+    /* Tanti dati: Oggi resta svelta (prima 0,7 s, adesso molto meno) */
+    const [allJobs, allVisits] = [state.jobs, state.interventions];
+    state.jobs = Array.from({ length: 1000 }, (_, n) => ({ id: 'm' + n, title: 'L' + n, client_id: 'k1', status: n < 100 ? 'Da iniziare' : 'Completato' }));
+    state.interventions = Array.from({ length: 4000 }, (_, n) => ({ id: 'v' + n, job_id: 'm' + (n % 1000), title: 'V', date: '2026-01-10', status: 'Completato' }));
+    let lookups = 0;
+    const realFind = state.jobs.find;
+    state.jobs.find = function (...args) { lookups += 1; return realFind.apply(this, args); };
+    renderDashboard();
+    out.fast = lookups < 100;
+    state.jobs = allJobs;
+    state.interventions = allVisits;
+    await handleAction('delete-apartment', 'a1');
+    out.kept = q('#confirm-modal').hidden && state.apartments.length === 2;
+    state.profile = { ...state.profile, name: 'Rossi <i>Srl</i>', logo: photo };
+    updateModeUI();
+    out.side = q('#side-user-name').textContent === 'Rossi <i>Srl</i>' && !!q('#side-avatar img') && !q('#side-mode');
+    state.profile = { ...state.profile, name: '', logo: '' };
+    updateModeUI();
+    out.sideEmpty = q('#side-user-name').textContent === 'La tua attività' && q('#side-avatar').textContent === 'L';
+    keep.forEach(([k, v]) => { state[k] = v; });
+    updateModeUI();
+    showView(view);
+    return out;
+  })()`);
+  check('Scheda del lavoro: spesa e pagamento, cliente con i suoi pulsanti; foto, rubrica e menu laterale',
+    Object.values(jobCard).every((v) => v === true), JSON.stringify(jobCard));
 
-  check(
-    'Risultato Photon applicato (Genova, verificato)',
-    aptPhotonApplied.city === 'Genova' &&
-      aptPhotonApplied.address.includes('Vico di San Donato') &&
-      aptPhotonApplied.verified === '1',
-    JSON.stringify(aptPhotonApplied)
-  );
-
-  await evaluate(`window.fetch = window.__origFetch; closeModal(document.querySelector('#apartment-modal'))`);
-  await sleep(300);
+  // Nuovo cliente: l'indirizzo scelto dall'elenco diventa anche un appartamento
+  const clientHomeSaved = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const before = { clients: state.clients.map((c) => c.id), apartments: state.apartments.map((a) => a.id) };
+    const out = {};
+    const fill = async (name, home) => {
+      openClientModal(null);
+      q('#client-name').value = name;
+      await window.__typeAddress('#client-address', 'Via Po Torino');
+      q('#client-suggestions .apt-result').click();
+      q('#client-number').value = '7';
+      q('#client-home').checked = home;
+    };
+    const mine = (name) => { const c = state.clients.find((x) => x.name === name); return state.apartments.filter((a) => a.client_id === c.id); };
+    window.__setAnswer([window.__feature({ street: 'Via Po', housenumber: '7', city: 'Torino', postcode: '10123' })]);
+    await fill('Con Casa', true);
+    out.text = q('#client-address').value === 'Via Po' && q('#client-city').value === 'Torino' && q('#client-postal').value === '10123';
+    window.__fakeCalls = [];
+    q('#client-form').requestSubmit();
+    await wait(500);
+    const calls = window.__fakeCalls.length;
+    const [home] = mine('Con Casa');
+    out.saved = !!home && home.address === 'Via Po, 7' && home.city === 'Torino' && home.source === 'online' && state.clients.some((c) => c.address === 'Via Po, 7, 10123 Torino') && home.label === '';
+    out.calls = calls === 2;
+    await fill('Senza Casa', false);
+    q('#client-form').requestSubmit();
+    await wait(500);
+    out.optional = mine('Senza Casa').length === 0;
+    /* Appartamento non salvato: il cliente c'è, si riprova solo l'appartamento */
+    const consoleError = console.error;
+    console.error = () => {};
+    await fill('Casa a Meta', true);
+    window.__fakeFail = { table: 'apartments', op: 'insert' };
+    q('#client-form').requestSubmit();
+    await wait(500);
+    window.__fakeFail = null;
+    console.error = consoleError;
+    out.half = state.clients.filter((c) => c.name === 'Casa a Meta').length === 1 && !q('#apartment-modal').hidden && q('#apt-address').value === 'Via Po' && q('#apt-number').value === '7';
+    q('#apartment-form').requestSubmit();
+    await wait(500);
+    out.retry = mine('Casa a Meta').length === 1;
+    openClientModal(null);
+    q('#client-name').value = 'Spunta Vuota';
+    q('#client-home').checked = true;
+    q('#client-form').requestSubmit();
+    await wait(200);
+    out.emptyAddress = !q('#client-modal').hidden && !state.clients.some((c) => c.name === 'Spunta Vuota');
+    openClientModal(state.clients[0]);
+    out.editing = q('#client-home-field').hidden;
+    closeModal(q('#client-modal'));
+    window.__closeSearch();
+    for (const c of state.clients.filter((x) => !before.clients.includes(x.id))) await Store.deleteClient(c.id);
+    out.clean = state.apartments.length === before.apartments.length;
+    return out;
+  })()`);
+  check('Nuovo cliente: l’indirizzo si salva anche come appartamento, solo se scelto, e un errore non perde niente',
+    Object.values(clientHomeSaved).every(Boolean), JSON.stringify(clientHomeSaved));
 
   // Collegamento appartamento sul preventivo accettato
   const apartmentId = await evaluate(`state.apartments[0].id`);
@@ -3588,7 +3900,8 @@ async function run() {
     String(photoSaved).slice(0, 30)
   );
 
-  await evaluate(`showView('dashboard')`);
+  // Ora fissa: l'intervento delle 09:30 deve ancora iniziare
+  await evaluate(`window.__realHour = hourNow; hourNow = () => 8; showView('dashboard'); renderDashboard()`);
   await sleep(400);
   const todayPanel = await evaluate(`({
     items: document.querySelectorAll('#today-agenda .agenda li').length,
@@ -3596,7 +3909,7 @@ async function run() {
     title: (document.querySelector('#today-agenda .agenda-title') || {}).textContent || '',
     mapHref: (document.querySelector('#today-agenda a[href*="google.com/maps/dir"]') || {}).href || '',
     callHref: (document.querySelector('#today-agenda a[href^="tel:"]') || {}).href || '',
-    toggle: !!document.querySelector('#today-agenda [data-action="toggle-intervention"]'),
+    start: /Inizia/.test(document.querySelector('#today-agenda').textContent),
     time: (document.querySelector('#today-agenda .t') || {}).textContent || ''
   })`);
   check(
@@ -3604,7 +3917,7 @@ async function run() {
     todayPanel.items === 1 && todayPanel.text.includes('Primo sopralluogo') &&
       todayPanel.time.trim() === '09:30' && todayPanel.title === 'Primo sopralluogo' &&
       todayPanel.mapHref.startsWith('https://www.google.com/maps/dir/') &&
-      todayPanel.callHref.startsWith('tel:') && todayPanel.toggle,
+      todayPanel.callHref.startsWith('tel:') && !todayPanel.start,
     JSON.stringify(todayPanel)
   );
 
@@ -3615,15 +3928,16 @@ async function run() {
     };
     state.interventions.push(fake);
     renderDashboard();
-    const text = document.querySelector('#view-dashboard').textContent;
+    const text = document.querySelector('#today-agenda').textContent + document.querySelector('#today-later').textContent;
+    const plan = document.querySelector('#today-unplanned').textContent;
     const items = document.querySelectorAll('#today-agenda .agenda li, #today-later .agenda li').length;
     state.interventions = state.interventions.filter((i) => i.id !== 'test-annullato');
     renderDashboard();
-    return { hidden: !text.includes('Intervento annullato'), items };
+    return { hidden: !text.includes('Intervento annullato'), plan: plan.includes('Intervento annullato'), items };
   })()`);
   check(
     'Home Oggi: l’intervento annullato non compare in agenda',
-    cancelledToday.hidden && cancelledToday.items === 1,
+    cancelledToday.hidden && cancelledToday.plan && cancelledToday.items === 1,
     JSON.stringify(cancelledToday)
   );
 
@@ -3643,6 +3957,7 @@ async function run() {
     state.interventions = saved;
     renderDashboard();
     r.hidden = q('#today-late').hidden && q('#today-next').hidden;
+    hourNow = window.__realHour;
     return r;
   })()`);
   check(
@@ -3650,7 +3965,7 @@ async function run() {
     otherDays.late.includes('T-ieri') && !otherDays.late.includes('T-fatto') &&
       otherDays.next.includes('Domani') && otherDays.next.includes('T-domani') && !otherDays.next.includes('T-annullato') &&
       !otherDays.today.includes('T-ieri') && !otherDays.img && otherDays.hidden &&
-      otherDays.summary.includes('1 intervento in ritardo'),
+      otherDays.summary.includes('1 intervento da confermare'),
     JSON.stringify(otherDays)
   );
 
@@ -3768,7 +4083,7 @@ async function run() {
       viewport: window.innerWidth,
       noOverflow: window.innerWidth <= 361 && document.documentElement.scrollWidth <= 361,
       rowInside: rr.left >= vr.left - 1 && rr.right <= vr.right + 1,
-      buttonsOk: buttons.length >= 2 && buttons.every((r) => r.height >= 44),
+      buttonsOk: buttons.length === 1 && buttons.every((r) => r.height >= 44),
       buttonHeights: buttons.map((r) => Math.round(r.height))
     };
   })()`);
@@ -3780,19 +4095,32 @@ async function run() {
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
 
-  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
-  await sleep(900);
-  check(
-    'Intervento iniziato dal calendario',
-    await evaluate(`state.interventions[0].status === 'In corso'`)
-  );
-
-  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
-  await sleep(900);
-  check(
-    'Intervento completato dal calendario',
-    await evaluate(`state.interventions[0].status === 'Completato'`)
-  );
+  // L'esito si dà dalla scheda: completato, torna indietro, saltato, riprogrammato
+  const outcome = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const seen = [];
+    const press = async (box, action) => { q(box + ' [data-action="' + action + '"]').click(); await wait(600); };
+    const status = () => state.interventions[0].status;
+    const open = () => openInterventionModal(state.interventions[0]);
+    open(); await press('#intervention-outcome', 'complete-intervention'); seen.push(status());
+    open(); await press('#intervention-outcome', 'undo-intervention'); q('#confirm-ok').click(); await wait(600); seen.push(status());
+    open(); await press('#intervention-outcome', 'skip-intervention'); seen.push(!q('#skip-modal').hidden);
+    await press('#skip-modal', 'cancel-intervention'); seen.push(status(), q('#skip-modal').hidden);
+    showView('dashboard');
+    const day = state.interventions[0].date;
+    seen.push(q('#today-unplanned').textContent.includes('Primo sopralluogo'), q('#today-todo').hidden);
+    q('#today-unplanned .other-row').click(); await wait(200);
+    await press('#intervention-outcome', 'move-intervention');
+    q('#move-date').value = day; q('#move-form').requestSubmit(); await wait(600);
+    seen.push(status(), q('#move-modal').hidden, q('#today-unplanned').hidden);
+    showView('calendar');
+    return seen.join(',');
+  })()`);
+  const told = outcome.split(',');
+  check('Intervento completato dalla scheda e Torna indietro', told.slice(0, 2).join() === 'Completato,Programmato', outcome);
+  check('Intervento saltato e annullato: resta in Oggi da programmare', told.slice(2, 7).join() === 'true,Annullato,true,true,false', outcome);
+  check('Intervento annullato programmato di nuovo da Oggi', told.slice(7).join() === 'Programmato,true,true', outcome);
 
   await evaluate(`document.querySelector('[data-cal-mode-btn="week"]').click()`);
   await sleep(400);
@@ -3806,13 +4134,6 @@ async function run() {
   check(
     'Vista giornaliera mostra l’agenda',
     await evaluate(`document.querySelector('#calendar-grid').textContent.includes('Primo sopralluogo')`)
-  );
-
-  await evaluate(`document.querySelector('#calendar-grid [data-action="toggle-intervention"]').click()`);
-  await sleep(900);
-  check(
-    'Intervento riaperto dalla vista giornaliera',
-    await evaluate(`state.interventions[0].status === 'Programmato'`)
   );
 
   // Listino prezzi: nuova voce in Impostazioni, poi inserita in un preventivo
@@ -4793,7 +5114,7 @@ async function run() {
     })()`);
     for (const [view, list, modal, wanted] of [
       ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
-      ['jobs', '#jobs-list', '#job-modal', 'job-photo,duplicate-job,edit-card']]) {
+      ['jobs', '#jobs-list', '#job-modal', 'job-expense,job-payment,job-photo,duplicate-job,edit-card,close-job']]) {
       await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
       await sleep(250);
       const row = await evaluate(`(() => {
@@ -4874,10 +5195,18 @@ async function run() {
     state.jobs = [{ id: 'nj', title: 'Cucina ' + evil, client_id: 'nc', quote_id: 'nq', status: 'In corso', notes: evil, updated_at: todayISO() }];
     state.entries = [{ id: 'ne', kind: 'spesa', amount: 30, date: todayISO(), category: 'Varie', job_id: 'nj' }];
     state.materialMovements = [{ id: 'nm', kind: 'uso', quantity: -2, unit_cost: 10, job_id: 'nj', date: todayISO() }];
-    state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'In corso'), mk('c', '15:00', 'Programmato')];
+    state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'Programmato'), mk('c', '15:00', 'Programmato'), mk('p', '07:00', 'Programmato')];
+    const realHour = hourNow;
+    hourNow = () => 9.5;
     showView('dashboard');
-    say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Intervento finito'), 'adesso: ' + t('#today-agenda'));
+    say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Com’è andata?'), 'adesso: ' + t('#today-agenda'));
     say(t('#today-later').includes('Att a') && t('#today-later').includes('Att c') && !t('#today-later').includes('Att b'), 'dopo: ' + t('#today-later'));
+    say(t('#today-late').includes('Att p') && !t('#today-later').includes('Att p'), 'da confermare: ' + t('#today-late'));
+    hourNow = () => 8.5; refreshPhases();
+    say(t('#today-agenda').includes('Prossimo di oggi, ore 09:00') && !t('#today-agenda').includes('Com’è'), 'prima dell’ora: ' + t('#today-agenda'));
+    hourNow = () => 9; refreshPhases();
+    say(t('#today-agenda').includes('Adesso'), 'non inizia da solo');
+    state.interventions = state.interventions.filter((i) => i.id !== 'p'); renderDashboard();
     say(document.querySelector('#today-todo').hidden, 'da sistemare vuoto visibile');
     openQuoteModal(state.quotes[0]);
     const quoteText = t('#quote-modal .view-top') + t('#quote-modal .view-body');
@@ -4891,7 +5220,8 @@ async function run() {
     openJobModal(state.jobs[0]);
     const jobText = t('#job-modal .view-body');
     say(/20,00 € \\+ 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
-    say(t('#job-modal .view-actions').includes('Intervento finito'), 'azione del lavoro');
+    say(t('#job-modal .view-actions').includes('Chiudi lavoro') && t('#job-modal .view-status') === 'In corso', 'azione del lavoro');
+    hourNow = realHour;
     closeModal(document.querySelector('#job-modal'));
     openSearch();
     const input = document.querySelector('#search-text');
@@ -4918,23 +5248,6 @@ async function run() {
   })()`);
   check('Schermate nuove: Oggi, scheda preventivo e lavoro, Cerca, settimana a ore', newScreens === '', newScreens);
   await send('Emulation.clearDeviceMetricsOverride');
-  const reopenedCard = await evaluate(`(async () => {
-    const keep = state.jobs;
-    const job = { id: 'rj', title: 'Finito', client_id: null, status: 'Completato', notes: '', photos: [] };
-    state.jobs = [job];
-    openJobModal(job);
-    state.jobs = [{ ...job, status: 'In corso' }];
-    renderCurrentView();
-    const untouched = modalOpenedWith.get('job-modal') === modalValues(document.querySelector('#job-modal'));
-    editCard('job-modal');
-    const status = document.querySelector('#job-status').value;
-    closeModal(document.querySelector('#job-modal'));
-    state.jobs = keep;
-    showView('settings');
-    return status + ',' + untouched;
-  })()`);
-  check('Scheda del lavoro riaperto: Modifica parte dallo stato nuovo', reopenedCard === 'In corso,true', reopenedCard);
-
   // Difetti della revisione: la scheda e il modulo partono dagli stessi dati
   const cardFixes = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -4971,19 +5284,9 @@ async function run() {
     say(document.querySelector('#quote-notes').value === 'Sto scrivendo' && openedRows.get('fq') === 'v2', 'modulo in modifica toccato');
     closeModal(quoteModal);
 
-    // In modifica: lo stato segue il lavoro riaperto, ma non la scelta dell'utente
-    for (const [chosen, expected] of [['', 'In corso'], ['Da iniziare', 'Da iniziare']]) {
-      state.jobs = [job];
-      openJobModal(job);
-      editCard('job-modal');
-      if (chosen) document.querySelector('#job-status').value = chosen;
-      state.jobs = [{ ...job, status: 'In corso', updated_at: 'v2' }];
-      renderCurrentView();
-      say(document.querySelector('#job-status').value === expected, 'stato in modifica: ' + document.querySelector('#job-status').value);
-      closeModal(jobModal);
-    }
-
     // Rete lenta: "Crea il lavoro" toccato due volte
+    quote.apartment_id = 'fa';
+    state.quotes = [quote];
     state.jobs = [];
     let created = 0;
     Store.saveJob = async (j) => { created += 1; await wait(200); state.jobs = state.jobs.concat({ ...j, id: 'new' + created }); };
@@ -5017,26 +5320,6 @@ async function run() {
     closeModal(document.querySelector('#payment-modal'));
     say((document.activeElement.dataset || {}).action === 'new-payment', 'cursore perso dopo i pagamenti');
     closeModal(quoteModal);
-
-    // Doppio tocco in Oggi: il secondo non preme il pulsante comparso al suo posto
-    const visit = (id, status) => ({ id, job_id: 'new1', title: id, date: todayISO(), time: '', status, notes: '' });
-    state.interventions = [visit('uno', 'In corso'), visit('due', 'Programmato')];
-    Store.saveIntervention = async (i) => { state.interventions = state.interventions.map((x) => (x.id === i.id ? i : x)); };
-    state.lastToggle = null;
-    showView('dashboard');
-    const tapNow = async () => { document.querySelector('.agenda-now [data-action="toggle-intervention"]').click(); await wait(60); };
-    const states = () => state.interventions.map((i) => i.status).join(',');
-    await tapNow();
-    await tapNow();
-    say(states() === 'Completato,Programmato', 'doppio tocco: ' + states());
-    await wait(750);
-    await tapNow();
-    say(states() === 'Completato,In corso', 'tocco dopo: ' + states());
-    // Nelle liste due righe diverse si toccano di fila, la stessa riga no
-    state.lastToggle = null;
-    state.interventions = [visit('uno', 'In corso'), visit('due', 'In corso'), visit('tre', 'Programmato')];
-    for (const id of ['uno', 'due', 'tre', 'tre']) await handleAction('toggle-intervention', id);
-    say(states() === 'Completato,Completato,In corso', 'righe diverse: ' + states());
 
     Store.saveJob = real.job; Store.saveIntervention = real.visit;
     keep.forEach(([k, v]) => { state[k] = v; });
@@ -5095,7 +5378,9 @@ async function run() {
     Store.saveJob = async (job) => { saves.push({ photos: job.photos.length, notes: job.notes }); };
     renderCurrentView = () => {};
     const submit = () => handleJobSubmit({ preventDefault() {}, target: form });
+    const linked = () => { const home = state.apartments[0]; document.querySelector('#job-client').value = home.client_id; fillJobApartment(home.client_id, home.id); };
     openJobModal(null);
+    linked();
     document.querySelector('#job-title').value = 'Prova';
     addJobPhotos([file(), file()]);
     addJobPhotos([file()]);
@@ -5107,6 +5392,7 @@ async function run() {
     out.closed = modal.hidden && !form.querySelector('button[type="submit"]').disabled;
     // Finestra chiusa nell'attesa: niente salvataggio
     openJobModal(null);
+    linked();
     document.querySelector('#job-title').value = 'Prova';
     addJobPhotos([file()]);
     const dropped = submit();
@@ -5183,9 +5469,12 @@ async function run() {
       short.querySelector('b').getBoundingClientRect().bottom <= at('dentro').bottom, 'attività breve illeggibile');
     say(at('dentro').left > at('lunga').right - 2 && at('dopo').left < at('dentro').left && at('dopo').top >= at('lunga').bottom, 'posizioni');
     say(q('.cal-week-day.today .cal-week-top').textContent.includes('Att tutto'), 'tutto il giorno in alto');
+    const realHour = hourNow;
+    hourNow = () => 9;
     showView('dashboard');
     say(q('.agenda-now').textContent.includes('dalle 08:00 alle 12:00') && q('.agenda-now').textContent.includes('Assegnato a Luca'), 'Oggi: ' + q('.agenda-now').textContent);
     say(q('#today-later').textContent.includes('Tutto il giorno') && !q('#app img[src="x"]'), 'elenco di Oggi');
+    hourNow = realHour;
     keep.forEach(([k, v]) => { state[k] = v; });
     renderAll();
     return bad.join(' | ');

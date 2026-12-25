@@ -3072,6 +3072,108 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 24 dicembre 2026 - Interventi senza «Inizia» e stato del lavoro ricavato da solo
+
+**Obiettivo:** richiesta dell'utente del 24 dicembre: «togli il pulsante "inizia" da un intervento. si deve dare per scontato che all orario programmato inizi. sara poi l artigiano a dire se e stato completato o se é saltato» e «combobox avanzamento abbiamo detto che deve sparire».
+
+**Modifiche:**
+- `js/utils.js` - `interventionPhase` ricava il punto dall'orologio: Programmato, In corso, Da confermare, Completato, Da programmare. `jobStatus` ricava lo stato del lavoro: Da iniziare, Programmato, In corso, Chiuso. Il database non cambia: «Chiuso» resta scritto `Completato`, un intervento annullato resta `Annullato`.
+- `index.html`, `js/modals.js`, `js/actions.js` - nella scheda dell'intervento «Completato» e «Saltato» (altro giorno, oppure annullato), «Torna indietro» con conferma. Tolte le tendine `#intervention-status` e `#job-status`. «Chiudi lavoro» e «Riapri lavoro» nella scheda del lavoro.
+- `js/home.js` - in Oggi «Com'è andata?» per quelli passati senza esito e «Da programmare» per quelli annullati. Ogni minuto la schermata segue l'orologio.
+- `js/render.js` - righe dell'agenda senza pulsanti: si toccano e si apre la scheda.
+
+**Controlli cambiati** perché è cambiato il comportamento chiesto dall'utente: tolti «Stato lavoro = In corso», «Intervento iniziato / completato dal calendario», «Intervento riaperto dalla vista giornaliera», «Scheda del lavoro riaperto: Modifica parte dallo stato nuovo» e la parte sul doppio tocco di «Inizia»; al loro posto due controlli nuovi su stato ed esito.
+
+**Scelte:** senza ora di fine un intervento dura un'ora, come in agenda; senza ora resta Programmato fino a fine giornata.
+
+**Test:** smoke completo del primo tentativo 189/193; i 4 controlli rossi dipendevano dall'ora del giorno e sono stati corretti, ma lo smoke finale **non è ancora passato**. Lavoro a metà, salvato perché l'utente doveva spegnere il computer.
+
+---
+
+---
+
+## 25 dicembre 2026 - Richieste del 24 dicembre: lavoro, clienti, indirizzi, menu laterale
+
+**Obiettivo:** completare le richieste 1-14 elencate in `HANDOFF.md` §2. Parole dell'utente di oggi: «vai avanti con tutte le cose programmate».
+
+**Modifiche:**
+- `js/modals.js`, `js/actions.js`, `js/schede.js` - un lavoro ha sempre cliente e appartamento; se il cliente ne ha uno solo si legge il nome, se non ne ha si aggiunge dal modulo. Pulsanti «Spesa» e «Pagamento»; chiamata e WhatsApp accanto al nome del cliente, che si legge e basta. Da un preventivo senza appartamento si apre il modulo già scritto.
+- `js/render.js` - niente foto nell'elenco dei lavori; in rubrica un preventivo diventato lavoro conta solo come lavoro.
+- `js/indirizzi.js` (nuovo) - ricerca automatica mentre si scrive, per appartamenti e clienti. Se la mappa non ha il civico resta quello scritto.
+- `index.html`, `js/modals.js` - «Etichetta appartamento» vuota sotto l'indirizzo; un cliente nuovo può avere subito l'indirizzo come appartamento.
+- `js/auth.js` - nel menu laterale nome e logo dell'attività.
+
+**Scelte:**
+- Solo Photon: Nominatim non permette la ricerca automatica, quindi è tolto anche dalla protezione della pagina.
+- Un appartamento con lavori collegati non si elimina, altrimenti il lavoro resterebbe senza. Il database permette ancora lavori senza appartamento: un vincolo sarebbe una migrazione a parte.
+- La casella «Salva l'indirizzo anche come suo appartamento» parte vuota.
+- Con un preventivo collegato «Pagamento» apre i pagamenti del preventivo: lo stesso incasso si conta una volta.
+
+**Controlli cambiati** perché è cambiato il comportamento chiesto: tolto «Ricerca indirizzi: due motori uniti, Genova trovata» (il motore è uno); quelli su cliente del lavoro, appartamento a mano e pulsanti della scheda aspettano le scritte nuove. Quattro controlli nuovi.
+
+**Corretto strada facendo:** un appartamento scritto a mano veniva salvato con coordinate 0, 0 invece che vuote.
+
+**Test:** smoke locale 199/199, «Parte cloud saltata» in locale. Foto guardate a 360, 390 e 1366 px, solo Metro. Ricerca provata anche con il servizio vero e indirizzi generici. Non provato su un telefono vero.
+
+**Pubblicazione:** questo lavoro aspetta la revisione. Il sistema di sicurezza di Claude Code aveva bloccato la pubblicazione della 2.4: l'utente ha risposto «Sì, pubblica» per 2.4 e 2.6. La 2.4 è stata unita a `main` (richiesta 35).
+
+---
+
+## 25 dicembre 2026 - Correzioni dopo la revisione delle richieste 1-14
+
+**Obiettivo:** due revisioni separate di `3347b7d` (interventi e lavori; indirizzi e clienti) hanno detto «da correggere».
+
+**Corretto, lavori:**
+- Dall'intervento il pulsante «Lavoro» ricaricava il modulo aperto sotto: foto e note non salvate andavano perse.
+- «Oggi» e la rubrica erano molto lente con migliaia di righe: ora ogni elenco si scorre una volta sola.
+- Copiando un vecchio lavoro senza appartamento, o partendo da un preventivo senza cliente, nasceva un lavoro incompleto.
+- Doppio tocco su «Riapri lavoro», appartamento nuovo finito in un altro lavoro aperto intanto, messaggi non esatti sui lavori chiusi, soldi di un preventivo non più accettato che sparivano dalla scheda.
+
+**Corretto, indirizzi:**
+- A ogni lettera l'elenco vecchio sparisce: toccandolo si perdeva il civico appena scritto.
+- Civico letto bene con «12 B», «1° Maggio», «25 Aprile 25»; interno, scala, piano e km restano nell'indirizzo.
+- «Pavia» non è più scambiata con un paese della provincia o con «Pavia di Udine».
+- Se il civico non è sulla mappa l'indirizzo **non** è più «verificato» e non ha coordinate.
+- Coordinate vuote importate da un backup non diventano 0, 0.
+
+**Seconda revisione degli indirizzi** (`779e05e`): ancora «da correggere». «Via Assarotti 12/3» poteva diventare 12 e risultare verificato; «Via Bartolomeo Scala 5» era presa per una scala; «12 appartamento 4» dava il civico 4. Ora vale una regola generale: se un numero scritto non torna nel risultato, l'indirizzo non è mai «verificato». Aggiunte prove su ordine dei comuni, città del campo, CAP vecchio e ricerca a finestra chiusa.
+
+**Terzo giro sugli indirizzi** (`d0d5424`): ancora «da correggere». «Via Roma n12», «12 a Milano» e «XXV Aprile 25» potevano risultare verificati con il civico perso. Aggiunto un controllo finale: ogni numero scritto deve ritrovarsi nell'indirizzo proposto. Circa 45 scritture provate nello smoke. **Il quarto giro di revisione non è stato fatto.**
+
+**Parte lavori:** via libera su `779e05e`. Annotati e non corretti: un lavoro di esempio con un intervento vero resta senza cliente dopo «Elimina esempi»; modificare la nota di un intervento non completato riapre un lavoro chiuso senza dirlo; manca una prova automatica per l'appartamento aggiunto mentre si cambia lavoro.
+
+**Corretto, difetti di prima:** togliendo i dati di esempio, un cliente di esempio con un lavoro o preventivo vero resta; eliminando un preventivo si dice che spariscono anche i pagamenti.
+
+**Non corretto, da proporre:** due dispositivi possono ancora creare due lavori dallo stesso preventivo (serve un vincolo nel database); l'elenco completo con 5.000 lavori è lento come prima.
+
+**Test:** smoke locale 199/199, «Parte cloud saltata» in locale; prove nuove sui civici, sui lavori incompleti, sul doppio tocco e sulla velocità. Foto della finestra appartamento guardate a 360 e 1366 px, solo Metro. Non provato su un telefono vero.
+
+**Pubblicazione:** l'utente ha detto sì a mettere online le 14 richieste («ti do gia i si per mettere online le 14 richieste, l'altro per attivare l'archivio sul database»); si pubblica dopo il via libera di una nuova revisione. La 2.6 è online (richiesta 36, sito `idesk-v105`).
+
+---
+
+## 25 dicembre 2026 - Indirizzi semplificati: via dall'elenco, civico a parte
+
+**Obiettivo:** parole dell'utente: «semplifica, io non voglio che l indirizzo risulti verificato. voglio usare servizio indirizzi per togliere possibilita di inserimento indirizzo errato».
+
+**Prima:** il quarto giro di revisione su `148b469` aveva detto «da correggere» («Via Roma 12 p. 2» diventava «Via Roma 2»). Stavo correggendo la lettura del civico; con la nuova richiesta quel codice è stato tolto e non è mai stato salvato in un commit.
+
+**Fatto:**
+- Quattro caselle per clienti e appartamenti: via, numero civico, città, CAP. La via si tocca nell'elenco; il civico è obbligatorio, oppure «snc».
+- Via non presente nell'elenco o senza rete: conferma «Usa lo stesso» (scelta dell'utente: «Avviso e conferma»).
+- Tolti «Verificato», «Non verificato» e le coordinate a schermo. Il database non cambia: `address` è «Via Roma, 12».
+- Un indirizzo vecchio resta identico se non lo si tocca. Cambiando via il civico di prima si svuota e va riscritto.
+
+**Controlli cambiati** perché è cambiato il comportamento chiesto: i cinque su «verificato», coordinate e civico dentro la ricerca sono sostituiti da sei nuovi.
+
+**Revisione:** agente distinto da chi ha scritto. Su `76fb27b` «da correggere»: cambiando via restava il civico vecchio. Corretto in `0af4c04`, con una prova nuova: **via libera**.
+
+**Test:** smoke locale 200/200, «Parte cloud saltata» in locale. Foto guardate a 360, 390 e 1366 px, solo Metro. Cinque ricerche vere su Photon con vie generiche. Non provato su un telefono vero.
+
+**Annotato e non corretto:** ritoccando la stessa via già salvata, «Via 25 Aprile 25» o «Via Roma snc» scritti nella casella della via lasciano il civico di prima; un civico scritto e poi seguito da un'altra via resta. Con un errore a metà fra cliente e appartamento, un indirizzo confermato a mano risulta `online` nel campo interno `source`, che nessuna schermata usa. I dati di esempio non hanno la virgola prima del civico: si leggono bene lo stesso.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

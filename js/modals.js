@@ -29,6 +29,7 @@ function openModal(id) {
 function closeModal(modal) {
   if (!modal) return;
   modal.hidden = true;
+  if (modal.querySelector('.apt-suggestions')) stopAddressSearch();
   const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
   if (!anyOpen) document.body.classList.remove('modal-open');
   if (lastFocused && document.contains(lastFocused)) {
@@ -83,7 +84,7 @@ function readyForTool(tool) {
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'new-payment', 'job-expense', 'job-payment', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -142,14 +143,16 @@ function readClientPhones() {
 
 function openClientModal(client) {
   rememberOpened(client);
+  stopAddressSearch();
   const form = $('#client-form');
   form.reset();
   $('#client-id').value = client ? client.id : '';
   $('#client-name').value = client ? client.name : '';
   renderClientPhoneRows(client ? clientPhones(client) : []);
   $('#client-email').value = client ? (client.email || '') : '';
-  $('#client-address').value = client ? (client.address || '') : '';
+  openAddress('client', splitClientAddress(client && client.address));
   $('#client-notes').value = client ? (client.notes || '') : '';
+  $('#client-home-field').hidden = !!client;
   $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
   openModal('client-modal');
 }
@@ -159,13 +162,15 @@ async function handleClientSubmit(event) {
 
   const phones = readClientPhones();
   const email = $('#client-email').value.trim();
+  const where = readAddress('client');
+  const opened = clientById($('#client-id').value);
   const client = {
     id: $('#client-id').value || null,
     name: $('#client-name').value.trim(),
     phone: phones[0] || '',
     phones,
     email,
-    address: $('#client-address').value.trim(),
+    address: addressUnchanged('client') && opened ? (opened.address || '') : joinClientAddress(where),
     notes: $('#client-notes').value.trim()
   };
 
@@ -179,14 +184,44 @@ async function handleClientSubmit(event) {
     return;
   }
 
+  if (!client.id && $('#client-home').checked && !client.address) {
+    toast('Scrivi l’indirizzo, oppure togli la spunta dell’appartamento.', 'error');
+    $('#client-address').focus();
+    return;
+  }
+
+  if (!(await checkAddress('client'))) return;
+
   const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
 
   try {
-    await Store.saveClient({ ...client, fromWindow: true });
+    const home = !client.id && client.address && $('#client-home').checked
+      ? { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('client') ? 'online' : 'manual' } : null;
+    const saved = await Store.saveClient({ ...client, fromWindow: true });
     closeModal($('#client-modal'));
+    if (home) {
+      try {
+        await Store.saveApartment({ ...home, client_id: saved.id });
+      } catch (err) {
+        /* Il cliente c'è già: si riprova solo l'appartamento, senza riscriverlo */
+        console.error(err);
+        renderCurrentView();
+        /* Intanto si sta già scrivendo altro: niente finestre sopra */
+        if (document.querySelector('.modal-backdrop:not([hidden])')) {
+          toast('Cliente aggiunto, ma l’appartamento no: aggiungilo dalla sua scheda.', 'error');
+          return;
+        }
+        openApartmentModal(null, saved.id);
+        /* Già scelto o confermato: non si chiede due volte */
+        writeAddress('apt', where);
+        addressPicks.apt = where;
+        toast('Cliente aggiunto, ma l’appartamento no: controlla e premi Salva.', 'error');
+        return;
+      }
+    }
     renderCurrentView();
-    toast(client.id ? 'Cliente aggiornato.' : 'Cliente aggiunto.', 'success');
+    toast(client.id ? 'Cliente aggiornato.' : (home ? 'Cliente e appartamento aggiunti.' : 'Cliente aggiunto.'), 'success');
   } catch (err) {
     console.error(err);
     toast(friendlyError(err), 'error');
@@ -568,24 +603,22 @@ function setLinkLocked(selectId, locked) {
   $('#' + selectId + '-fixed').hidden = !locked;
 }
 
-/* Lo stato con cui la finestra del lavoro è stata riempita */
-let jobStatusShown = '';
+let jobOpening = 0; // cambia a ogni apertura del modulo del lavoro
 
 function fillJobModal(job) {
+  jobOpening += 1;
   rememberOpened(job);
   const form = $('#job-form');
   form.reset();
 
   $('#job-id').value = job ? job.id : '';
   $('#job-title').value = job ? job.title : '';
-  $('#job-status').value = job ? job.status : 'Da iniziare';
-  jobStatusShown = $('#job-status').value;
   $('#job-notes').value = job ? (job.notes || '') : '';
-  fillClientSelect($('#job-client'), job ? job.client_id : '', 'Nessun cliente');
-  setLinkLocked('job-client', !!job);
-  fillApartmentSelect($('#job-apartment'), job ? job.client_id : '', job ? job.apartment_id : '');
-  /* Cliente fisso: qui "Prima scegli il cliente" non si potrebbe seguire */
-  if (job && !job.client_id) $('#job-apartment').options[0].textContent = 'Nessun cliente collegato';
+  $('#job-quote-id').value = '';
+  fillClientSelect($('#job-client'), job ? job.client_id : '', 'Scegli il cliente…');
+  /* Collegamento fisso: del lavoro già creato si legge solo il nome */
+  showJobClient(job);
+  fillJobApartment(job ? job.client_id : '', job ? job.apartment_id : '');
   renderJobInterventions(job ? job.id : '');
   jobPhotoStaging = job ? normalizePhotos(job.photos).map((p) => ({ ...p })) : [];
   renderJobPhotoStaging();
@@ -595,10 +628,10 @@ function fillJobModal(job) {
   $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
   const linkedQuote = job && job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
   const address = job ? interventionAddress(job) : '';
-  const phone = job ? clientPrimaryPhone(clientById(job.client_id)) : '';
   setModalTools('job-modal', job ? job.id : '', [
     address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
-    phone ? { href: phoneHref(phone), icon: 'phone', label: 'Chiama' } : null,
+    { action: 'job-expense', icon: 'package', label: 'Spesa' },
+    { action: 'job-payment', icon: 'euro', label: 'Pagamento' },
     { action: 'job-photo', icon: 'camera', label: 'Foto' },
     linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Preventivo' } : null,
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
@@ -606,22 +639,43 @@ function fillJobModal(job) {
   openAsCard('job-modal', job && job.id ? job : null);
 }
 
+/* Lavoro nuovo già scritto a cui manca solo l'appartamento (o il cliente) */
+function openPrefilledJob(from) {
+  openJobModal(null);
+  $('#job-title').value = from.title;
+  $('#job-notes').value = from.notes || '';
+  $('#job-quote-id').value = from.quote_id || '';
+  if (!clientById(from.client_id)) return;
+  $('#job-client').value = from.client_id;
+  if (from.quote_id) showJobClient(from);
+  fillJobApartment(from.client_id, '');
+}
+
+/* Con un lavoro (o un preventivo) il cliente è già deciso: solo il nome */
+function showJobClient(linked) {
+  $('#job-client-field').hidden = !!linked;
+  $('#job-client-line').hidden = !linked;
+  $('#job-client-line').innerHTML = linked ? jobClientLine(linked) : '';
+}
+
+/* L'appartamento del lavoro c'è sempre. Se il cliente ne ha uno solo si legge
+   il nome; l'elenco compare quando c'è da scegliere. */
+function fillJobApartment(clientId, selectedId) {
+  const list = clientApartments(clientId);
+  const only = list.length === 1 && (!selectedId || selectedId === list[0].id) ? list[0] : null;
+  const select = $('#job-apartment');
+  fillApartmentSelect(select, clientId, only ? only.id : selectedId);
+  select.options[0].textContent = 'Scegli l’appartamento…';
+  select.hidden = !list.length || !!only;
+  $('#job-apartment-field').hidden = !clientId;
+  $('#job-apartment-name').textContent = only ? apartmentName(only.id) : (list.length ? '' : 'Questo cliente non ha ancora un appartamento.');
+  $('#job-apartment-new').hidden = list.length > 0;
+  $('#job-apartment-new').dataset.id = clientId || '';
+}
+
 function openJobModal(job) {
   fillJobModal(job);
   openModal('job-modal');
-}
-
-/* Un intervento nuovo riapre il lavoro completato. Se lo si aggiunge dal
-   modulo in modifica, lo stato scritto lì sotto è vecchio e Salva rimetterebbe
-   "Completato": si aggiorna, ma solo se l'utente non lo ha cambiato. */
-function syncOpenJobStatus(job) {
-  const select = $('#job-status');
-  if (job.status === jobStatusShown || select.value !== jobStatusShown) return;
-  const modal = $('#job-modal');
-  const untouched = modalOpenedWith.get('job-modal') === modalValues(modal);
-  select.value = job.status;
-  jobStatusShown = job.status;
-  if (untouched) modalOpenedWith.set('job-modal', modalValues(modal));
 }
 
 async function handleJobSubmit(event) {
@@ -646,20 +700,34 @@ async function handleJobSubmit(event) {
   const existingJob = $('#job-id').value
     ? state.jobs.find((j) => j.id === $('#job-id').value)
     : null;
+  const clientId = existingJob ? existingJob.client_id : ($('#job-client').value || null);
   const job = {
     id: $('#job-id').value || null,
-    client_id: $('#job-client').value || null,
-    apartment_id: getSelectedApartmentId($('#job-client').value || null, '#job-apartment'),
+    client_id: clientId,
+    apartment_id: getSelectedApartmentId(clientId, '#job-apartment'),
     title: $('#job-title').value.trim(),
-    status: $('#job-status').value,
+    status: existingJob ? existingJob.status : 'Da iniziare',
     notes: $('#job-notes').value.trim(),
-    quote_id: existingJob ? (existingJob.quote_id || null) : null,
+    quote_id: existingJob ? (existingJob.quote_id || null) : ($('#job-quote-id').value || null),
     photos: jobPhotoStaging,
     work_date: existingJob ? (existingJob.work_date || null) : null
   };
 
   if (!job.title) {
     toast('Scrivi il titolo del lavoro.', 'error');
+    return;
+  }
+  if (!existingJob && !job.client_id) {
+    toast('Scegli il cliente del lavoro.', 'error');
+    return;
+  }
+  /* Un vecchio lavoro senza cliente non può avere un appartamento */
+  if (job.client_id && !job.apartment_id) {
+    toast(clientApartments(job.client_id).length ? 'Scegli l’appartamento del lavoro.' : 'Aggiungi l’appartamento del cliente, poi salva il lavoro.', 'error');
+    return;
+  }
+  if (!existingJob && jobFromQuote(job.quote_id)) {
+    toast('Questo preventivo ha già il suo lavoro.', 'error');
     return;
   }
 
@@ -763,23 +831,24 @@ function storeErrorText(err) {
   return friendlyError(err);
 }
 
-function openEntryModal(entry, presetKind) {
+function openEntryModal(entry, presetKind, job) {
   rememberOpened(entry);
   entryEditingId = entry ? entry.id : null;
   const normalized = entry ? normalizeEntry(entry) : null;
 
   const title = $('#entry-modal-title');
-  if (title) title.textContent = entry ? 'Modifica registrazione' : 'Nuova registrazione';
+  if (title) title.textContent = entry ? 'Modifica registrazione' : (job ? (presetKind === 'spesa' ? 'Spesa del lavoro' : 'Pagamento del lavoro') : 'Nuova registrazione');
   $('#entry-id').value = entry ? entry.id : '';
   $('#entry-kind').value = normalized ? normalized.kind : (presetKind === 'spesa' ? 'spesa' : 'entrata');
   $('#entry-amount').value = normalized ? String(normalized.amount) : '';
   $('#entry-date').value = normalized ? normalized.date : todayISO();
-  $('#entry-category').value = normalized ? normalized.category : '';
+  const payment = !!job && presetKind === 'entrata';
+  $('#entry-category').value = normalized ? normalized.category : (payment ? 'Pagamenti' : '');
   $('#entry-description').value = normalized ? normalized.description : '';
-  $('#entry-contact').value = normalized ? normalized.contact_name : '';
+  $('#entry-contact').value = normalized ? normalized.contact_name : (payment && clientById(job.client_id) ? clientName(job.client_id) : '');
   $('#entry-method').value = normalized ? normalized.method : 'Bonifico';
   $('#entry-notes').value = normalized ? normalized.notes : '';
-  fillJobSelect($('#entry-job'), normalized ? normalized.job_id : '', 'Nessun lavoro collegato');
+  fillJobSelect($('#entry-job'), normalized ? normalized.job_id : (job ? job.id : ''), 'Nessun lavoro collegato');
 
   const err = $('#entry-error');
   if (err) err.hidden = true;
@@ -1017,14 +1086,10 @@ function renderJobInterventions(jobId) {
   }
 
   box.innerHTML = list.map((i) => {
-    const chipCls = i.status === 'Completato' ? 'ok' : (i.status === 'In corso' ? 'wait' : '');
     return '<div class="payment-row row-open">' +
       '<span class="m-main"><span class="m-name">' + rowTitle(i.title || 'Intervento', 'edit-intervention', i.id) + '</span>' +
-      '<span class="m-meta">' + esc(fmtDate(i.date)) + (interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
-      '<span class="chip ' + chipCls + '">' + esc(i.status) + '</span>' +
-      '<span class="card-tools">' +
-        '<button type="button" class="btn small ghost" data-action="toggle-intervention" data-id="' + esc(i.id) + '">' + esc(interventionNextLabel(i.status)) + '</button>' +
-      '</span>' +
+      '<span class="m-meta">' + (i.status === 'Annullato' ? 'Senza data' : esc(fmtDate(i.date))) + (i.status !== 'Annullato' && interventionHours(i) ? ' · ' + esc(interventionHours(i)) : '') + (i.assigned_to ? ' · Assegnato a ' + esc(i.assigned_to) : '') + (i.notes ? ' · ' + esc(i.notes) : '') + '</span></span>' +
+      statusBadge(interventionPhase(i)) + ROW_GO +
     '</div>';
   }).join('');
 }
@@ -1048,7 +1113,6 @@ function openInterventionModal(intervention, preset) {
   $('#intervention-all-day').checked = !!normalized && normalized.all_day;
   $('#intervention-assigned').value = normalized ? normalized.assigned_to : '';
   syncInterventionAllDay();
-  $('#intervention-status').value = normalized ? normalized.status : 'Programmato';
   renderInterventionOverlap();
   $('#intervention-notes').value = normalized ? normalized.notes : '';
 
@@ -1057,12 +1121,37 @@ function openInterventionModal(intervention, preset) {
   const submit = $('#intervention-submit');
   if (submit) submit.disabled = false;
 
+  renderInterventionOutcome(intervention);
   setModalTools('intervention-modal', intervention ? intervention.id : '', [
-    { action: 'move-intervention', icon: 'calendar', label: 'Sposta' },
+    intervention && jobById(intervention.job_id) ? { action: 'edit-job', id: intervention.job_id, icon: 'briefcase', label: 'Lavoro' } : null,
+    { action: 'move-intervention', icon: 'calendar', label: intervention && intervention.status === 'Annullato' ? 'Programma' : 'Sposta' },
     { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' },
-    { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' }
+    intervention && intervention.status !== 'Annullato' ? { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' } : null
   ]);
   openModal('intervention-modal');
+}
+
+/* Com'è andata: completato o saltato. Quello annullato si programma di nuovo. */
+function renderInterventionOutcome(intervention) {
+  const box = $('#intervention-outcome');
+  box.hidden = !intervention;
+  if (!intervention) { box.innerHTML = ''; return; }
+  const button = (action, label, icon, cls) => '<button type="button" class="btn ' + cls + '" data-action="' + action + '" data-id="' + esc(intervention.id) + '">' + ICONS[icon] + ' ' + label + '</button>';
+  const phase = interventionPhase(intervention);
+  box.innerHTML = '<p>' + statusBadge(phase) + (interventionStarted(intervention) ? ' <strong>Com’è andata?</strong>' : '') + '</p>' +
+    (phase === 'Completato' ? button('undo-intervention', 'Torna indietro', 'clock', 'ghost')
+      : phase === 'Da programmare' ? button('move-intervention', 'Scegli il giorno', 'calendar', 'primary')
+        : button('complete-intervention', 'Completato', 'check', 'primary') + button('skip-intervention', 'Saltato', 'x', 'ghost'));
+}
+
+/* Lo stato con cui si salva: chi cambia data o ora a un intervento annullato
+   lo sta programmando di nuovo. */
+function interventionStatusToSave() {
+  const known = interventionEditingId && state.interventions.find((i) => i.id === interventionEditingId);
+  if (!known) return 'Programmato';
+  if (known.status !== 'Annullato') return known.status;
+  const { date, start_time: start } = normalizeIntervention(known);
+  return $('#intervention-date').value === date && ($('#intervention-time').value || null) === start ? 'Annullato' : 'Programmato';
 }
 
 /* Con "Tutto il giorno" le ore non servono e non si salvano. Vanno anche
@@ -1083,7 +1172,7 @@ function renderInterventionOverlap() {
     date: $('#intervention-date').value,
     start_time: allDay ? '' : $('#intervention-time').value,
     end_time: allDay ? '' : $('#intervention-end').value,
-    status: $('#intervention-status').value
+    status: interventionStatusToSave()
   });
   const lines = list.slice(0, 3).map((i) => {
     const job = jobById(i.job_id);
@@ -1132,7 +1221,7 @@ async function handleInterventionSubmit(event) {
     end_time: end || null,
     all_day: allDay,
     assigned_to: $('#intervention-assigned').value.trim(),
-    status: $('#intervention-status').value,
+    status: interventionStatusToSave(),
     notes: $('#intervention-notes').value.trim()
   };
 
@@ -1168,10 +1257,11 @@ function openMoveModal(intervention, repeat) {
   repeatDates = repeat ? [] : null;
   const start = interventionStart(intervention);
   const hours = interventionHours(intervention);
-  $('#move-title').textContent = repeat ? 'Ripeti nei giorni…' : 'Sposta intervento';
-  $('#move-what').textContent = (intervention.title || 'Intervento') + ' · ' + fmtDate(intervention.date) + (hours ? ', ' + hours.replace('Tutto', 'tutto') : '');
+  const unplanned = !repeat && intervention.status === 'Annullato';
+  $('#move-title').textContent = repeat ? 'Ripeti nei giorni…' : (unplanned ? 'Programma intervento' : 'Sposta intervento');
+  $('#move-what').textContent = (intervention.title || 'Intervento') + (unplanned ? '' : ' · ' + fmtDate(intervention.date) + (hours ? ', ' + hours.replace('Tutto', 'tutto') : ''));
   $('#move-date-label').textContent = repeat ? 'Aggiungi un giorno' : 'Nuova data *';
-  $('#move-date').value = repeat ? '' : String(intervention.date || '').slice(0, 10);
+  $('#move-date').value = repeat || unplanned ? '' : String(intervention.date || '').slice(0, 10);
   $('#move-date').required = !repeat;
   $('#move-time').value = start;
   $('#move-time-field').hidden = repeat || !!intervention.all_day;
@@ -1197,7 +1287,7 @@ function renderMoveModal() {
       '<button type="button" class="icon-btn" data-remove-day="' + esc(day) + '" aria-label="Togli ' + esc(fmtDate(day)) + '">' + ICONS.x + '</button></li>').join('');
     $('#move-submit').textContent = repeatDates.length ? 'Crea ' + repeatDates.length + (repeatDates.length === 1 ? ' intervento' : ' interventi') : 'Scegli i giorni';
   } else {
-    $('#move-submit').textContent = 'Sposta';
+    $('#move-submit').textContent = item.status === 'Annullato' ? 'Programma' : 'Sposta';
   }
   const days = repeatDates || [$('#move-date').value];
   const found = days.flatMap((day) => {
@@ -1246,6 +1336,8 @@ async function handleMoveSubmit(event) {
   else if ($('#move-date').value < '2000-01-01') { moveError('Controlla l’anno.'); return; }
   else if (interventionStart(item) && !item.all_day && !$('#move-time').value) { moveError('Scrivi il nuovo inizio.'); return; }
   const moved = repeatDates ? null : movedIntervention(item, $('#move-date').value, $('#move-time').value);
+  /* Un giorno nuovo vuol dire che è di nuovo in programma; uno completato resta tale */
+  if (moved && moved.status !== 'Completato') moved.status = 'Programmato';
   if (!repeatDates && !moved) { moveError('Così finirebbe dopo mezzanotte: scegli un’ora prima.'); return; }
 
   const count = repeatDates ? repeatDates.length : 0;
@@ -1280,263 +1372,38 @@ function refreshInterventions() {
 }
 
 /* ---------- Appartamenti del cliente ---------- */
-let aptSearchResults = [];
-let aptSearchTimer = null;
-
-function apartmentBadge(apartment) {
-  return apartment && apartment.verified
-    ? '<span class="badge badge-green">Verificato online</span>'
-    : '<span class="badge badge-gray">Non verificato</span>';
-}
-
-function setApartmentStatus(mode) {
-  const el = $('#apt-verified-status');
-  if (!el) return;
-
-  if (mode === 'verified') {
-    el.textContent = '✓ Indirizzo trovato online: verificato.';
-    el.className = 'apt-status success';
-    el.hidden = false;
-  } else if (mode === 'manual') {
-    el.textContent = 'Indirizzo inserito a mano: non verificato.';
-    el.className = 'apt-status manual';
-    el.hidden = false;
-  } else {
-    el.textContent = '';
-    el.className = 'apt-status';
-    el.hidden = true;
-  }
-}
-
-function markApartmentManual() {
-  const verified = $('#apt-verified');
-  if (verified) verified.value = '0';
-  const source = $('#apt-source');
-  if (source) source.value = 'manual';
-  const lat = $('#apt-lat');
-  if (lat) lat.value = '';
-  const lng = $('#apt-lng');
-  if (lng) lng.value = '';
-  setApartmentStatus('manual');
-}
 
 function openApartmentModal(apartment, presetClientId) {
   rememberOpened(apartment);
   const form = $('#apartment-form');
   if (!form) return;
   form.reset();
-  aptSearchResults = [];
-
-  const suggestions = $('#apt-suggestions');
-  if (suggestions) suggestions.innerHTML = '';
-  const searchInput = $('#apt-search');
-  if (searchInput) searchInput.value = '';
+  stopAddressSearch();
 
   $('#apartment-id').value = apartment ? apartment.id : '';
   $('#apartment-client-id').value = apartment
     ? apartment.client_id
     : (presetClientId || state.selectedClientId || '');
   $('#apt-label').value = apartment ? (apartment.label || '') : '';
-  $('#apt-address').value = apartment ? (apartment.address || '') : '';
-  $('#apt-city').value = apartment ? (apartment.city || '') : '';
-  $('#apt-postal').value = apartment ? (apartment.postal_code || '') : '';
+  openAddress('apt', apartment ? { ...splitRoad(apartment.address), city: apartment.city, postal: apartment.postal_code } : {});
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
-  $('#apt-lat').value = apartment && apartment.lat != null ? String(apartment.lat) : '';
-  $('#apt-lng').value = apartment && apartment.lng != null ? String(apartment.lng) : '';
-
-  const verified = !!(apartment && apartment.verified);
-  $('#apt-verified').value = verified ? '1' : '0';
-  $('#apt-source').value = apartment ? (apartment.source || '') : '';
-  setApartmentStatus(verified ? 'verified' : (apartment ? 'manual' : 'none'));
-
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
   setModalTools('apartment-modal', apartment ? apartment.id : '', []);
   openModal('apartment-modal');
 }
 
-function applyApartmentResult(result) {
-  if (!result) return;
-
-  const addr = result.address || {};
-  const street = [addr.road || '', addr.house_number || ''].join(' ').trim();
-  const city = addr.city || addr.town || addr.village || addr.municipality || '';
-  const postal = addr.postcode || '';
-
-  if (street) {
-    $('#apt-address').value = street;
-  } else if (result.display_name) {
-    $('#apt-address').value = String(result.display_name).split(',').slice(0, 2).join(',').trim();
-  }
-  if (city) $('#apt-city').value = city;
-  if (postal) $('#apt-postal').value = postal;
-
-  $('#apt-lat').value = result.lat != null ? String(result.lat) : '';
-  $('#apt-lng').value = result.lon != null ? String(result.lon) : '';
-  $('#apt-verified').value = '1';
-  $('#apt-source').value = 'online';
-
-  const label = $('#apt-label');
-  if (label && !label.value.trim()) {
-    label.value = [street, city].filter(Boolean).join(', ');
-  }
-
-  setApartmentStatus('verified');
-  const suggestions = $('#apt-suggestions');
-  if (suggestions) suggestions.innerHTML = '';
-  toast('Indirizzo verificato online.', 'success');
-}
-
-/* Photon (Komoot) usa gli stessi dati OpenStreetMap ma trova meglio
-   anche parole incompiute o senza città (es. “Vico San Donato” ->
-   “Vico di San Donato” a Genova). Traduciamo ogni suo risultato
-   nella stessa forma dei risultati Nominatim. */
-function photonFeatureToResult(feature) {
-  if (!feature || !feature.geometry || !Array.isArray(feature.geometry.coordinates)) return null;
-  const p = feature.properties || {};
-  if (p.countrycode && p.countrycode !== 'IT') return null;
-
-  const road = p.street || p.name || '';
-  const parts = [road, p.housenumber || '', p.street ? (p.name || '') : '', p.city || '', p.postcode || '', p.country || '']
-    .map((s) => String(s).trim())
-    .filter(Boolean);
-  const seenParts = new Set();
-  const displayName = parts.filter((s) => {
-    const key = s.toLowerCase();
-    if (seenParts.has(key)) return false;
-    seenParts.add(key);
-    return true;
-  }).join(', ');
-
-  const osmTypes = { N: 'node', W: 'way', R: 'relation' };
-  return {
-    lat: String(feature.geometry.coordinates[1]),
-    lon: String(feature.geometry.coordinates[0]),
-    display_name: displayName,
-    osm_type: osmTypes[p.osm_type] || '',
-    osm_id: p.osm_id || '',
-    address: {
-      road,
-      house_number: p.housenumber || '',
-      city: p.city || '',
-      postcode: p.postcode || ''
-    }
-  };
-}
-
-function apartmentResultKey(result) {
-  return result && result.osm_id ? (result.osm_type || '') + '/' + result.osm_id : '';
-}
-
-/* Indirizzi dei motori di ricerca indirizzi: unici punti da toccare
-   se un servizio cambia o si aggiunge un terzo motore. */
-const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
-const PHOTON_SEARCH_URL = 'https://photon.komoot.io/api/';
-
-async function fetchApartmentsNominatim(query) {
-  const url = NOMINATIM_SEARCH_URL + '?format=jsonv2&addressdetails=1&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-
-  const data = await response.json();
-  const results = (Array.isArray(data) ? data : []).filter((r) =>
-    r.class !== 'boundary' && r.category !== 'boundary'
-  );
-  results.sort((a, b) => {
-    const aScore = a.address && a.address.house_number ? 0 : 1;
-    const bScore = b.address && b.address.house_number ? 0 : 1;
-    return aScore - bScore;
-  });
-  return results;
-}
-
-async function fetchApartmentsPhoton(query) {
-  const url = PHOTON_SEARCH_URL + '?q=' + encodeURIComponent(query) + '&limit=6';
-  const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-
-  const data = await response.json();
-  return (data && Array.isArray(data.features) ? data.features : [])
-    .map(photonFeatureToResult)
-    .filter(Boolean);
-}
-
-async function searchApartmentsOnline(queryRaw) {
-  const query = String(queryRaw || '').trim();
-  const box = $('#apt-suggestions');
-  const btn = $('#btn-apt-search');
-
-  if (query.length < 4) {
-    if (box) {
-      box.innerHTML = '<p class="apt-suggest-msg">Scrivi almeno qualche parola dell’indirizzo (via e numero, meglio con la città).</p>';
-    }
-    return;
-  }
-
-  if (btn) btn.disabled = true;
-  if (box) box.innerHTML = '<p class="apt-suggest-msg">Cerco online…</p>';
-
-  try {
-    // Due motori gratuiti in parallelo: se uno non risponde, vale l'altro.
-    const [nominatim, photon] = await Promise.allSettled([
-      fetchApartmentsNominatim(query),
-      fetchApartmentsPhoton(query)
-    ]);
-    if (nominatim.status === 'rejected' && photon.status === 'rejected') {
-      throw nominatim.reason || new Error('Ricerca non riuscita');
-    }
-
-    const results = nominatim.status === 'fulfilled' ? nominatim.value.slice() : [];
-    const seen = new Set(results.map(apartmentResultKey).filter(Boolean));
-    if (photon.status === 'fulfilled') {
-      photon.value.forEach((r) => {
-        const key = apartmentResultKey(r);
-        if (key && seen.has(key)) return;
-        if (key) seen.add(key);
-        results.push(r);
-      });
-    }
-    aptSearchResults = results.slice(0, 8);
-
-    if (!box) return;
-
-    if (!aptSearchResults.length) {
-      box.innerHTML = '<p class="apt-suggest-msg">Nessun indirizzo trovato online. Prova a scrivere anche la città (es. “Vico San Donato, Genova”), oppure salva a mano qui sotto (risulterà non verificato).</p>';
-      return;
-    }
-
-    box.innerHTML = aptSearchResults.map((r, i) => {
-      const a = r.address || {};
-      const street = [a.road || '', a.house_number || ''].join(' ').trim();
-      const title = street || String(r.display_name || '').split(',').slice(0, 2).join(',').trim();
-      return '<button type="button" class="apt-result" data-apt-result="' + i + '">' +
-        '<strong>' + esc(title) + '</strong>' +
-        '<span>' + esc(r.display_name || '') + '</span>' +
-      '</button>';
-    }).join('');
-  } catch (err) {
-    console.error(err);
-    if (box) {
-      box.innerHTML = '<p class="apt-suggest-msg">Ricerca non riuscita (connessione?). Puoi comunque scrivere l’indirizzo a mano qui sotto.</p>';
-    }
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
 async function handleApartmentSubmit(event) {
   event.preventDefault();
 
+  const where = readAddress('apt');
+  const opened = addressUnchanged('apt') ? apartmentById($('#apartment-id').value) : null;
   const apartment = {
     id: $('#apartment-id').value || null,
     client_id: $('#apartment-client-id').value || state.selectedClientId || null,
     label: $('#apt-label').value,
-    address: $('#apt-address').value,
-    city: $('#apt-city').value,
-    postal_code: $('#apt-postal').value,
-    lat: $('#apt-lat').value,
-    lng: $('#apt-lng').value,
-    verified: $('#apt-verified').value === '1',
-    source: $('#apt-source').value || ($('#apt-verified').value === '1' ? 'online' : 'manual'),
+    ...(opened
+      ? { address: opened.address, city: opened.city, postal_code: opened.postal_code, lat: opened.lat, lng: opened.lng, verified: opened.verified, source: opened.source }
+      : { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('apt') ? 'online' : 'manual' }),
     notes: $('#apt-notes').value
   };
 
@@ -1544,25 +1411,25 @@ async function handleApartmentSubmit(event) {
     toast('Cliente non collegato: riapri la finestra dalla scheda del cliente.', 'error');
     return;
   }
-  if (!apartment.address.trim()) {
-    toast('Scrivi l’indirizzo dell’appartamento (o cercalo online).', 'error');
+  if (!apartment.address) {
+    toast('Scrivi la via e toccala nell’elenco.', 'error');
     $('#apt-address').focus();
     return;
   }
+  if (!(await checkAddress('apt'))) return;
 
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
 
+  const opening = jobOpening;
+
   try {
-    await Store.saveApartment({ ...apartment, fromWindow: true });
+    const added = await Store.saveApartment({ ...apartment, fromWindow: true });
     closeModal($('#apartment-modal'));
     renderCurrentView();
-    toast(
-      apartment.verified
-        ? 'Appartamento salvato e verificato online.'
-        : 'Appartamento salvato.',
-      'success'
-    );
+    /* Aggiunto mentre si scrive un lavoro: è già scelto, ma solo in quel lavoro */
+    if (!apartment.id && opening === jobOpening && !$('#job-modal').hidden && $('#job-client').value === added.client_id) fillJobApartment(added.client_id, added.id);
+    toast('Appartamento salvato.', 'success');
   } catch (err) {
     console.error(err);
     toast(friendlyError(err), 'error');

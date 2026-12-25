@@ -7,6 +7,17 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Interventi senza "Inizia"**: all'ora prevista iniziano da soli. Dalla scheda si
+  dice "Completato" o "Saltato"; uno annullato resta in Oggi, "Da programmare".
+- **Stato del lavoro automatico**: Da iniziare, Programmato, In corso; "Chiuso" si
+  sceglie dalla scheda. Tolte le tendine degli stati di lavori e interventi.
+- **Indirizzi scelti da un elenco di vie vere**, per clienti e appartamenti; il numero
+  civico ha la sua casella. Se la via non è nell'elenco iDesk chiede conferma. Tolta
+  la scritta "Verificato".
+- **Lavoro sempre con cliente e appartamento**; nella sua scheda i pulsanti "Spesa" e
+  "Pagamento", con chiamata e WhatsApp accanto al nome del cliente.
+- Un nuovo cliente può avere subito il suo indirizzo come appartamento.
+- **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
 - **Archivio privato di foto e documenti, solo database** (passo 0.7a). Nell'app non si
   vede ancora niente.
 - **Calendario del telefono** (passo 2.6): un intervento, o tutta la settimana, in un

@@ -285,7 +285,7 @@ molto di più di un indirizzo generico.
 | “La cancellazione automatica non è ancora attiva” | Migrazione §1 non eseguita |
 | “Funzione appartamenti non ancora attiva” in scheda cliente | Migrazione tabella appartamenti (§1) non eseguita |
 | Tendina appartamento “collegamento non attivo” | Migrazione collegamento (§1) non eseguita |
-| Nessun risultato nella ricerca appartamento | Indirizzo troppo generico: aggiungi numero civico e città |
+| Nessun risultato nella ricerca appartamento | Via scritta male o troppo generica: aggiungi la città |
 | Il link email porta a errore | Redirect URLs §2 incomplete |
 | Flussi «URL recupero password» / «Controllo backup» con errore 403 | Al token mancano i permessi della sezione 1 (`auth_config_read`/`auth_config_write`, `backups_read`) |
 | La scheda “Crea account” non compare | `allowPublicSignup: false` in `js/config.js` |

@@ -233,8 +233,9 @@ debito man mano che funzioni e pagine crescevano.
   (`css/`, `js/`, `index.html`, `manifest.json`, `icons/`) senza toccare
   `service-worker.js`, il controllo su GitHub fallisce.
 - **Costanti per gli indirizzi esterni (fatto):** gli URL dei motori di
-  ricerca indirizzi vivono in due costanti in `js/app.js`
-  (`NOMINATIM_SEARCH_URL`, `PHOTON_SEARCH_URL`).
+  ricerca indirizzi vivono in costanti. Dal 25 dicembre 2026 resta solo
+  `PHOTON_SEARCH_URL` in `js/indirizzi.js`: la ricerca è automatica e
+  Nominatim non la permette a ogni lettera.
 - **Soglie di split da rispettare prima di nuove funzioni:**
   - `js/app.js` oltre ~3.500 righe (o prima di una nuova area grossa):
     spezzare in file classici per sezione (aiuti/stato, `Store`, auth,

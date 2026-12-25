@@ -33,6 +33,7 @@ Gli script sono caricati in quest'ordine:
 <script src="js/render.js"></script>
 <script src="js/home.js"></script>
 <script src="js/schede.js"></script>
+<script src="js/indirizzi.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
@@ -78,7 +79,7 @@ Gli script sono caricati in quest'ordine:
 | Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
 | Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
-| Indirizzi online | `searchApartmentsOnline`, `fetchApartmentsNominatim`, `fetchApartmentsPhoton`, `photonFeatureToResult`, `applyApartmentResult` | Cerca appartamenti su Nominatim + Photon, unisce e applica il risultato scelto |
+| Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `pickAddress`, `openAddress`, `checkAddress`, `splitRoad` | Vie vere da Photon per appartamento e cliente; civico in una casella sua; conferma se la via non è dell'elenco |
 | Azioni | `handleAction` | Smista i `data-action` |
 | Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |
 | Eventi | `onDocumentClick`, `onDocumentInput`, `onDocumentChange`, `bindEvents` | Delegazione eventi |

@@ -9,7 +9,7 @@
 .modal form.reading > :not(.modal-view, .modal-tools, .view-actions) { display: none; }
 .modal-view { display: grid; gap: 14px; }
 .modal-view:empty { display: none; }
-.reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); border-bottom: 0; padding-bottom: 0; }
+.reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); border-bottom: 0; padding-bottom: 0; }
 .reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
 .view-actions .btn { min-height: 48px; }
 .view-actions .btn.primary { flex: 1 1 0; }
@@ -111,7 +111,7 @@ body:has(.update-banner:not([hidden])) .content::after { content: ''; display: b
 .cal-day-hours .cal-hours { display: block; position: relative; height: calc(var(--span) * var(--hour)); background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
 .cal-one-day .cal-day-row {
   display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 8px; min-width: 0;
-  padding: 0 6px 0 10px; border: 0; border-radius: var(--radius-sm); background: var(--info-soft); color: var(--info);
+  padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: var(--info-soft); color: var(--info);
 }
 .cal-one-day .cal-day-row.done { background: var(--green-soft); color: var(--green); }
 .cal-one-day .cal-day-row.now { background: var(--amber-soft); color: var(--amber); }
@@ -126,7 +126,6 @@ body:has(.update-banner:not([hidden])) .content::after { content: ''; display: b
 .cal-one-day .m-meta { color: inherit; min-height: 0; overflow: hidden; }
 /* Solo righe intere: una riga tagliata a metà non si legge */
 .cal-day-hours .m-meta { max-height: round(down, calc(var(--len) * var(--hour) - 40px), 1lh); }
-.cal-one-day .card-tools { flex: none; margin: 0; padding: 4px 0; flex-wrap: nowrap; align-items: center; }
 .cal-day-hours .cal-short .m-main { min-height: 0; padding: 0; justify-content: center; }
 /* Sotto l'ora: titolo e orario su una riga sola */
 @media (min-width: 960px) {
@@ -134,16 +133,8 @@ body:has(.update-banner:not([hidden])) .content::after { content: ''; display: b
   .cal-day-hours .cal-short .m-name { flex: 0 1 auto; min-width: 0; }
   .cal-day-hours .cal-short .m-meta { flex: 1 1 0; min-width: 0; max-height: none; white-space: nowrap; text-overflow: ellipsis; }
 }
-/* Da tre insieme il titolo ha bisogno di tutto lo spazio: i pulsanti sono nella scheda */
-.cal-day-hours .cal-third .card-tools { display: none; }
-.cal-day-hours .cal-short .card-tools { padding: 0; }
-.cal-day-hours .cal-short .btn.small { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
-.cal-day-hours .cal-short .link-btn { display: none; }
 @media (max-width: 959px) {
   .cal-day-hours { --hour: 96px; grid-template-columns: 44px minmax(0, 1fr); }
-  .cal-one-day .card-tools { flex-direction: column; gap: 0; align-items: stretch; padding: 2px 0; }
-  .cal-day-hours .cal-half .card-tools { display: none; }
-  .cal-day-hours .cal-short .btn.small { min-height: 44px; }
   .cal-day-hours .cal-short .m-meta { display: block; max-height: none; white-space: nowrap; text-overflow: ellipsis; }
   /* Mese: sul telefono un pallino per intervento, il giorno si apre toccandolo */
   .calendar-grid .cal-day { flex-flow: row wrap; align-content: flex-start; }
@@ -153,6 +144,19 @@ body:has(.update-banner:not([hidden])) .content::after { content: ''; display: b
   .calendar-grid .cal-ev.now { background: var(--primary); }
   .calendar-grid .cal-ev.late { background: var(--red); }
 }
+
+/* Il cliente nella scheda del lavoro */
+.client-line { display: flex; align-items: center; gap: 8px; }
+.client-line p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.client-line .row-sub { display: block; }
+.client-line .btn { flex: none; width: 48px; min-height: 48px; padding: 0; }
+form > .client-line, #job-client-line { margin-bottom: 16px; }
+
+/* Com'è andata un intervento */
+.outcome { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.outcome[hidden] { display: none; }
+.outcome > p { flex: 1 0 100%; margin: 0; }
+.outcome .btn { flex: 1 1 140px; min-height: 48px; }
 
 .overlap-note { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-weight: 600; overflow-wrap: anywhere; }
 

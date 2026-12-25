@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- Cosa può caricare e contattare la pagina (SIC-12). Un servizio esterno
        nuovo va aggiunto qui, apposta. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://brnmxombgeaxcdtubfcr.supabase.co; font-src 'self'; connect-src 'self' https://brnmxombgeaxcdtubfcr.supabase.co wss://brnmxombgeaxcdtubfcr.supabase.co https://nominatim.openstreetmap.org https://photon.komoot.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://brnmxombgeaxcdtubfcr.supabase.co; font-src 'self'; connect-src 'self' https://brnmxombgeaxcdtubfcr.supabase.co wss://brnmxombgeaxcdtubfcr.supabase.co https://photon.komoot.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F3F4F6">
   <meta name="description" content="iDesk: clienti, preventivi e lavori per artigiani. Funziona su PC e telefono, anche installata come app.">
@@ -84,7 +84,6 @@
           <span class="avatar" id="side-avatar">i</span>
           <div class="user-meta">
             <span id="side-user-name">—</span>
-            <span class="mode-tag" id="side-mode">Dati sincronizzati online</span>
           </div>
         </div>
         <button type="button" class="icon-btn" id="btn-logout" title="Esci" aria-label="Esci">
@@ -158,6 +157,7 @@
               <section class="panel" id="today-todo" hidden>
                 <div class="panel-top"><h3>Da sistemare</h3></div>
                 <div id="today-late" hidden></div>
+                <div id="today-unplanned" hidden></div>
                 <div class="reminder-box" id="quote-reminders" hidden></div>
               </section>
 
@@ -270,8 +270,9 @@
             <div class="chips" id="job-filters">
               <button type="button" class="chip active" data-filter="all">Tutti</button>
               <button type="button" class="chip" data-filter="Da iniziare">Da iniziare</button>
+              <button type="button" class="chip" data-filter="Programmato">Programmato</button>
               <button type="button" class="chip" data-filter="In corso">In corso</button>
-              <button type="button" class="chip" data-filter="Completato">Completato</button>
+              <button type="button" class="chip" data-filter="Chiuso">Chiuso</button>
             </div>
             <span class="count-pill" id="job-count"></span>
           </div>
@@ -671,8 +672,27 @@
           <input id="client-email" type="email" placeholder="Es. nome@email.it" autocomplete="email" inputmode="email">
         </div>
         <div class="field">
-          <label for="client-address">Indirizzo</label>
-          <input id="client-address" type="text" placeholder="Via, numero, città" autocomplete="street-address">
+          <label for="client-address">Via</label>
+          <input id="client-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
+          <div id="client-suggestions" class="apt-suggestions" aria-live="polite"></div>
+          <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
+        </div>
+        <div class="field">
+          <label for="client-number">Numero civico</label>
+          <input id="client-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="client-city">Città</label>
+            <input id="client-city" type="text" maxlength="80" placeholder="Es. Milano" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="client-postal">CAP</label>
+            <input id="client-postal" type="text" maxlength="5" inputmode="numeric" placeholder="Es. 20121" autocomplete="off">
+          </div>
+        </div>
+        <div class="field" id="client-home-field">
+          <label class="check-row" for="client-home"><input id="client-home" type="checkbox"> Salva l’indirizzo anche come suo appartamento</label>
         </div>
         <div class="field">
           <label for="client-notes">Note</label>
@@ -777,28 +797,23 @@
           <label for="job-title">Titolo del lavoro *</label>
           <input id="job-title" type="text" placeholder="Es. Riparazione tapparella camera" required>
         </div>
-        <div class="field">
-          <label for="job-client">Cliente</label>
-          <select id="job-client" aria-describedby="job-client-fixed"></select>
-          <p id="job-client-fixed" class="muted small" hidden>Il cliente di un lavoro non si cambia. Se è sbagliato, elimina il lavoro e rifallo.</p>
+        <input type="hidden" id="job-quote-id">
+        <div class="field" id="job-client-field">
+          <label for="job-client">Cliente *</label>
+          <select id="job-client"></select>
         </div>
-        <div class="field">
-          <label for="job-apartment">Appartamento (se serve)</label>
+        <div id="job-client-line" hidden></div>
+        <div class="field" id="job-apartment-field">
+          <label for="job-apartment">Appartamento *</label>
+          <p id="job-apartment-name" class="view-name"></p>
           <select id="job-apartment"></select>
-        </div>
-        <div class="field">
-          <label for="job-status">Avanzamento</label>
-          <select id="job-status">
-            <option value="Da iniziare">Da iniziare</option>
-            <option value="In corso">In corso</option>
-            <option value="Completato">Completato</option>
-          </select>
+          <button type="button" class="btn ghost" id="job-apartment-new" data-action="new-apartment-for-client">Aggiungi appartamento</button>
         </div>
         <div class="field">
           <label>Interventi programmati</label>
           <div id="job-interventions-list" class="mini-list"></div>
           <button type="button" class="btn ghost" id="add-intervention-btn" data-action="new-intervention" data-id="">+ Nuovo intervento</button>
-          <p class="muted small">Sopralluoghi, consegne e ritorni: programma, completa e riapri ogni passaggio.</p>
+          <p class="muted small">Sopralluoghi, consegne e ritorni: programma ogni passaggio, poi aprilo per dire com’è andata.</p>
         </div>
         <div class="field">
           <label for="job-notes">Note</label>
@@ -1044,6 +1059,7 @@
       </div>
       <form id="intervention-form">
         <input type="hidden" id="intervention-id">
+        <div id="intervention-outcome" class="outcome" hidden></div>
         <div class="modal-tools" hidden></div>
         <div class="field">
           <label for="intervention-job">Lavoro *</label>
@@ -1071,15 +1087,6 @@
         </div>
         <p class="overlap-note" id="intervention-overlap" role="status" hidden></p>
         <div class="field">
-          <label for="intervention-status">Stato</label>
-          <select id="intervention-status">
-            <option value="Programmato">Programmato</option>
-            <option value="In corso">In corso</option>
-            <option value="Completato">Completato</option>
-            <option value="Annullato">Annullato</option>
-          </select>
-        </div>
-        <div class="field">
           <label for="intervention-assigned">Assegnato a (facoltativo)</label>
           <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
         </div>
@@ -1093,6 +1100,21 @@
           <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= INTERVENTO SALTATO ================= -->
+  <div class="modal-backdrop" id="skip-modal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="skip-title">
+      <div class="modal-head">
+        <h2 id="skip-title">Intervento saltato</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <p id="skip-what" class="muted"></p>
+      <div class="outcome">
+        <button type="button" class="btn primary" data-action="move-intervention"><span data-icon="calendar"></span> Spostalo a un altro giorno</button>
+        <button type="button" class="btn ghost" data-action="cancel-intervention"><span data-icon="x"></span> Annullalo, è da programmare</button>
+      </div>
     </div>
   </div>
 
@@ -1222,40 +1244,30 @@
       <form id="apartment-form" novalidate>
         <input type="hidden" id="apartment-id">
         <input type="hidden" id="apartment-client-id">
-        <input type="hidden" id="apt-lat">
-        <input type="hidden" id="apt-lng">
-        <input type="hidden" id="apt-verified" value="0">
-        <input type="hidden" id="apt-source" value="">
 
         <div class="field">
-          <label for="apt-label">Nome appartamento</label>
-          <input id="apt-label" type="text" placeholder="Es. Casa in Via Roma, ufficio, secondo appartamento…">
+          <label for="apt-address">Via *</label>
+          <input id="apt-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
+          <div id="apt-suggestions" class="apt-suggestions" aria-live="polite"></div>
+          <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
         </div>
-
         <div class="field">
-          <label for="apt-search">Cerca l'indirizzo online</label>
-          <div class="apt-search-row">
-            <input id="apt-search" type="search" placeholder="Es. Via Roma 1 Milano" aria-label="Cerca indirizzo online">
-            <button type="button" class="btn ghost" id="btn-apt-search">Cerca online</button>
-          </div>
-          <div id="apt-suggestions" class="apt-suggestions"></div>
-          <p class="muted small">Motori di ricerca indirizzi: OpenStreetMap e Photon. Se l'indirizzo esiste, lo trovi nella lista: tocclaimelo e risulta “verificato”. La ricerca invia il testo scritto a quei servizi.</p>
-          <p id="apt-verified-status" class="apt-status" hidden></p>
-        </div>
-
-        <div class="field">
-          <label for="apt-address">Indirizzo *</label>
-          <input id="apt-address" type="text" placeholder="Via e numero civico">
+          <label for="apt-number">Numero civico *</label>
+          <input id="apt-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
         </div>
         <div class="form-grid">
           <div class="field">
-            <label for="apt-city">Città</label>
+            <label for="apt-city">Città *</label>
             <input id="apt-city" type="text" placeholder="Es. Milano" autocomplete="address-level2">
           </div>
           <div class="field">
             <label for="apt-postal">CAP</label>
             <input id="apt-postal" type="text" inputmode="numeric" placeholder="Es. 20121">
           </div>
+        </div>
+        <div class="field">
+          <label for="apt-label">Etichetta appartamento</label>
+          <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
         </div>
         <div class="field">
           <label for="apt-notes">Note</label>
@@ -1306,6 +1318,7 @@
   <script src="js/render.js"></script>
   <script src="js/home.js"></script>
   <script src="js/schede.js"></script>
+  <script src="js/indirizzi.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>
