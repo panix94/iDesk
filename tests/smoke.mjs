@@ -3495,7 +3495,7 @@ async function run() {
       const noPostal = splitClientAddress(joinClientAddress({ address, number, city: 'Reggio Emilia', postal: '' }));
       if ([back, whole, noPostal].some((p) => p.address !== address || p.number !== number) || whole.city !== "L'Aquila" || whole.postal !== '67100' || noPostal.city !== 'Reggio Emilia' || noPostal.postal) wrong.push(address + ' ' + number);
     }
-    for (const [text, address, number] of [['Via Roma 12', 'Via Roma', '12'], ['Via dei 1000', 'Via dei 1000', ''], ['Via 25 Aprile', 'Via 25 Aprile', ''], ['Via Roma, snc', 'Via Roma', 'snc'], ['Via Roma', 'Via Roma', ''], ['', '', '']]) {
+    for (const [text, address, number] of [['Via Roma 12', 'Via Roma', '12'], ['Via dei 1000', 'Via dei 1000', ''], ['Via 25 Aprile', 'Via 25 Aprile', ''], ['Via Roma, snc', 'Via Roma', 'snc'], ['Via Roma', 'Via Roma', ''], ['Via Roma 12, scala B', 'Via Roma 12, scala B', ''], ['', '', '']]) {
       const p = splitClientAddress(text);
       if (p.address !== address || p.number !== number || p.city) wrong.push('vecchio ' + text);
     }
@@ -3534,6 +3534,32 @@ async function run() {
     await wait(500);
     return out;
   })()`);
+  const roadChanged = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const wrong = [];
+    const base = { ...state.apartments[0], city: 'Milano', postal_code: '20121' };
+    /* [salvato, scritto, via toccata, civico atteso: vuoto = va riscritto] */
+    for (const [saved, typed, road, want] of [['Via Roma, 12', 'Via Verdi 5 Milano', 'Via Verdi', ''], ['Via Roma, 12', 'Via Roma 15', 'Via Roma', ''], ['Via Roma, 12', 'Via Verdi', 'Via Verdi', ''],
+      ['Via Roma 12 int 3', 'Via Roma 12 int', 'Via Roma', ''], ['Strada Statale 16', 'Strada Statale', 'Strada Statale 16', ''], ['Via Roma, 12', 'Via Rom', 'Via Roma', '12']]) {
+      openApartmentModal({ ...base, address: saved });
+      window.__setAnswer([window.__feature({ name: road, city: 'Milano', postcode: '20121' })]);
+      await window.__typeAddress('#apt-address', typed);
+      q('#apt-suggestions .apt-result').click();
+      q('#apartment-form').requestSubmit();
+      await wait(50);
+      if (want ? q('#apt-number').value !== want : q('#apt-number').value !== '' || q('#apartment-modal').hidden) wrong.push(saved + ' > ' + road + ': ' + q('#apt-number').value);
+      await wait(want ? 500 : 0);
+      closeModal(q('#apartment-modal'));
+    }
+    openApartmentModal(apartmentById(base.id));
+    writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    q('#apartment-form').requestSubmit();
+    if (!q('#confirm-modal').hidden) q('#confirm-ok').click();
+    await wait(500);
+    return wrong.join(' | ');
+  })()`);
+  check('Cambiando via il civico di prima non resta: va riscritto', roadChanged === '', String(roadChanged));
   check('Via scelta dall’elenco salvata senza domande; un indirizzo vecchio non cambia se non lo si tocca',
     Object.values(listApartment).every((v) => v === true), JSON.stringify(listApartment));
 
