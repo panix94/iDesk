@@ -129,6 +129,15 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'new-job-for-apartment') {
+    const apartment = apartmentById(id);
+    if (!apartment) return;
+    openJobModal(null);
+    $('#job-client').value = apartment.client_id;
+    fillJobApartment(apartment.client_id, apartment.id);
+    return;
+  }
+
   if (action === 'new-job-for-client') {
     openJobModal(null);
     const sel = $('#job-client');
@@ -340,7 +349,7 @@ async function handleAction(action, id) {
   if (action === 'edit-job') {
     /* Dall'intervento si torna al lavoro già aperto sotto: riaprirlo
        cancellerebbe foto e note non ancora salvate */
-    if (!$('#job-modal').hidden && $('#job-id').value === id) return;
+    if (!$('#job-modal').hidden && $('#job-id').value === id) { raiseModal($('#job-modal')); return; }
     openJobModal(state.jobs.find((j) => j.id === id) || null);
     return;
   }

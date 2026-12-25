@@ -18,12 +18,19 @@ function openModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
   lastFocused = document.activeElement;
+  raiseModal(modal);
   modal.hidden = false;
   document.body.classList.add('modal-open');
   setTimeout(() => {
     const first = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
     if (first) first.focus();
   }, 60);
+}
+
+/* L'ultima finestra aperta sta sopra le altre: è quella che si vede e la prima
+   che il tasto indietro chiude */
+function raiseModal(modal) {
+  if (modal.nextElementSibling) modal.parentNode.appendChild(modal);
 }
 
 function closeModal(modal) {
@@ -1289,6 +1296,11 @@ function refreshInterventions() {
 /* ---------- Appartamenti del cliente ---------- */
 
 function openApartmentModal(apartment, presetClientId) {
+  fillApartmentModal(apartment, presetClientId);
+  openModal('apartment-modal');
+}
+
+function fillApartmentModal(apartment, presetClientId) {
   rememberOpened(apartment);
   const form = $('#apartment-form');
   if (!form) return;
@@ -1308,8 +1320,12 @@ function openApartmentModal(apartment, presetClientId) {
   $('#apt-contact-phone').value = apartment ? apartment.contact_phone : '';
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
-  setModalTools('apartment-modal', apartment ? apartment.id : '', []);
-  openModal('apartment-modal');
+  const address = apartment ? [apartment.address, apartment.city, apartment.postal_code].filter(Boolean).join(', ') : '';
+  setModalTools('apartment-modal', apartment ? apartment.id : '', [
+    address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
+    { action: 'new-job-for-apartment', icon: 'briefcase', label: 'Nuovo lavoro' }
+  ]);
+  openAsCard('apartment-modal', apartment && apartment.id ? apartment : null);
 }
 
 async function handleApartmentSubmit(event) {

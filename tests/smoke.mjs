@@ -4149,6 +4149,64 @@ async function run() {
   check('Numeri dei preventivi dal database: mai doppi, nemmeno da due dispositivi o reimportando',
     Object.values(quoteNumbers).every((v) => v === true), JSON.stringify(quoteNumbers));
 
+  // Passo 1.6: da una scheda all'altra, la nuova sempre sopra e indietro torna a quella di prima
+  const cardTrail = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const keep = ['clients', 'apartments', 'jobs', 'quotes', 'interventions'].map((k) => [k, state[k]]);
+    state.clients = [{ id: 'tc', name: 'Traccia <b>c</b>', phones: [] }];
+    state.apartments = [{ id: 'ta', client_id: 'tc', kind: 'negozio', label: 'Bottega <b>x</b>', address: 'Via Sei 6', city: 'Como', postal_code: '22100', floor: '', unit: '', contact_name: 'Custode', contact_phone: '333 999 0000', notes: 'Suonare' }];
+    state.jobs = [{ id: 'tj', title: 'Lavoro <i>t</i>', client_id: 'tc', apartment_id: 'ta', status: 'Da iniziare', notes: '' }];
+    state.quotes = [{ id: 'tq', number: 'T-1', client_id: 'tc', apartment_id: 'ta', job_id: 'tj', status: 'Bozza', date: todayISO(), total: 5, lines: [], payments: [] },
+      { id: 'ts', number: 'T-2', client_id: 'tc', apartment_id: 'ta', job_id: null, status: 'Bozza', date: todayISO(), total: 5, lines: [], payments: [] }];
+    state.interventions = [];
+    /* La finestra che si vede davvero in mezzo allo schermo */
+    const top = () => { const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('.modal-backdrop'); return el ? el.id : ''; };
+    const press = async (box, action) => { q('#' + box + ' .modal-view [data-action="' + action + '"]').click(); await wait(120); };
+    const back = async () => { handleBackButtonTop(); await wait(60); };
+    const handleBackButtonTop = () => { const open = [...document.querySelectorAll('.modal-backdrop')].filter((m) => !m.hidden); closeModal(open[open.length - 1]); };
+    await handleAction('edit-apartment', 'ta');
+    const text = q('#apartment-modal').textContent;
+    out.card = top() === 'apartment-modal' && text.includes('Bottega <b>x</b>') && text.includes('Negozio, Via Sei 6') && text.includes('Suonare') && text.includes('Custode') &&
+      text.includes('Lavoro <i>t</i>') && text.includes('N. T-2') && !text.includes('T-1') && !q('#apartment-modal .modal-view b, #apartment-modal .modal-view i');
+    await press('apartment-modal', 'edit-job');
+    out.job = top() === 'job-modal';
+    await press('job-modal', 'edit-quote');
+    out.quote = top() === 'quote-modal';
+    await press('quote-modal', 'edit-job');
+    out.again = top() === 'job-modal';
+    await back(); out.back1 = top() === 'quote-modal';
+    await back(); out.back2 = top() === 'apartment-modal';
+    await back(); out.back3 = top() === '';
+    openJobModal(state.jobs[0]);
+    await press('job-modal', 'new-quote-for-job');
+    out.fresh = top() === 'quote-modal';
+    const sure = askConfirm({ title: 'x' });
+    out.confirm = top() === 'confirm-modal';
+    q('#confirm-cancel').click();
+    await sure;
+    await back(); await back();
+    /* Modifica dalla scheda, lavoro nuovo già sull'appartamento, ricerca */
+    openApartmentModal(state.apartments[0]);
+    editCard('apartment-modal');
+    out.edit = !q('#apartment-form').classList.contains('reading') && q('#apt-contact').value === 'Custode' && q('#apt-address').offsetParent !== null;
+    closeModal(q('#apartment-modal'));
+    await handleAction('new-job-for-apartment', 'ta');
+    out.newJob = q('#job-client').value === 'tc' && getSelectedApartmentId('tc', '#job-apartment') === 'ta' && q('#job-id').value === '';
+    closeModal(q('#job-modal'));
+    openSearch();
+    q('#search-text').value = 'via sei';
+    renderSearch();
+    out.search = !!q('#search-results [data-action="edit-apartment"][data-id="ta"]') && !q('#search-results b');
+    closeModal(q('#search-modal'));
+    keep.forEach(([k, v]) => { state[k] = v; });
+    renderCurrentView();
+    return out;
+  })()`);
+  check('Schede cliente, appartamento, lavoro e preventivo: la nuova sta sopra, indietro torna a quella di prima',
+    Object.values(cardTrail).every((v) => v === true), JSON.stringify(cardTrail));
+
   // Passo 1.1: tipo, referente sul posto e note di accesso
   const siteFields = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -5817,12 +5875,13 @@ async function run() {
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
   await sleep(200);
   const newScreens = await evaluate(`(async () => {
-    const keep = ['clients', 'quotes', 'jobs', 'interventions', 'materialMovements', 'entries', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const keep = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'materialMovements', 'entries', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
     const t = (s) => (document.querySelector(s) || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim();
     const bad = [];
     const say = (ok, what) => { if (!ok) bad.push(what); };
     const evil = '<img src=x>';
     const mk = (id, time, status) => ({ id, job_id: 'nj', title: 'Att ' + id, date: todayISO(), time, status, notes: '' });
+    state.apartments = [];
     state.clients = [{ id: 'nc', name: 'Rossi ' + evil, phones: ['+39 333 1234567'], address: 'Via Roma 1' }];
     state.quotes = [{ id: 'nq', number: 'N/1', client_id: 'nc', job_id: 'nj', status: 'Accettato', date: todayISO(), total: 122, notes: evil,
       lines: [{ description: 'Porta ' + evil, qty: 2, price: 50, vat: 22 }], payments: [{ amount: 22, date: todayISO() }] }];

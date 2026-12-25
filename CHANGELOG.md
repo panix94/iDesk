@@ -22,6 +22,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Un nuovo cliente può avere subito il suo indirizzo come appartamento.
 - **Piano e interno** dell'appartamento, facoltativi: si leggono sul lavoro, in Oggi, in
   Agenda e sul preventivo stampato.
+- **Scheda dell'appartamento**: come si entra, chi chiamare, i suoi lavori, "Nuovo lavoro".
+  "Cerca" trova anche gli appartamenti e i referenti.
 - **Numeri dei preventivi mai doppi**, nemmeno da due dispositivi: li dà il database.
 - **Più preventivi per lavoro**: "Nuovo preventivo" e "Variante" dalla scheda, uno solo accettato.
   "Trasforma in lavoro" crea il lavoro una volta sola. Backup versione 3 (i vecchi si importano ancora).

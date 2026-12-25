@@ -70,12 +70,13 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.8b | Content-Security-Policy (DT-15) | fatto (24 dicembre 2026) |
 | 0.8c | Password minima di 8 caratteri (DT-15) | fatto (24 dicembre 2026) |
 | 0.8d | Apertura veloce dalla copia salvata e avviso "Nuova versione disponibile" (PWA-3) | fatto (24 dicembre 2026) |
-| **1** | Struttura cliente → immobile → lavoro → preventivi | da fare |
+| **1** | Struttura cliente → immobile → lavoro → preventivi | passi 1.1-1.6 scritti; da revisionare e pubblicare |
 | 1.1 | Tipo, referente sul posto e note di accesso dell'appartamento | fatto (25 dicembre 2026) |
 | 1.2 | Lavoro sempre con un appartamento, collegamenti fissi anche nel database | fatto (25 dicembre 2026) |
 | 1.3 | Stato del preventivo solo a passaggi (gli stati del lavoro sono quelli chiesti dall'utente il 24 dicembre 2026) | fatto (25 dicembre 2026) |
 | 1.4 | Preventivo che diventa lavoro, più preventivi per lavoro | fatto (25 dicembre 2026) |
 | 1.5 | Numeri dei preventivi dal database, mai doppi (DT-11) | fatto (25 dicembre 2026) |
+| 1.6 | Schede cliente, appartamento e lavoro collegate, ricerca unica | fatto (25 dicembre 2026) |
 | **2** | Interventi e agenda | da fare |
 | 2.1a | Orari veri degli interventi: solo database | fatto (24 dicembre 2026) |
 | 2.1b | Inizio, fine, tutto il giorno e assegnato nell'app e in agenda | fatto (24 dicembre 2026) |

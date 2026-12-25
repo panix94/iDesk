@@ -3346,6 +3346,22 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Schede collegate e ricerca unica (1.6)
+
+**Obiettivo:** passo 1.6 del piano, ultimo della Fase 1.
+
+**Fatto:** toccando un appartamento si apre la sua scheda (cliente, referente, come si entra, lavori, preventivi senza lavoro, «Nuovo lavoro», «Portami lì»); «Modifica» apre il modulo di prima. Dalla scheda del lavoro si arriva all'appartamento e a ogni preventivo. L'ultima finestra aperta sta sempre sopra e il tasto indietro torna a quella di prima. «Cerca» trova anche appartamenti e referenti.
+
+**Corretto anche:** nel passo 1.4 un preventivo aperto dai passaggi del lavoro finiva sotto la scheda. Non è mai andato online.
+
+**Controllo cambiato:** la prova di «Cerca» parte senza appartamenti rimasti dalle prove prima, perché ora li trova.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata. Scheda guardata a 360 px, solo Metro.
+
+**Non online:** la galleria ha il via libera del revisore, ma il controllo dei permessi di Claude Code ha fermato la pubblicazione. La Fase 1 è da revisionare. Vedi `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

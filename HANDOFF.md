@@ -10,11 +10,11 @@
 | **Ultimo aggiornamento** | 25 dicembre 2026 |
 | **Sito online** | `idesk-v115`: fino a «piano e interno», 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
-| **Fase attuale** | **Fase 3, foto e galleria**, ramo `feat/3-galleria-foto` (contiene già 0.7b). Vedi §2 |
-| **Pronti ma non online** | 0.7b e galleria foto, stesso ramo: vedi §2 |
+| **Fase attuale** | **Fine Fase 1, struttura**, ramo `feat/1-struttura` (contiene anche la galleria e 0.7b). Vedi §2 |
+| **Pronti ma non online** | Galleria foto (`feat/3-galleria-foto`) e Fase 1 (`feat/1-struttura`) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: ramo della galleria, smoke locale 207/207 con `main` unito; parte cloud non ancora girata |
-| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 3 (vedi §2) |
+| **Ultimi test** | 25 dicembre 2026: Fase 1, smoke locale al 100% a ogni passo (numeri nel diario); parte cloud verde su GitHub solo per la galleria |
+| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne Fase 3 e Fase 1 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
 ---
@@ -64,33 +64,29 @@ si solo per autorizzare una cosa, allora ti do gia si a tutto». Vale solo per C
 Opus e per i lavori del piano; test e revisione restano. Spese, password e dati di
 artigiani veri: ci si ferma ancora (AGENTS §5).
 
-**Domande messe da parte per l'utente:** Google Maps, pagamento sul cliente senza
+**Domande messe da parte per l'utente:** parola «appartamento» o «immobile» nell'app, Google Maps, pagamento sul cliente senza
 lavoro, regole più leggere (sotto).
 
-**Da dove riprendere: chiudere la Fase 3 (foto).** Ramo `feat/3-galleria-foto`, che
-contiene 0.7b e `main`. Il codice della galleria c'è (`js/galleria.js`, passi
-3.1-3.4 e la parte dell'app di 3.5), provato in locale. **Non revisionato e non
-online.** In quest'ordine:
-1. **Oltre 1000 righe per tabella:** `Store.loadAll` legge ogni tabella in una
-   richiesta sola e Supabase può fermarsi a 1000 righe. Leggere a pagine (`range`,
-   secondo ordine per `id`); aggiungere `range` al database finto dello smoke.
-2. **Controlli mancanti nello smoke:** lavoro di esempio con un intervento
-   fotografato (`deleteSampleData`); collegamento foto-intervento dopo l'importazione.
-3. **Prova con 50 foto** su un lavoro («Finita quando» del piano §7).
-4. Piano: segnare 0.7a (vuole una prova nuova nello stesso commit) e la Fase 3.
-5. **Revisione** di un agente distinto su tutto il ramo (0.7b ha già il via libera su
-   `65feda3`: basta `git diff 65feda3 HEAD`), riga `Revisionato:`, `sh tests/pubblica.sh`.
-   La richiesta 39 di 0.7b diventa superflua: è contenuta qui.
-6. **Dopo la pubblicazione**, da sola: migrazione che toglie `jobs.photos` (3.5), con
-   `supabase/schema.sql` e `docs/DATA-MODEL.md`. Mai prima: la versione vecchia
-   dell'app ci scrive ancora. Autorizzata.
-Poi **Fase 1** (piano §5).
+**Da dove riprendere:** in quest'ordine.
+1. **Pubblicare la galleria**, richiesta 42, ramo `feat/3-galleria-foto`. Il revisore ha
+   dato via libera su `7355ba0`. Il 25 dicembre il controllo automatico dei permessi di
+   Claude Code ha fermato il commit con la riga `Revisionato:` e la pubblicazione: serve
+   che l'utente le autorizzi in chat. La riga **non** è stata scritta. Non aggirare.
+   La richiesta 39 (0.7b) è contenuta qui e poi si chiude.
+2. **Fase 1**, ramo `feat/1-struttura`: passi 1.1-1.6 scritti e provati in locale. Mancano:
+   revisione di un agente distinto (`git diff 7355ba0 HEAD`); le quattro migrazioni
+   `20261225120000`, `130000`, `140000`, `150000`, prima sul database di prova e poi sul
+   vero; la parte cloud dello smoke; la pubblicazione. **Prima le migrazioni, poi il
+   codice**, uno dopo l'altro: con la 130000 l'app vecchia non salva più un lavoro senza
+   appartamento, con la 140000 non vede i collegamenti nuovi fra preventivo e lavoro.
+3. **Dopo**, una migrazione sola che toglie le colonne non più usate `jobs.photos` (3.5)
+   e `jobs.quote_id` (1.4), con `supabase/schema.sql` e `docs/DATA-MODEL.md`.
+4. Poi **Fase 4** (piano §8).
 
 **In sospeso:**
 - **Piano e interno**: online il 25 dicembre 2026, prima il database e poi le caselle.
 
-**Scaletta data all'utente:** foto (fatte, da pubblicare) · poi Fase 1 (immobile completo,
-percorso del lavoro, più preventivi per lavoro, numeri mai doppi) · Fase 4 (acquisti,
+**Scaletta data all'utente:** foto e Fase 1 (fatte, da pubblicare) · Fase 4 (acquisti,
 pagamenti a parte, guadagno del lavoro, registro Soldi) · rifiniture e velocità ·
 2.1c · prima della vendita: dati del titolare, Privacy/Termini, prezzo, dominio,
 piano Supabase a pagamento.
@@ -136,7 +132,7 @@ diario; 2) `docs/STANDARD.md` e piano solo nelle sezioni del compito;
    pulsante ben visibile "Trasforma in lavoro".
 4. **Stati solo con una procedura, mai a mano da un elenco a tendina.** Vale
    per lavori, interventi, preventivi e ogni stato futuro. Da togliere:
-   `#quote-status`, `#job-status`, `#intervention-status` (`index.html`) e
+   (fatto) `#quote-status`, `#job-status`, `#intervention-status` (`index.html`) e
    `data-job-status` nell'elenco lavori (`js/render.js`). Si fa nel passo 1.3.
    **Procedura confermata dall'utente:**
    - preventivo: `Bozza` → "Invia" → `Inviato` → "Accettato" o "Rifiutato";
@@ -159,7 +155,8 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | `feat/interventi-senza-inizia` | `0af4c04` | v112 | **Online** il 25 dicembre 2026 |
 | `feat/interno-e-piano` | `b4bb607`, via libera | v115 | **Online** il 25 dicembre 2026 |
 | `feat/0-7b-archivio-foto` | `65feda3` | v116 | Richiesta 39, via libera; esce con la Fase 3 |
-| `feat/3-galleria-foto` | ultimo commit | v118 | Galleria scritta e provata; da finire, revisionare e pubblicare |
+| `feat/3-galleria-foto` | `7355ba0`, via libera | v122 | Richiesta 42: aspetta la pubblicazione |
+| `feat/1-struttura` | ultimo commit | v128 | Da revisionare |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha
@@ -197,7 +194,7 @@ Difetti minori rimasti: ultime voci del diario. Dopo la fila: 2.1c, quando 2.1b
 | 1 | La fila di rami qui sopra | La revisione la fa un modello forte che non ha scritto il codice |
 | 2 | Passi **0.7a** e **0.7b** (archivio foto) | Non iniziati. Schede nel [piano §4](docs/PIANO-FUNZIONI.md). Delicati, con migrazione |
 | 3 | **Fasi 1-5**: cliente → immobile → lavoro, agenda, foto, acquisti con ricevute | A fine fase l'utente prova |
-| Alla prossima revisione | Togliere DT-6, DT-7, DT-8, DT-12, DT-15, DT-24 e DT-25 da `docs/STANDARD.md` §10 (risolti); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
+| Alla prossima revisione | Togliere DT-6, DT-7, DT-8, DT-11, DT-12, DT-15, DT-24 e DT-25 da `docs/STANDARD.md` §10 (risolti); in `AGENTS.md` e `docs/STANDARD.md` scrivere "tema Metro" al posto dei tre temi | File protetti |
 | Da confermare | Idee di una bozza "0.9": durata base 4 ore, "svolto / non svolto", storico interventi nel lavoro, calendario che si apre sulla settimana | **Non svilupparle** finché l'utente non le chiede |
 | Annotazioni dei revisori | Il passo 1.2 prevede un trigger su `jobs.client_id`: attenzione a `pg_trigger_depth()` in `set_updated_at()` (0.6a). Il cliente di un preventivo si può cambiare anche dopo averne creato il lavoro: i due possono non coincidere. Il campo «Ora» (`type="time"`) non ha lo stile comune (`css/style.css`) | Fatti osservati, nessun lavoro deciso |
 | Prima della vendita | Testi Privacy/Termini definitivi, email assistenza, prezzo, piano Supabase a pagamento (backup), conferma che i dati non sono più inventati | Vedi [`SECURITY.md`](SECURITY.md) §8 |
