@@ -19,6 +19,8 @@ function openModal(id) {
   if (!modal) return;
   lastFocused = document.activeElement;
   raiseModal(modal);
+  /* Com'era il modulo appena aperto: serve a sapere se ci si è scritto */
+  if (modal.hidden) modalOpenedWith.set(id, modalValues(modal));
   modal.hidden = false;
   document.body.classList.add('modal-open');
   setTimeout(() => {
@@ -33,9 +35,32 @@ function raiseModal(modal) {
   if (modal.nextElementSibling) modal.parentNode.appendChild(modal);
 }
 
+/* Chiude come la X. Se nel modulo c'è qualcosa di scritto e non salvato prima
+   chiede conferma (richiesta del 25 dicembre 2026). I salvataggi riusciti
+   chiamano invece closeModal. */
+let leavingModal = null;
+
+async function leaveModal(modal) {
+  if (!modal || leavingModal) return;
+  if (hasUnsaved(modal)) {
+    leavingModal = modal;
+    const ok = await askConfirm({ title: 'Uscire senza salvare?', message: 'Quello che hai scritto andrà perso.', confirmLabel: 'Esci senza salvare', cancelLabel: 'Resta qui', danger: true });
+    leavingModal = null;
+    if (!ok) return;
+  }
+  if (!modal.hidden) closeModal(modal);
+}
+
+function hasUnsaved(modal) {
+  if (modal.id === 'search-modal' || !modal.querySelector('form')) return false;
+  return modalOpenedWith.get(modal.id) !== modalValues(modal) || (modal.id === 'purchase-modal' && purchaseForm.files.length > 0);
+}
+
 function closeModal(modal) {
   if (!modal) return;
   modal.hidden = true;
+  /* Intanto il salvataggio è riuscito: la domanda non serve più */
+  if (leavingModal === modal && $('#confirm-cancel').onclick) $('#confirm-cancel').onclick();
   if (modal.querySelector('.apt-suggestions')) stopAddressSearch();
   const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
   if (!anyOpen) document.body.classList.remove('modal-open');
@@ -103,6 +128,7 @@ function askConfirm(options) {
     const ok = $('#confirm-ok');
     const cancel = $('#confirm-cancel');
     ok.textContent = opts.confirmLabel || 'Conferma';
+    cancel.textContent = opts.cancelLabel || 'Annulla';
     ok.classList.remove('primary', 'danger');
     ok.classList.add(opts.danger ? 'danger' : 'primary');
 

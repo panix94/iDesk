@@ -3427,6 +3427,26 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Impostazioni in alto nel menu
+
+**Obiettivo:** «le impostazioni nel menu le voglio in alto a destra del nome iDesk».
+
+**Fatto:** nel menu del PC l'ingranaggio sta accanto al nome iDesk e la voce in fondo non c'è più. Sul telefono il menu non ha il nome iDesk: Impostazioni resta in «Altro».
+
+**Test:** nello smoke del passo dopo, con un controllo nuovo.
+
+---
+
+## 25 dicembre 2026 - Conferma prima di perdere quello che si è scritto
+
+**Obiettivo:** «se chiudo un form con dei dati non ancora salvati, mi deve chiedere conferma».
+
+**Fatto:** la X, il tocco fuori, Esc e il tasto indietro chiedono «Uscire senza salvare?», in ogni finestra con un modulo, solo se qualcosa è cambiato.
+
+**Test:** controllo nuovo nello smoke per i quattro modi di chiudere.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

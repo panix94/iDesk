@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- Chiudendo un modulo con dati non salvati iDesk chiede conferma.
+- Impostazioni: ingranaggio in alto nel menu del PC, accanto al nome iDesk.
 - **Acquisti** con più righe (magazzino, lavoro, attività), totali con IVA e ricevuta in foto o PDF.
 - **Foto del lavoro**: più foto insieme anche dalla fotocamera, "Riprova" se cade la rete,
   prima/durante/dopo, didascalia, schermo intero e condivisione. Stanno nell'archivio

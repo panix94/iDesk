@@ -33,7 +33,7 @@ const BOTTOM_BAR_VIEWS = ['dashboard', 'calendar', 'jobs'];
 
 function markActiveNav(name) {
   const mapped = name === 'client-detail' ? 'clients' : name;
-  $$('.side-nav .nav-item, .bottomnav button[data-nav], .bottom-sheet button[data-nav]').forEach((btn) => {
+  $$('.side-nav .nav-item, .side-settings, .bottomnav button[data-nav], .bottom-sheet button[data-nav]').forEach((btn) => {
     const navName = btn.getAttribute('data-nav');
     btn.classList.toggle('active', navName === name || (name === 'client-detail' && navName === 'clients'));
   });

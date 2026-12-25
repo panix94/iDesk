@@ -385,8 +385,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   color: var(--side-ink);
 }
 .sidebar-foot .avatar { width: 34px; height: 34px; }
-.sidebar-foot .icon-btn { color: var(--side-muted); }
-.sidebar-foot .icon-btn:hover { background: var(--side-hover); color: var(--side-ink); }
+.side-settings { margin-left: auto; }
+.side-settings.active { background: var(--side-active); }
+.sidebar .side-settings.active { color: var(--side-active-ink); }
+.sidebar .icon-btn { color: var(--side-muted); }
+.sidebar .icon-btn:hover { background: var(--side-hover); color: var(--side-ink); }
 
 .user-chip { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 

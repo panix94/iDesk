@@ -5085,6 +5085,56 @@ async function run() {
     navItems
   );
 
+  /* Richiesta del 25 dicembre 2026: chiudendo un modulo scritto a metà si chiede */
+  const leaving = await evaluate(`(async () => {
+    const q = (sel) => document.querySelector(sel);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const modal = q('#client-modal');
+    const asked = () => !q('#confirm-modal').hidden;
+    const ways = {
+      x: () => modal.querySelector('[data-close]').click(),
+      fuori: () => modal.click(),
+      esc: () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      indietro: () => history.back()
+    };
+    const out = {};
+    for (const [name, close] of Object.entries(ways)) {
+      openClientModal(null);
+      addBackSteps();
+      close();
+      await wait(150);
+      out[name + 'Vuoto'] = modal.hidden && !asked();
+      openClientModal(null);
+      addBackSteps();
+      q('#client-name').value = 'Scritto a metà';
+      close();
+      await wait(150);
+      out[name + 'Chiede'] = asked() && !modal.hidden;
+      q('#confirm-cancel').click();
+      await wait(50);
+      out[name + 'Resta'] = !asked() && !modal.hidden && q('#client-name').value === 'Scritto a metà';
+      close();
+      await wait(150);
+      q('#confirm-ok').click();
+      await wait(50);
+      out[name + 'Esce'] = !asked() && modal.hidden;
+    }
+    return out;
+  })()`);
+  check('Modulo scritto a metà: X, fuori, Esc e indietro chiedono conferma, vuoto no',
+    Object.keys(leaving).length === 16 && Object.values(leaving).every(Boolean), JSON.stringify(leaving));
+
+  /* Richiesta del 25 dicembre 2026: Impostazioni in alto, a destra del nome */
+  const gear = await evaluate(`(() => {
+    const button = document.querySelector('.sidebar .side-settings');
+    const box = button.getBoundingClientRect();
+    const name = document.querySelector('.sidebar .brand-name').getBoundingClientRect();
+    button.click();
+    return { right: box.width > 0 && box.left >= name.right && box.top < name.bottom && box.bottom > name.top, opens: state.view === 'settings',
+      active: button.classList.contains('active'), once: document.querySelectorAll('.sidebar [data-nav="settings"]').length === 1 };
+  })()`);
+  check('Impostazioni: ingranaggio in alto nel menu, a destra del nome iDesk', Object.values(gear).every(Boolean), JSON.stringify(gear));
+
   // Soldi: spesa collegata al lavoro convertito ed entrata varia
   await evaluate(`showView('money')`);
   await sleep(400);
