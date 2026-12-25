@@ -3249,6 +3249,22 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Galleria: oltre 1000 righe e 50 foto
+
+**Obiettivo:** chiudere i punti 1-4 di `HANDOFF.md` §2 prima della revisione. Parole dell'utente: «riprendi», poi «adesso lavorerai da solo per delle ore».
+
+**Fatto:**
+- `js/store.js`, `readTable()`: ogni tabella si legge a blocchi di 1000 righe. Se fra un blocco e l'altro un altro dispositivo aggiunge o toglie righe, si ricomincia, così non se ne salta nessuna.
+- Tre controlli nuovi: più di 1000 righe; intervento di esempio con una foto vera; 50 foto su un lavoro. Il controllo sul backup ora verifica anche il collegamento fra foto e intervento.
+- Il database finto dei test si ferma a 1000 righe come quello vero e, quando si legge a blocchi, mescola le righe a pari ordine.
+- Piano: 0.7a segnato fatto (era già nel database, provato nella parte cloud).
+
+**Test:** smoke locale 210/210, parte cloud saltata in locale. 50 foto da 4000×3000 a 390 px con processore rallentato 4 volte: miniature tutte visibili in 0,3 s, foto intera in 0,27 s; rete simulata, non un telefono vero.
+
+**Annotato:** eliminando gli esempi, un lavoro di esempio con una foto vera resta, ma il suo cliente e il suo appartamento di esempio se ne vanno.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

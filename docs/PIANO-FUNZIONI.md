@@ -64,7 +64,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.5 | Via il codice di ripiego per colonne mancanti (DT-8) | fatto (23 dicembre 2026) |
 | 0.6a | `updated_at` su tutte le tabelle modificabili: solo database (DT-12) | fatto (24 dicembre 2026) |
 | 0.6b | Avviso "modificato altrove" nei salvataggi (DT-12) | fatto (24 dicembre 2026) |
-| 0.7a | Archivio file: bucket, regole di accesso e tabella `media` | da fare |
+| 0.7a | Archivio file: bucket, regole di accesso e tabella `media` | fatto (24 dicembre 2026) |
 | 0.7b | Funzioni comuni per ridurre, caricare e mostrare i file | fatto |
 | 0.8a | Libreria Supabase a versione bloccata e disponibile offline (DT-6) | fatto (24 dicembre 2026) |
 | 0.8b | Content-Security-Policy (DT-15) | fatto (24 dicembre 2026) |
@@ -79,7 +79,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 2.3 | Avviso di sovrapposizione | fatto (24 dicembre 2026) |
 | 2.4 | Sposta (mouse o finestra) e "Ripeti nei giorni…" | fatto (24 dicembre 2026) |
 | 2.6 | Aggiungi al calendario del telefono (file `.ics`) | fatto (24 dicembre 2026) |
-| **3** | Foto e galleria | da fare |
+| **3** | Foto e galleria | in corso: 3.1-3.4 scritti il 25 dicembre 2026; resta 3.5, togliere la colonna `jobs.photos` dopo la pubblicazione |
 | **4** | Acquisti, ricevute, magazzino e soldi del lavoro | da fare |
 | **5** | Rifiniture | da fare |
 

@@ -91,7 +91,7 @@ Gli script sono caricati in quest'ordine:
 
 | Metodo | Dati coinvolti |
 |---|---|
-| `loadAll()` | Tutte le tabelle (avvio e «Aggiorna i dati») |
+| `loadAll()` | Tutte le tabelle (avvio e «Aggiorna i dati»), a blocchi di 1000 righe con `readTable()` |
 | `writeRow()`, `saveRow()`, `deleteRow()` | Aiuti comuni a tutti i `save*`/`delete*`; `writeRow()` rifiuta la modifica se la riga è cambiata altrove (`conflictError()` in `js/utils.js`) |
 | `insertRecords()` | Inserimenti a gruppi per l'importazione del backup |
 | `isWriting()` | Vero se c'è una scrittura in corso: "Aggiorna" aspetta |

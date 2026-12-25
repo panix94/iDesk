@@ -974,6 +974,7 @@ function fakeSupabaseBootstrap() {
       let filters = [];
       let orders = [];
       let limitTo = null;
+      let slice = null;
       let selectCols = null;
       let expectSingle = false;
 
@@ -996,6 +997,7 @@ function fakeSupabaseBootstrap() {
           return builder;
         },
         limit(n) { limitTo = n; return builder; },
+        range(first, last) { slice = [first, last + 1]; return builder; },
         single() { expectSingle = true; return builder; },
         then(resolve, reject) { return run().then(resolve, reject); },
         catch(reject) { return run().catch(reject); },
@@ -1027,6 +1029,8 @@ function fakeSupabaseBootstrap() {
         if (op === 'select') {
           let list = rows.filter((row) => row.user_id === user.id);
           filters.forEach(({ col, val }) => { list = list.filter((row) => row[col] === val); });
+          /* Come PostgreSQL: a parità di ordine le righe escono a caso */
+          if (slice) list = list.map((row) => [Math.random(), row]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1]);
           if (orders.length) {
             list = list.slice().sort((a, b) => {
               for (const order of orders) {
@@ -1042,6 +1046,8 @@ function fakeSupabaseBootstrap() {
             });
           }
           if (limitTo !== null) list = list.slice(0, limitTo);
+          if (slice) list = list.slice(...slice);
+          list = list.slice(0, 1000); /* il tetto di Supabase */
           resultData = list.map((row) => project(JSON.parse(JSON.stringify(row))));
         } else if (op === 'insert') {
           const created = [];
@@ -1444,6 +1450,57 @@ async function run() {
   await sleep(300);
   await evaluate(`document.querySelector('#btn-load-sample').click()`);
   await waitForValue(`state.sampleBusy === false && sampleDataCount() === 113`, 30000);
+  const samplePhoto = await evaluate(`(async () => {
+    const visit = state.interventions.find((i) => i.is_sample);
+    const canvas = document.createElement('canvas');
+    canvas.width = 8; canvas.height = 8;
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const photo = await uploadMedia(blob, { intervention_id: visit.id });
+    const left = await Store.deleteSampleData();
+    const row = state.media.find((m) => m.id === photo.id);
+    const out = [left === 2, !!row && row.intervention_id === visit.id, window.__fakeFiles.has(photo.storage_path),
+      state.interventions.some((i) => i.id === visit.id), state.jobs.some((j) => j.id === visit.job_id)];
+    await Store.deleteMedia(photo.id);
+    out.push(await Store.deleteSampleData() === 0);
+    await Store.loadSampleData();
+    out.push(sampleDataCount() === 113);
+    return out.join();
+  })()`);
+  check('Elimina esempi: l’intervento con una foto vera resta con il suo lavoro',
+    samplePhoto === Array(7).fill('true').join(), samplePhoto);
+
+  const pagedRows = await evaluate(`(async () => {
+    const out = [];
+    const ids = await Store.insertRecords('price_items', Array.from({ length: 2100 }, () => ({ description: 'Voce uguale', price: 1, vat: 22 })));
+    const mine = () => state.priceItems.filter((p) => p.description === 'Voce uguale').map((p) => p.id);
+    await Store.loadAll();
+    out.push(mine().length === 2100 && new Set(mine()).size === 2100);
+    /* Un altro dispositivo toglie una riga fra un blocco e l'altro */
+    const realFrom = state.supa.from;
+    const key = 'idesk_fake_supabase_v1';
+    const gone = ids.slice().sort()[0];
+    let calls = 0;
+    state.supa.from = (table) => {
+      if (table === 'price_items' && (calls += 1) === 2) {
+        const db = JSON.parse(localStorage.getItem(key));
+        db.tables.price_items = db.tables.price_items.filter((row) => row.id !== gone);
+        localStorage.setItem(key, JSON.stringify(db));
+      }
+      return realFrom(table);
+    };
+    await Store.loadAll();
+    state.supa.from = realFrom;
+    out.push(calls > 3 && mine().length === 2099 && new Set(mine()).size === 2099);
+    const db = JSON.parse(localStorage.getItem(key));
+    db.tables.price_items = db.tables.price_items.filter((row) => row.description !== 'Voce uguale');
+    localStorage.setItem(key, JSON.stringify(db));
+    await Store.loadAll();
+    out.push(mine().length === 0);
+    return out.join();
+  })()`);
+  check('Più di 1000 righe in una tabella: si leggono tutte, anche se cambiano nel frattempo',
+    pagedRows === 'true,true,true', pagedRows);
+
   await evaluate(`(async () => {
     await Store.saveClient({ name: 'Cliente vero', phones: ['333 000 1111'], email: '', address: 'Via Reale 1', notes: 'Dato vero' });
     return true;
@@ -3661,7 +3718,8 @@ async function run() {
     out.lost = await fails(() => uploadMedia(big)) && files.size === 0 && await rowsNow() === 0;
     window.__fakeFail = null;
     const job = await Store.saveRow('jobs', { title: 'Foto', client_id: state.clients[0].id, apartment_id: state.apartments[0].id, status: 'Da iniziare' });
-    const row = await uploadMedia(big, { job_id: job.id, phase: 'prima', caption: ' Porta ' });
+    const visit = await Store.saveRow('interventions', { job_id: job.id, title: 'Posa', date: '2031-05-05', all_day: true, status: 'Programmato' });
+    const row = await uploadMedia(big, { job_id: job.id, intervention_id: visit.id, phase: 'prima', caption: ' Porta ' });
     const pdf = await uploadMedia(new Blob(['%PDF-1.4 prova'], { type: 'application/pdf' }), { job_id: job.id, kind: 'documento' });
     out.saved = state.media.length === 2 && files.size === 3 && row.storage_path === state.user.id + '/jobs/' + job.id + '/' + row.id + '.jpg' && row.phase === 'prima' && row.caption === 'Porta' && row.size === files.get(row.storage_path).size;
     out.pdf = pdf.thumb_path === '' && pdf.kind === 'documento' && pdf.storage_path.endsWith('.pdf');
@@ -3672,12 +3730,13 @@ async function run() {
     out.urls = urls.size === 2 && urls.get(row.id).includes('-mini.jpg') && window.__fakeCalls.filter((c) => c === 'sign storage').length === 1;
     /* Backup e ritorno: stesso file, collegamento al lavoro nuovo */
     const { rows, failed } = await mediaForBackup(state.media);
-    const text = JSON.stringify(buildBackupJson(null, { jobs: [job], media: rows }));
+    const text = JSON.stringify(buildBackupJson(null, { jobs: [job], interventions: [visit], media: rows }));
     const known = new Set(state.jobs.map((j) => j.id));
     const counts = await importBackupData(JSON.parse(text));
     const newJob = state.jobs.find((j) => !known.has(j.id));
+    const newVisit = state.interventions.find((i) => i.job_id === newJob.id);
     const back = state.media.find((m) => m.job_id === newJob.id && m.mime === 'image/jpeg');
-    out.backup = failed === 0 && counts.media === 2 && counts.mediaMissing === 0 && back.caption === 'Porta' && back.phase === 'prima' && back.id !== row.id &&
+    out.backup = failed === 0 && counts.media === 2 && counts.mediaMissing === 0 && back.caption === 'Porta' && back.phase === 'prima' && !!newVisit && back.intervention_id === newVisit.id && newVisit.id !== visit.id && back.id !== row.id &&
       await blobToDataUrl(files.get(back.storage_path)) === await blobToDataUrl(files.get(row.storage_path));
     window.__fakeFail = { table: 'storage', op: 'download' };
     const partial = await mediaForBackup(state.media);
@@ -5716,6 +5775,19 @@ async function run() {
     const counts = await importBackupData({ jobs: [{ id: 'v1', title: 'Vecchio backup', status: 'Da iniziare', photos: [{ data_url: canvas.toDataURL('image/png'), caption: 'Una volta' }] }] });
     const old = state.jobs.find((j) => !known.has(j.id));
     out.oldBackup = counts.media === 1 && counts.mediaMissing === 0 && jobPhotos(old.id).length === 1 && jobPhotos(old.id)[0].caption === 'Una volta';
+    /* 50 foto: tutte dentro, una richiesta sola di indirizzi e solo miniature */
+    const many = await make('Cinquanta foto');
+    openJobModal(many);
+    const pictures = [];
+    for (let i = 0; i < 50; i += 1) pictures.push(await picture('f' + i + '.png', 1 + i % 9));
+    await addJobPhotos(many.id, pictures);
+    closeModal(q('#job-modal'));
+    mediaUrlCache.clear();
+    window.__fakeCalls = [];
+    openJobModal(many);
+    out.fifty = tiles().length === 50 && photoQueue.length === 0 &&
+      await until(() => tiles().every((el) => (el.querySelector('img').getAttribute('src') || '').includes('-mini.jpg'))) &&
+      window.__fakeCalls.filter((c) => c === 'sign storage').length === 1;
     /* Eliminando il lavoro se ne vanno anche foto e file */
     const realConfirm = askConfirm;
     let asked = '';
@@ -5725,6 +5797,7 @@ async function run() {
     out.jobGone = asked.includes('anche le sue 3 foto') && gone.every((m) => !files.has(m.storage_path) && !files.has(m.thumb_path) && !state.media.some((r) => r.id === m.id));
     await handleAction('delete-job', old.id);
     await handleAction('delete-job', other.id);
+    await handleAction('delete-job', many.id);
     askConfirm = realConfirm;
     out.clean = state.media.map((m) => m.id).join() === before.join();
     closeModal(q('#job-modal'));
@@ -5737,6 +5810,7 @@ async function run() {
     galleryOk('empty', 'progress', 'right', 'warned', 'failed', 'retry', 'broken'), galleryBad);
   check('Galleria: ordine, filtri per momento e intervento, miniature',
     galleryOk('order', 'thumbs', 'none', 'filter', 'visits'), galleryBad);
+  check('Galleria: 50 foto su un lavoro, solo miniature e una richiesta sola', galleryOk('fifty'), galleryBad);
   check('Galleria: schermo intero con frecce e dito, didascalia, elimina',
     galleryOk('open', 'full', 'key', 'edge', 'swipe', 'tap', 'still', 'edit', 'saved', 'deleted'), galleryBad);
   check('Galleria: condividi una o più foto, altrimenti si scaricano',

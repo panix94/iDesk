@@ -218,19 +218,42 @@ const IMPORT_BATCH_DEFAULT = 200;
 const MEDIA_BUCKET = 'idesk-files';
 const MEDIA_ENDINGS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 
+/* Supabase dà al massimo 1000 righe per richiesta */
+const PAGE_ROWS = 1000;
+
+/* Tutte le righe di una tabella, a blocchi. Ogni blocco riparte dall'ultima
+   riga del precedente: se non è più lei, un altro dispositivo ha aggiunto o
+   tolto righe nel frattempo e si ricomincia, per non saltarne nessuna. */
+async function readTable(table) {
+  const { order, asc } = TABLE_STATE[table];
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    let rows = [];
+    for (;;) {
+      const from = Math.max(0, rows.length - 1);
+      const { data, error } = await state.supa.from(table).select('*')
+        .order(order, { ascending: asc }).order('id').range(from, from + PAGE_ROWS - 1);
+      if (error) throw error;
+      if (rows.length && (!data.length || data[0].id !== rows[from].id)) break;
+      rows = rows.slice(0, from).concat(data);
+      if (data.length < PAGE_ROWS) return rows;
+    }
+  }
+  throw new Error('I dati stanno cambiando da un altro dispositivo: riprova tra poco.');
+}
+
 const Store = {
   async loadAll() {
     if (!state.supa) throw new Error('Supabase non collegato');
 
     const tables = Object.entries(TABLE_STATE);
-    const results = await Promise.all(tables.map(([table, { order, asc }]) =>
-      state.supa.from(table).select('*').order(order, { ascending: asc })));
+    const results = await Promise.all(tables.map(([table]) =>
+      readTable(table).then((data) => ({ data }), (error) => ({ error }))));
 
     /* Se manca anche una sola tabella non si tocca niente: meglio i dati di
        prima che elenchi mescolati o vuoti (DAT-8). */
     const failed = results.find((result) => result.error);
     if (failed) throw failed.error;
-    tables.forEach(([, { key }], i) => { state[key] = results[i].data || []; });
+    tables.forEach(([, { key }], i) => { state[key] = results[i].data; });
   },
 
   /* Scrive una riga (nuova o esistente) e restituisce la risposta del server.
