@@ -529,8 +529,13 @@ async function handleAction(action, id) {
     return;
   }
 
-  if (['new-purchase', 'edit-purchase', 'delete-purchase', 'delete-receipt'].includes(action)) {
+  if (['new-purchase', 'edit-purchase', 'delete-purchase'].includes(action)) {
     await handlePurchaseAction(action, id);
+    return;
+  }
+
+  if (action === 'delete-attachment') {
+    await deleteAttachment(id);
     return;
   }
 
@@ -550,16 +555,18 @@ async function handleAction(action, id) {
     const normalized = normalizeEntry(entry);
     const ok = await askConfirm({
       title: 'Eliminare la registrazione?',
-      message: 'Vuoi eliminare la registrazione di ' + fmtMoney(normalized.amount) + ' del ' + fmtDate(normalized.date) + '? L’operazione non si può annullare.',
+      message: 'Vuoi eliminare la registrazione di ' + fmtMoney(normalized.amount) + ' del ' + fmtDate(normalized.date) + '?' + (attachmentRows('entry_id', id).length ? ' Anche i suoi allegati saranno eliminati.' : '') + ' L’operazione non si può annullare.',
       confirmLabel: 'Elimina',
       danger: true
     });
     if (!ok) return;
+    const files = attachmentRows('entry_id', id);
     try {
       await Store.deleteEntry(id);
-      closeDeletedCard('entry-modal', id);
+      const left = await deletePhotosOf(files);
+      closeDeletedCard(entryPrefix(normalized.kind) + '-modal', id);
       renderCurrentView();
-      toast('Registrazione eliminata.', 'success');
+      toast(left ? 'Registrazione eliminata, ma un allegato è rimasto nell’archivio.' : 'Registrazione eliminata.', left ? 'error' : 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

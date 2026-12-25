@@ -11,9 +11,9 @@
 | **Sito online** | `idesk-v130`: galleria foto e Fase 1, 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 4**, acquisti e soldi del lavoro, ramo `feat/4-acquisti` partito da `main`. Vedi §2 |
-| **Pronti ma non online** | Niente |
+| **Pronti ma non online** | Prima parte della Fase 4, ramo `feat/4-acquisti`, da revisionare |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026, richiesta 44 su GitHub: 240/240 controlli superati, parte cloud compresa |
+| **Ultimi test** | 25 dicembre 2026: online 240/240 con la parte cloud (`idesk-v130`); ramo `feat/4-acquisti` smoke locale 221/221 |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -64,17 +64,31 @@ si solo per autorizzare una cosa, allora ti do gia si a tutto». Vale solo per C
 Opus e per i lavori del piano; test e revisione restano. Spese, password e dati di
 artigiani veri: ci si ferma ancora (AGENTS §5).
 
-**Domande messe da parte per l'utente:** parola «appartamento» o «immobile» nell'app, Google Maps, pagamento sul cliente senza
-lavoro, regole più leggere (sotto).
+**Regole nuove dell'utente, 25 dicembre 2026, valgono per tutta l'app:**
+- «in generale voglio i form a piu card»: prima il cliente, poi se serve il lavoro, poi il
+  resto. Entrate e spese in moduli separati, con campi diversi e con allegati.
+- «se chiudo un form con dei dati non ancora salvati, mi deve chiedere conferma».
+- «le impostazioni nel menu le voglio in alto a destra del nome iDesk».
+
+**Domande messe da parte per l'utente:** parola «appartamento» o «immobile» nell'app, Google Maps, regole più leggere e controllo
+delle consegne (sotto).
 
 **Da dove riprendere:** in quest'ordine.
 1. **Fase 4** (piano §8), ramo `feat/4-acquisti`: un commit per passo, una revisione e una
    pubblicazione sola a fine blocco; prima le migrazioni, poi il codice.
-   Fatto: migrazione `20261225160000_acquisti.sql` (4.1-4.4), provata in locale, **non
-   applicata**. Prossimo: `Store` con `save_purchase`, `delete_purchase` e `save_movement`
-   (il client finto dello smoke deve conoscerle), poi la schermata Acquisti con ricevuta,
-   backup e importazione con le due tabelle nuove, dati di esempio.
-   Da decidere nel 4.6: costi del lavoro con o senza IVA nel margine.
+   - **Fatto, non online:** acquisti con righe e ricevuta, magazzino contato dal database
+     (4.1-4.4); ingranaggio Impostazioni accanto al nome iDesk; conferma se si chiude un
+     modulo non salvato; entrata e spesa in due moduli a card con allegati.
+   - **Da fare, moduli a card** (richiesta qui sotto): cliente, appartamento, preventivo,
+     lavoro, intervento, materiale, movimento, listino. Uno per volta, con `js/passaggi.js`.
+   - **Da fare, piano:** 4.4 uso del materiale anche da un intervento; 4.5 pagamenti in
+     tabella propria; 4.6 conti del lavoro; 4.7 registro Soldi con totali per mese.
+   - **Migrazioni non applicate**, in quest'ordine, prova e poi vero:
+     `20261225160000_acquisti.sql`, `20261225170000_soldi_cliente.sql`. Senza, l'app di
+     questo ramo non si apre. La parte cloud dello smoke per gli acquisti è scritta e mai
+     eseguita. Il ramo non è revisionato.
+   - Da decidere nel 4.6: margine con o senza IVA (ora il costo degli acquisti nel lavoro è
+     IVA compresa, il materiale usato no).
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`), con
    `supabase/schema.sql` e `docs/DATA-MODEL.md`.

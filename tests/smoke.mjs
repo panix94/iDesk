@@ -883,9 +883,10 @@ function fakeSupabaseBootstrap() {
 
   /* Come i collegamenti di supabase/schema.sql: [tabella, colonna, effetto] */
   const LINKS = {
-    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
+    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['entries', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
     apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block']],
     quotes: [['entries', 'quote_id', 'null']],
+    entries: [['media', 'entry_id', 'null']],
     jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null'], ['purchase_lines', 'job_id', 'null']],
     interventions: [['media', 'intervention_id', 'null']],
     materials: [['material_movements', 'material_id', 'cascade'], ['purchase_lines', 'material_id', 'null']],
@@ -2159,7 +2160,7 @@ async function run() {
     console.error = () => {};
     const windows = {
       clients: [openClientModal, 'client'], apartments: [openApartmentModal, 'apartment'], quotes: [openQuoteModal, 'quote'],
-      jobs: [openJobModal, 'job'], entries: [openEntryModal, 'entry'], materials: [openMaterialModal, 'material'],
+      jobs: [openJobModal, 'job'], entries: [openEntryModal, entryPrefix(state.entries[0].kind)], materials: [openMaterialModal, 'material'],
       price_items: [openPriceItemModal, 'price-item'], interventions: [openInterventionModal, 'intervention']
     };
     const bad = [];
@@ -4358,8 +4359,8 @@ async function run() {
     for (const status of ['Bozza', 'Rifiutato']) {
       const only = await add('R-3', status, 100, 0);
       await handleAction('job-payment', job.id);
-      out['pay' + status] = q('#payment-modal').hidden && !q('#entry-modal').hidden;
-      closeModal(q('#entry-modal'));
+      out['pay' + status] = q('#payment-modal').hidden && !q('#income-modal').hidden;
+      closeModal(q('#income-modal'));
       await Store.deleteQuote(only.id);
     }
     closeModal(q('#job-modal'));
@@ -4495,11 +4496,12 @@ async function run() {
     openJobModal(state.jobs[1]);
     out.choice = !q('#job-apartment').hidden && q('#job-apartment').value === 'a2';
     const saved = [];
-    Store.saveEntry = async (entry) => { saved.push(entry); state.entries = state.entries.concat({ ...entry, id: 'e' + saved.length }); };
+    Store.saveEntry = async (entry) => { saved.push(entry); const row = { ...entry, id: 'e' + saved.length }; state.entries = state.entries.concat(row); return row; };
     for (const [action, amount] of [['job-payment', '80'], ['job-expense', '30']]) {
       q('#job-modal [data-action="' + action + '"]').click();
-      q('#entry-amount').value = amount;
-      q('#entry-form').requestSubmit();
+      const form = action === 'job-payment' ? 'income' : 'expense';
+      q('#' + form + '-amount').value = amount;
+      q('#' + form + '-form').requestSubmit();
       await wait(100);
     }
     Store.saveEntry = real;
@@ -5125,6 +5127,8 @@ async function run() {
     Object.keys(leaving).length === 16 && Object.values(leaving).every(Boolean), JSON.stringify(leaving));
 
   /* Richiesta del 25 dicembre 2026: Impostazioni in alto, a destra del nome */
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
   const gear = await evaluate(`(() => {
     const button = document.querySelector('.sidebar .side-settings');
     const box = button.getBoundingClientRect();
@@ -5133,6 +5137,8 @@ async function run() {
     return { right: box.width > 0 && box.left >= name.right && box.top < name.bottom && box.bottom > name.top, opens: state.view === 'settings',
       active: button.classList.contains('active'), once: document.querySelectorAll('.sidebar [data-nav="settings"]').length === 1 };
   })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(200);
   check('Impostazioni: ingranaggio in alto nel menu, a destra del nome iDesk', Object.values(gear).every(Boolean), JSON.stringify(gear));
 
   // Soldi: spesa collegata al lavoro convertito ed entrata varia
@@ -5140,20 +5146,26 @@ async function run() {
   await sleep(400);
   await evaluate(`(() => {
     document.querySelector('[data-action="new-entry"][data-id="spesa"]').click();
-    document.querySelector('#entry-amount').value = '50';
-    document.querySelector('#entry-category').value = 'Carburante';
-    document.querySelector('#entry-description').value = 'Benzina furgone';
-    document.querySelector('#entry-job').value = state.jobs.find((j) => jobQuotes(j.id).length).id;
-    document.querySelector('#entry-form').requestSubmit();
+    const job = state.jobs.find((j) => jobQuotes(j.id).length);
+    const next = document.querySelector('#expense-form [data-step-next]');
+    document.querySelector('#expense-client').value = job.client_id;
+    document.querySelector('#expense-client').dispatchEvent(new Event('change', { bubbles: true }));
+    next.click();
+    document.querySelector('#expense-job').value = job.id;
+    next.click();
+    document.querySelector('#expense-amount').value = '50';
+    document.querySelector('#expense-category').value = 'Carburante';
+    document.querySelector('#expense-description').value = 'Benzina furgone';
+    document.querySelector('#expense-form').requestSubmit();
     return true;
   })()`);
   await sleep(900);
   await evaluate(`(() => {
     document.querySelector('[data-action="new-entry"][data-id="entrata"]').click();
-    document.querySelector('#entry-amount').value = '20';
-    document.querySelector('#entry-category').value = 'Varie';
-    document.querySelector('#entry-description').value = 'Rimborso spese';
-    document.querySelector('#entry-form').requestSubmit();
+    document.querySelector('#income-form [data-step-next]').click();
+    document.querySelector('#income-amount').value = '20';
+    document.querySelector('#income-description').value = 'Rimborso spese';
+    document.querySelector('#income-form').requestSubmit();
     return true;
   })()`);
   await sleep(900);
@@ -5349,7 +5361,7 @@ async function run() {
       const spent = () => round2(buildMoneyRows().filter((r) => r.kind === 'spesa').reduce((sum, r) => sum + r.amount, 0));
       const spentStart = spent();
       const fill = (row, v) => Object.entries(v).forEach(([key, value]) => { const el = row.querySelector('.buy-' + key); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); });
-      const submit = async () => { $q('#purchase-form').requestSubmit(); await wait(() => !$q('#purchase-submit').disabled); };
+      const submit = async () => { showStep($q('#purchase-form'), 3); $q('#purchase-form').requestSubmit(); await wait(() => !$q('#purchase-submit').disabled); };
       const rows = () => [...document.querySelectorAll('.buy-row')];
       showView('money');
       $q('#view-money [data-action="new-purchase"]').click();
@@ -5377,9 +5389,9 @@ async function run() {
       const photo = await new Promise((r) => canvas.toBlob(r, 'image/png'));
       const box = new DataTransfer();
       box.items.add(new File([photo], 'scontrino.png', { type: 'image/png' }));
-      $q('#purchase-files').files = box.files;
-      $q('#purchase-files').dispatchEvent(new Event('change', { bubbles: true }));
-      out.ricevutaScelta = $q('#purchase-receipts').textContent.includes('scontrino.png');
+      $q('#purchase-modal [type="file"]').files = box.files;
+      $q('#purchase-modal [type="file"]').dispatchEvent(new Event('change', { bubbles: true }));
+      out.ricevutaScelta = $q('#purchase-modal .attachment-list').textContent.includes('scontrino.png');
       await submit();
       const p = state.purchases[0];
       out.unoSolo = db().purchases.length === 1 && state.purchases.length === 1 && p.doc_number === '77' && $q('#purchase-modal').hidden;
@@ -5442,6 +5454,124 @@ async function run() {
   })()`);
   check('Acquisto: tre righe, giacenza, costi dei lavori, ricevuta, backup ed eliminazione, mai a metà',
     !buy.errore && buy.totale === '22,14 €' && Object.entries(buy).every(([key, value]) => key === 'totale' || value === true), JSON.stringify(buy));
+
+  /* Richieste del 25 dicembre 2026: entrata e spesa separate, a card, con allegati */
+  const entryCards = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const q = (sel) => document.querySelector(sel);
+    const wait = async (test) => { for (let i = 0; i < 100 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return !!test(); };
+    const realError = console.error;
+    const realAdd = Store.addMedia;
+    console.error = () => {};
+    const out = {};
+    const at = (form) => formStep(q('#' + form + '-form'));
+    const next = (form) => q('#' + form + '-form [data-step-next]').click();
+    const back = (form) => q('#' + form + '-form [data-step-back]').click();
+    const pick = (sel, value) => { q(sel).value = value; q(sel).dispatchEvent(new Event('change', { bubbles: true })); };
+    const send = async (form) => { q('#' + form + '-form').requestSubmit(); await wait(() => !q('#' + form + '-submit').disabled); };
+    const attach = async (form) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 40;
+      const photo = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+      const box = new DataTransfer();
+      box.items.add(new File([photo], 'scontrino.png', { type: 'image/png' }));
+      const input = q('#' + form + '-modal [type="file"]');
+      input.files = box.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    try {
+      const home = state.apartments[0];
+      await Store.saveClient({ name: 'Zeta senza lavori', phones: [] });
+      const lone = state.clients.find((c) => c.name === 'Zeta senza lavori');
+      await Store.saveJob({ apartment_id: home.id, client_id: home.client_id, title: 'Card libero', status: 'Da iniziare' });
+      const job = state.jobs.find((j) => j.title === 'Card libero');
+      const count = state.entries.length;
+      /* I due moduli non hanno gli stessi campi */
+      out.campi = !!q('#expense-category') && !q('#income-category') && !!q('#income-payer-field') && !q('#entry-modal');
+      openEntryModal(null, 'spesa');
+      out.parte = at('expense') === 1 && q('#expense-submit').hidden && q('#expense-amount').closest('.step').hidden;
+      pick('#expense-client', lone.id);
+      next('expense');
+      out.salta = at('expense') === 3;
+      back('expense');
+      out.indietro = at('expense') === 1;
+      /* Invio va avanti, non salva */
+      pick('#expense-client', home.client_id);
+      q('#expense-form').requestSubmit();
+      out.invio = at('expense') === 2 && state.entries.length === count;
+      out.soloSuoi = [...q('#expense-job').options].slice(1).every((o) => jobById(o.value).client_id === home.client_id) && [...q('#expense-job').options].some((o) => o.value === job.id);
+      pick('#expense-job', job.id);
+      next('expense');
+      out.riassunto = q('#expense-about').textContent.includes('Card libero');
+      await send('expense');
+      out.senzaImporto = !q('#expense-error').hidden && state.entries.length === count;
+      q('#expense-amount').value = '12.5';
+      await attach('expense');
+      /* L'allegato non si carica: la spesa c'è, riprovando non raddoppia */
+      Store.addMedia = async () => { throw new TypeError('Failed to fetch'); };
+      await send('expense');
+      out.allegatoFermo = !q('#expense-modal').hidden && q('#expense-error').textContent.includes('manca un allegato') && state.entries.length === count + 1;
+      Store.addMedia = realAdd;
+      await send('expense');
+      const spent = state.entries.find((e) => Number(e.amount) === 12.5);
+      out.spesa = q('#expense-modal').hidden && state.entries.length === count + 1 && spent.kind === 'spesa' && spent.job_id === job.id && spent.client_id === home.client_id &&
+        state.media.filter((m) => m.entry_id === spent.id).length === 1;
+      /* Entrata di un cliente senza lavoro */
+      openEntryModal(null, 'entrata');
+      pick('#income-client', lone.id);
+      next('income');
+      out.daChi = q('#income-payer-field').hidden && at('income') === 3;
+      q('#income-amount').value = '33';
+      await attach('income');
+      leaveModal(q('#income-modal'));
+      out.chiede = !q('#confirm-modal').hidden;
+      q('#confirm-cancel').click();
+      await new Promise((r) => setTimeout(r, 50));
+      await send('income');
+      const got = state.entries.find((e) => Number(e.amount) === 33);
+      out.entrata = got.kind === 'entrata' && got.client_id === lone.id && !got.job_id && got.contact_name === 'Zeta senza lavori' && state.media.some((m) => m.entry_id === got.id);
+      /* Un lavoro con preventivo mandato: il pagamento va sul preventivo */
+      const quoted = state.jobs.find((j) => { const x = jobQuote(j.id); return x && ['Accettato', 'Inviato'].includes(x.status); });
+      openEntryModal(null, 'entrata');
+      pick('#income-client', quoted.client_id);
+      next('income');
+      pick('#income-job', quoted.id);
+      next('income');
+      out.preventivo = q('#income-modal').hidden && !q('#payment-modal').hidden && paymentQuoteId === jobQuote(quoted.id).id;
+      closeModal(q('#payment-modal'));
+      /* Modifica: si apre sull'ultima card con tutto scritto */
+      const realSign = Store.signMedia;
+      mediaUrlCache.clear();
+      Store.signMedia = async (paths) => new Map(paths.map((path) => [path, 'https://archivio.test/' + path]));
+      openEntryModal(spent);
+      out.modifica = at('expense') === 3 && q('#expense-job').value === job.id && q('#expense-client').value === home.client_id && await wait(() => q('#expense-modal .attachment-list a[href^="https://archivio.test/"]'));
+      Store.signMedia = realSign;
+      mediaUrlCache.clear();
+      closeModal(q('#expense-modal'));
+      const done = handleAction('delete-entry', spent.id);
+      await wait(() => !q('#confirm-modal').hidden);
+      q('#confirm-ok').click();
+      await done;
+      out.elimina = !state.entries.some((e) => e.id === spent.id) && !state.media.some((m) => m.entry_id === spent.id) && state.media.some((m) => m.entry_id === got.id);
+      /* Backup con cliente e allegati */
+      const file = JSON.parse(JSON.stringify(buildBackupJson(null, { ...state, media: [] })));
+      await importBackupData(file);
+      const twin = state.entries.find((e) => Number(e.amount) === 33 && e.id !== got.id);
+      out.backup = !!twin && !!twin.client_id && twin.client_id !== lone.id && clientName(twin.client_id) === 'Zeta senza lavori';
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    Store.addMedia = realAdd;
+    console.error = realError;
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Entrata e spesa: due moduli a card, cliente poi lavoro poi il resto, con allegati',
+    !entryCards.errore && Object.keys(entryCards).length === 17 && Object.values(entryCards).every((value) => value === true), JSON.stringify(entryCards));
 
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
@@ -5899,11 +6029,11 @@ async function run() {
   await evaluate(`document.querySelector('#quick-menu [data-action="new-entry"][data-id="spesa"]').click()`);
   await sleep(350);
   const quickModal = await evaluate(`({
-    modalOpen: !document.querySelector('#entry-modal').hidden,
-    kind: document.querySelector('#entry-kind') ? document.querySelector('#entry-kind').value : '',
+    modalOpen: !document.querySelector('#expense-modal').hidden,
+    kind: document.querySelector('#income-modal').hidden ? 'spesa' : 'entrata',
     menuClosed: document.querySelector('#quick-menu').hidden
   })`);
-  await evaluate(`closeModal(document.querySelector('#entry-modal'))`);
+  await evaluate(`closeModal(document.querySelector('#expense-modal'))`);
   await sleep(200);
   await evaluate(`showView('dashboard')`);
   await sleep(250);
@@ -6065,6 +6195,8 @@ async function run() {
   await sleep(200);
   const themeMetro = await evaluate(`(() => {
     const s = getComputedStyle(document.documentElement);
+    /* Impostazioni non è più nell'elenco: la linguetta si guarda su Soldi */
+    showView('money');
     const active = document.querySelector('.side-nav .nav-item.active');
     const nav = document.querySelector('.side-nav');
     const before = active ? getComputedStyle(active, '::before') : null;

@@ -53,7 +53,7 @@ async function leaveModal(modal) {
 
 function hasUnsaved(modal) {
   if (modal.id === 'search-modal' || !modal.querySelector('form')) return false;
-  return modalOpenedWith.get(modal.id) !== modalValues(modal) || (modal.id === 'purchase-modal' && purchaseForm.files.length > 0);
+  return modalOpenedWith.get(modal.id) !== modalValues(modal) || (attachments.has(modal.id) && attachments.get(modal.id).files.length > 0);
 }
 
 function closeModal(modal) {
@@ -777,84 +777,11 @@ async function handlePriceItemSubmit(event) {
 }
 
 /* ---------- Soldi: entrate e spese manuali ---------- */
-let entryEditingId = null;
 
 function storeErrorText(err) {
   const msg = String(err && err.message ? err.message : '');
   if (msg && msg.length <= 180 && !msg.includes('relation') && !msg.toLowerCase().includes('jwt')) return msg;
   return friendlyError(err);
-}
-
-function openEntryModal(entry, presetKind, job) {
-  rememberOpened(entry);
-  entryEditingId = entry ? entry.id : null;
-  const normalized = entry ? normalizeEntry(entry) : null;
-
-  const title = $('#entry-modal-title');
-  if (title) title.textContent = entry ? 'Modifica registrazione' : (job ? (presetKind === 'spesa' ? 'Spesa del lavoro' : 'Pagamento del lavoro') : 'Nuova registrazione');
-  $('#entry-id').value = entry ? entry.id : '';
-  $('#entry-kind').value = normalized ? normalized.kind : (presetKind === 'spesa' ? 'spesa' : 'entrata');
-  $('#entry-amount').value = normalized ? String(normalized.amount) : '';
-  $('#entry-date').value = normalized ? normalized.date : todayISO();
-  const payment = !!job && presetKind === 'entrata';
-  $('#entry-category').value = normalized ? normalized.category : (payment ? 'Pagamenti' : '');
-  $('#entry-description').value = normalized ? normalized.description : '';
-  $('#entry-contact').value = normalized ? normalized.contact_name : (payment && clientById(job.client_id) ? clientName(job.client_id) : '');
-  $('#entry-method').value = normalized ? normalized.method : 'Bonifico';
-  $('#entry-notes').value = normalized ? normalized.notes : '';
-  fillJobSelect($('#entry-job'), normalized ? normalized.job_id : (job ? job.id : ''), 'Nessun lavoro collegato');
-
-  const err = $('#entry-error');
-  if (err) err.hidden = true;
-  const submit = $('#entry-submit');
-  if (submit) submit.disabled = false;
-
-  setModalTools('entry-modal', entry ? entry.id : '', []);
-  openModal('entry-modal');
-}
-
-async function handleEntrySubmit(event) {
-  event.preventDefault();
-
-  const errorEl = $('#entry-error');
-  errorEl.hidden = true;
-
-  const amount = round2(numVal($('#entry-amount').value));
-  if (!(amount > 0)) {
-    errorEl.textContent = 'Scrivi un importo maggiore di zero.';
-    errorEl.hidden = false;
-    return;
-  }
-
-  const existing = entryEditingId ? state.entries.find((e) => e.id === entryEditingId) : null;
-  const entry = {
-    id: entryEditingId,
-    kind: $('#entry-kind').value,
-    amount,
-    date: $('#entry-date').value || todayISO(),
-    category: $('#entry-category').value.trim() || 'Varie',
-    description: $('#entry-description').value.trim(),
-    contact_name: $('#entry-contact').value.trim(),
-    method: $('#entry-method').value,
-    job_id: $('#entry-job').value || null,
-    quote_id: existing ? (existing.quote_id || null) : null,
-    notes: $('#entry-notes').value.trim()
-  };
-
-  const btn = event.target.querySelector('button[type="submit"]');
-  if (btn) btn.disabled = true;
-  try {
-    await Store.saveEntry({ ...entry, fromWindow: true });
-    closeModal($('#entry-modal'));
-    renderCurrentView();
-    toast(entry.id ? 'Registrazione aggiornata.' : 'Registrazione salvata.', 'success');
-  } catch (err) {
-    console.error(err);
-    errorEl.textContent = storeErrorText(err);
-    errorEl.hidden = false;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
 }
 
 /* ---------- Magazzino: materiali e movimenti ---------- */

@@ -11,23 +11,16 @@
 const PURCHASE_VATS = [0, 4, 5, 10, 22];
 const PURCHASE_TARGETS = { generale: 'Attività', magazzino: 'Magazzino', lavoro: 'Lavoro' };
 
-/* L'acquisto nella finestra. files = ricevute scelte e non ancora caricate;
-   retry = un salvataggio non ha risposto, forse però era arrivato */
-let purchaseForm = { id: '', isNew: true, retry: false, files: [], opening: 0 };
+/* L'acquisto nella finestra. retry = un salvataggio non ha risposto, forse
+   però era arrivato */
+let purchaseForm = { id: '', isNew: true, retry: false };
+
+STEP_FORMS['purchase-form'] = { check: (step) => (step === 2 ? purchaseLinesError(readPurchaseLines()) : '') };
 
 function purchaseLineTotals(line) {
   const net = round2(Number(line.quantity || 0) * Number(line.unit_cost || 0));
   const vat = round2(net * Number(line.vat || 0) / 100);
   return { net, vat, total: round2(net + vat) };
-}
-
-/* I messaggi di rete arrivano in inglese */
-function purchaseErrorText(err) {
-  return /fetch|network/i.test(String(err && err.message)) ? friendlyError(err) : storeErrorText(err);
-}
-
-function purchaseReceipts(purchaseId) {
-  return state.media.filter((m) => m.purchase_id === purchaseId);
 }
 
 function purchaseLineHtml(line) {
@@ -101,33 +94,9 @@ function purchaseLinesError(lines) {
   return '';
 }
 
-/* Ricevute già salvate (si aprono) e quelle scelte da caricare */
-async function renderPurchaseReceipts() {
-  const box = $('#purchase-receipts');
-  const opening = purchaseForm.opening;
-  const saved = purchaseReceipts(purchaseForm.id);
-  const draw = (urls) => {
-    box.innerHTML = saved.map((m, i) => {
-      const url = urls && urls.get(m.id);
-      const name = (m.mime === 'application/pdf' ? 'PDF' : 'Foto') + ' ' + (i + 1);
-      return '<div class="receipt-row">' + (url && /^https?:/.test(url)
-        ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(name) + '</a>'
-        : '<span>' + esc(name) + (urls ? ' (non si apre: riprova più tardi)' : '…') + '</span>') +
-        '<button type="button" class="icon-btn danger" data-action="delete-receipt" data-id="' + esc(m.id) + '" aria-label="Elimina ' + esc(name) + '">' + ICONS.trash + '</button></div>';
-    }).join('') + purchaseForm.files.map((file, i) =>
-      '<div class="receipt-row"><span>' + esc(file.name || 'Ricevuta') + ' <span class="chip wait">Da salvare</span></span>' +
-      '<button type="button" class="icon-btn danger" data-remove-receipt="' + i + '" aria-label="Togli ' + esc(file.name || 'ricevuta') + '">' + ICONS.trash + '</button></div>').join('');
-  };
-  draw(null);
-  if (!saved.length) return;
-  let urls = new Map();
-  try { urls = await mediaUrls(saved, false); } catch (err) { console.error(err); }
-  if (opening === purchaseForm.opening && saved.length === purchaseReceipts(purchaseForm.id).length) draw(urls);
-}
-
 function openPurchaseModal(purchase) {
   rememberOpened(purchase);
-  purchaseForm = { id: purchase ? purchase.id : uid(), isNew: !purchase, retry: false, files: [], opening: purchaseForm.opening + 1 };
+  purchaseForm = { id: purchase ? purchase.id : uid(), isNew: !purchase, retry: false };
   $('#purchase-form').reset();
   $('#purchase-modal-title').textContent = purchase ? 'Acquisto' + (purchase.supplier ? ' da ' + purchase.supplier : '') : 'Nuovo acquisto';
   $('#purchase-supplier').value = purchase ? purchase.supplier : '';
@@ -142,14 +111,16 @@ function openPurchaseModal(purchase) {
   $('#purchase-error').hidden = true;
   $('#purchase-submit').disabled = false;
   refreshPurchaseTotals();
-  renderPurchaseReceipts();
+  openAttachments('purchase-modal', purchaseForm.id);
   setModalTools('purchase-modal', purchase ? purchase.id : '', []);
   openModal('purchase-modal');
+  showStep($('#purchase-form'), 1);
 }
 
 async function handlePurchaseSubmit(event) {
   event.preventDefault();
   const form = purchaseForm;
+  const files = attachmentsOf('purchase-modal');
   const errorEl = $('#purchase-error');
   const button = $('#purchase-submit');
   if (button.disabled) return;
@@ -162,7 +133,7 @@ async function handlePurchaseSubmit(event) {
 
   const lines = readPurchaseLines();
   const wrong = purchaseLinesError(lines);
-  if (wrong) { say(wrong); return; }
+  if (wrong) { showStep($('#purchase-form'), 2); say(wrong); return; }
 
   button.disabled = true;
   try {
@@ -184,27 +155,18 @@ async function handlePurchaseSubmit(event) {
   } catch (err) {
     console.error(err);
     form.retry = form.isNew;
-    say(purchaseErrorText(err));
+    say(saveErrorText(err));
     if (form === purchaseForm) button.disabled = false;
     return;
   }
 
-  let failed = '';
-  while (form.files.length && !failed) {
-    try {
-      await uploadMedia(form.files[0], { purchase_id: form.id, kind: 'ricevuta' });
-      form.files.shift();
-    } catch (err) {
-      console.error(err);
-      failed = purchaseErrorText(err);
-    }
-  }
+  const failed = await uploadAttachments(files, form.id, 'ricevuta');
   renderCurrentView();
   if (failed) {
     say('L’acquisto è salvato, ma manca la ricevuta: ' + failed + ' Tocca Salva per riprovare.');
     if (form === purchaseForm) {
       setModalTools('purchase-modal', form.id, []);
-      renderPurchaseReceipts();
+      renderAttachments('purchase-modal');
       button.disabled = false;
     }
     return;
@@ -223,21 +185,9 @@ async function handlePurchaseAction(action, id) {
     if (purchase) openPurchaseModal(purchase);
     return;
   }
-  if (action === 'delete-receipt') {
-    if (!await askConfirm({ title: 'Eliminare la ricevuta?', message: 'Il file sarà tolto dall’archivio. L’operazione non si può annullare.', confirmLabel: 'Elimina', danger: true })) return;
-    try {
-      await Store.deleteMedia(id);
-      renderPurchaseReceipts();
-      toast('Ricevuta eliminata.', 'success');
-    } catch (err) {
-      console.error(err);
-      toast(friendlyError(err), 'error');
-    }
-    return;
-  }
   const purchase = state.purchases.find((p) => p.id === id);
   if (!purchase) return;
-  const receipts = purchaseReceipts(id);
+  const receipts = attachmentRows('purchase_id', id);
   const toStock = purchaseLinesOf(id).some((l) => l.destination === 'magazzino');
   const ok = await askConfirm({
     title: 'Eliminare l’acquisto?',
@@ -252,7 +202,7 @@ async function handlePurchaseAction(action, id) {
     await Store.deletePurchase(id);
   } catch (err) {
     console.error(err);
-    toast(purchaseErrorText(err), 'error');
+    toast(saveErrorText(err), 'error');
     return;
   }
   const left = await deletePhotosOf(receipts);
@@ -279,16 +229,5 @@ function bindPurchases() {
     }
     button.closest('.buy-row').remove();
     refreshPurchaseTotals();
-  });
-  $('#purchase-files').addEventListener('change', (event) => {
-    purchaseForm.files.push(...event.target.files);
-    event.target.value = '';
-    renderPurchaseReceipts();
-  });
-  $('#purchase-receipts').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-remove-receipt]');
-    if (!button || $('#purchase-submit').disabled) return;
-    purchaseForm.files.splice(Number(button.dataset.removeReceipt), 1);
-    renderPurchaseReceipts();
   });
 }

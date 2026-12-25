@@ -586,6 +586,7 @@ function normalizeEntry(entry) {
     description: String(e.description || '').trim().slice(0, 160),
     contact_name: String(e.contact_name || '').trim().slice(0, 120),
     method: PAYMENT_METHODS.includes(e.method) ? e.method : 'Bonifico',
+    client_id: e.client_id || null,
     job_id: e.job_id || null,
     quote_id: e.quote_id || null,
     notes: String(e.notes || '').trim().slice(0, 200)

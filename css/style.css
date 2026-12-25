@@ -1218,11 +1218,11 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 
 /* Moduli brevi su due colonne: si compilano senza scorrere */
 @media (min-width: 600px) {
-  #entry-form, #material-form, #movement-form, #intervention-form, #payment-form, #price-item-form {
+  #material-form, #movement-form, #intervention-form, #payment-form, #price-item-form {
     display: grid; grid-template-columns: 1fr 1fr; align-items: start;
   }
   .modal form > .modal-actions, .modal form > .modal-tools, .modal form > .modal-delete, .modal form > [id$="-error"],
-  #entry-form > .field:has(#entry-notes), #material-form > .field:has(#material-notes) { grid-column: 1 / -1; }
+  #material-form > .field:has(#material-notes) { grid-column: 1 / -1; }
 }
 
 #confirm-modal h2 { margin: 22px 0 8px; font-size: 1.15rem; }

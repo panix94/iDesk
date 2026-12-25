@@ -745,7 +745,6 @@ function bindEvents() {
 
   $('#payment-form').addEventListener('submit', handlePaymentSubmit);
 
-  $('#entry-form').addEventListener('submit', handleEntrySubmit);
   $('#material-form').addEventListener('submit', handleMaterialSubmit);
   $('#movement-form').addEventListener('submit', handleMovementSubmit);
   $('#price-item-form').addEventListener('submit', handlePriceItemSubmit);
@@ -789,6 +788,9 @@ function bindEvents() {
   if (movementMaterial) movementMaterial.addEventListener('change', () => refreshMovementDefaults());
 
   bindGallery();
+  bindSteps();
+  bindAttachments();
+  bindEntries();
   bindPurchases();
 
   const search = $('#client-search');

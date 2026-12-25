@@ -30,7 +30,8 @@ const TABLE_STATE = {
    "remove" = on delete cascade, "clear" = on delete set null. Un cliente o
    un appartamento con lavori il database non lo elimina. */
 const DELETE_EFFECTS = {
-  clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id']] },
+  clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id'], ['entries', 'client_id']] },
+  entries: { remove: [], clear: [['media', 'entry_id']] },
   apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
   quotes: { remove: [], clear: [['entries', 'quote_id']] },
   jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
@@ -238,6 +239,7 @@ const ROW_BUILDERS = {
       job_id: item.job_id || null,
       intervention_id: item.intervention_id || null,
       purchase_id: item.purchase_id || null,
+      entry_id: item.entry_id || null,
       kind: ['foto', 'ricevuta', 'documento'].includes(item.kind) ? item.kind : 'foto',
       storage_path: item.storage_path,
       thumb_path: item.thumb_path || '',
@@ -423,7 +425,7 @@ const Store = {
 
   async deleteJob(id) { await this.deleteRow('jobs', id); },
 
-  async saveEntry(entry) { await this.saveRow('entries', entry); },
+  async saveEntry(entry) { return this.saveRow('entries', entry); },
 
   async deleteEntry(id) { await this.deleteRow('entries', id); },
 
@@ -543,7 +545,7 @@ const Store = {
   async addMedia(ready, info) {
     const box = state.supa.storage.from(MEDIA_BUCKET);
     const id = uid();
-    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : 'media/' + id));
+    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : (info.entry_id ? 'entries/' + info.entry_id : 'media/' + id)));
     const base = state.user.id + '/' + owner + '/' + id;
     const files = [[base + '.' + MEDIA_ENDINGS[ready.mime], ready.blob, ready.mime]];
     if (ready.thumb) files.push([base + '-mini.jpg', ready.thumb, 'image/jpeg']);
@@ -681,6 +683,7 @@ const Store = {
       }))],
       ['entries', data.entries.map((e) => ({
         ...base('entries', e),
+        client_id: mapId('clients', (data.jobs.find((j) => j.id === e.job_id) || {}).client_id),
         job_id: mapId('jobs', e.job_id),
         quote_id: mapId('quotes', e.quote_id)
       }))],
@@ -719,7 +722,7 @@ const Store = {
     const idsOf = (list, field) => new Set(list.map((row) => row && row[field]).filter(Boolean));
     const protectedIds = {
       /* Un cliente di esempio con un lavoro o un preventivo vero resta */
-      clients: new Set(['apartments', 'jobs', 'quotes'].flatMap((key) => [...idsOf(realRows(key), 'client_id')])),
+      clients: new Set(['apartments', 'jobs', 'quotes', 'entries'].flatMap((key) => [...idsOf(realRows(key), 'client_id')])),
       apartments: new Set([
         ...idsOf(realRows('quotes'), 'apartment_id'),
         ...idsOf(realRows('jobs'), 'apartment_id')
@@ -742,7 +745,7 @@ const Store = {
       materials: new Set([...idsOf(realRows('materialMovements'), 'material_id'), ...idsOf(realRows('purchaseLines'), 'material_id')]),
       material_movements: new Set(),
       interventions: idsOf(realRows('media'), 'intervention_id'),
-      entries: new Set(),
+      entries: idsOf(realRows('media'), 'entry_id'),
       price_items: new Set()
     };
     /* Un lavoro che resta tiene il suo cliente e il suo appartamento */

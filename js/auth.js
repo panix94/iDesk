@@ -496,6 +496,7 @@ async function importBackupData(data) {
   const materialMap = new Map();
   const interventionMap = new Map();
   const purchaseMap = new Map();
+  const entryMap = new Map();
   const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
@@ -615,14 +616,15 @@ async function importBackupData(data) {
     (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null, purchase_id: purchaseMap.get(mv.purchase_id) || null }));
 
   counts.entries = await insertAll('entries', entries,
-    (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null }));
+    (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null,
+      client_id: jobOwner.get(jobMap.get(e.job_id)) || clientMap.get(e.client_id) || null }), entryMap);
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
 
   /* Un file che non si carica non ferma gli altri: alla fine si dice quanti mancano */
   for (const item of asArray(data.media)) {
     try {
-      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null, purchase_id: purchaseMap.get(item.purchase_id) || null });
+      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null, purchase_id: purchaseMap.get(item.purchase_id) || null, entry_id: entryMap.get(item.entry_id) || null });
       counts.media += 1;
     } catch (err) {
       console.error(err);

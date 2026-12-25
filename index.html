@@ -873,71 +873,159 @@
   </div>
 
   <!-- ================= ENTRATA / SPESA MANUALE ================= -->
-  <div class="modal-backdrop" id="entry-modal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
+  <div class="modal-backdrop" id="income-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="income-modal-title">
       <div class="modal-head">
-        <h2 id="entry-modal-title">Nuova registrazione</h2>
+        <h2 id="income-modal-title">Nuova entrata</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="entry-form">
-        <input type="hidden" id="entry-id">
-        <div class="field">
-          <label for="entry-kind">Tipo</label>
-          <select id="entry-kind">
-            <option value="entrata">Entrata</option>
-            <option value="spesa">Spesa</option>
-          </select>
+      <form id="income-form" class="step-form" novalidate>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Chi ti ha pagato?</h3>
+          <div class="field">
+            <label for="income-client">Cliente</label>
+            <select id="income-client"></select>
+            <p class="muted small">Se non è un tuo cliente, lascia «Nessun cliente»: il nome lo scrivi dopo.</p>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Per quale lavoro?</h3>
+          <div class="field">
+            <label for="income-job">Lavoro (se serve)</label>
+            <select id="income-job"></select>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1" id="income-about"></h3>
+          <div class="field">
+            <label for="income-amount">Importo ricevuto (€) *</label>
+            <input id="income-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 50,00">
+          </div>
+          <div class="field">
+            <label for="income-date">Data</label>
+            <input id="income-date" type="date">
+          </div>
+          <div class="field" id="income-payer-field">
+            <label for="income-contact">Da chi</label>
+            <input id="income-contact" type="text" maxlength="120" placeholder="Es. Sig.ra Pozzi">
+          </div>
+          <div class="field">
+            <label for="income-method">Come ti ha pagato</label>
+            <select id="income-method">
+              <option value="Bonifico">Bonifico</option>
+              <option value="Contanti">Contanti</option>
+              <option value="Carta">Carta</option>
+              <option value="Assegno">Assegno</option>
+              <option value="Altro">Altro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="income-description">Per che cosa</label>
+            <input id="income-description" type="text" maxlength="160" placeholder="Es. Acconto, piccola riparazione">
+          </div>
+          <div class="field">
+            <label for="income-notes">Nota (facoltativa)</label>
+            <input id="income-notes" type="text" maxlength="200">
+          </div>
+          <div class="field attachments" data-attach="entry_id">
+            <label>Allegati: foto o PDF
+              <input type="file" accept="image/*,application/pdf" multiple>
+            </label>
+            <div class="attachment-list"></div>
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-entry" hidden><span data-icon="trash"></span> Elimina registrazione</button>
+        </section>
+        <p id="income-error" class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
+          <button type="submit" class="btn primary" id="income-submit">Salva entrata</button>
         </div>
-        <div class="field">
-          <label for="entry-amount">Importo (€) *</label>
-          <input id="entry-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 50,00" required>
-        </div>
-        <div class="field">
-          <label for="entry-date">Data</label>
-          <input id="entry-date" type="date">
-        </div>
-        <div class="field">
-          <label for="entry-category">Categoria</label>
-          <input id="entry-category" type="text" placeholder="Es. Carburante, Materiali, Servizi…" list="entry-categories">
-          <datalist id="entry-categories">
-            <option value="Materiali"></option>
-            <option value="Carburante"></option>
-            <option value="Attrezzature"></option>
-            <option value="Servizi"></option>
-            <option value="Affitto"></option>
-            <option value="Varie"></option>
-          </datalist>
-        </div>
-        <div class="field">
-          <label for="entry-description">Descrizione</label>
-          <input id="entry-description" type="text" placeholder="Es. Benzina furgone, vendita materiale…">
-        </div>
-        <div class="field">
-          <label for="entry-contact">Fornitore / cliente</label>
-          <input id="entry-contact" type="text" placeholder="Es. Ferramenta Rossi">
-        </div>
-        <div class="field">
-          <label for="entry-method">Come è stato pagato/ricevuto</label>
-          <select id="entry-method">
-            <option value="Bonifico">Bonifico</option>
-            <option value="Contanti">Contanti</option>
-            <option value="Carta">Carta</option>
-            <option value="Assegno">Assegno</option>
-            <option value="Altro">Altro</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="entry-job">Lavoro collegato (se serve)</label>
-          <select id="entry-job"></select>
-        </div>
-        <div class="field">
-          <label for="entry-notes">Nota (facoltativa)</label>
-          <input id="entry-notes" type="text" placeholder="Es. scontrino in cartella…">
-        </div>
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-entry" hidden><span data-icon="trash"></span> Elimina registrazione</button>
-        <p id="entry-error" class="form-error" hidden></p>
-        <div class="modal-actions">
-          <button type="submit" class="btn primary" id="entry-submit">Salva registrazione</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="expense-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
+      <div class="modal-head">
+        <h2 id="expense-modal-title">Nuova spesa</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="expense-form" class="step-form" novalidate>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Per quale cliente è la spesa?</h3>
+          <div class="field">
+            <label for="expense-client">Cliente</label>
+            <select id="expense-client"></select>
+            <p class="muted small">Benzina, attrezzi, affitto e simili: lascia «spesa dell’attività».</p>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Per quale lavoro?</h3>
+          <div class="field">
+            <label for="expense-job">Lavoro (se serve)</label>
+            <select id="expense-job"></select>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1" id="expense-about"></h3>
+          <div class="field">
+            <label for="expense-amount">Quanto hai speso (€) *</label>
+            <input id="expense-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 50,00">
+          </div>
+          <div class="field">
+            <label for="expense-date">Data</label>
+            <input id="expense-date" type="date">
+          </div>
+          <div class="field">
+            <label for="expense-description">Che cosa hai comprato</label>
+            <input id="expense-description" type="text" maxlength="160" placeholder="Es. Benzina furgone">
+          </div>
+          <div class="field">
+            <label for="expense-category">Categoria</label>
+            <input id="expense-category" type="text" maxlength="60" placeholder="Es. Carburante" list="entry-categories">
+            <datalist id="entry-categories">
+              <option value="Materiali"></option>
+              <option value="Carburante"></option>
+              <option value="Attrezzature"></option>
+              <option value="Servizi"></option>
+              <option value="Affitto"></option>
+              <option value="Varie"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="expense-contact">Fornitore</label>
+            <input id="expense-contact" type="text" maxlength="120" placeholder="Es. Ferramenta Rossi">
+          </div>
+          <div class="field">
+            <label for="expense-method">Come hai pagato</label>
+            <select id="expense-method">
+              <option value="Bonifico">Bonifico</option>
+              <option value="Contanti">Contanti</option>
+              <option value="Carta">Carta</option>
+              <option value="Assegno">Assegno</option>
+              <option value="Altro">Altro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expense-notes">Nota (facoltativa)</label>
+            <input id="expense-notes" type="text" maxlength="200">
+          </div>
+          <div class="field attachments" data-attach="entry_id">
+            <label>Allegati: scontrino, foto o PDF
+              <input type="file" accept="image/*,application/pdf" multiple>
+            </label>
+            <div class="attachment-list"></div>
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-entry" hidden><span data-icon="trash"></span> Elimina registrazione</button>
+        </section>
+        <p id="expense-error" class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
+          <button type="submit" class="btn primary" id="expense-submit">Salva spesa</button>
         </div>
       </form>
     </div>
@@ -950,7 +1038,10 @@
         <h2 id="purchase-modal-title">Nuovo acquisto</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="purchase-form" novalidate>
+      <form id="purchase-form" class="step-form" novalidate>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+        <h3 tabindex="-1">Dove hai comprato?</h3>
         <div class="field">
           <label for="purchase-supplier">Fornitore</label>
           <input id="purchase-supplier" type="text" maxlength="120" placeholder="Es. Ferramenta Rossi" list="purchase-suppliers">
@@ -974,9 +1065,11 @@
             <option value="Altro">Altro</option>
           </select>
         </div>
+        </section>
+        <section class="step">
         <div class="lines-box">
           <div class="lines-head">
-            <h3>Che cosa hai comprato</h3>
+            <h3 tabindex="-1">Che cosa hai comprato?</h3>
             <button type="button" class="btn small ghost" id="purchase-add-line"><span data-icon="plus"></span> Aggiungi riga</button>
           </div>
           <div id="purchase-lines"></div>
@@ -986,18 +1079,25 @@
           <div class="totals-row"><span>IVA</span><span id="purchase-vat">0,00 €</span></div>
           <div class="totals-row grand"><span>Totale</span><span id="purchase-total">0,00 €</span></div>
         </div>
-        <div class="field">
-          <label for="purchase-files">Ricevuta: foto o PDF, anche più pagine</label>
-          <input id="purchase-files" type="file" accept="image/*,application/pdf" multiple>
-          <div id="purchase-receipts"></div>
-        </div>
+        </section>
+        <section class="step">
+        <h3 tabindex="-1">Hai la ricevuta?</h3>
+          <div class="field attachments" data-attach="purchase_id">
+            <label>Ricevuta: foto o PDF, anche più pagine
+              <input type="file" accept="image/*,application/pdf" multiple>
+            </label>
+            <div class="attachment-list"></div>
+          </div>
         <div class="field">
           <label for="purchase-notes">Nota (facoltativa)</label>
           <input id="purchase-notes" type="text" maxlength="2000">
         </div>
         <button type="button" class="btn ghost danger modal-delete" data-action="delete-purchase" hidden><span data-icon="trash"></span> Elimina acquisto</button>
+        </section>
         <p id="purchase-error" class="form-error" hidden></p>
-        <div class="modal-actions">
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary" id="purchase-submit">Salva acquisto</button>
         </div>
       </form>
@@ -1448,6 +1548,8 @@
   <script src="js/schede.js"></script>
   <script src="js/indirizzi.js"></script>
   <script src="js/galleria.js"></script>
+  <script src="js/passaggi.js"></script>
+  <script src="js/soldi.js"></script>
   <script src="js/acquisti.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>

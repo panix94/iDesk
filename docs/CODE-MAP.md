@@ -36,6 +36,8 @@ Gli script sono caricati in quest'ordine:
 <script src="js/schede.js"></script>
 <script src="js/indirizzi.js"></script>
 <script src="js/galleria.js"></script>
+<script src="js/passaggi.js"></script>
+<script src="js/soldi.js"></script>
 <script src="js/acquisti.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
@@ -80,8 +82,10 @@ Gli script sono caricati in quest'ordine:
 | Agenda | `renderCalendar`, `weekLanes`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
 | Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
 | Foto lavori (`js/galleria.js`) | `openGallery`, `renderGallery`, `addJobPhotos`, `runPhotoQueue`, `openPhoto`, `showPhoto`, `savePhoto`, `sharePhotos`, `handlePhotoAction` | Riquadro Foto nella scheda del lavoro: caricamento con Riprova, filtri, schermo intero, condivisione. File in `js/media.js` |
-| Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
-| Acquisti (`js/acquisti.js`) | `openPurchaseModal`, `handlePurchaseSubmit`, `handlePurchaseAction`, `renderPurchaseReceipts`; in `Store`: `savePurchase`, `deletePurchase` | Acquisto con righe e ricevuta, tutto o niente |
+| Soldi (`js/soldi.js`) | `buildMoneyRows`, `renderMoney` (`js/render.js`), `openEntryModal`, `handleEntrySubmit` | Registro unico e filtri; entrata e spesa in due moduli a card |
+| Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta; foto e PDF di acquisti, entrate e spese |
+| Chiusura delle finestre | `leaveModal`, `hasUnsaved` (`js/modals.js`) | Chiede conferma se c'è qualcosa di non salvato |
+| Acquisti (`js/acquisti.js`) | `openPurchaseModal`, `handlePurchaseSubmit`, `handlePurchaseAction`; in `Store`: `savePurchase`, `deletePurchase` | Acquisto con righe e ricevuta, tutto o niente |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
 | Archivio foto (`js/media.js`) | `prepareMedia`, `uploadMedia`, `mediaUrls`, `mediaForBackup`, `restoreMedia`; in `Store`: `addMedia`, `deleteMedia`, `signMedia`, `downloadMedia`, `deleteAllFiles` | Riduce, carica e mostra foto e PDF dell'archivio privato. Ancora senza schermate |
 | Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `pickAddress`, `openAddress`, `checkAddress`, `splitRoad` | Vie vere da Photon per appartamento e cliente; civico in una casella sua; conferma se la via non è dell'elenco |

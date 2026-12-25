@@ -230,3 +230,17 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .buy-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .buy-row .field { min-width: 0; margin: 0; }
 .receipt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+
+/* Moduli a card: un passaggio alla volta */
+.step-count { margin: 0; font-size: .85rem; color: var(--muted); }
+.step { display: grid; gap: 14px; }
+.step[hidden], .step-actions [hidden] { display: none; }
+.step h3 { margin: 0; font-size: 1.15rem; outline: none; }
+.step > .field { min-width: 0; margin: 0; }
+.step > .modal-delete { justify-self: start; }
+.step-actions .btn { flex: 1; }
+@media (min-width: 600px) {
+  #income-form .step:nth-of-type(3), #expense-form .step:nth-of-type(3), #purchase-form .step:first-of-type { grid-template-columns: 1fr 1fr; align-items: start; }
+  .step > h3, .step > .attachments, .step > .modal-delete { grid-column: 1 / -1; }
+}
+.attachments input { display: block; width: 100%; margin-top: 6px; }

@@ -3447,6 +3447,22 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Entrate e spese in due moduli a card, con allegati
+
+**Obiettivo:** richieste dell'utente: «nelle spese non voglio che entrate e uscite siano nello stesso form e che abbiano i campi uguali. in generale voglio i form a piu card: in questo caso prima mi deve chiedere cliente e poi eventualmente mi fa scegliere lavoro collegato, poi tutto il resto» e «le spese e le entrate possono avere un campo allegati».
+
+**Fatto:** entrata e spesa sono due finestre con campi propri, in tre card: cliente, lavoro (saltato se il cliente non ne ha), il resto con gli allegati. Anche l'acquisto è a card. Migrazione `20261225170000_soldi_cliente.sql`, **non applicata**: `entries.client_id` e `media.entry_id`. Parti comuni in `js/passaggi.js`, i due moduli in `js/soldi.js`.
+
+**Scelte:** scegliendo in un'entrata un lavoro con preventivo inviato o accettato si apre la finestra Pagamenti: è lo stesso pagamento e si conta una volta. Dal lavoro, e modificando, si parte dall'ultima card.
+
+**Controlli cambiati:** quelli che riempivano il vecchio modulo unico usano i due nuovi; la linguetta gialla del menu si guarda su Soldi, perché Impostazioni non è più nell'elenco.
+
+**Test:** smoke locale 221/221; parte cloud saltata (vuole le due migrazioni). Database: 13 prove su un PostgreSQL locale, sia aggiornando sia da zero. Foto guardate a 360, 390 e 1366 px, solo Metro.
+
+**Prossimo:** vedi `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

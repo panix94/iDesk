@@ -614,7 +614,7 @@ function buildMoneyRows() {
       key: 'manual-' + e.id, source: 'manual', id: e.id, kind: entry.kind,
       amount: entry.amount, date: entry.date, category: entry.category,
       description: entry.description, contact: entry.contact_name, method: entry.method,
-      job_id: entry.job_id, quote_id: entry.quote_id, notes: entry.notes
+      client_id: entry.client_id, job_id: entry.job_id, quote_id: entry.quote_id, notes: entry.notes
     });
   });
 
@@ -737,7 +737,7 @@ function renderMoney() {
     if (!moneyPeriodMatch(r.date, state.moneyPeriod)) return false;
     if (!query) return true;
     const job = jobById(r.job_id);
-    return normalizeText([r.description, r.category, r.contact, r.method, r.notes, job ? job.title : ''].join(' ')).includes(query);
+    return normalizeText([r.description, r.category, r.contact, r.method, r.notes, job ? job.title : '', r.client_id ? clientName(r.client_id) : ''].join(' ')).includes(query);
   });
 
   const totIn = round2(filtered.filter((r) => r.kind === 'entrata').reduce((sum, r) => sum + r.amount, 0));
@@ -765,7 +765,7 @@ function renderMoney() {
     const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : (r.source === 'bill' ? ['edit-purchase', r.id] : null));
     return '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
       '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
-      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
+      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (r.client_id && clientName(r.client_id) !== r.contact ? ' · ' + esc(clientName(r.client_id)) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
       '<span class="m-amt' + (r.kind === 'entrata' ? ' in' : '') + '">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
       (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
