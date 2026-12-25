@@ -2669,10 +2669,14 @@ async function run() {
     state.supa = { from: () => ({ insert: () => ({ select: async () => ({ data: null, error: new Error('rete') }) }) }) };
     await Store.insertRecords('price_items', [{ description: 'x', price: 1 }]).catch(() => {});
     if (Store.isWriting()) bad.push('scrittura fallita ma ancora contata');
-    photoQueue = [{ jobId: 'x', failed: true }];
+    const jobsNow = state.jobs;
+    state.jobs = [{ id: 'x' }];
+    photoQueue = [{ jobId: 'x', userId: 'u', failed: true }];
     button.click();
     if (sent.length || button.disabled) bad.push('Aggiorna con foto ancora in coda');
-    photoQueue = [];
+    /* Il lavoro non c'è più: quella foto non blocca niente */
+    state.jobs = jobsNow;
+    if (waitingPhotos()) bad.push('coda di un lavoro eliminato');
     button.click();
     if (sent.join() !== 'aggiorna' || !button.disabled) bad.push('Aggiorna non parte');
     const modal = document.querySelector('#client-modal');
@@ -3198,8 +3202,7 @@ async function run() {
     waLink.slice(0, 80)
   );
   await evaluate(`(() => {
-    document.querySelector('#quote-status').value = 'Accettato';
-    document.querySelector('#quote-form').requestSubmit();
+    document.querySelector('#quote-modal [data-action="quote-accept"]').click();
     return true;
   })()`);
   await sleep(900);
@@ -3920,6 +3923,64 @@ async function run() {
   })()`);
   check('Piano e interno: facoltativi, salvati, visibili e fuori dal link della mappa',
     Object.values(insideFields).every((v) => v === true), JSON.stringify(insideFields));
+
+  // Passo 1.3: stato del preventivo solo con i passaggi
+  const quoteSteps = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const real = [window.open, askConfirm, Store.updateQuoteStatus];
+    const opened = [];
+    let asked = [];
+    let answer = true;
+    window.open = (href) => { opened.push(href); };
+    askConfirm = async (o) => { asked.push(o.title); return answer; };
+    const client = await Store.saveRow('clients', { name: 'Passi', phones: ['333 444 5555'] });
+    const mute = await Store.saveRow('clients', { name: 'Senza telefono', phones: [] });
+    const make = (c, number) => Store.saveRow('quotes', { client_id: c.id, number, date: todayISO(), status: 'Bozza', lines: [{ description: 'V', qty: 1, price: 10, vat: 22 }], subtotal: 10, vat_total: 2.2, total: 12.2, payments: [], notes: '' });
+    const first = await make(client, 'P-1');
+    const second = await make(mute, 'P-2');
+    const status = (row) => state.quotes.find((x) => x.id === row.id).status;
+    const buttons = () => [...document.querySelectorAll('#quote-modal .modal-view [data-action^="quote-"], #quote-modal .view-actions [data-action^="quote-"]')].map((b) => b.dataset.action).join();
+    const press = async (action) => { q('#quote-modal [data-action="' + action + '"]').click(); await wait(120); };
+    out.noList = !q('#quote-status') && !q('#quote-modal select option[value="Accettato"]');
+    openQuoteModal(first);
+    out.draft = buttons() === 'quote-send';
+    let calls = 0;
+    Store.updateQuoteStatus = async function (...args) { calls += 1; await wait(60); return real[2].apply(Store, args); };
+    q('#quote-modal [data-action="quote-send"]').click();
+    q('#quote-modal [data-action="quote-send"]').click();
+    await wait(250);
+    out.sent = status(first) === 'Inviato' && calls === 1 && opened.length === 1 && opened[0].startsWith('https://wa.me/39') && asked.length === 0 && buttons() === 'quote-back,quote-refuse,quote-accept';
+    Store.updateQuoteStatus = real[2];
+    await press('quote-refuse');
+    out.refused = status(first) === 'Rifiutato' && buttons() === 'quote-back';
+    answer = false;
+    await press('quote-back');
+    out.stay = status(first) === 'Rifiutato' && asked.join() === 'Tornare indietro?';
+    answer = true;
+    await press('quote-back');
+    await press('quote-accept');
+    out.accepted = status(first) === 'Accettato' && buttons() === 'quote-back' && !!q('#quote-modal [data-action="create-job-from-quote"]');
+    editCard('quote-modal');
+    q('#quote-notes').value = 'Nota';
+    q('#quote-form').requestSubmit();
+    await wait(200);
+    out.edit = status(first) === 'Accettato' && state.quotes.find((x) => x.id === first.id).notes === 'Nota';
+    openQuoteModal(second);
+    asked = [];
+    await press('quote-send');
+    out.noPhone = asked.join() === 'Segnare come inviato?' && opened.length === 1 && status(second) === 'Inviato';
+    closeModal(q('#quote-modal'));
+    await handleAction('quote-send', first.id);
+    out.wrongStep = status(first) === 'Accettato';
+    [window.open, askConfirm] = real;
+    for (const row of [first, second]) await Store.deleteQuote(row.id);
+    for (const row of [client, mute]) await Store.deleteClient(row.id);
+    return out;
+  })()`);
+  check('Preventivo: Invia, Accettato, Rifiutato e Torna indietro, senza elenco degli stati',
+    Object.values(quoteSteps).every((v) => v === true), JSON.stringify(quoteSteps));
 
   // Passo 1.1: tipo, referente sul posto e note di accesso
   const siteFields = await evaluate(`(async () => {

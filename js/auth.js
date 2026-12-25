@@ -162,7 +162,7 @@ async function loadAndRender() {
 /* ---------- Uscire ---------- */
 async function logout() {
   /* Le foto in coda stanno solo in questa pagina: uscendo si perdono */
-  const waiting = photoQueue.length;
+  const waiting = waitingPhotos();
   const ok = await askConfirm({
     title: waiting ? 'Uscire senza queste foto?' : 'Vuoi uscire?',
     message: waiting
@@ -921,12 +921,12 @@ function watchUpdates(registration) {
   /* Ricaricare a metà di un salvataggio o di un modulo perderebbe dati:
      in quel caso l'avviso resta e si preme di nuovo dopo. */
   const reload = () => {
-    if (!Store.isWriting() && !photoQueue.length && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
+    if (!Store.isWriting() && !waitingPhotos() && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
     button.disabled = false;
   };
   button.addEventListener('click', () => {
     if (Store.isWriting()) { toast('Sto ancora salvando: premi Aggiorna tra un momento.', 'info'); return; }
-    if (photoQueue.length) { toast('Ci sono foto non ancora caricate: apri il lavoro e aspetta o tocca Riprova, poi premi Aggiorna.', 'info'); return; }
+    if (waitingPhotos()) { toast('Ci sono foto non ancora caricate: apri il lavoro e aspetta o tocca Riprova, poi premi Aggiorna.', 'info'); return; }
     if (businessUnsaved()) { toast('Prima salva i dati dell’attività, poi premi Aggiorna.', 'info'); return; }
     button.disabled = true;
     /* Già partita da un'altra finestra: basta ricaricare */

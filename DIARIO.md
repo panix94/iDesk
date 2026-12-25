@@ -3304,6 +3304,22 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Stato del preventivo a passaggi (1.3)
+
+**Obiettivo:** passo 1.3 e decisione 4 del 23 dicembre: stati mai da una tendina.
+
+**Fatto:** tolta la tendina dal modulo. Nella scheda: «Invia» (apre WhatsApp e segna Inviato; senza telefono lo chiede), «Accettato» o «Rifiutato», «Torna a…» di un passaggio solo e con conferma. «Crea il lavoro» si chiama «Trasforma in lavoro».
+
+**Scelta:** gli stati del lavoro del piano (Richiesta, Preventivo inviato…) non si fanno: valgono quelli chiesti dall'utente il 24 dicembre, già online.
+
+**Corretto anche:** le foto non riuscite di un lavoro eliminato non bloccano più «Aggiorna» (rilievo del revisore).
+
+**Controllo cambiato:** «Promemoria sparisce dopo accettazione» ora tocca «Accettato» invece di usare la tendina, che non c'è più.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata. Scheda guardata a 360 e 1366 px, solo Metro; i pulsanti sul telefono sono stati sistemati dopo lo smoke, solo nello stile.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

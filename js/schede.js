@@ -44,12 +44,16 @@ function quotePaidLine(quote) {
   return '<p class="view-paid done">' + ICONS.check + 'Pagato tutto' + (last ? ' il ' + esc(fmtDate(last)) : '') + '</p>';
 }
 
+/* Un errore di tocco si corregge tornando indietro di un passaggio */
+const QUOTE_BACK = { Inviato: 'Bozza', Accettato: 'Inviato', Rifiutato: 'Inviato' };
+
 function fillQuoteCard(quote) {
   const lines = Array.isArray(quote.lines) ? quote.lines : [];
   const apartment = apartmentName(quote.apartment_id);
   const job = quote.status === 'Accettato' ? jobFromQuote(quote.id) : null;
   const top = viewCard('', '<div class="view-total-head"><span>Totale con IVA</span>' + statusBadge(quote.status) + '</div>' +
-    '<p class="view-total">' + esc(fmtMoney(quote.total)) + '</p>' + quotePaidLine(quote));
+    '<p class="view-total">' + esc(fmtMoney(quote.total)) + '</p>' + quotePaidLine(quote) +
+    (QUOTE_BACK[quote.status] ? viewButton('quote-back', quote.id, 'arrowLeft', 'Torna a “' + QUOTE_BACK[quote.status] + '”', 'small ghost') : ''));
   const body = viewCard('Cosa comprende', lines.map((line) => {
     const net = round2(Number(line.qty || 0) * Number(line.price || 0));
     const vat = Number(line.vat || 0);
@@ -58,9 +62,11 @@ function fillQuoteCard(quote) {
   }).join('')) +
     (apartment ? viewCard('Dove', '<p class="view-text">' + esc(apartment) + '</p>') : '') +
     (quote.notes ? viewCard('Note per il cliente', '<p class="view-text">' + esc(quote.notes) + '</p>') : '');
-  const main = quote.status !== 'Accettato' ? ''
+  const main = quote.status === 'Bozza' ? viewButton('quote-send', quote.id, 'chat', 'Invia', 'primary')
+    : quote.status === 'Inviato' ? viewButton('quote-refuse', quote.id, 'x', 'Rifiutato', 'ghost') + viewButton('quote-accept', quote.id, 'check', 'Accettato', 'primary')
+    : quote.status !== 'Accettato' ? ''
     : (job ? viewButton('edit-job', job.id, 'briefcase', 'Apri il lavoro', 'primary')
-      : viewButton('create-job-from-quote', quote.id, 'briefcase', 'Crea il lavoro', 'primary'));
+      : viewButton('create-job-from-quote', quote.id, 'briefcase', 'Trasforma in lavoro', 'primary'));
   fillCard($('#quote-modal'), clientName(quote.client_id), 'Preventivo n. ' + (quote.number || '—') + ', ' + fmtDate(quote.date),
     top, body, viewButton('edit-card', 'quote-modal', 'pencil', 'Modifica', main ? 'ghost' : 'primary') + main);
 }

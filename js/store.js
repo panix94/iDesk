@@ -328,6 +328,12 @@ const Store = {
 
   async saveQuote(quote) { await this.saveRow('quotes', quote); },
 
+  async updateQuoteStatus(id, status) {
+    const { data, error } = await this.writeRow('quotes', { id }, { status });
+    if (error) throw error;
+    putRows('quotes', [data]);
+  },
+
   async deleteQuote(id) { await this.deleteRow('quotes', id); },
 
   async saveJob(job) { await this.saveRow('jobs', job); },

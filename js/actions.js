@@ -256,6 +256,43 @@ async function handleAction(action, id) {
     return;
   }
 
+  /* Stato del preventivo: solo passaggi, mai scelto da un elenco */
+  if (['quote-send', 'quote-accept', 'quote-refuse', 'quote-back'].includes(action)) {
+    const quote = state.quotes.find((q) => q.id === id);
+    if (!quote) return;
+    const [from, to] = { 'quote-send': ['Bozza', 'Inviato'], 'quote-accept': ['Inviato', 'Accettato'], 'quote-refuse': ['Inviato', 'Rifiutato'] }[action] ||
+      [quote.status, QUOTE_BACK[quote.status]];
+    if (quote.status !== from || !to) return;
+    state.savingQuotes = state.savingQuotes || new Set();
+    if (state.savingQuotes.has(id)) return;
+    state.savingQuotes.add(id);
+    try {
+      const href = action === 'quote-send' ? quoteSendHref(quote) : '';
+      if (action === 'quote-back' && !await askConfirm({
+        title: 'Tornare indietro?',
+        message: 'Il preventivo n. ' + (quote.number || '—') + ' torna “' + to + '”.' +
+          (from === 'Accettato' && jobFromQuote(id) ? ' Il lavoro collegato resta.' : '') +
+          (from === 'Accettato' && quotePaidTotal(quote) ? ' I pagamenti registrati restano.' : ''),
+        confirmLabel: 'Torna indietro'
+      })) return;
+      if (action === 'quote-send' && !href && !await askConfirm({
+        title: 'Segnare come inviato?',
+        message: 'Il cliente non ha un telefono per WhatsApp: consegna il preventivo con “Stampa”, anche in PDF.',
+        confirmLabel: 'Segna inviato'
+      })) return;
+      if (href) window.open(href, '_blank', 'noopener');
+      await Store.updateQuoteStatus(id, to);
+      renderCurrentView();
+      toast('Preventivo segnato come “' + to + '”.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    } finally {
+      state.savingQuotes.delete(id);
+    }
+    return;
+  }
+
   if (action === 'print-quote') { printQuote(id); return; }
 
   if (action === 'delete-quote') {

@@ -335,7 +335,6 @@ function fillQuoteModal(quote) {
   $('#quote-id').value = quote ? quote.id : '';
   $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
   $('#quote-date').value = quote ? (quote.date || todayISO()) : todayISO();
-  $('#quote-status').value = quote ? quote.status : 'Bozza';
   $('#quote-notes').value = quote ? (quote.notes || '') : '';
   fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
   fillApartmentSelect($('#quote-apartment'), quote ? quote.client_id : '', quote ? quote.apartment_id : '');
@@ -350,10 +349,11 @@ function fillQuoteModal(quote) {
   $('#quote-modal-title').textContent = quote ? 'Preventivo n. ' + (quote.number || '—') : 'Nuovo preventivo';
   const accepted = !!quote && quote.status === 'Accettato';
   const sent = !!quote && quote.status === 'Inviato';
-  const waHref = !quote || quote.status === 'Rifiutato' ? '' : (sent ? quoteWhatsAppHref(quote) : quoteSendHref(quote));
+  /* Una bozza si manda con «Invia», in fondo alla scheda */
+  const waHref = sent ? quoteWhatsAppHref(quote) : (accepted ? quoteSendHref(quote) : '');
   setModalTools('quote-modal', quote ? quote.id : '', [
     { action: 'print-quote', icon: 'print', label: 'Stampa' },
-    waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Invia' } : null,
+    waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Rimanda' } : null,
     accepted ? { action: 'new-payment', icon: 'euro', label: 'Pagamenti' } : null,
     { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
   ]);
@@ -393,7 +393,7 @@ async function handleQuoteSubmit(event) {
     apartment_id: getSelectedApartmentId(clientId, '#quote-apartment'),
     number: $('#quote-number').value.trim() || nextQuoteNumber(),
     date: $('#quote-date').value || todayISO(),
-    status: $('#quote-status').value,
+    status: existingQuote ? existingQuote.status : 'Bozza',
     lines,
     subtotal: totals.subtotal,
     vat_total: totals.vatTotal,

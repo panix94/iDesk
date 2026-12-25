@@ -13,6 +13,13 @@
 .reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
 .view-actions .btn { min-height: 48px; }
 .view-actions .btn.primary { flex: 1 1 0; }
+.view-card [data-action="quote-back"] { margin-top: 12px; }
+/* Tre pulsanti sul telefono: quello principale sotto, a tutta larghezza */
+@media (max-width: 480px) {
+  .view-actions:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .view-actions > .btn:not(.primary):not(:only-child) { flex: 1 1 0; }
+  .view-actions > .btn.primary:nth-child(3) { flex-basis: 100%; }
+}
 
 .view-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
 .view-card h3 { margin: 0 0 8px; font-size: 1rem; }

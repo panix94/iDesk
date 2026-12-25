@@ -90,7 +90,7 @@ Segna ogni voce prima di considerare finita una modifica.
 - [ ] Aggiungo/rimuovo righe e i totali si aggiornano.
 - [ ] Quantità/prezzi negativi non producono totali negativi.
 - [ ] Salvo e il preventivo appare nella lista.
-- [ ] Cambio stato (Bozza/Inviato/Accettato/Rifiutato).
+- [ ] Cambio stato dalla scheda: Invia, Accettato o Rifiutato, Torna indietro.
 - [ ] I filtri funzionano.
 - [ ] “Stampa / PDF” genera un foglio leggibile.
 - [ ] “Duplica” crea una bozza copia con nuovo numero e la apre in modifica.
