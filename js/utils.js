@@ -80,6 +80,7 @@ const ICONS = {
   calendar: svgWrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'),
   chevronLeft: svgWrap('<path d="M14 6l-6 6 6 6"/>'),
   chevronRight: svgWrap('<path d="M10 6l6 6-6 6"/>'),
+  wrench: svgWrap('<path d="M14.7 6.3a4.5 4.5 0 0 1 5.8-1.2l-3 3 .4 2 2 .4 1.6-1.6a4.5 4.5 0 0 1-6.2 5.5l-7 7a2.1 2.1 0 0 1-3-3l7-7a4.5 4.5 0 0 1 2.4-5.1z"/>'),
   package: svgWrap('<path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5V21.5"/>'),
   camera: svgWrap('<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   mail: svgWrap('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>')

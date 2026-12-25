@@ -1224,7 +1224,7 @@
         <p class="step-count" aria-live="polite"></p>
         <section class="step">
           <h3 tabindex="-1">Che cosa è successo?</h3>
-          <div class="field">
+          <div class="field" id="movement-kind-field">
             <label for="movement-kind">Tipo di movimento</label>
             <select id="movement-kind">
               <option value="acquisto">Acquisto (entra in magazzino)</option>
@@ -1295,6 +1295,7 @@
         <input type="hidden" id="intervention-id">
         <div id="intervention-outcome" class="outcome" hidden></div>
         <div class="modal-tools" hidden></div>
+        <p id="intervention-materials" class="view-text" hidden></p>
         <p class="step-count" aria-live="polite"></p>
         <section class="step">
           <h3 tabindex="-1">Per quale cliente?</h3>

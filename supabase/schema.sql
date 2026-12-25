@@ -480,13 +480,6 @@ create policy "materials_owner_all" on public.materials
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-drop policy if exists "material_movements_owner_all" on public.material_movements;
-create policy "material_movements_owner_all" on public.material_movements
-  for all
-  to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
 drop policy if exists "price_items_owner_all" on public.price_items;
 create policy "price_items_owner_all" on public.price_items
   for all
@@ -724,6 +717,30 @@ alter table public.material_movements add constraint material_movements_purchase
   foreign key (purchase_id) references public.purchases(id) on delete no action;
 create index if not exists material_movements_purchase_idx on public.material_movements(purchase_id);
 
+-- In quale intervento si è usato il materiale (passo 4.4). Facoltativo: se
+-- l'intervento si elimina, il materiale resta usato e il costo resta al lavoro
+alter table public.material_movements add column if not exists intervention_id uuid;
+alter table public.material_movements drop constraint if exists material_movements_intervention_id_fkey;
+alter table public.material_movements add constraint material_movements_intervention_id_fkey
+  foreign key (intervention_id) references public.interventions(id) on delete set null;
+create index if not exists material_movements_intervention_idx on public.material_movements(intervention_id);
+
+-- I collegamenti devono essere dello stesso utente (SIC-3)
+drop policy if exists "material_movements_owner_all" on public.material_movements;
+create policy "material_movements_owner_all" on public.material_movements
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.materials m where m.id = material_id and m.user_id = auth.uid())
+    and (job_id is null or exists (
+      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()))
+    and (purchase_id is null or exists (
+      select 1 from public.purchases p where p.id = purchase_id and p.user_id = auth.uid()))
+    and (intervention_id is null or exists (
+      select 1 from public.interventions i where i.id = intervention_id and i.user_id = auth.uid()))
+  );
+
 -- La ricevuta: una o più foto o PDF
 alter table public.media add column if not exists purchase_id uuid;
 alter table public.media drop constraint if exists media_purchase_id_fkey;
@@ -938,6 +955,7 @@ declare
   qty numeric := round((p_data ->> 'quantity')::numeric, 2);
   cost numeric := round(coalesce((p_data ->> 'unit_cost')::numeric, 0), 2);
   job uuid := (p_data ->> 'job_id')::uuid;
+  visit uuid := (p_data ->> 'intervention_id')::uuid;
   mat public.materials;
   mov public.material_movements;
 begin
@@ -964,13 +982,17 @@ begin
   if job is not null and not exists (select 1 from public.jobs j where j.id = job and j.user_id = me) then
     raise exception 'Il lavoro non c''è più' using errcode = '23503';
   end if;
+  if visit is not null and not exists (select 1 from public.interventions i
+      where i.id = visit and i.job_id = job and i.user_id = me) then
+    raise exception 'L''intervento non c''è più' using errcode = '23503';
+  end if;
   if mat.quantity + (case when kind_in = 'uso' then -qty else qty end) < 0 then
     raise exception 'Disponibilità insufficiente' using errcode = 'ID422';
   end if;
 
-  insert into public.material_movements (id, user_id, material_id, job_id, kind, quantity, unit_cost,
+  insert into public.material_movements (id, user_id, material_id, job_id, intervention_id, kind, quantity, unit_cost,
       date, supplier, notes)
-    values (coalesce(mid, gen_random_uuid()), me, mat.id, job, kind_in, qty, cost,
+    values (coalesce(mid, gen_random_uuid()), me, mat.id, job, visit, kind_in, qty, cost,
       coalesce((p_data ->> 'date')::date, current_date),
       left(trim(coalesce(p_data ->> 'supplier', '')), 120), left(trim(coalesce(p_data ->> 'notes', '')), 200))
     returning * into mov;

@@ -899,7 +899,7 @@ function fakeSupabaseBootstrap() {
     quotes: [['entries', 'quote_id', 'null']],
     entries: [['media', 'entry_id', 'null']],
     jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null'], ['purchase_lines', 'job_id', 'null']],
-    interventions: [['media', 'intervention_id', 'null']],
+    interventions: [['media', 'intervention_id', 'null'], ['material_movements', 'intervention_id', 'null']],
     materials: [['material_movements', 'material_id', 'cascade'], ['purchase_lines', 'material_id', 'null']],
     purchases: [['purchase_lines', 'purchase_id', 'cascade'], ['media', 'purchase_id', 'null']]
   };
@@ -1086,6 +1086,7 @@ function fakeSupabaseBootstrap() {
           if (!movement) {
             add(material, d.kind === 'uso' ? -d.quantity : d.quantity);
             if (material.quantity < 0) return no('ID422', 'Disponibilità insufficiente');
+            if (d.intervention_id && (mine('interventions', d.intervention_id) || {}).job_id !== d.job_id) return no('23503', 'L\'intervento non c\'è più');
             if (d.kind === 'acquisto') material.unit_cost = d.unit_cost;
             movement = row({ ...d, purchase_id: null });
             t.material_movements.push(movement);
@@ -5709,6 +5710,74 @@ async function run() {
   check('Moduli a card: uno per volta, prima il cliente, si salta quello che si sa, modificando Salva è sempre lì',
     !allCards.errore && Object.keys(allCards).length === 17 && Object.values(allCards).every((value) => value === true), JSON.stringify(allCards));
 
+  /* Passo 4.4: materiale dal magazzino a un lavoro o a un intervento */
+  const used = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const q = (sel) => document.querySelector(sel);
+    const wait = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return !!test(); };
+    const out = {};
+    try {
+      const home = state.apartments[0];
+      await Store.saveJob({ client_id: home.client_id, apartment_id: home.id, title: 'Lavoro materiale', status: 'Da iniziare' });
+      const job = state.jobs.find((j) => j.title === 'Lavoro materiale');
+      await Store.saveIntervention({ job_id: job.id, title: 'Posa', date: todayISO(), status: 'Programmato' });
+      const visit = state.interventions.find((i) => i.job_id === job.id);
+      await Store.saveMaterial({ name: 'Colla prova', unit: 'kg', quantity: 5, unit_cost: 3 });
+      const glue = () => state.materials.find((m) => m.name === 'Colla prova');
+      const use = async (from, quantity) => {
+        q(from + ' [data-action="use-material"]').click();
+        out.soloMateriale = q('#movement-form .step h3').textContent === 'Che cosa hai usato?' && !q('#movement-kind').offsetParent && !!q('#movement-material').offsetParent;
+        q('#movement-material').value = glue().id;
+        q('#movement-material').dispatchEvent(new Event('change', { bubbles: true }));
+        q('#movement-form [data-step-next]').click();
+        out.salta = formStep(q('#movement-form')) === 4 && q('#movement-form .step-count').textContent.includes('Lavoro materiale');
+        q('#movement-quantity').value = quantity;
+        q('#movement-form [type="submit"]').click();
+        await wait(() => !q('#movement-submit').disabled);
+      };
+      openInterventionModal(visit);
+      out.vuoto = q('#intervention-materials').hidden;
+      await use('#intervention-modal', '2');
+      const moved = state.materialMovements.find((m) => m.intervention_id === visit.id);
+      out.intervento = q('#movement-modal').hidden && !!moved && moved.job_id === job.id && moved.kind === 'uso' && Number(glue().quantity) === 3;
+      out.siLegge = !q('#intervention-modal').hidden && q('#intervention-materials').textContent === 'Materiale usato: Colla prova (2 kg)';
+      closeModal(q('#intervention-modal'));
+      openJobModal(jobById(job.id));
+      await use('#job-modal', '1');
+      out.lavoro = state.materialMovements.some((m) => m.job_id === job.id && !m.intervention_id && Number(m.quantity) === 1) && Number(glue().quantity) === 2;
+      out.costo = jobMaterialCost(job.id) === 9 && q('#job-modal .view-body').textContent.includes('9,00');
+      /* Più di quello che c'è: resta tutto com'era */
+      const realError = console.error;
+      console.error = () => {};
+      await use('#job-modal', '50');
+      console.error = realError;
+      out.troppo = !q('#movement-modal').hidden && q('#movement-error').textContent.includes('insufficiente') && Number(glue().quantity) === 2;
+      closeModal(q('#movement-modal'));
+      closeModal(q('#job-modal'));
+      openMovementModal('acquisto', '');
+      out.dalMagazzino = !!q('#movement-kind').offsetParent && movementLink === null;
+      closeModal(q('#movement-modal'));
+      /* Backup: la copia è collegata al suo intervento */
+      await importBackupData(JSON.parse(JSON.stringify(buildBackupJson(null, { ...state, media: [] }))));
+      const copy = state.materialMovements.find((m) => m.intervention_id && m.intervention_id !== visit.id);
+      const copyVisit = copy && state.interventions.find((i) => i.id === copy.intervention_id);
+      out.backup = !!copyVisit && copyVisit.title === 'Posa' && copyVisit.job_id === copy.job_id && copy.job_id !== job.id;
+      /* Eliminando l'intervento il materiale resta usato nel lavoro */
+      await Store.deleteIntervention(visit.id);
+      out.elimina = state.materialMovements.some((m) => m.id === moved.id && !m.intervention_id && m.job_id === job.id) && jobMaterialCost(job.id) === 9;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Materiale usato da un lavoro o da un intervento: giacenza, costo, backup, niente se non basta',
+    !used.errore && Object.keys(used).length === 11 && Object.values(used).every((value) => value === true), JSON.stringify(used));
+
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
     state.clientSearch = '';
@@ -6441,7 +6510,7 @@ async function run() {
     })()`);
     for (const [view, list, modal, wanted] of [
       ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
-      ['jobs', '#jobs-list', '#job-modal', 'job-expense,job-payment,job-photo,duplicate-job,edit-card,close-job']]) {
+      ['jobs', '#jobs-list', '#job-modal', 'job-expense,job-payment,use-material,job-photo,duplicate-job,edit-card,close-job']]) {
       await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
       await sleep(250);
       const row = await evaluate(`(() => {

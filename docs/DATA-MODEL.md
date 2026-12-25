@@ -218,6 +218,9 @@ Migrazione `20261225160000_acquisti.sql` (passi 4.1-4.4), non ancora applicata.
   `job_id`) o `generale`.
 - `material_movements.purchase_id` dice da quale acquisto arriva il movimento;
   `media.purchase_id` collega la ricevuta.
+- `material_movements.intervention_id` (facoltativo, dello stesso lavoro) dice in
+  quale intervento si è usato il materiale; eliminando l'intervento resta vuoto.
+  Migrazione `20261225180000_materiale_intervento.sql`, non ancora applicata.
 
 Si scrivono **solo** con le funzioni del database, tutto o niente:
 

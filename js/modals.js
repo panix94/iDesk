@@ -116,7 +116,7 @@ function readyForTool(tool) {
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment', 'job-expense', 'job-payment', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'new-payment', 'job-expense', 'job-payment', 'use-material', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -659,6 +659,7 @@ function fillJobModal(job) {
     address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
     { action: 'job-expense', icon: 'package', label: 'Spesa' },
     { action: 'job-payment', icon: 'euro', label: 'Pagamento' },
+    { action: 'use-material', id: job ? job.id : '', icon: 'wrench', label: 'Materiale' },
     { action: 'job-photo', icon: 'camera', label: 'Foto' },
     linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Preventivo' } : null,
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
@@ -978,21 +979,26 @@ STEP_FORMS['movement-form'] = {
     return [material ? material.name : '', job ? job.title || 'Lavoro' : ''].filter(Boolean).join(' · ');
   },
   /* Il lavoro è obbligatorio solo per un utilizzo */
-  skip: (step) => $('#movement-kind').value !== 'uso' && ((step === 2 && !state.jobs.length) || (step === 3 && (!$('#movement-client').value || $('#movement-job').options.length < 2))),
+  skip: (step) => (movementLink && (step === 2 || step === 3)) || $('#movement-kind').value !== 'uso' && ((step === 2 && !state.jobs.length) || (step === 3 && (!$('#movement-client').value || $('#movement-job').options.length < 2))),
   check: (step) => (step === 1 && !materialById($('#movement-material').value) ? 'Scegli il materiale.' : (step === 3 ? movementJobError() : ''))
 };
 
 /* Riprovando dopo un errore di rete il movimento resta lo stesso */
 let movementId = '';
+/* Aperto da un lavoro o da un intervento: { job, visit }, già decisi */
+let movementLink = null;
 
-function openMovementModal(kind, materialId) {
+function openMovementModal(kind, materialId, link) {
   movementId = uid();
+  movementLink = link || null;
   const title = $('#movement-modal-title');
-  if (title) title.textContent = 'Movimento di magazzino';
+  if (title) title.textContent = link ? 'Materiale usato' : 'Movimento di magazzino';
+  $('#movement-kind-field').hidden = !!link;
+  $('#movement-form .step h3').textContent = link ? 'Che cosa hai usato?' : 'Che cosa è successo?';
   $('#movement-kind').value = (kind === 'uso' || kind === 'rettifica') ? kind : 'acquisto';
   fillMaterialSelect($('#movement-material'), materialId || '');
-  fillClientSelect($('#movement-client'), '', 'Nessuno in particolare');
-  fillJobsOf('movement', '', 'Nessun lavoro collegato');
+  fillClientSelect($('#movement-client'), link ? link.job.client_id : '', 'Nessuno in particolare');
+  fillJobsOf('movement', link ? link.job.id : '', 'Nessun lavoro collegato');
   $('#movement-quantity').value = '';
   $('#movement-cost').value = '';
   $('#movement-date').value = todayISO();
@@ -1039,6 +1045,7 @@ async function handleMovementSubmit(event) {
     id: movementId,
     material_id: materialId,
     job_id: jobId,
+    intervention_id: movementLink && movementLink.visit ? movementLink.visit.id : null,
     kind,
     quantity,
     unit_cost: rawCost === '' ? Number(material.unit_cost || 0) : numVal(rawCost),
@@ -1053,6 +1060,7 @@ async function handleMovementSubmit(event) {
     await Store.saveMovement(movement);
     closeModal($('#movement-modal'));
     renderCurrentView();
+    renderInterventionMaterials();
     toast(kind === 'acquisto' ? 'Acquisto registrato: giacenza aggiornata.' : (kind === 'uso' ? 'Utilizzo registrato.' : 'Rettifica registrata.'), 'success');
   } catch (err) {
     console.error(err);
@@ -1150,14 +1158,27 @@ function openInterventionModal(intervention, preset) {
   if (submit) submit.disabled = false;
 
   renderInterventionOutcome(intervention);
+  renderInterventionMaterials();
   setModalTools('intervention-modal', intervention ? intervention.id : '', [
     intervention && jobById(intervention.job_id) ? { action: 'edit-job', id: intervention.job_id, icon: 'briefcase', label: 'Lavoro' } : null,
     { action: 'move-intervention', icon: 'calendar', label: intervention && intervention.status === 'Annullato' ? 'Programma' : 'Sposta' },
     { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' },
+    intervention && jobById(intervention.job_id) ? { action: 'use-material', icon: 'wrench', label: 'Materiale' } : null,
     intervention && intervention.status !== 'Annullato' ? { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' } : null
   ]);
   showStep($('#intervention-form'), presetJob ? 3 : 1, !!intervention);
   openModal('intervention-modal');
+}
+
+/* Il materiale preso dal magazzino per questo intervento */
+function renderInterventionMaterials() {
+  const used = !interventionEditingId ? [] : state.materialMovements.filter((m) => m.kind === 'uso' && m.intervention_id === interventionEditingId);
+  const box = $('#intervention-materials');
+  box.hidden = !used.length;
+  box.textContent = 'Materiale usato: ' + used.map((m) => {
+    const material = materialById(m.material_id);
+    return material ? material.name + ' (' + formatQty(m.quantity) + ' ' + (material.unit || 'pz') + ')' : 'materiale eliminato';
+  }).join(', ');
 }
 
 /* Com'è andata: completato o saltato. Quello annullato si programma di nuovo. */

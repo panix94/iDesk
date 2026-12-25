@@ -400,6 +400,19 @@ async function handleAction(action, id) {
     return;
   }
 
+  /* Dal magazzino a un lavoro o a un intervento */
+  if (action === 'use-material') {
+    const visit = state.interventions.find((i) => i.id === id) || null;
+    const job = jobById(visit ? visit.job_id : id);
+    if (!job) return;
+    if (!state.materials.length) {
+      toast('Il magazzino è vuoto: aggiungi prima il materiale.', 'info');
+      return;
+    }
+    openMovementModal('uso', '', { job, visit });
+    return;
+  }
+
   if (action === 'job-expense') {
     openEntryModal(null, 'spesa', jobById(id));
     return;

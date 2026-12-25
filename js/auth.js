@@ -613,7 +613,8 @@ async function importBackupData(data) {
   }));
 
   counts.movements = await insertAll('material_movements', movements.filter((mv) => materialMap.has(mv.material_id)),
-    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null, purchase_id: purchaseMap.get(mv.purchase_id) || null }));
+    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null, purchase_id: purchaseMap.get(mv.purchase_id) || null,
+      intervention_id: interventionMap.get(mv.intervention_id) || null }));
 
   counts.entries = await insertAll('entries', entries,
     (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null,

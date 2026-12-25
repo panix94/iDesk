@@ -3479,6 +3479,24 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Materiale usato da un lavoro o da un intervento (4.4)
+
+**Obiettivo:** finire il passo 4.4: «Materiali dal magazzino a un lavoro o intervento».
+
+**Fatto:** pulsante «Materiale» nella scheda del lavoro e in quella dell'intervento. Si sceglie il materiale e la quantità: lavoro e intervento sono già decisi. Nell'intervento si legge «Materiale usato»; il costo va nel lavoro. Nuova colonna `material_movements.intervention_id`, compresa nel backup.
+
+**Scelte:** eliminando un intervento il materiale resta usato e il costo resta al lavoro. La regola di accesso dei movimenti ora controlla che materiale, lavoro, acquisto e intervento siano dello stesso utente (SIC-3).
+
+**Problemi:** avevo aggiunto la colonna nella migrazione degli acquisti, già nel progetto: il controllo automatico ha fermato il commit. Rimessa com'era; le aggiunte stanno in `20261225180000_materiale_intervento.sql`, **non applicata**.
+
+**Controlli cambiati:** l'elenco atteso dei pulsanti del lavoro comprende «Materiale».
+
+**Test:** smoke locale 223/223 (un controllo nuovo); parte cloud saltata (vuole le tre migrazioni). Foto guardate a 360 e 1366 px, solo Metro. Database: 44 prove su un PostgreSQL locale, sia aggiornando sia da zero.
+
+**Prossimo:** passo 4.5, vedi `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

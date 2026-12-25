@@ -35,7 +35,7 @@ const DELETE_EFFECTS = {
   apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
   quotes: { remove: [], clear: [['entries', 'quote_id']] },
   jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
-  interventions: { remove: [], clear: [['media', 'intervention_id']] },
+  interventions: { remove: [], clear: [['media', 'intervention_id'], ['material_movements', 'intervention_id']] },
   materials: { remove: [['material_movements', 'material_id']], clear: [['purchase_lines', 'material_id']] },
   purchases: { remove: [['purchase_lines', 'purchase_id'], ['material_movements', 'purchase_id']], clear: [['media', 'purchase_id']] }
 };
@@ -184,6 +184,7 @@ const ROW_BUILDERS = {
     return {
       material_id: movement.material_id || null,
       job_id: movement.job_id || null,
+      intervention_id: movement.intervention_id || null,
       kind: MATERIAL_KINDS.includes(movement.kind) ? movement.kind : 'acquisto',
       quantity: round2(Number(movement.quantity) || 0),
       unit_cost: round2(Math.max(0, Number(movement.unit_cost) || 0)),
@@ -449,6 +450,7 @@ const Store = {
     const unitCost = round2(Math.max(0, Number(movement.unit_cost) || 0));
     const payload = {
       job_id: movement.job_id || null,
+      intervention_id: movement.intervention_id || null,
       kind,
       quantity,
       unit_cost: unitCost,
@@ -739,12 +741,13 @@ const Store = {
         ...idsOf(realRows('entries'), 'job_id'),
         ...idsOf(realRows('media'), 'job_id'),
         ...idsOf(realRows('purchaseLines'), 'job_id'),
-        /* e il lavoro di un intervento che ha una foto vera */
+        /* e il lavoro di un intervento che ha una foto vera (il materiale
+           usato in un intervento ha sempre anche il lavoro) */
         ...idsOf(state.interventions.filter((i) => idsOf(realRows('media'), 'intervention_id').has(i.id)), 'job_id')
       ]),
       materials: new Set([...idsOf(realRows('materialMovements'), 'material_id'), ...idsOf(realRows('purchaseLines'), 'material_id')]),
       material_movements: new Set(),
-      interventions: idsOf(realRows('media'), 'intervention_id'),
+      interventions: new Set([...idsOf(realRows('media'), 'intervention_id'), ...idsOf(realRows('materialMovements'), 'intervention_id')]),
       entries: idsOf(realRows('media'), 'entry_id'),
       price_items: new Set()
     };
