@@ -3136,6 +3136,8 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 - Se il civico non è sulla mappa l'indirizzo **non** è più «verificato» e non ha coordinate.
 - Coordinate vuote importate da un backup non diventano 0, 0.
 
+**Seconda revisione degli indirizzi** (`779e05e`): ancora «da correggere». «Via Assarotti 12/3» poteva diventare 12 e risultare verificato; «Via Bartolomeo Scala 5» era presa per una scala; «12 appartamento 4» dava il civico 4. Ora vale una regola generale: se un numero scritto non torna nel risultato, l'indirizzo non è mai «verificato». Aggiunte prove su ordine dei comuni, città del campo, CAP vecchio e ricerca a finestra chiusa.
+
 **Corretto, difetti di prima:** togliendo i dati di esempio, un cliente di esempio con un lavoro o preventivo vero resta; eliminando un preventivo si dice che spariscono anche i pagamenti.
 
 **Non corretto, da proporre:** due dispositivi possono ancora creare due lavori dallo stesso preventivo (serve un vincolo nel database); l'elenco completo con 5.000 lavori è lento come prima.

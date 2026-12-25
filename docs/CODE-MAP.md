@@ -79,7 +79,7 @@ Gli script sono caricati in quest'ordine:
 | Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
 | Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
-| Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `typedHouseNumber`, `pickAddress` | Ricerca automatica su Photon per appartamento e cliente; tiene il civico scritto |
+| Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `splitExtras`, `typedNumbers`, `pickAddress` | Ricerca automatica su Photon per appartamento e cliente; tiene il civico scritto |
 | Azioni | `handleAction` | Smista i `data-action` |
 | Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |
 | Eventi | `onDocumentClick`, `onDocumentInput`, `onDocumentChange`, `bindEvents` | Delegazione eventi |

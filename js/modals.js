@@ -166,7 +166,7 @@ function openClientModal(client) {
 function clientHome(address) {
   const hit = clientAddressPick && clientAddressPick.text === address ? clientAddressPick.hit : null;
   if (!hit) return { address, verified: false, source: 'manual' };
-  return hit.numberTyped ? { ...hit, lat: null, lng: null, verified: false, source: 'manual' } : { ...hit, verified: true, source: 'online' };
+  return !hit.exact ? { ...hit, lat: null, lng: null, verified: false, source: 'manual' } : { ...hit, verified: true, source: 'online' };
 }
 
 async function handleClientSubmit(event) {
@@ -1448,13 +1448,14 @@ function openApartmentModal(apartment, presetClientId) {
 /* Un indirizzo scelto dall'elenco. L'etichetta resta vuota: la scrive l'artigiano. */
 function fillApartmentAddress(hit) {
   $('#apt-address').value = hit.address;
+  /* Con un'altra città il CAP di prima non vale più */
+  if (hit.postal_code || (hit.city && hit.city !== $('#apt-city').value.trim())) $('#apt-postal').value = hit.postal_code;
   if (hit.city) $('#apt-city').value = hit.city;
-  if (hit.postal_code) $('#apt-postal').value = hit.postal_code;
-  if (hit.numberTyped) {
-    /* La mappa conosce la via, non il civico: niente "verificato" e niente
+  if (!hit.exact) {
+    /* La mappa conosce la via, non il civico scritto: niente "verificato" e niente
        coordinate, sarebbero quelle di un altro punto della via */
     markApartmentManual();
-    $('#apt-verified-status').textContent = 'Via trovata online. Il numero civico è quello che hai scritto tu: non verificato.';
+    $('#apt-verified-status').textContent = 'Via trovata online. Controlla il numero civico: non è verificato.';
     return;
   }
   $('#apt-lat').value = hit.lat != null ? String(hit.lat) : '';

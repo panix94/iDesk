@@ -3404,15 +3404,45 @@ async function run() {
     out.stale = hits('#apt-suggestions').length === 1;
     await type('#apt-address', 'Via Roma 12 Lodi', 20);
     out.stale = out.stale && hits('#apt-suggestions').length === 0;
+    out.kmExact = !(await fetchAddresses('Via Roma km 12,500', ''))[0].exact;
     /* Civico, numeri della via, interni */
     const cases = [['Via 1° Maggio 3', 'Via Primo Maggio', '3', ''], ['Via dei 1000 5', 'Via dei Mille', '5', ''], ['Via 7 Fratelli Cervi 10', 'Via Sette Fratelli Cervi', '10', ''],
       ['Via 25 Aprile 25', 'Via 25 Aprile', '25', ''], ['Via 25 Aprile', 'Via Venticinque Aprile', '', ''], ['Via Roma 12 B', 'Via Roma', '12 B', ''], ['Via Roma 12-b', 'Via Roma', '12-b', ''],
       ['Via Roma 12/int 3', 'Via Roma', '12', 'int 3'], ['Via Roma scala 2 civico 14', 'Via Roma', '14', 'scala 2'], ['SS16 km 12,500', 'Strada Statale Adriatica', '', 'km 12,500'],
-      ['12 Via Roma', 'Via Roma', '12', ''], ['Via Roma 12 a Milano', 'Via Roma', '12', ''], ['Via della Scala 5 Firenze', 'Via della Scala', '5', ''], ['Via Roma 1, 20121 Milano', 'Via Roma', '1', ''], ['Via Roma snc', 'Via Roma', '', 'snc']];
+      ['12 Via Roma', 'Via Roma', '12', ''], ['Via Roma 12 a Milano', 'Via Roma', '12', ''], ['Via della Scala 5 Firenze', 'Via della Scala', '5', ''], ['Via Roma 1, 20121 Milano', 'Via Roma', '1', ''], ['Via Roma snc', 'Via Roma', '', 'snc'],
+      ['Via Assarotti 12/3', 'Via Assarotti', '12/3', ''], ['Via San Donato 5 San Donato Milanese', 'Via San Donato', '5', ''], ['Via Roma 12 Roma', 'Via Roma', '12', ''], ['via roma 12 pavia', 'Via Pavia', '12', ''],
+      ['Via Bartolomeo Scala 5 Firenze', 'Via Bartolommeo Scala', '5', ''], ['Via Bartolomeo Scala 5 int 3', 'Via Bartolommeo Scala', '5', 'int 3'], ['Via Roma interno 3', 'Via Roma', '', 'interno 3'],
+      ['Via Roma scala 2', 'Via Roma', '', ''], ['Via Roma 12, 3 piano', 'Via Roma', '12', '3 piano'], ['Via Roma 12 piano terra', 'Via Roma', '12', 'piano terra'], ['Via Lorenzo Lotto 5', 'Via Lorenzo Lotto', '5', ''],
+      ['Via Roma 12 appartamento 4', 'Via Roma', '12', 'appartamento 4'], ['Via Roma 12 palazzina 3', 'Via Roma', '12', 'palazzina 3'], ['Via Roma 12-14 Pavia', 'Via Roma', '12-14', '']];
     out.cases = cases.filter(([text, road, number, extras]) => {
       const parts = splitExtras(text);
-      return parts.extras !== extras || (typedHouseNumber(parts.query, road) || { number: '' }).number !== number;
+      return parts.extras !== extras || typedNumbers(parts.query, road).number !== number;
     }).length === 0;
+    /* Mai verificato se un numero scritto non torna */
+    const exact = (text, known) => photonToAddress(feature({ street: 'Via Roma', housenumber: known, city: 'Lodi' }), text).exact;
+    out.exact = exact('via roma 12', '12') && exact('via roma', '') && !exact('via roma 12/3', '12') && !exact('via roma 12/3', '123') && exact('via roma 12 B', '12/b') && !exact('via roma 12', '14') && !exact('via roma scala 2', '') && !exact('via roma 7 bosco 12', '12');
+    answer = [feature({ street: 'Via Roma', housenumber: '12', city: 'Pavia di Udine', county: 'Udine' }), feature({ street: 'Via Roma', housenumber: '12', city: 'Siziano', county: 'Pavia' }),
+      feature({ name: 'Via Roma', city: 'Pavia', county: 'Pavia' })];
+    q('#apt-city').value = '';
+    await type('#apt-address', 'via roma 12 pavia');
+    out.order2 = hits('#apt-suggestions')[0].startsWith('Via Roma 12 Pavia') && !hits('#apt-suggestions')[0].includes('Udine');
+    /* La città del suo campo entra nella domanda; un altro comune svuota il CAP vecchio */
+    q('#apt-city').value = 'Lodi';
+    q('#apt-postal').value = '26900';
+    asked.length = 0;
+    answer = [feature({ street: 'Via Roma', housenumber: '12', city: 'Torino' })];
+    await type('#apt-address', 'via roma 12');
+    out.cityAsked = asked[0] === 'via roma 12 Lodi';
+    q('#apt-suggestions .apt-result').click();
+    out.postal = q('#apt-city').value === 'Torino' && q('#apt-postal').value === '';
+    /* Finestra chiusa: nessuna domanda parte più */
+    asked.length = 0;
+    q('#apt-address').value = 'via chiusa 1';
+    q('#apt-address').dispatchEvent(new Event('input', { bubbles: true }));
+    closeModal(q('#apartment-modal'));
+    await wait(700);
+    out.stopped = asked.length === 0;
+    openApartmentModal(null, state.clients[0].id);
     out.town = otherTown('via roma 12 pavia', 'Pavia di Udine') > 0 && otherTown('via roma 12 pavia', 'Pavia') === 0;
     out.label = q('#apt-label').value === '';
     out.closed = hits('#apt-suggestions').length === 0;
