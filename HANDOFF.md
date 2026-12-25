@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 25 dicembre 2026 |
-| **Sito online** | `idesk-v105`: fino ad aggiungi al calendario (2.6), 25 dicembre 2026 |
+| **Sito online** | `idesk-v112`: fino alle richieste 1-14 e agli indirizzi dall'elenco, 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 2: interventi e agenda. Vedi la fila al §2 |
-| **Pronti ma non online** | Richieste del 24 dicembre: già il **sì dell'utente**, manca solo il via libera sugli indirizzi. Interno e piano: ramo a parte, da revisionare. **Archivio file 0.7a: attivo** sui due database e unito a `main` |
+| **Pronti ma non online** | Interno e piano: ramo a parte, da revisionare. **Archivio file 0.7a: attivo** sui due database e unito a `main` |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: smoke locale 199/199; su GitHub 218/218 con la parte cloud dell'archivio |
+| **Ultimi test** | 25 dicembre 2026: smoke locale 200/200; la parte cloud gira su GitHub |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte sempre da `main` |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -46,20 +46,14 @@ di AGENTS §7.
 
 Le richieste 1-14 (interventi senza «Inizia», stato del lavoro automatico,
 lavoro sempre con appartamento, scheda del lavoro, rubrica, indirizzi
-automatici, menu laterale) sono **finite e provate** sul ramo
-`feat/interventi-senza-inizia` (richiesta GitHub ancora da aprire), stato **in
-attesa di revisione**. Dettagli nelle ultime voci del diario. Valgono più delle decisioni qui sotto quando dicono
+automatici, menu laterale) sono **finite, provate e revisionate** sul ramo
+`feat/interventi-senza-inizia`. Dettagli nelle ultime voci del diario. Valgono più delle decisioni qui sotto quando dicono
 altro (per esempio «Inizia → In corso»).
 
 **Da dove riprendere (25 dicembre 2026), in quest'ordine:**
 
-1. **Mettere online le richieste 1-14.** L'utente ha già detto sì: «ti do gia i si
-   per mettere online le 14 richieste». Parte lavori: via libera su `779e05e`.
-   Parte indirizzi: tre giri «da correggere», l'ultimo su `d0d5424`; le correzioni
-   sono nell'ultimo commit del ramo e **aspettano il quarto giro** di un agente
-   distinto da chi ha scritto. Deve guardare `git diff 779e05e HEAD` e cercare solo
-   indirizzi «verificati» con un numero perso o cambiato. Con il via libera: commit
-   con la riga `Revisionato:` e `sh tests/pubblica.sh`.
+1. **Richieste 1-14**: indirizzi rifatti in forma semplice (via dall'elenco, civico
+   a parte, niente «verificato»). Revisionate e pubblicate il 25 dicembre 2026.
 2. **Interno e piano nell'indirizzo** (chiesti il 25 dicembre), ramo
    `feat/interno-e-piano`: codice, migrazione `20261225110000` e prove ci sono.
    Unire prima l'altro ramo, rifare lo smoke, revisione; poi chiedere all'utente un
@@ -128,8 +122,8 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | `feat/2-2-agenda-a-ore` | `6482661` | v101 | **Online** |
 | `feat/2-4-sposta-e-ripeti` | `d2ce97a` | v103 | **Unita a `main`** il 25 dicembre 2026 |
 | `feat/2-6-calendario-telefono` | `1fa811a` | v105 | **Online** il 25 dicembre 2026 |
-| `feat/interventi-senza-inizia` | ultimo commit del ramo | v110 | Sì dell'utente; manca il quarto giro sugli indirizzi |
-| `feat/interno-e-piano` | `9e0b290`, 200/200 | v110, da alzare a v111 | Da revisionare; ha una migrazione non applicata |
+| `feat/interventi-senza-inizia` | `0af4c04` | v112 | Via libera; pubblicazione del 25 dicembre 2026 |
+| `feat/interno-e-piano` | ultimo commit del ramo | v113 | Da revisionare; ha una migrazione non applicata |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha

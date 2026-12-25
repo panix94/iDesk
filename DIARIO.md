@@ -3152,6 +3152,28 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Indirizzi semplificati: via dall'elenco, civico a parte
+
+**Obiettivo:** parole dell'utente: «semplifica, io non voglio che l indirizzo risulti verificato. voglio usare servizio indirizzi per togliere possibilita di inserimento indirizzo errato».
+
+**Prima:** il quarto giro di revisione su `148b469` aveva detto «da correggere» («Via Roma 12 p. 2» diventava «Via Roma 2»). Stavo correggendo la lettura del civico; con la nuova richiesta quel codice è stato tolto e non è mai stato salvato in un commit.
+
+**Fatto:**
+- Quattro caselle per clienti e appartamenti: via, numero civico, città, CAP. La via si tocca nell'elenco; il civico è obbligatorio, oppure «snc».
+- Via non presente nell'elenco o senza rete: conferma «Usa lo stesso» (scelta dell'utente: «Avviso e conferma»).
+- Tolti «Verificato», «Non verificato» e le coordinate a schermo. Il database non cambia: `address` è «Via Roma, 12».
+- Un indirizzo vecchio resta identico se non lo si tocca. Cambiando via il civico di prima si svuota e va riscritto.
+
+**Controlli cambiati** perché è cambiato il comportamento chiesto: i cinque su «verificato», coordinate e civico dentro la ricerca sono sostituiti da sei nuovi.
+
+**Revisione:** agente distinto da chi ha scritto. Su `76fb27b` «da correggere»: cambiando via restava il civico vecchio. Corretto in `0af4c04`, con una prova nuova: **via libera**.
+
+**Test:** smoke locale 200/200, «Parte cloud saltata» in locale. Foto guardate a 360, 390 e 1366 px, solo Metro. Cinque ricerche vere su Photon con vie generiche. Non provato su un telefono vero.
+
+**Annotato e non corretto:** ritoccando la stessa via già salvata, «Via 25 Aprile 25» o «Via Roma snc» scritti nella casella della via lasciano il civico di prima; un civico scritto e poi seguito da un'altra via resta. Con un errore a metà fra cliente e appartamento, un indirizzo confermato a mano risulta `online` nel campo interno `source`, che nessuna schermata usa. I dati di esempio non hanno la virgola prima del civico: si leggono bene lo stesso.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
