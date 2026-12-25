@@ -56,7 +56,8 @@ function splitRoad(text) {
 /* L'indirizzo del cliente è un testo solo: "Via Roma, 12, 20121 Milano" */
 function splitClientAddress(text) {
   const m = String(text || '').trim().match(/^(.+), (?!snc$)(?:(\d{5}) )?([^,\d]+)$/i);
-  return m ? { ...splitRoad(m[1]), city: m[3], postal: m[2] || '' } : splitRoad(text);
+  /* Senza CAP è una città solo dopo il civico: "Via Roma 12, scala B" no */
+  return m && (m[2] || /, ?(?:\d|snc\b|km\b)/i.test(m[1])) ? { ...splitRoad(m[1]), city: m[3], postal: m[2] || '' } : splitRoad(text);
 }
 
 const joinRoad = (parts) => [parts.address, parts.number].filter(Boolean).join(', ');
@@ -72,11 +73,11 @@ function openAddress(where, parts) {
 const addressUnchanged = (where) => JSON.stringify(readAddress(where)) === addressOpened[where];
 
 /* Via, città e CAP sono ancora quelli toccati nell'elenco. Se la mappa non dà
-   la città o il CAP, li scrive l'artigiano. */
+   il CAP lo scrive l'artigiano; se non dà la città si chiede conferma. */
 function addressFromList(where) {
   const pick = addressPicks[where];
   const now = readAddress(where);
-  return !!pick && now.address === pick.address && (!pick.city || now.city === pick.city) && (!pick.postal || now.postal === pick.postal);
+  return !!pick && now.address === pick.address && now.city === pick.city && (!pick.postal || now.postal === pick.postal);
 }
 
 /* Prima di salvare: true se l'indirizzo va bene */
@@ -221,7 +222,13 @@ function pickAddress(button) {
   /* Con un'altra città il CAP di prima non vale più */
   const now = readAddress(where);
   const postal = hit.postal || (hit.city && hit.city !== now.city ? '' : now.postal);
-  writeAddress(where, { address: hit.address, number: now.number, city: hit.city || now.city, postal });
+  /* Il civico di un'altra via, o scritto per abitudine nella casella della via,
+     non vale più: si svuota e il salvataggio lo chiede */
+  const opened = JSON.parse(addressOpened[where]);
+  const inRoad = hit.address.match(/\d+/g) || [];
+  const again = (now.address.match(/\d+/g) || []).some((n) => !inRoad.includes(n)) ||
+    (now.number === opened.number && [hit.address, hit.city].join('|') !== [opened.address, opened.city].join('|'));
+  writeAddress(where, { address: hit.address, number: again ? '' : now.number, city: hit.city || now.city, postal });
   addressPicks[where] = hit;
   $('#' + where + '-number').focus();
 }

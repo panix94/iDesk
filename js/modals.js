@@ -1407,12 +1407,11 @@ async function handleApartmentSubmit(event) {
     id: $('#apartment-id').value || null,
     client_id: $('#apartment-client-id').value || state.selectedClientId || null,
     label: $('#apt-label').value,
-    address: opened ? opened.address : joinRoad(where),
-    city: where.city,
-    postal_code: where.postal,
+    ...(opened
+      ? { address: opened.address, city: opened.city, postal_code: opened.postal_code, lat: opened.lat, lng: opened.lng, verified: opened.verified, source: opened.source }
+      : { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('apt') ? 'online' : 'manual' }),
     floor: $('#apt-floor').value,
     unit: $('#apt-unit').value,
-    source: opened ? opened.source : (addressFromList('apt') ? 'online' : 'manual'),
     notes: $('#apt-notes').value
   };
 
