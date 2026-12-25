@@ -1378,7 +1378,7 @@ async function run() {
       allSample: SAMPLE_TABLE_KEYS.every((key) => Array.isArray(state[key]) && state[key].length > 0 && state[key].every((r) => r.is_sample === true)),
       linksOk: !!(job && job.is_sample && quote && quote.is_sample && client && client.is_sample) &&
         state.quotes.every((q) => state.clients.some((c) => c.id === q.client_id) && state.apartments.some((a) => a.id === q.apartment_id)) &&
-        state.jobs.every((j) => state.clients.some((c) => c.id === j.client_id)) &&
+        state.jobs.every((j) => state.clients.some((c) => c.id === j.client_id) && !('photos' in j)) &&
         state.interventions.every((i) => state.jobs.some((j) => j.id === i.job_id)) &&
         state.materialMovements.every((mv) => state.materials.some((m) => m.id === mv.material_id)),
       status: document.querySelector('#sample-data-status').textContent,

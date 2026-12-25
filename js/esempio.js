@@ -147,24 +147,24 @@ function buildSampleData(baseDate) {
   const jobs = [
     { id: 'j1', client_id: 'c1', apartment_id: 'a1', quote_id: 'q1', title: 'Cucina su misura in rovere', status: 'In corso',
       notes: 'Basi montate. Pensili e top da completare. Elettricista del cliente il 19/12.',
-      photos: [], work_date: d(0), created_at: ts(-38) },
+      work_date: d(0), created_at: ts(-38) },
     { id: 'j2', client_id: 'c2', apartment_id: 'a3', quote_id: 'q3', title: 'Bancone bar nuovo', status: 'In corso',
       notes: 'Fronte in noce pronto in laboratorio. Retrobanco da montare il prossimo lunedì.',
-      photos: [], work_date: d(5), created_at: ts(-52) },
+      work_date: d(5), created_at: ts(-52) },
     { id: 'j3', client_id: 'c2', apartment_id: 'a3', quote_id: 'q4', title: 'Riparazione 12 sgabelli', status: 'Completato',
-      notes: 'Consegnati e pagati.', photos: [], work_date: null, created_at: ts(-68) },
+      notes: 'Consegnati e pagati.', work_date: null, created_at: ts(-68) },
     { id: 'j4', client_id: 'c4', apartment_id: 'a5', quote_id: 'q6', title: 'Manutenzione porte 32 camere', status: 'In corso',
-      notes: 'Fatte camere 101-116. Mancano 201-216.', photos: [], work_date: d(1), created_at: ts(-58) },
+      notes: 'Fatte camere 101-116. Mancano 201-216.', work_date: d(1), created_at: ts(-58) },
     { id: 'j5', client_id: 'c4', apartment_id: 'a6', quote_id: 'q7', title: 'Testiere e comodini Dependance', status: 'Da iniziare',
-      notes: 'Tessuto scelto: velluto salvia. Ordine tessuto da fare entro il 20/12.', photos: [], work_date: d(22), created_at: ts(-24) },
+      notes: 'Tessuto scelto: velluto salvia. Ordine tessuto da fare entro il 20/12.', work_date: d(22), created_at: ts(-24) },
     { id: 'j6', client_id: 'c5', apartment_id: 'a7', quote_id: 'q8', title: 'Libreria a muro con scala', status: 'Completato',
-      notes: 'Consegnata. Saldo 2.988 € da incassare: sollecitare.', photos: [], work_date: null, created_at: ts(-72) },
+      notes: 'Consegnata. Saldo 2.988 € da incassare: sollecitare.', work_date: null, created_at: ts(-72) },
     { id: 'j7', client_id: 'c6', apartment_id: 'a9', quote_id: 'q9', title: 'Sistemazione cucina e armadio bilocale', status: 'Completato',
-      notes: 'Tutto fatto, pagato con bonifico.', photos: [], work_date: null, created_at: ts(-16) },
+      notes: 'Tutto fatto, pagato con bonifico.', work_date: null, created_at: ts(-16) },
     { id: 'j8', client_id: 'c3', apartment_id: 'a4', quote_id: null, title: "Sopralluogo arredo sala d'attesa", status: 'Da iniziare',
-      notes: 'Rilievo misure fatto. Preventivo in bozza da mandare.', photos: [], work_date: null, created_at: ts(-6) },
+      notes: 'Rilievo misure fatto. Preventivo in bozza da mandare.', work_date: null, created_at: ts(-6) },
     { id: 'j9', client_id: 'c1', apartment_id: 'a1', quote_id: null, title: 'Regolazione ante armadio camera (garanzia)', status: 'Da iniziare',
-      notes: 'Intervento in garanzia, nessun costo.', photos: [], work_date: null, created_at: ts(-2) }
+      notes: 'Intervento in garanzia, nessun costo.', work_date: null, created_at: ts(-2) }
   ];
   jobs.forEach((j) => {
     j.updated_at = j.created_at;
