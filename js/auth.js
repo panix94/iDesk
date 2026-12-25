@@ -329,6 +329,8 @@ function toCsv(rows, headers) {
 
 function buildBackupJson(profile, data) {
   const asArray = (value) => (Array.isArray(value) ? value : []);
+  /* I vecchi dati di prova hanno ancora i pagamenti dentro il preventivo */
+  const apart = !!data && Array.isArray(data.payments);
   return {
     app: 'iDesk',
     version: 3,
@@ -336,7 +338,8 @@ function buildBackupJson(profile, data) {
     profile: profile || emptyBusinessProfile(),
     clients: asArray(data && data.clients),
     apartments: asArray(data && data.apartments),
-    quotes: asArray(data && data.quotes),
+    quotes: asArray(data && data.quotes).map((q) => (apart ? { ...q, payments: undefined } : q)),
+    payments: apart ? data.payments : undefined,
     jobs: asArray(data && data.jobs),
     interventions: asArray(data && data.interventions),
     entries: asArray(data && data.entries),
@@ -497,7 +500,7 @@ async function importBackupData(data) {
   const interventionMap = new Map();
   const purchaseMap = new Map();
   const entryMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, media: 0, mediaMissing: 0 };
+  const counts = { clients: 0, apartments: 0, quotes: 0, payments: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -595,10 +598,15 @@ async function importBackupData(data) {
       subtotal: totals.subtotal,
       vat_total: totals.vatTotal,
       total: totals.total,
-      payments: q.payments,
       notes: String(q.notes || '').trim()
     };
   }, quoteMap);
+
+  /* Nei file vecchi i pagamenti stanno dentro il preventivo */
+  const payments = Array.isArray(data.payments) ? data.payments
+    : quotes.flatMap((q) => asArray(q.payments).map((p) => ({ ...p, quote_id: q.id, is_sample: q.is_sample })));
+  counts.payments = await insertAll('payments', payments.filter((p) => quoteMap.has(p.quote_id) && normalizePayments([p]).length),
+    (p) => ({ ...p, quote_id: quoteMap.get(p.quote_id) }));
 
   counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
     (i) => ({ ...i, job_id: jobMap.get(i.job_id) }), interventionMap);
@@ -854,13 +862,7 @@ async function deleteAccount() {
 
     try { await supa.auth.signOut(); } catch (e) { /* la sessione era già dell’utente eliminato */ }
 
-    state.clients = [];
-    state.quotes = [];
-    state.jobs = [];
-    state.media = [];
-    state.purchases = [];
-    state.purchaseLines = [];
-  state.apartments = [];
+    Object.values(TABLE_STATE).forEach(({ key }) => { state[key] = []; });
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;
     state.mode = null;

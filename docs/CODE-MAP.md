@@ -80,7 +80,7 @@ Gli script sono caricati in quest'ordine:
 | Interventi | `openInterventionModal`, `handleInterventionSubmit`, `renderJobInterventions` | Interventi schedulati dentro un lavoro (crea/modifica/completa/riapri) |
 | Schede e ricerca (`js/schede.js`) | `fillQuoteCard`, `fillJobCard`, `openAsCard`, `editCard`, `refreshOpenCards`, `openSearch`, `renderSearch` | Scheda da leggere di preventivo e lavoro nella stessa finestra del modulo; ricerca unica. Stile in `css/schede.css` |
 | Agenda | `renderCalendar`, `weekLanes`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
-| Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
+| Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo). Si leggono con `quotePayments()` (`js/utils.js`), si scrivono con `Store.savePayment()` e `Store.deletePayment()` |
 | Foto lavori (`js/galleria.js`) | `openGallery`, `renderGallery`, `addJobPhotos`, `runPhotoQueue`, `openPhoto`, `showPhoto`, `savePhoto`, `sharePhotos`, `handlePhotoAction` | Riquadro Foto nella scheda del lavoro: caricamento con Riprova, filtri, schermo intero, condivisione. File in `js/media.js` |
 | Soldi (`js/soldi.js`) | `buildMoneyRows`, `renderMoney` (`js/render.js`), `openEntryModal`, `handleEntrySubmit` | Registro unico e filtri; entrata e spesa in due moduli a card |
 | Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `showField`, `startSteps`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta in tutti i moduli (le regole di ognuno stanno accanto alla sua finestra); foto e PDF di acquisti, entrate e spese |
@@ -108,7 +108,7 @@ Gli script sono caricati in quest'ordine:
 | `saveJob()` | `jobs` |
 | `updateJobStatus()` | `jobs.status` + `updated_at` |
 | `deleteJob()` | `jobs` |
-| `loadSampleData()` | Inserisce 113 righe di esempio con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
+| `loadSampleData()` | Inserisce 120 righe di esempio con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
 | `deleteSampleData()` | Elimina solo le righe con `is_sample: true`, dai figli verso i padri; lascia le righe collegate a dati veri e restituisce quante ne restano |
 
 ### Azioni (`data-action`)

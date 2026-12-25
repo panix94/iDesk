@@ -127,6 +127,7 @@ const state = {
   entries: [],
   materials: [],
   materialMovements: [],
+  payments: [],
   priceItems: [],
   interventions: [],
   media: [],
@@ -527,9 +528,22 @@ function normalizePayments(list) {
   })).filter((p) => p.amount > 0);
 }
 
+/* I pagamenti di un preventivo, dal più vecchio. L'indice si rifà solo quando
+   l'elenco cambia: i totali si chiedono per ogni preventivo (PRE-4) */
+let paymentIndex = { rows: null, byQuote: new Map() };
+
+function quotePayments(quoteId) {
+  if (paymentIndex.rows !== state.payments) {
+    const byQuote = new Map();
+    state.payments.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.created_at).localeCompare(String(b.created_at)))
+      .forEach((p) => byQuote.set(p.quote_id, (byQuote.get(p.quote_id) || []).concat(p)));
+    paymentIndex = { rows: state.payments, byQuote };
+  }
+  return paymentIndex.byQuote.get(quoteId) || [];
+}
+
 function quotePaidTotal(quote) {
-  return round2(normalizePayments(quote && quote.payments)
-    .reduce((sum, p) => sum + p.amount, 0));
+  return round2(quotePayments(quote && quote.id).reduce((sum, p) => sum + Number(p.amount || 0), 0));
 }
 
 function quoteRemaining(quote) {

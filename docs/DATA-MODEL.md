@@ -96,7 +96,7 @@ lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 | `subtotal` | `numeric(12,2)` | NOT NULL, default `0` | Netto |
 | `vat_total` | `numeric(12,2)` | NOT NULL, default `0` | IVA |
 | `total` | `numeric(12,2)` | NOT NULL, default `0` | Totale |
-| `payments` | `jsonb` | NOT NULL, default `'[]'` | Pagamenti (acconti/saldo), vedi sotto |
+| `payments` | `jsonb` | NOT NULL, default `'[]'` | **Non più usata**: copiata nella tabella `payments` (§5), si toglierà senza ripetere la copia |
 | `notes` | `text` | default `''` | Note |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
@@ -115,9 +115,7 @@ Il Riepilogo conta gli **incassi pagati** (somma dei `payments` dei
 preventivi `Accettato`, più le entrate manuali) e il **da incassare**
 (`total` degli accettati meno pagato).
 
-Formato di `payments`: array di `{date, amount, method, notes}` con
-`method` in Bonifico/Contanti/Carta/Assegno/Altro; l'app impedisce
-pagamenti oltre il totale del preventivo.
+I pagamenti stanno nella tabella `payments` (§5).
 
 ### Formato di `lines`
 
@@ -181,8 +179,8 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   (check), `amount > 0`, `date`, `category`/`description`/`contact_name`
   (fornitore o cliente), `method`, `client_id`, `job_id` e `quote_id` facoltativi
   (il lavoro è sempre di quel cliente; eliminando il cliente resta vuoto),
-  `notes`. I pagamenti dei preventivi **non** stanno qui: restano in
-  `quotes.payments` e la vista Soldi li unisce a lettura.
+  `notes`. I pagamenti dei preventivi **non** stanno qui: stanno in
+  `payments` e la vista Soldi li unisce a lettura.
 - `materials`: magazzino. `name`, `unit` (testo libero: pz, kg, m…),
   `quantity` (giacenza, ≥ 0), `unit_cost`, `supplier`, `reorder_level`
   (soglia sottoscorta, 0 = nessun avviso), `notes`.
@@ -206,6 +204,23 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   fine vuole l'inizio e viene dopo), `all_day` (senza ore), `assigned_to`
   (testo libero, max 80). La vecchia `time` è tenuta uguale a `start_time`
   dal trigger `sync_intervention_time()` e si toglie nel passo 2.1c.
+
+### Pagamenti (`payments`)
+
+Migrazione `20261225190000_pagamenti.sql` (passo 4.5), non ancora applicata.
+
+- `quote_id` obbligatorio (eliminando il preventivo si eliminano), `amount` > 0,
+  `date`, `method` (Bonifico/Contanti/Carta/Assegno/Altro), `notes` (max 120).
+- `job_id` è il lavoro del preventivo: lo scrive **solo il database**, anche
+  quando il preventivo diventa un lavoro più tardi. Eliminando il lavoro resta vuoto.
+- Si registra con `save_payment(dati)`: conta quanto manca con preventivo e lavoro
+  bloccati (stessa regola di `quoteDue()`), errore `ID422` se è di più. L'`id` lo
+  sceglie l'app: riprovando non nascono doppioni. Su un preventivo di esempio il
+  pagamento è di esempio.
+- La migrazione copia i pagamenti da `quotes.payments` solo per i preventivi che
+  non hanno ancora righe.
+- Backup: elenco `payments`; nei file vecchi stanno dentro il preventivo e si
+  importano ancora.
 
 ### Acquisti (`purchases`, `purchase_lines`)
 

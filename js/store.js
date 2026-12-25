@@ -22,6 +22,7 @@ const TABLE_STATE = {
   price_items: { key: 'priceItems', order: 'description', asc: true },
   interventions: { key: 'interventions', order: 'date', asc: true },
   media: { key: 'media', order: 'created_at', asc: false },
+  payments: { key: 'payments', order: 'date', asc: true },
   purchases: { key: 'purchases', order: 'date', asc: false },
   purchase_lines: { key: 'purchaseLines', order: 'created_at', asc: true }
 };
@@ -33,8 +34,8 @@ const DELETE_EFFECTS = {
   clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id'], ['entries', 'client_id']] },
   entries: { remove: [], clear: [['media', 'entry_id']] },
   apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
-  quotes: { remove: [], clear: [['entries', 'quote_id']] },
-  jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
+  quotes: { remove: [['payments', 'quote_id']], clear: [['entries', 'quote_id']] },
+  jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['payments', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id'], ['material_movements', 'intervention_id']] },
   materials: { remove: [['material_movements', 'material_id']], clear: [['purchase_lines', 'material_id']] },
   purchases: { remove: [['purchase_lines', 'purchase_id'], ['material_movements', 'purchase_id']], clear: [['media', 'purchase_id']] }
@@ -144,9 +145,13 @@ const ROW_BUILDERS = {
       subtotal: quote.subtotal,
       vat_total: quote.vat_total,
       total: quote.total,
-      payments: normalizePayments(quote.payments),
       notes: quote.notes || ''
     };
+  },
+
+  /* Solo per importare un backup: dall'app si registrano con savePayment() */
+  payments(payment) {
+    return { quote_id: payment.quote_id, ...normalizePayments([payment])[0] };
   },
 
   jobs(job) {
@@ -382,6 +387,21 @@ const Store = {
   },
 
   async deleteQuote(id) { await this.deleteRow('quotes', id); },
+
+  /* Quanto manca lo controlla il database: due dispositivi insieme non
+     incassano di più. Con lo stesso id, riprovando non nasce un doppione. */
+  async savePayment(payment) {
+    const { data, error } = await state.supa.rpc('save_payment', { p_data: payment });
+    if (error && error.code === 'ID422') throw new Error('Nel frattempo è stato registrato un altro pagamento: tocca «Aggiorna i dati» e controlla quanto manca.');
+    if (error && error.code === '23503') throw conflictError();
+    if (error) throw error;
+    putRows('payments', [data]);
+    if (Number(data.amount) !== payment.amount || data.date !== payment.date || data.method !== payment.method) {
+      throw new Error('Il pagamento era già stato salvato prima dell’errore, con i dati di allora. Controlla l’elenco qui sopra.');
+    }
+  },
+
+  async deletePayment(id) { await this.deleteRow('payments', id); },
 
   async saveJob(job) { await this.saveRow('jobs', job); },
 
@@ -643,6 +663,7 @@ const Store = {
     idMap.clients = makeIds(data.clients);
     idMap.apartments = makeIds(data.apartments);
     idMap.quotes = makeIds(data.quotes);
+    idMap.payments = makeIds(data.payments);
     idMap.jobs = makeIds(data.jobs);
     idMap.interventions = makeIds(data.interventions);
     idMap.entries = makeIds(data.entries);
@@ -669,9 +690,9 @@ const Store = {
         ...base('quotes', q),
         client_id: mapId('clients', q.client_id),
         apartment_id: mapId('apartments', q.apartment_id),
-        job_id: mapId('jobs', q.job_id),
-        payments: (q.payments || []).map((p) => ({ ...p }))
+        job_id: mapId('jobs', q.job_id)
       }))],
+      ['payments', data.payments.map((p) => ({ ...base('payments', p), quote_id: mapId('quotes', p.quote_id) }))],
       ['interventions', data.interventions.map((i) => ({
         ...base('interventions', i),
         ...normalizeIntervention(i),
@@ -700,7 +721,7 @@ const Store = {
     } catch (err) {
       /* Se qualcosa va storto, togliamo le righe di esempio già inserite:
          nessun dato vero viene toccato. */
-      const cleanupOrder = ['material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
+      const cleanupOrder = ['payments', 'material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
       for (const table of cleanupOrder) {
         try {
           await state.supa.from(table).delete().eq('user_id', userId).eq('is_sample', true);
@@ -732,7 +753,8 @@ const Store = {
       quotes: new Set([
         /* Il preventivo di esempio di un lavoro vero */
         ...state.quotes.filter((q) => q.job_id && realRows('jobs').some((j) => j.id === q.job_id)).map((q) => q.id),
-        ...idsOf(realRows('entries'), 'quote_id')
+        ...idsOf(realRows('entries'), 'quote_id'),
+        ...idsOf(realRows('payments'), 'quote_id')
       ]),
       jobs: new Set([
         ...idsOf(realRows('quotes'), 'job_id'),
@@ -751,13 +773,16 @@ const Store = {
       entries: idsOf(realRows('media'), 'entry_id'),
       price_items: new Set()
     };
+    /* Un preventivo che resta tiene i suoi pagamenti */
+    protectedIds.payments = new Set(state.payments.filter((p) => protectedIds.quotes.has(p.quote_id)).map((p) => p.id));
     /* Un lavoro che resta tiene il suo cliente e il suo appartamento */
     state.jobs.filter((job) => protectedIds.jobs.has(job.id)).forEach((job) => {
       protectedIds.clients.add(job.client_id);
       protectedIds.apartments.add(job.apartment_id);
     });
-    const order = ['material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
+    const order = ['payments', 'material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
     const stateKey = {
+      payments: 'payments',
       material_movements: 'materialMovements',
       interventions: 'interventions',
       entries: 'entries',

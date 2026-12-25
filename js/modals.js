@@ -474,7 +474,6 @@ async function handleQuoteSubmit(event) {
     subtotal: totals.subtotal,
     vat_total: totals.vatTotal,
     total: totals.total,
-    payments: existingQuote ? normalizePayments(existingQuote.payments) : [],
     notes: $('#quote-notes').value.trim()
   };
 
@@ -516,7 +515,7 @@ function renderPaymentList(quote) {
   const summary = $('#payment-summary');
   if (!box || !quote) return;
 
-  const payments = normalizePayments(quote.payments);
+  const payments = quotePayments(quote.id);
   if (summary) {
     summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + (quotePaidElsewhere(quote) ? ' · ' + fmtMoney(quotePaidElsewhere(quote)) + ' su altri preventivi del lavoro' : '') +
       ' · Mancano ' + fmtMoney(quoteDue(quote)) + '.';
@@ -525,18 +524,22 @@ function renderPaymentList(quote) {
     box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
     return;
   }
-  box.innerHTML = payments.map((p, i) =>
+  box.innerHTML = payments.map((p) =>
     '<div class="payment-row">' +
       '<span><strong>' + esc(fmtMoney(p.amount)) + '</strong> · ' + esc(p.method) +
         '<br><span class="muted small">' + esc(fmtDate(p.date)) + (p.notes ? ' · ' + esc(p.notes) : '') + '</span></span>' +
-      '<button type="button" class="icon-btn danger" data-action="delete-payment" data-id="' + esc(quote.id) + '|' + i + '" aria-label="Elimina pagamento">' + ICONS.trash + '</button>' +
+      '<button type="button" class="icon-btn danger" data-action="delete-payment" data-id="' + esc(p.id) + '" aria-label="Elimina pagamento">' + ICONS.trash + '</button>' +
     '</div>'
   ).join('');
 }
 
+/* Riprovando dopo un errore di rete il pagamento resta lo stesso */
+let paymentId = '';
+
 function openPaymentModal(quote) {
   if (!quote) return;
   paymentQuoteId = quote.id;
+  paymentId = uid();
 
   const title = $('#payment-title');
   if (title) title.textContent = 'Pagamenti — preventivo n. ' + (quote.number || '—');
@@ -577,6 +580,8 @@ async function handlePaymentSubmit(event) {
   }
 
   const payment = {
+    id: paymentId,
+    quote_id: quote.id,
     date: $('#payment-date').value || todayISO(),
     amount,
     method: PAYMENT_METHODS.includes($('#payment-method').value) ? $('#payment-method').value : 'Bonifico',
@@ -586,17 +591,22 @@ async function handlePaymentSubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await Store.saveQuote({ ...quote, payments: [...normalizePayments(quote.payments), payment] });
+    await Store.savePayment(payment);
     renderCurrentView();
     toast('Pagamento registrato.', 'success');
-
-    const updated = state.quotes.find((q) => q.id === quote.id);
-    if (updated) renderPaymentList(updated);
+    /* Con la rete lenta può essersi aperto un altro preventivo */
+    if (paymentId !== payment.id) return;
+    paymentId = uid();
+    renderPaymentList(quote);
     $('#payment-amount').value = '';
     $('#payment-notes').value = '';
   } catch (err) {
     console.error(err);
-    errorEl.textContent = friendlyError(err);
+    if (paymentId !== payment.id) { toast(saveErrorText(err), 'error'); return; }
+    /* Era già arrivato con altri dati: il prossimo è un pagamento nuovo */
+    if (state.payments.some((p) => p.id === payment.id)) paymentId = uid();
+    renderPaymentList(quote);
+    errorEl.textContent = saveErrorText(err);
     errorEl.hidden = false;
   } finally {
     if (btn) btn.disabled = false;

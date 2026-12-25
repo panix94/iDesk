@@ -9,7 +9,7 @@
 'use strict';
 
 const SAMPLE_TABLE_KEYS = [
-  'clients', 'apartments', 'quotes', 'jobs', 'interventions',
+  'clients', 'apartments', 'quotes', 'payments', 'jobs', 'interventions',
   'entries', 'materials', 'materialMovements', 'priceItems'
 ];
 
@@ -137,15 +137,18 @@ function buildSampleData(baseDate) {
       [L('Scarpiera ingresso su misura', 1, 640)], [], '']
   ];
 
-  const quotes = quotesDef.map(([id, clientId, apartmentId, number, day, status, lines, payments, notes]) => {
+  const quotes = quotesDef.map(([id, clientId, apartmentId, number, day, status, lines, , notes]) => {
     const totals = tot(lines);
     return {
       id, client_id: clientId, apartment_id: apartmentId, number, date: d(day), status,
       lines, subtotal: totals.sub, vat_total: totals.iva, total: totals.total,
       job_id: { q1: 'j1', q3: 'j2', q4: 'j3', q6: 'j4', q7: 'j5', q8: 'j6', q9: 'j7' }[id] || null,
-      payments, notes, created_at: ts(day), is_sample: true
+      notes, created_at: ts(day), is_sample: true
     };
   });
+  const payments = quotesDef.flatMap((def) => def[7].map((p, k) => ({
+    id: 'pg-' + def[0] + '-' + k, quote_id: def[0], ...p, created_at: ts(def[4]), is_sample: true
+  })));
 
   /* ---------- lavori (senza foto disegnate) ---------- */
   const jobs = [
@@ -304,7 +307,7 @@ function buildSampleData(baseDate) {
     p.is_sample = true;
   });
 
-  return { clients, apartments, quotes, jobs, interventions, entries, materials, materialMovements: movements, priceItems };
+  return { clients, apartments, quotes, payments, jobs, interventions, entries, materials, materialMovements: movements, priceItems };
 }
 
 function sampleDataSummary() {

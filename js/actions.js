@@ -508,11 +508,7 @@ async function handleAction(action, id) {
   }
 
   if (action === 'delete-payment') {
-    const [quoteId, indexStr] = String(id || '').split('|');
-    const quote = state.quotes.find((q) => q.id === quoteId);
-    if (!quote) return;
-    const payments = normalizePayments(quote.payments);
-    const payment = payments[Number(indexStr)];
+    const payment = state.payments.find((p) => p.id === id);
     if (!payment) return;
 
     const ok = await askConfirm({
@@ -523,22 +519,12 @@ async function handleAction(action, id) {
     });
     if (!ok) return;
 
-    /* Durante la conferma può essere arrivato un altro pagamento: si parte dai
-       dati di adesso, e se l'elenco non è più quello mostrato ci si ferma */
-    const current = state.quotes.find((q) => q.id === quoteId);
-    const fresh = normalizePayments(current && current.payments);
-    if (!current || JSON.stringify(fresh) !== JSON.stringify(payments)) {
-      if (current) renderPaymentList(current);
-      toast('Nel frattempo i pagamenti sono cambiati: controlla l’elenco e riprova.', 'error');
-      return;
-    }
-    fresh.splice(Number(indexStr), 1);
     try {
-      await Store.saveQuote({ ...current, payments: fresh });
+      await Store.deletePayment(id);
       renderCurrentView();
       toast('Pagamento eliminato.', 'success');
-      const updated = state.quotes.find((q) => q.id === quote.id);
-      if (updated) openPaymentModal(updated);
+      const quote = state.quotes.find((q) => q.id === payment.quote_id);
+      if (quote && paymentQuoteId === quote.id && !$('#payment-modal').hidden) renderPaymentList(quote);
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

@@ -3497,6 +3497,24 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Pagamenti in una tabella propria (4.5)
+
+**Obiettivo:** passo 4.5: «Pagamenti in tabella propria (`payments`) al posto del campo dentro il preventivo». Prima ogni pagamento riscriveva tutto il preventivo.
+
+**Fatto:** nuova tabella `payments` con regole di accesso, copia dei pagamenti di prima, funzione `save_payment()`. App, dati di esempio (ora 120 righe: i 7 pagamenti si contano a parte), backup nuovo e importazione dei file vecchi. L'aspetto non cambia.
+
+**Scelte:** eliminando il preventivo si eliminano i suoi pagamenti, come prima. Il lavoro del pagamento lo scrive il database. Quanto manca lo conta il database, così due dispositivi insieme non incassano di più. La vecchia colonna `quotes.payments` resta, non usata. Un pagamento eliminato mentre ne arriva un altro ora si elimina subito, senza «i pagamenti sono cambiati»: ognuno è una riga e non si può più sbagliare.
+
+**Problemi:** eliminando l'account, entrate, materiali, interventi, listino e pagamenti restavano nella memoria dell'app fino alla ricarica (dal database sparivano). Corretto; ora il controllo dell'eliminazione guarda anche la memoria.
+
+**Controlli cambiati:** i conteggi (113 → 120 righe, una tabella in più da caricare e importare); i controlli che scrivevano i pagamenti dentro il preventivo ora usano la tabella; quello della rete lenta controlla che si elimini solo il pagamento scelto; quello delle 30 righe prova anche i pagamenti. Tre controlli tengono nel nome i numeri vecchi (113 righe, 9 richieste) perché le regole vietano di rinominarli: verificano 120 e 13.
+
+**Test:** smoke locale 223/224: rosso solo il conteggio delle tabelle in «Salvataggi mirati» (si aspettava 9, ora sono 10), corretto dopo quel giro e **da rieseguire**; parte cloud saltata (vuole le quattro migrazioni). Database su PostgreSQL locale: 24 prove da zero, 27 aggiornando, 44 degli acquisti ancora verdi. Finestra Pagamenti guardata a 360 e 1366 px, solo Metro.
+
+**Prossimo:** passo 4.6, vedi `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

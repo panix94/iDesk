@@ -42,7 +42,7 @@ function quotePaidLine(quote) {
     return '<p class="view-paid">Mancano ' + esc(fmtMoney(remaining)) + (paid > 0 ? ', già pagati ' + esc(fmtMoney(paid)) : '') +
       (elsewhere > 0 ? ', ' + esc(fmtMoney(elsewhere)) + ' pagati su altri preventivi del lavoro' : '') + '</p>';
   }
-  const last = normalizePayments(quote.payments).map((p) => String(p.date || '')).sort().pop();
+  const last = quotePayments(quote.id).map((p) => String(p.date || '')).sort().pop();
   return '<p class="view-paid done">' + ICONS.check + 'Pagato tutto' + (last ? ' il ' + esc(fmtDate(last)) : '') + '</p>';
 }
 

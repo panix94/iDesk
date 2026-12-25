@@ -620,10 +620,10 @@ function buildMoneyRows() {
 
   state.quotes.forEach((q) => {
     const linked = jobFromQuote(q.id);
-    normalizePayments(q.payments).forEach((p, i) => {
+    quotePayments(q.id).forEach((p) => {
       rows.push({
-        key: 'quote-' + q.id + '-' + i, source: 'quote', kind: 'entrata',
-        amount: p.amount, date: p.date, category: 'Preventivi',
+        key: 'quote-' + p.id, source: 'quote', kind: 'entrata',
+        amount: Number(p.amount || 0), date: p.date, category: 'Preventivi',
         description: 'Pagamento preventivo n. ' + (q.number || '—'),
         contact: clientName(q.client_id), method: p.method,
         job_id: linked ? linked.id : null, quote_id: q.id, notes: p.notes

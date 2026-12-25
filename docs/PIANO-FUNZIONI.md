@@ -86,7 +86,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 2.4 | Sposta (mouse o finestra) e "Ripeti nei giorni…" | fatto (24 dicembre 2026) |
 | 2.6 | Aggiungi al calendario del telefono (file `.ics`) | fatto (24 dicembre 2026) |
 | **3** | Foto e galleria | in corso: 3.1-3.4 online dal 25 dicembre 2026; resta 3.5, togliere la colonna `jobs.photos` |
-| **4** | Acquisti, ricevute, magazzino e soldi del lavoro | in corso: 4.1-4.4 scritti il 25 dicembre 2026, non online; restano 4.5, 4.6 e 4.7 |
+| **4** | Acquisti, ricevute, magazzino e soldi del lavoro | in corso: 4.1-4.5 scritti il 25 dicembre 2026, non online; restano 4.6 e 4.7 |
 | **5** | Rifiniture | da fare |
 
 Un passo = un commit verificato (smoke test al 100% con un controllo
