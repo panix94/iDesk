@@ -3,26 +3,52 @@
    ------------------------------------------------------------
    Richieste dell'utente del 25 dicembre 2026. Un modulo a card mostra
    un passaggio alla volta (.step) con Indietro e Avanti; Salva sta
-   nell'ultimo. Gli allegati sono foto o PDF nell'archivio privato.
+   nell'ultimo; modificando qualcosa che c'è già sta in tutti, perché di
+   solito si corregge un campo solo. Gli allegati sono foto o PDF nell'archivio privato.
    ============================================================ */
 
 'use strict';
 
 /* Per ogni modulo: check(passo) = che cosa manca, skip(passo) = passaggio che
-   non serve, enter(passo) = da preparare; true vuol dire che si va altrove */
+   non serve, enter(passo) = da preparare; true vuol dire che si va altrove,
+   about(passo) = che cosa si è già scelto, accanto a «Passo 2 di 4» */
 const STEP_FORMS = {};
 
 function formStep(form) { return Number(form.dataset.step || 0); }
 
-function showStep(form, step) {
+/* free = si modifica qualcosa che c'è già: Salva in ogni passaggio */
+function showStep(form, step, free) {
   const steps = [...form.querySelectorAll('.step')];
+  const rules = STEP_FORMS[form.id] || {};
+  if (free !== undefined) form.classList.toggle('step-free', free);
+  const about = rules.about ? rules.about(step) : '';
   form.dataset.step = step;
   steps.forEach((box, i) => { box.hidden = i !== step - 1; });
-  form.querySelector('.step-count').textContent = 'Passo ' + step + ' di ' + steps.length;
+  form.querySelector('.step-count').textContent = 'Passo ' + step + ' di ' + steps.length + (about ? ' · ' + about : '');
   form.querySelector('[data-step-back]').hidden = step === 1;
-  form.querySelector('[data-step-next]').hidden = step === steps.length;
-  form.querySelector('[type="submit"]').hidden = step !== steps.length;
-  form.closest('.modal').scrollTop = 0;
+  const next = form.querySelector('[data-step-next]');
+  next.hidden = step === steps.length;
+  /* Un solo pulsante in evidenza: Salva, se c'è */
+  next.classList.toggle('primary', !form.classList.contains('step-free'));
+  next.classList.toggle('ghost', form.classList.contains('step-free'));
+  form.querySelector('[type="submit"]').hidden = step !== steps.length && !form.classList.contains('step-free');
+  /* Mentre si legge la scheda il modulo sotto si aggiorna: la pagina sta ferma */
+  if (!form.classList.contains('reading')) form.closest('.modal').scrollTop = 0;
+}
+
+/* Il campo da correggere può stare in un'altra card */
+function showField(selector) {
+  const field = $(selector);
+  const form = field.closest('form');
+  showStep(form, [...form.querySelectorAll('.step')].indexOf(field.closest('.step')) + 1);
+  field.focus();
+}
+
+/* Cliente o altro già scelti da dove si è partiti: non sono modifiche */
+function startSteps(form, step, free) {
+  showStep(form, step, free);
+  const modal = form.closest('.modal-backdrop');
+  modalOpenedWith.set(modal.id, modalValues(modal));
 }
 
 function moveStep(form, by) {
@@ -51,7 +77,7 @@ function bindSteps() {
   /* Invio in un campo va avanti, non salva un modulo a metà */
   document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (!form.dataset.step || formStep(form) === form.querySelectorAll('.step').length) return;
+    if (!form.dataset.step || form.classList.contains('step-free') || formStep(form) === form.querySelectorAll('.step').length) return;
     event.preventDefault();
     event.stopPropagation();
     moveStep(form, 1);

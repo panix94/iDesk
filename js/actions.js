@@ -117,6 +117,7 @@ async function handleAction(action, id) {
     const sel = $('#quote-client');
     if (sel) sel.value = id;
     fillApartmentSelect($('#quote-apartment'), id, '');
+    startNewQuote();
     return;
   }
 
@@ -128,6 +129,7 @@ async function handleAction(action, id) {
     $('#quote-client').value = job.client_id;
     $('#quote-client').disabled = true;
     fillApartmentSelect($('#quote-apartment'), job.client_id, job.apartment_id);
+    startNewQuote();
     return;
   }
 
@@ -137,6 +139,7 @@ async function handleAction(action, id) {
     openJobModal(null);
     $('#job-client').value = apartment.client_id;
     fillJobApartment(apartment.client_id, apartment.id);
+    startNewJob();
     return;
   }
 
@@ -145,6 +148,7 @@ async function handleAction(action, id) {
     const sel = $('#job-client');
     if (sel) sel.value = id;
     fillJobApartment(id, '');
+    startNewJob();
     return;
   }
 

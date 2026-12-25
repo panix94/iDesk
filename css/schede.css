@@ -239,8 +239,14 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .step > .field { min-width: 0; margin: 0; }
 .step > .modal-delete { justify-self: start; }
 .step-actions .btn { flex: 1; }
+/* Tre pulsanti sul telefono: Salva sotto, a tutta larghezza */
+@media (max-width: 599px) {
+  .step-free .step-actions:not(:has([hidden])) { flex-wrap: wrap; }
+  .step-free .step-actions:not(:has([hidden])) [type="submit"] { flex-basis: 100%; }
+}
 @media (min-width: 600px) {
-  #income-form .step:nth-of-type(3), #expense-form .step:nth-of-type(3), #purchase-form .step:first-of-type { grid-template-columns: 1fr 1fr; align-items: start; }
-  .step > h3, .step > .attachments, .step > .modal-delete { grid-column: 1 / -1; }
+  .step { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .step > :not(.field), .step > .attachments, .step > .field:only-of-type,
+  .step > .field:has(textarea, .apt-suggestions, .phones-list, .mini-list, .check-row, #client-name, #job-title, #material-name, [id$="-notes"]) { grid-column: 1 / -1; }
 }
 .attachments input { display: block; width: 100%; margin-top: 6px; }

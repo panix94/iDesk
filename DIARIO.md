@@ -3463,6 +3463,22 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Tutti i moduli a card
+
+**Obiettivo:** richiesta dell'utente: «in generale voglio i form a piu card».
+
+**Fatto:** cliente, appartamento, preventivo, lavoro, intervento, materiale, movimento e listino mostrano una card alla volta. Si sceglie prima il cliente, poi il lavoro o l'appartamento, poi il resto; quello che si sa già si salta (un solo appartamento, partenza dalla scheda del cliente o del lavoro). Accanto a «Passo 2 di 4» si legge che cosa si è già scelto.
+
+**Scelte:** modificando qualcosa che c'è già, Salva è in ogni card: di solito si corregge un campo solo. Se manca qualcosa in un'altra card, Salva ci porta lì. In intervento e movimento il cliente serve solo a restringere l'elenco dei lavori, non si salva. Aprendo un modulo con il cliente già scelto e uscendo subito non si chiede più conferma.
+
+**Controlli cambiati:** i test salvano toccando Avanti fino in fondo, come l'artigiano. Tre controlli cercavano un campo che ora sta in un'altra card.
+
+**Test:** smoke locale 222/222 (un controllo nuovo); parte cloud saltata (vuole le due migrazioni). Foto guardate a 360 e 1366 px, misure controllate anche a 390 px, solo Metro.
+
+**Prossimo:** passo 4.4, materiale usato da un intervento.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

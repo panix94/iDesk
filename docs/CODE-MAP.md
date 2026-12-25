@@ -83,7 +83,7 @@ Gli script sono caricati in quest'ordine:
 | Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
 | Foto lavori (`js/galleria.js`) | `openGallery`, `renderGallery`, `addJobPhotos`, `runPhotoQueue`, `openPhoto`, `showPhoto`, `savePhoto`, `sharePhotos`, `handlePhotoAction` | Riquadro Foto nella scheda del lavoro: caricamento con Riprova, filtri, schermo intero, condivisione. File in `js/media.js` |
 | Soldi (`js/soldi.js`) | `buildMoneyRows`, `renderMoney` (`js/render.js`), `openEntryModal`, `handleEntrySubmit` | Registro unico e filtri; entrata e spesa in due moduli a card |
-| Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta; foto e PDF di acquisti, entrate e spese |
+| Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `showField`, `startSteps`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta in tutti i moduli (le regole di ognuno stanno accanto alla sua finestra); foto e PDF di acquisti, entrate e spese |
 | Chiusura delle finestre | `leaveModal`, `hasUnsaved` (`js/modals.js`) | Chiede conferma se c'è qualcosa di non salvato |
 | Acquisti (`js/acquisti.js`) | `openPurchaseModal`, `handlePurchaseSubmit`, `handlePurchaseAction`; in `Store`: `savePurchase`, `deletePurchase` | Acquisto con righe e ricevuta, tutto o niente |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |

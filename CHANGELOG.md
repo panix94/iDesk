@@ -7,6 +7,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Tutti i moduli a card**: un passaggio alla volta, prima il cliente. Quello che si sa già si salta; modificando, Salva è in ogni card.
 - **Entrate e spese in due moduli separati, a card**: cliente, lavoro se serve, poi il resto. Possono avere allegati.
 - Chiudendo un modulo con dati non salvati iDesk chiede conferma.
 - Impostazioni: ingranaggio in alto nel menu del PC, accanto al nome iDesk.

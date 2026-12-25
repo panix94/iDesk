@@ -1218,18 +1218,14 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 
 /* Moduli brevi su due colonne: si compilano senza scorrere */
 @media (min-width: 600px) {
-  #material-form, #movement-form, #intervention-form, #payment-form, #price-item-form {
-    display: grid; grid-template-columns: 1fr 1fr; align-items: start;
-  }
-  .modal form > .modal-actions, .modal form > .modal-tools, .modal form > .modal-delete, .modal form > [id$="-error"],
-  #material-form > .field:has(#material-notes) { grid-column: 1 / -1; }
+  #payment-form { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  #payment-form > .modal-actions, #payment-form > .modal-tools, #payment-form > [id$="-error"] { grid-column: 1 / -1; }
 }
 
 #confirm-modal h2 { margin: 22px 0 8px; font-size: 1.15rem; }
 .modal-sm p { margin-bottom: 18px; }
 
 /* ---------- Righe preventivo ---------- */
-.quote-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 .lines-box {
   border-top: 1px solid var(--line);
@@ -1688,7 +1684,6 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
   .head-actions { width: 100%; }
   .head-actions .btn { flex: 1 1 auto; padding: 8px 10px; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
-  .quote-meta { grid-template-columns: 1fr; }
   /* Sul telefono ogni campo va in fila, uno sotto l'altro: si legge bene */
   .form-grid { grid-template-columns: 1fr; }
   .search-box { min-width: 0; max-width: none; flex: 1 1 100%; }

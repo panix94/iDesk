@@ -122,6 +122,17 @@ async function connect() {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Log.enable');
+  /* Salva come fa l'artigiano: Avanti di card in card, poi Salva. Se una card
+     si ferma perché manca qualcosa, ci si ferma lì */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__save = (selector) => {
+    const form = document.querySelector(selector);
+    while (form.querySelector('[type="submit"]').hidden) {
+      const step = form.dataset.step;
+      form.querySelector('[data-step-next]').click();
+      if (form.dataset.step === step) return;
+    }
+    form.requestSubmit();
+  };` });
 }
 
 /* Apre o ricarica la pagina e aspetta che l'app sia davvero pronta: la
@@ -313,7 +324,7 @@ async function cloudPart() {
       document.querySelector('#client-name').value = 'Cliente Prova Cloud A';
       writeAddress('client', { address: 'Via Prova', number: '1', city: 'Milano', postal: '20121' });
       document.querySelector('#client-notes').value = 'Dati inventati per il test automatico';
-      document.querySelector('#client-form').requestSubmit();
+      __save('#client-form');
       document.querySelector('#confirm-ok').click();
       return true;
     })()`);
@@ -342,7 +353,7 @@ async function cloudPart() {
       const vat = row.querySelector('.line-vat');
       vat.value = '22';
       vat.dispatchEvent(new Event('change', { bubbles: true }));
-      document.querySelector('#quote-form').requestSubmit();
+      __save('#quote-form');
       return true;
     })()`);
     const quoteSaved = !!(await waitForValue(`state.quotes.length === 1 &&
@@ -362,7 +373,7 @@ async function cloudPart() {
       const select = document.querySelector('#job-client');
       select.value = state.clients[0].id;
       fillJobApartment(select.value, '');
-      document.querySelector('#job-form').requestSubmit();
+      __save('#job-form');
       return true;
     })()`);
     const jobSaved = !!(await waitForValue(`state.jobs.length === 1 &&
@@ -394,7 +405,7 @@ async function cloudPart() {
       document.querySelector('#intervention-title').value = 'Sopralluogo Prova Cloud A';
       document.querySelector('#intervention-date').value = todayISO();
       document.querySelector('#intervention-time').value = '09:30';
-      document.querySelector('#intervention-form').requestSubmit();
+      __save('#intervention-form');
       return true;
     })()`);
     const interventionSaved = !!(await waitForValue(`state.interventions.length === 1 &&
@@ -1877,7 +1888,7 @@ async function run() {
       select: !document.querySelector('#job-apartment').hidden, home: document.querySelector('#job-apartment-name').textContent, words: line.textContent.includes('non si cambia') };
     client.value = other.id;
     document.querySelector('#job-title').value = 'Lavoro 03 rivisto';
-    document.querySelector('#job-form').requestSubmit();
+    __save('#job-form');
     await wait(600);
     const saved = state.jobs.find((j) => j.id === job.id);
     const out = { edit, title: saved.title, kept: saved.client_id === job.client_id };
@@ -1905,7 +1916,7 @@ async function run() {
     const edit = { locked: select.disabled, hint: !hint.hidden, value: select.value === item.job_id };
     select.value = other.id;
     document.querySelector('#intervention-notes').value = 'Nota rivista';
-    document.querySelector('#intervention-form').requestSubmit();
+    __save('#intervention-form');
     await wait(600);
     const saved = state.interventions.find((i) => i.id === item.id);
     const out = { edit, notes: saved.notes, kept: saved.job_id === item.job_id };
@@ -2004,7 +2015,7 @@ async function run() {
     console.error = () => {};
     window.__fakeFail = { table: 'clients', op: 'insert' };
     document.querySelector('#client-name').value = 'Scritto senza rete';
-    document.querySelector('#client-form').requestSubmit();
+    __save('#client-form');
     return true;
   })()`);
   await sleep(500);
@@ -2073,7 +2084,7 @@ async function run() {
     const consoleError = console.error;
     console.error = () => {}; // rifiuto previsto, non un errore del test
     document.querySelector('#client-name').value = 'Nome dal PC';
-    document.querySelector('#client-form').requestSubmit();
+    __save('#client-form');
     await wait(500);
     console.error = consoleError;
     const row = window.__inDb('clients', client.id);
@@ -2199,7 +2210,7 @@ async function run() {
       if (elsewhere) window.__elsewhere('jobs', id, { notes: 'Nota e foto dal telefono' });
       await visit();
       document.querySelector('#job-notes').value = 'Nota dal PC';
-      document.querySelector('#job-form').requestSubmit();
+      __save('#job-form');
       await wait(150);
       const out = { saved: modal.hidden, notes: window.__inDb('jobs', id).notes };
       closeModal(modal);
@@ -2211,7 +2222,7 @@ async function run() {
     const quote = state.quotes[0];
     openQuoteModal(quote);
     await Store.saveQuote({ ...quote, notes: 'Mia' });
-    document.querySelector('#quote-form').requestSubmit();
+    __save('#quote-form');
     await wait(150);
     const own = document.querySelector('#quote-modal').hidden;
     closeModal(document.querySelector('#quote-modal'));
@@ -3048,7 +3059,7 @@ async function run() {
     document.querySelector('#client-phones .phone-number').value = '333 1234567';
     writeAddress('client', { address: 'Via Roma', number: '1', city: 'Milano' });
     document.querySelector('#client-notes').value = 'Cliente di prova';
-    document.querySelector('#client-form').requestSubmit();
+    __save('#client-form');
     document.querySelector('#confirm-ok').click();
     return true;
   })()`);
@@ -3082,7 +3093,7 @@ async function run() {
     vat.value = '22';
     vat.dispatchEvent(new Event('change', { bubbles: true }));
 
-    document.querySelector('#quote-form').requestSubmit();
+    __save('#quote-form');
     return true;
   })()`);
   await sleep(900);
@@ -3113,19 +3124,19 @@ async function run() {
     const shown = (s) => q(s).getClientRects().length > 0;
     q('#job-title').value = 'Tapparella camera';
     const out = { before: !shown('#job-apartment-field') };
-    q('#job-form').requestSubmit();
+    __save('#job-form');
     await wait(100);
     out.client = q('#toast-root, #toasts, body').textContent.includes('Scegli il cliente del lavoro');
     const select = q('#job-client');
     select.value = select.options[1].value;
     select.dispatchEvent(new Event('change', { bubbles: true }));
-    q('#job-form').requestSubmit();
+    __save('#job-form');
     await wait(100);
     out.none = shown('#job-apartment-new') && !shown('#job-apartment') && state.jobs.length === 0;
     q('#job-apartment-new').click();
     await wait(100);
     writeAddress('apt', { address: 'Via Prima', number: '1', city: 'Milano' });
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     q('#confirm-ok').click();
     await wait(500);
     out.only = !q('#job-modal').hidden && !shown('#job-apartment') && q('#job-apartment-name').textContent === 'Via Prima, 1' && q('#job-title').value === 'Tapparella camera';
@@ -3135,7 +3146,7 @@ async function run() {
   check('Un lavoro ha sempre cliente e appartamento: si aggiunge dal modulo, uno solo si legge e basta',
     Object.values(jobNeeds).every(Boolean), JSON.stringify(jobNeeds));
   await evaluate(`(() => {
-    document.querySelector('#job-form').requestSubmit();
+    __save('#job-form');
     return true;
   })()`);
   await sleep(900);
@@ -3687,7 +3698,7 @@ async function run() {
     const out = {};
     const refused = async (parts) => {
       writeAddress('apt', parts);
-      q('#apartment-form').requestSubmit();
+      __save('#apartment-form');
       await wait(50);
       return q('#confirm-modal').hidden && !q('#apartment-modal').hidden && state.apartments.length === before;
     };
@@ -3698,12 +3709,12 @@ async function run() {
     out.noCity = await refused({ address: 'Via Roma', number: '1' });
     out.badPostal = await refused({ address: 'Via Roma', number: '1', city: 'Milano', postal: '201' });
     writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     out.asked = !q('#confirm-modal').hidden && q('#confirm-message').textContent.includes('Via Roma, 1, 20121 Milano') && q('#confirm-ok').textContent === 'Usa lo stesso';
     q('#confirm-cancel').click();
     await wait(300);
     out.cancel = !q('#apartment-modal').hidden && state.apartments.length === before;
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     q('#confirm-ok').click();
     await wait(700);
     out.saved = state.apartments.length === before + 1 && state.apartments[0].address === 'Via Roma, 1' && state.apartments[0].source === 'manual';
@@ -3852,7 +3863,7 @@ async function run() {
     await window.__typeAddress('#apt-address', 'Via Roma');
     q('#apt-suggestions .apt-result').click();
     q('#apt-number').value = '12';
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     out.noQuestion = q('#confirm-modal').hidden;
     await wait(500);
     out.saved = q('#apartment-modal').hidden && apartmentById(id).address === 'Via Roma, 12' && apartmentById(id).city === 'Milano' && apartmentById(id).source === 'online';
@@ -3861,13 +3872,13 @@ async function run() {
     openApartmentModal(old);
     out.split = q('#apt-address').value === 'Via Vecchia' && q('#apt-number').value === '7';
     q('#apt-notes').value = 'solo la nota';
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     out.noQuestion2 = q('#confirm-modal').hidden;
     await wait(500);
     out.kept = apartmentById(id).address === 'Via Vecchia 7' && apartmentById(id).notes === 'solo la nota';
     openApartmentModal(apartmentById(id));
     writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     q('#confirm-ok').click();
     await wait(500);
     return out;
@@ -3884,7 +3895,7 @@ async function run() {
       window.__setAnswer([window.__feature({ name: road, city: 'Milano', postcode: '20121' })]);
       await window.__typeAddress('#apt-address', typed);
       q('#apt-suggestions .apt-result').click();
-      q('#apartment-form').requestSubmit();
+      __save('#apartment-form');
       await wait(50);
       if (want ? q('#apt-number').value !== want : q('#apt-number').value !== '' || q('#apartment-modal').hidden) wrong.push(saved + ' > ' + road + ': ' + q('#apt-number').value);
       await wait(want ? 500 : 0);
@@ -3892,7 +3903,7 @@ async function run() {
     }
     openApartmentModal(apartmentById(base.id));
     writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     if (!q('#confirm-modal').hidden) q('#confirm-ok').click();
     await wait(500);
     return wrong.join(' | ');
@@ -4032,7 +4043,7 @@ async function run() {
       openApartmentModal(row());
       q('#apt-floor').value = floor;
       q('#apt-unit').value = unit;
-      q('#apartment-form').requestSubmit();
+      __save('#apartment-form');
       await wait(500);
     };
     const out = { empty: row().floor === '' && row().unit === '' && apartmentInside(row()) === '' };
@@ -4068,7 +4079,7 @@ async function run() {
     writeAddress('client', { address: 'Via Uno', number: '1', city: 'Milano' });
     q('#client-floor').value = '2';
     q('#client-unit').value = '7';
-    q('#client-form').requestSubmit();
+    __save('#client-form');
     q('#confirm-ok').click();
     await wait(300);
     [Store.saveClient, Store.saveApartment] = real;
@@ -4118,7 +4129,7 @@ async function run() {
     out.accepted = status(first) === 'Accettato' && buttons() === 'quote-back' && !!q('#quote-modal [data-action="create-job-from-quote"]');
     editCard('quote-modal');
     q('#quote-notes').value = 'Nota';
-    q('#quote-form').requestSubmit();
+    __save('#quote-form');
     await wait(200);
     out.edit = status(first) === 'Accettato' && state.quotes.find((x) => x.id === first.id).notes === 'Nota';
     openQuoteModal(second);
@@ -4167,7 +4178,7 @@ async function run() {
     q('#quote-number').value = 'Q-2';
     const line = q('#quote-lines');
     line.querySelector('input').value = 'Variante';
-    q('#quote-form').requestSubmit();
+    __save('#quote-form');
     await wait(250);
     const second = fresh('quotes').find((x) => x.number === 'Q-2');
     out.second = !!second && second.job_id === job.id && second.status === 'Bozza' && jobQuotes(job.id).length === 2 && jobQuote(job.id).id === quote.id;
@@ -4217,7 +4228,7 @@ async function run() {
     const fresh = () => state.quotes.filter((r) => !known.has(r.id));
     const client = await Store.saveRow('clients', { name: 'Numeri', phones: [] });
     const open = () => { openQuoteModal(null); q('#quote-client').value = client.id; q('#quote-lines input').value = 'V'; };
-    const save = async () => { q('#quote-form').requestSubmit(); await wait(200); };
+    const save = async () => { __save('#quote-form'); await wait(200); };
     const last = (text) => Number(/(\\d+)$/.exec(text)[1]);
     /* Mentre il modulo è aperto un altro dispositivo prende lo stesso numero */
     open();
@@ -4376,7 +4387,7 @@ async function run() {
     openQuoteModal(null);
     q('#quote-client').value = client.id;
     q('#quote-lines input').value = 'Primo';
-    q('#quote-form').requestSubmit();
+    __save('#quote-form');
     closeModal(q('#quote-modal'));
     openQuoteModal(null);
     q('#quote-notes').value = 'Sto scrivendo';
@@ -4424,7 +4435,7 @@ async function run() {
       q('#apt-contact').value = name;
       q('#apt-contact-phone').value = phone;
       q('#apt-notes').value = notes;
-      q('#apartment-form').requestSubmit();
+      __save('#apartment-form');
       await wait(500);
     };
     await save('negozio', ' Tosi <b>x</b> ', '333 111 2222', 'Citofono <i>9</i>');
@@ -4582,14 +4593,14 @@ async function run() {
     await fill('Con Casa', true);
     out.text = q('#client-address').value === 'Via Po' && q('#client-city').value === 'Torino' && q('#client-postal').value === '10123';
     window.__fakeCalls = [];
-    q('#client-form').requestSubmit();
+    __save('#client-form');
     await wait(500);
     const calls = window.__fakeCalls.length;
     const [home] = mine('Con Casa');
     out.saved = !!home && home.address === 'Via Po, 7' && home.city === 'Torino' && home.source === 'online' && state.clients.some((c) => c.address === 'Via Po, 7, 10123 Torino') && home.label === '';
     out.calls = calls === 2;
     await fill('Senza Casa', false);
-    q('#client-form').requestSubmit();
+    __save('#client-form');
     await wait(500);
     out.optional = mine('Senza Casa').length === 0;
     /* Appartamento non salvato: il cliente c'è, si riprova solo l'appartamento */
@@ -4597,18 +4608,18 @@ async function run() {
     console.error = () => {};
     await fill('Casa a Meta', true);
     window.__fakeFail = { table: 'apartments', op: 'insert' };
-    q('#client-form').requestSubmit();
+    __save('#client-form');
     await wait(500);
     window.__fakeFail = null;
     console.error = consoleError;
     out.half = state.clients.filter((c) => c.name === 'Casa a Meta').length === 1 && !q('#apartment-modal').hidden && q('#apt-address').value === 'Via Po' && q('#apt-number').value === '7';
-    q('#apartment-form').requestSubmit();
+    __save('#apartment-form');
     await wait(500);
     out.retry = mine('Casa a Meta').length === 1;
     openClientModal(null);
     q('#client-name').value = 'Spunta Vuota';
     q('#client-home').checked = true;
-    q('#client-form').requestSubmit();
+    __save('#client-form');
     await wait(200);
     out.emptyAddress = !q('#client-modal').hidden && !state.clients.some((c) => c.name === 'Spunta Vuota');
     openClientModal(state.clients[0]);
@@ -4634,7 +4645,7 @@ async function run() {
 
   await evaluate(`(() => {
     document.querySelector('#quote-apartment').value = state.apartments[0].id;
-    document.querySelector('#quote-form').requestSubmit();
+    __save('#quote-form');
     return true;
   })()`);
   await sleep(800);
@@ -4653,7 +4664,7 @@ async function run() {
   await sleep(400);
   await evaluate(`(() => {
     document.querySelector('#job-apartment').value = state.apartments[0].id;
-    document.querySelector('#job-form').requestSubmit();
+    __save('#job-form');
     return true;
   })()`);
   await sleep(800);
@@ -4746,7 +4757,7 @@ async function run() {
     document.querySelector('#intervention-title').value = 'Primo sopralluogo';
     document.querySelector('#intervention-date').value = todayISO();
     document.querySelector('#intervention-time').value = '09:30';
-    document.querySelector('#intervention-form').requestSubmit();
+    __save('#intervention-form');
     return true;
   })()`);
   await sleep(900);
@@ -4781,7 +4792,7 @@ async function run() {
     await evaluate(`document.querySelectorAll('#job-gallery .photo-tile').length === 1`)
   );
 
-  await evaluate(`document.querySelector('#job-form').requestSubmit()`);
+  await evaluate(`__save('#job-form')`);
   await sleep(900);
 
   const photoSaved = await evaluate(`(() => {
@@ -5041,7 +5052,7 @@ async function run() {
     document.querySelector('#price-item-description').value = 'Sostituzione maniglia';
     document.querySelector('#price-item-price').value = '45';
     document.querySelector('#price-item-vat').value = '22';
-    document.querySelector('#price-item-form').requestSubmit();
+    __save('#price-item-form');
     return true;
   })()`);
   await sleep(900);
@@ -5264,7 +5275,7 @@ async function run() {
     document.querySelector('#material-cost').value = '0.10';
     document.querySelector('#material-supplier').value = 'Ferramenta Rossi';
     document.querySelector('#material-reorder').value = '20';
-    document.querySelector('#material-form').requestSubmit();
+    __save('#material-form');
     return true;
   })()`);
   await sleep(900);
@@ -5292,7 +5303,7 @@ async function run() {
   await evaluate(`(() => {
     document.querySelector('#movement-quantity').value = '50';
     document.querySelector('#movement-cost').value = '0.12';
-    document.querySelector('#movement-form').requestSubmit();
+    __save('#movement-form');
     return true;
   })()`);
   await sleep(900);
@@ -5319,7 +5330,7 @@ async function run() {
   await evaluate(`(() => {
     document.querySelector('#movement-quantity').value = '30';
     document.querySelector('#movement-job').value = state.jobs.find((j) => jobQuotes(j.id).length).id;
-    document.querySelector('#movement-form').requestSubmit();
+    __save('#movement-form');
     return true;
   })()`);
   await sleep(900);
@@ -5573,6 +5584,131 @@ async function run() {
   check('Entrata e spesa: due moduli a card, cliente poi lavoro poi il resto, con allegati',
     !entryCards.errore && Object.keys(entryCards).length === 17 && Object.values(entryCards).every((value) => value === true), JSON.stringify(entryCards));
 
+  /* Richiesta del 25 dicembre 2026: «in generale voglio i form a piu card» */
+  const allCards = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const q = (sel) => document.querySelector(sel);
+    const wait = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return !!test(); };
+    const out = {};
+    const form = (name) => q('#' + name + '-form');
+    const at = (name) => formStep(form(name));
+    const next = (name) => form(name).querySelector('[data-step-next]').click();
+    const says = (name) => { const p = form(name).querySelector('.form-error'); return p.hidden ? '' : p.textContent; };
+    const save = (name) => form(name).querySelector('[type="submit"]');
+    const pick = (sel, value) => { q(sel).value = value; q(sel).dispatchEvent(new Event('change', { bubbles: true })); };
+    const shut = (name) => closeModal(q('#' + name + '-modal'));
+    try {
+      const names = ['client', 'apartment', 'quote', 'job', 'intervention', 'material', 'movement', 'price-item'];
+      await Store.saveClient({ name: 'Card Uno', phones: [] });
+      await Store.saveClient({ name: 'Card Due', phones: [] });
+      const [one, two] = ['Card Uno', 'Card Due'].map((name) => state.clients.find((c) => c.name === name));
+      await Store.saveApartment({ client_id: one.id, address: 'Via Sola, 1', city: 'Milano' });
+      const home = state.apartments.find((a) => a.client_id === one.id);
+      await Store.saveJob({ client_id: one.id, apartment_id: home.id, title: 'Lavoro card', status: 'Da iniziare' });
+      const job = state.jobs.find((j) => j.title === 'Lavoro card');
+      await Store.saveMaterial({ name: 'Vite card', unit: 'pz', quantity: 5, unit_cost: 1 });
+      const material = state.materials.find((m) => m.name === 'Vite card');
+      const counts = () => [state.clients, state.apartments, state.quotes, state.jobs, state.interventions, state.materials, state.priceItems].map((l) => l.length).join();
+      const start = counts();
+      /* Moduli nuovi: una card alla volta, si parte dalla prima, Salva solo in fondo e senza il necessario non si va avanti */
+      const openNew = { client: () => openClientModal(null), apartment: () => openApartmentModal(null, one.id), quote: () => openQuoteModal(null), job: () => openJobModal(null),
+        intervention: () => openInterventionModal(null, {}), material: () => openMaterialModal(null), movement: () => openMovementModal('acquisto', ''), 'price-item': () => openPriceItemModal(null) };
+      const wrong = [];
+      names.forEach((name) => {
+        openNew[name]();
+        const seen = [...form(name).querySelectorAll('.step')].filter((s) => s.offsetParent).length;
+        if (at(name) !== 1 || seen !== 1 || !save(name).hidden) wrong.push(name + ' inizio');
+        if (name === 'intervention') next(name);
+        const from = at(name);
+        next(name);
+        if (at(name) !== from || !says(name)) wrong.push(name + ' va avanti vuoto');
+        shut(name);
+      });
+      out.nuovi = wrong.join() || true;
+      /* Modificando, Salva c'è in ogni card */
+      const openOld = { client: () => openClientModal(one), apartment: () => { openApartmentModal(home); editCard('apartment-modal'); }, job: () => { openJobModal(job); editCard('job-modal'); }, material: () => openMaterialModal(material) };
+      out.modifica = Object.entries(openOld).every(([name, open]) => {
+        open();
+        const steps = form(name).querySelectorAll('.step').length;
+        let ok = true;
+        for (let i = 1; i <= steps; i += 1) { showStep(form(name), i); ok = ok && !!save(name).offsetParent; }
+        shut(name);
+        return ok;
+      });
+      /* Un errore in un'altra card ci porta lì */
+      openClientModal(one);
+      q('#client-name').value = '';
+      showStep(form('client'), 3);
+      save('client').click();
+      out.erroreAltrove = at('client') === 1 && !q('#client-modal').hidden;
+      shut('client');
+      /* Quello che si sa già si salta, e uscendo subito non si chiede niente */
+      await handleAction('new-quote-for-client', one.id);
+      out.daCliente = at('quote') === 2 && form('quote').querySelector('.step-count').textContent.includes('Card Uno') && !hasUnsaved(q('#quote-modal'));
+      await handleAction('new-quote-for-client', two.id);
+      out.senzaAppartamento = at('quote') === 3;
+      form('quote').querySelector('[data-step-back]').click();
+      out.indietro = at('quote') === 1;
+      shut('quote');
+      await handleAction('new-quote-for-job', job.id);
+      out.daLavoro = at('quote') === 3 && q('#quote-client').disabled && !hasUnsaved(q('#quote-modal'));
+      shut('quote');
+      await handleAction('new-job-for-client', one.id);
+      out.unSoloAppartamento = at('job') === 3 && q('#job-apartment').value === home.id && !hasUnsaved(q('#job-modal'));
+      shut('job');
+      await handleAction('new-job-for-client', two.id);
+      next('job');
+      out.nessunAppartamento = at('job') === 2 && says('job').includes('Aggiungi l’appartamento');
+      shut('job');
+      /* Intervento: prima il cliente, poi solo i suoi lavori */
+      openInterventionModal(null, { date: todayISO() });
+      pick('#intervention-client', one.id);
+      next('intervention');
+      out.soloSuoi = q('#intervention-job').options.length === 2 && q('#intervention-job').options[1].value === job.id;
+      pick('#intervention-job', job.id);
+      next('intervention');
+      q('#intervention-time').value = '10:00';
+      q('#intervention-end').value = '09:00';
+      next('intervention');
+      out.ore = at('intervention') === 3 && says('intervention').includes('dopo l’inizio');
+      shut('intervention');
+      openInterventionModal(null, { jobId: job.id });
+      out.interventoDaLavoro = at('intervention') === 3 && q('#intervention-client').value === one.id;
+      shut('intervention');
+      /* Magazzino: l'uso vuole il lavoro, l'acquisto senza cliente lo salta */
+      openMovementModal('uso', material.id);
+      next('movement');
+      next('movement');
+      out.uso = at('movement') === 3 && says('movement').includes('scegli il lavoro');
+      openMovementModal('acquisto', material.id);
+      next('movement');
+      out.acquisto = at('movement') === 4;
+      shut('movement');
+      /* Un prezzo scritto male non diventa zero */
+      openPriceItemModal(null);
+      q('#price-item-description').value = 'Voce card';
+      next('price-item');
+      q('#price-item-price').value = '-4';
+      save('price-item').click();
+      out.prezzo = !!says('price-item') && !q('#price-item-modal').hidden;
+      q('#price-item-price').value = '12.5';
+      save('price-item').click();
+      out.salva = await wait(() => q('#price-item-modal').hidden) && state.priceItems.some((p) => p.description === 'Voce card' && Number(p.price) === 12.5);
+      await Store.deletePriceItem(state.priceItems.find((p) => p.description === 'Voce card').id);
+      out.nienteAltro = counts() === start;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Moduli a card: uno per volta, prima il cliente, si salta quello che si sa, modificando Salva è sempre lì',
+    !allCards.errore && Object.keys(allCards).length === 17 && Object.values(allCards).every((value) => value === true), JSON.stringify(allCards));
+
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
     state.clientSearch = '';
@@ -5614,7 +5750,7 @@ async function run() {
   await sleep(250);
   await evaluate(`(() => {
     document.querySelector('#client-name').value = 'Anna Verdi';
-    document.querySelector('#client-form').requestSubmit();
+    __save('#client-form');
     return true;
   })()`);
   await sleep(700);
@@ -5694,7 +5830,7 @@ async function run() {
     const rows2 = document.querySelectorAll('#client-phones .phone-row');
     rows2[1].querySelector('.phone-prefix').value = '+39';
     rows2[1].querySelector('.phone-number').value = '333 7654321';
-    document.querySelector('#client-form').requestSubmit();
+    __save('#client-form');
     return true;
   })()`);
   await sleep(800);
@@ -5904,6 +6040,7 @@ async function run() {
   await sleep(500);
 
   const mobileQuote = await evaluate(`(() => {
+    showStep(document.querySelector('#quote-form'), 3);
     const qty = document.querySelector('#quote-lines .line-qty').getBoundingClientRect();
     const price = document.querySelector('#quote-lines .line-price').getBoundingClientRect();
     const fields = getComputedStyle(document.querySelector('#quote-lines .line-fields'));
@@ -6406,7 +6543,7 @@ async function run() {
     renderCurrentView();
     say(t('#quote-modal .view-top').includes('Pagato tutto'), 'scheda non aggiornata dopo il pagamento');
     document.querySelector('#quote-modal [data-action="edit-card"]').click();
-    say(document.querySelector('#quote-notes').offsetParent && document.querySelector('#quote-notes').value === evil, 'Modifica non apre il modulo');
+    say(document.querySelector('#quote-lines .line-desc').offsetParent && document.querySelector('#quote-notes').value === evil, 'Modifica non apre il modulo');
     closeModal(document.querySelector('#quote-modal'));
     openJobModal(state.jobs[0]);
     const jobText = t('#job-modal .view-body');
@@ -6534,9 +6671,9 @@ async function run() {
     document.querySelector('#btn-logout-settings').focus(); // il pulsante da cui si apre la finestra
     openJobModal(null);
     await wait(120); // la finestra appena aperta sposta il cursore da sola
-    document.querySelector('#job-title').focus();
+    document.querySelector('#job-client').focus();
     await wait(600);
-    const cursor = document.activeElement === document.querySelector('#job-title');
+    const cursor = document.activeElement === document.querySelector('#job-client');
     closeModal(document.querySelector('#job-modal'));
     state.quotes = [{ id: 'terza', number: 'terza', client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }];
     openQuoteModal(state.quotes[0]);

@@ -751,6 +751,8 @@ function bindEvents() {
   $('#intervention-form').addEventListener('submit', handleInterventionSubmit);
   $('#intervention-all-day').addEventListener('change', syncInterventionAllDay);
   $('#intervention-form').addEventListener('change', renderInterventionOverlap);
+  $('#intervention-client').addEventListener('change', () => fillJobsOf('intervention', '', 'Scegli il lavoro…'));
+  $('#movement-client').addEventListener('change', () => fillJobsOf('movement', '', 'Nessun lavoro collegato'));
   $('#move-form').addEventListener('submit', handleMoveSubmit);
   $('#move-form').addEventListener('change', renderMoveModal);
   $('#move-add').addEventListener('click', addRepeatDay);

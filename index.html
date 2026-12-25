@@ -655,61 +655,74 @@
         <h2 id="client-modal-title">Nuovo cliente</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="client-form" novalidate>
+      <form id="client-form" class="step-form" novalidate>
         <input type="hidden" id="client-id">
-        <div class="field">
-          <label for="client-name">Nome e cognome *</label>
-          <input id="client-name" type="text" placeholder="Es. Mario Rossi" autocomplete="name" required>
-        </div>
-        <div class="field">
-          <label>Telefoni</label>
-          <div id="client-phones" class="phones-list"></div>
-          <div class="btn-row">
-            <button type="button" class="btn small ghost" id="add-client-phone"><span data-icon="plus"></span> Aggiungi telefono</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="client-email">Email</label>
-          <input id="client-email" type="email" placeholder="Es. nome@email.it" autocomplete="email" inputmode="email">
-        </div>
-        <div class="field">
-          <label for="client-address">Via</label>
-          <input id="client-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
-          <div id="client-suggestions" class="apt-suggestions" aria-live="polite"></div>
-          <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
-        </div>
-        <div class="field">
-          <label for="client-number">Numero civico</label>
-          <input id="client-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
-        </div>
-        <div class="form-grid">
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Chi è il cliente?</h3>
           <div class="field">
-            <label for="client-city">Città</label>
-            <input id="client-city" type="text" maxlength="80" placeholder="Es. Milano" autocomplete="off">
+            <label for="client-name">Nome e cognome *</label>
+            <input id="client-name" type="text" placeholder="Es. Mario Rossi" autocomplete="name" required>
           </div>
           <div class="field">
-            <label for="client-postal">CAP</label>
-            <input id="client-postal" type="text" maxlength="5" inputmode="numeric" placeholder="Es. 20121" autocomplete="off">
+            <label>Telefoni</label>
+            <div id="client-phones" class="phones-list"></div>
+            <div class="btn-row">
+              <button type="button" class="btn small ghost" id="add-client-phone"><span data-icon="plus"></span> Aggiungi telefono</button>
+            </div>
           </div>
-        </div>
-        <div class="field" id="client-home-field">
-          <label class="check-row" for="client-home"><input id="client-home" type="checkbox"> Salva l’indirizzo anche come suo appartamento</label>
-        </div>
-        <div class="form-grid" id="client-home-inside" hidden>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Dove abita?</h3>
           <div class="field">
-            <label for="client-floor">Piano</label>
-            <input id="client-floor" type="text" maxlength="20" placeholder="Es. 3 o terra" autocomplete="off">
+            <label for="client-address">Via</label>
+            <input id="client-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
+            <div id="client-suggestions" class="apt-suggestions" aria-live="polite"></div>
+            <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
           </div>
           <div class="field">
-            <label for="client-unit">Interno</label>
-            <input id="client-unit" type="text" maxlength="20" placeholder="Es. 5 o B" autocomplete="off">
+            <label for="client-number">Numero civico</label>
+            <input id="client-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
           </div>
-        </div>
-        <div class="field">
-          <label for="client-notes">Note</label>
-          <textarea id="client-notes" rows="3" placeholder="Es. preferisce essere chiamato la sera"></textarea>
-        </div>
-        <div class="modal-actions">
+          <div class="form-grid">
+            <div class="field">
+              <label for="client-city">Città</label>
+              <input id="client-city" type="text" maxlength="80" placeholder="Es. Milano" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="client-postal">CAP</label>
+              <input id="client-postal" type="text" maxlength="5" inputmode="numeric" placeholder="Es. 20121" autocomplete="off">
+            </div>
+          </div>
+          <div class="field" id="client-home-field">
+            <label class="check-row" for="client-home"><input id="client-home" type="checkbox"> Salva l’indirizzo anche come suo appartamento</label>
+          </div>
+          <div class="form-grid" id="client-home-inside" hidden>
+            <div class="field">
+              <label for="client-floor">Piano</label>
+              <input id="client-floor" type="text" maxlength="20" placeholder="Es. 3 o terra" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="client-unit">Interno</label>
+              <input id="client-unit" type="text" maxlength="20" placeholder="Es. 5 o B" autocomplete="off">
+            </div>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Altro da ricordare?</h3>
+          <div class="field">
+            <label for="client-email">Email</label>
+            <input id="client-email" type="email" placeholder="Es. nome@email.it" autocomplete="email" inputmode="email">
+          </div>
+          <div class="field">
+            <label for="client-notes">Note</label>
+            <textarea id="client-notes" rows="3" placeholder="Es. preferisce essere chiamato la sera"></textarea>
+          </div>
+        </section>
+        <p class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary">Salva cliente</button>
         </div>
       </form>
@@ -723,60 +736,71 @@
         <h2 id="quote-modal-title">Nuovo preventivo</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="quote-form" novalidate>
+      <form id="quote-form" class="step-form" novalidate>
         <div class="modal-view view-top"></div>
         <div class="modal-tools" hidden></div>
         <div class="modal-view view-body"></div>
         <div class="modal-actions view-actions"></div>
         <input type="hidden" id="quote-id">
         <input type="hidden" id="quote-job-id">
-        <div class="quote-meta">
-          <div class="field">
-            <label for="quote-number">Numero preventivo</label>
-            <input id="quote-number" type="text" placeholder="2026-001">
-          </div>
-          <div class="field">
-            <label for="quote-date">Data</label>
-            <input id="quote-date" type="date">
-          </div>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Per chi è il preventivo?</h3>
           <div class="field">
             <label for="quote-client">Cliente *</label>
             <select id="quote-client" required></select>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="quote-apartment">Appartamento (se serve)</label>
-          <select id="quote-apartment"></select>
-        </div>
-
-        <div class="lines-box">
-          <div class="lines-head">
-            <h3>Righe del preventivo</h3>
-            <button type="button" class="btn small ghost" id="add-line">
-              <span data-icon="plus"></span> Aggiungi riga
-            </button>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Per quale appartamento?</h3>
+          <div class="field">
+            <label for="quote-apartment">Appartamento (se serve)</label>
+            <select id="quote-apartment"></select>
           </div>
-          <div class="apt-search-row" style="margin-bottom:10px">
-            <select id="quote-price-item" aria-label="Voce dal listino prezzi"></select>
-            <button type="button" class="btn ghost" id="add-price-line">Aggiungi dal listino</button>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Che cosa comprende?</h3>
+          <div class="lines-box">
+            <div class="lines-head">
+              <h3>Righe del preventivo</h3>
+              <button type="button" class="btn small ghost" id="add-line">
+                <span data-icon="plus"></span> Aggiungi riga
+              </button>
+            </div>
+            <div class="apt-search-row" style="margin-bottom:10px">
+              <select id="quote-price-item" aria-label="Voce dal listino prezzi"></select>
+              <button type="button" class="btn ghost" id="add-price-line">Aggiungi dal listino</button>
+            </div>
+            <div id="quote-lines"></div>
           </div>
-          <div id="quote-lines"></div>
-        </div>
-
-        <div class="totals-box">
-          <div class="totals-row"><span>Subtotale (senza IVA)</span><span id="quote-subtotal">0,00 €</span></div>
-          <div class="totals-row"><span>IVA</span><span id="quote-vat">0,00 €</span></div>
-          <div class="totals-row grand"><span>Totale</span><span id="quote-total">0,00 €</span></div>
-        </div>
-
-        <div class="field">
-          <label for="quote-notes">Note per il cliente</label>
-          <textarea id="quote-notes" rows="2" placeholder="Es. preventivo valido 30 giorni, tempi di consegna…"></textarea>
-        </div>
-
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-quote" hidden><span data-icon="trash"></span> Elimina preventivo</button>
-        <div class="modal-actions">
+          <div class="totals-box">
+            <div class="totals-row"><span>Subtotale (senza IVA)</span><span id="quote-subtotal">0,00 €</span></div>
+            <div class="totals-row"><span>IVA</span><span id="quote-vat">0,00 €</span></div>
+            <div class="totals-row grand"><span>Totale</span><span id="quote-total">0,00 €</span></div>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Numero, data e note</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="quote-number">Numero preventivo</label>
+              <input id="quote-number" type="text" placeholder="2026-001">
+            </div>
+            <div class="field">
+              <label for="quote-date">Data</label>
+              <input id="quote-date" type="date">
+            </div>
+          </div>
+          <div class="field">
+            <label for="quote-notes">Note per il cliente</label>
+            <textarea id="quote-notes" rows="2" placeholder="Es. preventivo valido 30 giorni, tempi di consegna…"></textarea>
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-quote" hidden><span data-icon="trash"></span> Elimina preventivo</button>
+        </section>
+        <p class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary">Salva preventivo</button>
         </div>
       </form>
@@ -790,42 +814,55 @@
         <h2 id="job-modal-title">Nuovo lavoro</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="job-form" novalidate>
+      <form id="job-form" class="step-form" novalidate>
         <div class="modal-view view-top"></div>
         <div class="modal-tools" hidden></div>
         <div class="modal-view view-body"></div>
         <div class="modal-actions view-actions"></div>
         <input type="hidden" id="job-id">
-        <div class="field">
-          <label for="job-title">Titolo del lavoro *</label>
-          <input id="job-title" type="text" placeholder="Es. Riparazione tapparella camera" required>
-        </div>
         <input type="hidden" id="job-quote-id">
-        <div class="field" id="job-client-field">
-          <label for="job-client">Cliente *</label>
-          <select id="job-client"></select>
-        </div>
-        <div id="job-client-line" hidden></div>
-        <div class="field" id="job-apartment-field">
-          <label for="job-apartment">Appartamento *</label>
-          <p id="job-apartment-name" class="view-name"></p>
-          <select id="job-apartment"></select>
-          <button type="button" class="btn ghost" id="job-apartment-new" data-action="new-apartment-for-client">Aggiungi appartamento</button>
-        </div>
-        <div class="field">
-          <label>Interventi programmati</label>
-          <div id="job-interventions-list" class="mini-list"></div>
-          <button type="button" class="btn ghost" id="add-intervention-btn" data-action="new-intervention" data-id="">+ Nuovo intervento</button>
-          <p class="muted small">Sopralluoghi, consegne e ritorni: programma ogni passaggio, poi aprilo per dire com’è andata.</p>
-        </div>
-        <div class="field">
-          <label for="job-notes">Note</label>
-          <textarea id="job-notes" rows="3" placeholder="Es. materiali da ordinare, misure, appuntamento…"></textarea>
-        </div>
-        <input type="file" id="job-photo-file" accept="image/*" multiple hidden>
-        <input type="file" id="job-photo-camera" accept="image/*" capture="environment" hidden>
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-job" hidden><span data-icon="trash"></span> Elimina lavoro</button>
-        <div class="modal-actions">
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Per chi è il lavoro?</h3>
+          <div class="field" id="job-client-field">
+            <label for="job-client">Cliente *</label>
+            <select id="job-client"></select>
+          </div>
+          <div id="job-client-line" hidden></div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">In quale appartamento?</h3>
+          <div class="field" id="job-apartment-field">
+            <label for="job-apartment">Appartamento *</label>
+            <p id="job-apartment-name" class="view-name"></p>
+            <select id="job-apartment"></select>
+            <button type="button" class="btn ghost" id="job-apartment-new" data-action="new-apartment-for-client">Aggiungi appartamento</button>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Che lavoro è?</h3>
+          <div class="field">
+            <label for="job-title">Titolo del lavoro *</label>
+            <input id="job-title" type="text" placeholder="Es. Riparazione tapparella camera" required>
+          </div>
+          <div class="field" id="job-interventions-field">
+            <label>Interventi programmati</label>
+            <div id="job-interventions-list" class="mini-list"></div>
+            <button type="button" class="btn ghost" id="add-intervention-btn" data-action="new-intervention" data-id="">+ Nuovo intervento</button>
+            <p class="muted small">Sopralluoghi, consegne e ritorni: programma ogni passaggio, poi aprilo per dire com’è andata.</p>
+          </div>
+          <div class="field">
+            <label for="job-notes">Note</label>
+            <textarea id="job-notes" rows="3" placeholder="Es. materiali da ordinare, misure, appuntamento…"></textarea>
+          </div>
+          <input type="file" id="job-photo-file" accept="image/*" multiple hidden>
+          <input type="file" id="job-photo-camera" accept="image/*" capture="environment" hidden>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-job" hidden><span data-icon="trash"></span> Elimina lavoro</button>
+        </section>
+        <p class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary">Salva lavoro</button>
         </div>
       </form>
@@ -839,33 +876,42 @@
         <h2 id="price-item-modal-title">Nuova voce di listino</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="price-item-form">
+      <form id="price-item-form" class="step-form" novalidate>
         <input type="hidden" id="price-item-id">
-        <div class="field">
-          <label for="price-item-description">Descrizione *</label>
-          <input id="price-item-description" type="text" placeholder="Es. Sostituzione maniglia" required>
-        </div>
-        <div class="field">
-          <label for="price-item-price">Prezzo (€)</label>
-          <input id="price-item-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 45,00">
-        </div>
-        <div class="field">
-          <label for="price-item-vat">IVA</label>
-          <select id="price-item-vat">
-            <option value="22">22%</option>
-            <option value="10">10%</option>
-            <option value="5">5%</option>
-            <option value="4">4%</option>
-            <option value="0">0%</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="price-item-notes">Nota (facoltativa)</label>
-          <input id="price-item-notes" type="text" placeholder="Es. maniglia standard inclusa">
-        </div>
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-price-item" hidden><span data-icon="trash"></span> Elimina voce</button>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Che lavorazione è?</h3>
+          <div class="field">
+            <label for="price-item-description">Descrizione *</label>
+            <input id="price-item-description" type="text" placeholder="Es. Sostituzione maniglia" required>
+          </div>
+          <div class="field">
+            <label for="price-item-notes">Nota (facoltativa)</label>
+            <input id="price-item-notes" type="text" placeholder="Es. maniglia standard inclusa">
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Quanto costa?</h3>
+          <div class="field">
+            <label for="price-item-price">Prezzo (€)</label>
+            <input id="price-item-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 45,00">
+          </div>
+          <div class="field">
+            <label for="price-item-vat">IVA</label>
+            <select id="price-item-vat">
+              <option value="22">22%</option>
+              <option value="10">10%</option>
+              <option value="5">5%</option>
+              <option value="4">4%</option>
+              <option value="0">0%</option>
+            </select>
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-price-item" hidden><span data-icon="trash"></span> Elimina voce</button>
+        </section>
         <p id="price-item-error" class="form-error" hidden></p>
-        <div class="modal-actions">
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary" id="price-item-submit">Salva voce</button>
         </div>
       </form>
@@ -1111,47 +1157,56 @@
         <h2 id="material-modal-title">Nuovo materiale</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="material-form" novalidate>
+      <form id="material-form" class="step-form" novalidate>
         <div class="modal-tools" hidden></div>
         <input type="hidden" id="material-id">
-        <div class="field">
-          <label for="material-name">Nome materiale *</label>
-          <input id="material-name" type="text" placeholder="Es. Viti 4×40, silicone…" required>
-        </div>
-        <div class="field">
-          <label for="material-unit">Unità di misura</label>
-          <input id="material-unit" type="text" placeholder="Es. pz, kg, m, confezione…" list="material-units">
-          <datalist id="material-units">
-            <option value="pz"></option>
-            <option value="kg"></option>
-            <option value="m"></option>
-            <option value="confezione"></option>
-            <option value="litri"></option>
-          </datalist>
-        </div>
-        <div class="field">
-          <label for="material-quantity">Quantità in magazzino</label>
-          <input id="material-quantity" type="number" min="0" step="1" inputmode="decimal" placeholder="Es. 100">
-        </div>
-        <div class="field">
-          <label for="material-cost">Costo per unità (€)</label>
-          <input id="material-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 0,10">
-        </div>
-        <div class="field">
-          <label for="material-supplier">Fornitore abituale</label>
-          <input id="material-supplier" type="text" placeholder="Es. Ferramenta Rossi">
-        </div>
-        <div class="field">
-          <label for="material-reorder">Soglia sottoscorta (0 = nessun avviso)</label>
-          <input id="material-reorder" type="number" min="0" step="1" inputmode="decimal" placeholder="Es. 20">
-        </div>
-        <div class="field">
-          <label for="material-notes">Nota (facoltativa)</label>
-          <input id="material-notes" type="text" placeholder="Es. scatola in scaffale B">
-        </div>
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-material" hidden><span data-icon="trash"></span> Elimina materiale</button>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Che materiale è?</h3>
+          <div class="field">
+            <label for="material-name">Nome materiale *</label>
+            <input id="material-name" type="text" placeholder="Es. Viti 4×40, silicone…" required>
+          </div>
+          <div class="field">
+            <label for="material-unit">Unità di misura</label>
+            <input id="material-unit" type="text" placeholder="Es. pz, kg, m, confezione…" list="material-units">
+            <datalist id="material-units">
+              <option value="pz"></option>
+              <option value="kg"></option>
+              <option value="m"></option>
+              <option value="confezione"></option>
+              <option value="litri"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="material-supplier">Fornitore abituale</label>
+            <input id="material-supplier" type="text" placeholder="Es. Ferramenta Rossi">
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Quanto ne hai?</h3>
+          <div class="field">
+            <label for="material-quantity">Quantità in magazzino</label>
+            <input id="material-quantity" type="number" min="0" step="1" inputmode="decimal" placeholder="Es. 100">
+          </div>
+          <div class="field">
+            <label for="material-cost">Costo per unità (€)</label>
+            <input id="material-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 0,10">
+          </div>
+          <div class="field">
+            <label for="material-reorder">Soglia sottoscorta (0 = nessun avviso)</label>
+            <input id="material-reorder" type="number" min="0" step="1" inputmode="decimal" placeholder="Es. 20">
+          </div>
+          <div class="field">
+            <label for="material-notes">Nota (facoltativa)</label>
+            <input id="material-notes" type="text" placeholder="Es. scatola in scaffale B">
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-material" hidden><span data-icon="trash"></span> Elimina materiale</button>
+        </section>
         <p id="material-error" class="form-error" hidden></p>
-        <div class="modal-actions">
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary" id="material-submit">Salva materiale</button>
         </div>
       </form>
@@ -1165,45 +1220,64 @@
         <h2 id="movement-modal-title">Movimento di magazzino</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="movement-form" novalidate>
-        <div class="field">
-          <label for="movement-kind">Tipo di movimento</label>
-          <select id="movement-kind">
-            <option value="acquisto">Acquisto (entra in magazzino)</option>
-            <option value="uso">Utilizzo per un lavoro (esce dal magazzino)</option>
-            <option value="rettifica">Rettifica giacenza (+ o −)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="movement-material">Materiale *</label>
-          <select id="movement-material" required></select>
-        </div>
-        <div class="field">
-          <label for="movement-quantity">Quantità *</label>
-          <input id="movement-quantity" type="number" step="1" inputmode="decimal" placeholder="Es. 50 (per rettifiche anche −5)" required>
-        </div>
-        <div class="field">
-          <label for="movement-cost">Costo per unità (€)</label>
-          <input id="movement-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo abituale del materiale">
-        </div>
-        <div class="field">
-          <label for="movement-date">Data</label>
-          <input id="movement-date" type="date">
-        </div>
-        <div class="field">
-          <label for="movement-job">Lavoro collegato</label>
-          <select id="movement-job"></select>
-        </div>
-        <div class="field">
-          <label for="movement-supplier">Fornitore (per acquisti)</label>
-          <input id="movement-supplier" type="text" placeholder="Es. Ferramenta Rossi">
-        </div>
-        <div class="field">
-          <label for="movement-notes">Nota (facoltativa)</label>
-          <input id="movement-notes" type="text" placeholder="Es. usato per la casa di Mario Rossi">
-        </div>
+      <form id="movement-form" class="step-form" novalidate>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Che cosa è successo?</h3>
+          <div class="field">
+            <label for="movement-kind">Tipo di movimento</label>
+            <select id="movement-kind">
+              <option value="acquisto">Acquisto (entra in magazzino)</option>
+              <option value="uso">Utilizzo per un lavoro (esce dal magazzino)</option>
+              <option value="rettifica">Rettifica giacenza (+ o −)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="movement-material">Materiale *</label>
+            <select id="movement-material" required></select>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Per quale cliente?</h3>
+          <div class="field">
+            <label for="movement-client">Cliente</label>
+            <select id="movement-client"></select>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Per quale lavoro?</h3>
+          <div class="field">
+            <label for="movement-job">Lavoro collegato</label>
+            <select id="movement-job"></select>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Quanto?</h3>
+          <div class="field">
+            <label for="movement-quantity">Quantità *</label>
+            <input id="movement-quantity" type="number" step="1" inputmode="decimal" placeholder="Es. 50 (per rettifiche anche −5)" required>
+          </div>
+          <div class="field">
+            <label for="movement-cost">Costo per unità (€)</label>
+            <input id="movement-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo abituale del materiale">
+          </div>
+          <div class="field">
+            <label for="movement-date">Data</label>
+            <input id="movement-date" type="date">
+          </div>
+          <div class="field">
+            <label for="movement-supplier">Fornitore (per acquisti)</label>
+            <input id="movement-supplier" type="text" placeholder="Es. Ferramenta Rossi">
+          </div>
+          <div class="field">
+            <label for="movement-notes">Nota (facoltativa)</label>
+            <input id="movement-notes" type="text" placeholder="Es. usato per la casa di Mario Rossi">
+          </div>
+        </section>
         <p id="movement-error" class="form-error" hidden></p>
-        <div class="modal-actions">
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary" id="movement-submit">Registra movimento</button>
         </div>
       </form>
@@ -1217,46 +1291,65 @@
         <h2 id="intervention-modal-title">Nuovo intervento</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="intervention-form">
+      <form id="intervention-form" class="step-form" novalidate>
         <input type="hidden" id="intervention-id">
         <div id="intervention-outcome" class="outcome" hidden></div>
         <div class="modal-tools" hidden></div>
-        <div class="field">
-          <label for="intervention-job">Lavoro *</label>
-          <select id="intervention-job" aria-describedby="intervention-job-fixed"></select>
-          <p id="intervention-job-fixed" class="muted small" hidden>Il lavoro di un intervento non si cambia. Se è sbagliato, elimina l’intervento e rifallo.</p>
-        </div>
-        <div class="field">
-          <label for="intervention-title">Titolo dell’intervento</label>
-          <input id="intervention-title" type="text" placeholder="Es. Primo sopralluogo, consegna, secondo passaggio…">
-        </div>
-        <div class="field">
-          <label for="intervention-date">Data *</label>
-          <input id="intervention-date" type="date" required>
-        </div>
-        <label class="check-row" for="intervention-all-day"><input id="intervention-all-day" type="checkbox"> Tutto il giorno</label>
-        <div class="hours-pair" id="intervention-hours">
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Per quale cliente?</h3>
           <div class="field">
-            <label for="intervention-time">Inizio</label>
-            <input id="intervention-time" type="time">
+            <label for="intervention-client">Cliente</label>
+            <select id="intervention-client"></select>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Per quale lavoro?</h3>
+          <div class="field">
+            <label for="intervention-job">Lavoro *</label>
+            <select id="intervention-job" aria-describedby="intervention-job-fixed"></select>
+            <p id="intervention-job-fixed" class="muted small" hidden>Il lavoro di un intervento non si cambia. Se è sbagliato, elimina l’intervento e rifallo.</p>
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Quando?</h3>
+          <div class="field">
+            <label for="intervention-date">Data *</label>
+            <input id="intervention-date" type="date" required>
+          </div>
+          <label class="check-row" for="intervention-all-day"><input id="intervention-all-day" type="checkbox"> Tutto il giorno</label>
+          <div class="hours-pair" id="intervention-hours">
+            <div class="field">
+              <label for="intervention-time">Inizio</label>
+              <input id="intervention-time" type="time">
+            </div>
+            <div class="field">
+              <label for="intervention-end">Fine</label>
+              <input id="intervention-end" type="time">
+            </div>
+          </div>
+          <p class="overlap-note" id="intervention-overlap" role="status" hidden></p>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Che cosa c’è da fare?</h3>
+          <div class="field">
+            <label for="intervention-title">Titolo dell’intervento</label>
+            <input id="intervention-title" type="text" placeholder="Es. Primo sopralluogo, consegna, secondo passaggio…">
           </div>
           <div class="field">
-            <label for="intervention-end">Fine</label>
-            <input id="intervention-end" type="time">
+            <label for="intervention-assigned">Assegnato a (facoltativo)</label>
+            <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
           </div>
-        </div>
-        <p class="overlap-note" id="intervention-overlap" role="status" hidden></p>
-        <div class="field">
-          <label for="intervention-assigned">Assegnato a (facoltativo)</label>
-          <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
-        </div>
-        <div class="field">
-          <label for="intervention-notes">Nota (facoltativa)</label>
-          <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
-        </div>
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-intervention" hidden><span data-icon="trash"></span> Elimina intervento</button>
+          <div class="field">
+            <label for="intervention-notes">Nota (facoltativa)</label>
+            <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-intervention" hidden><span data-icon="trash"></span> Elimina intervento</button>
+        </section>
         <p id="intervention-error" class="form-error" hidden></p>
-        <div class="modal-actions">
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
         </div>
       </form>
@@ -1401,74 +1494,86 @@
         <h2 id="apartment-modal-title">Nuovo appartamento</h2>
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
-      <form id="apartment-form" novalidate>
+      <form id="apartment-form" class="step-form" novalidate>
         <input type="hidden" id="apartment-id">
         <input type="hidden" id="apartment-client-id">
         <div class="modal-view view-top"></div>
         <div class="modal-tools" hidden></div>
         <div class="modal-view view-body"></div>
         <div class="modal-actions view-actions"></div>
-
-        <div class="field">
-          <label for="apt-address">Via *</label>
-          <input id="apt-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
-          <div id="apt-suggestions" class="apt-suggestions" aria-live="polite"></div>
-          <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
-        </div>
-        <div class="field">
-          <label for="apt-number">Numero civico *</label>
-          <input id="apt-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
-        </div>
-        <div class="form-grid">
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step">
+          <h3 tabindex="-1">Dove si trova?</h3>
           <div class="field">
-            <label for="apt-city">Città *</label>
-            <input id="apt-city" type="text" placeholder="Es. Milano" autocomplete="address-level2">
+            <label for="apt-address">Via *</label>
+            <input id="apt-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
+            <div id="apt-suggestions" class="apt-suggestions" aria-live="polite"></div>
+            <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
           </div>
           <div class="field">
-            <label for="apt-postal">CAP</label>
-            <input id="apt-postal" type="text" inputmode="numeric" placeholder="Es. 20121">
+            <label for="apt-number">Numero civico *</label>
+            <input id="apt-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
           </div>
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="apt-floor">Piano</label>
-            <input id="apt-floor" type="text" maxlength="20" placeholder="Es. 3 o terra" autocomplete="off">
+          <div class="form-grid">
+            <div class="field">
+              <label for="apt-city">Città *</label>
+              <input id="apt-city" type="text" placeholder="Es. Milano" autocomplete="address-level2">
+            </div>
+            <div class="field">
+              <label for="apt-postal">CAP</label>
+              <input id="apt-postal" type="text" inputmode="numeric" placeholder="Es. 20121">
+            </div>
           </div>
-          <div class="field">
-            <label for="apt-unit">Interno</label>
-            <input id="apt-unit" type="text" maxlength="20" placeholder="Es. 5 o B" autocomplete="off">
-          </div>
-        </div>
-        <div class="field">
-          <label for="apt-kind">Tipo</label>
-          <select id="apt-kind">
-            <option value="appartamento">Appartamento</option>
-            <option value="negozio">Negozio</option>
-            <option value="ufficio">Ufficio</option>
-            <option value="struttura">Struttura (hotel, condominio…)</option>
-            <option value="altro">Altro</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="apt-label">Etichetta appartamento</label>
-          <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="apt-contact">Referente sul posto</label>
-            <input id="apt-contact" type="text" maxlength="120" placeholder="Es. custode, inquilino" autocomplete="off">
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Com’è fatto?</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="apt-floor">Piano</label>
+              <input id="apt-floor" type="text" maxlength="20" placeholder="Es. 3 o terra" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="apt-unit">Interno</label>
+              <input id="apt-unit" type="text" maxlength="20" placeholder="Es. 5 o B" autocomplete="off">
+            </div>
           </div>
           <div class="field">
-            <label for="apt-contact-phone">Telefono del referente</label>
-            <input id="apt-contact-phone" type="tel" maxlength="40" placeholder="Es. 333 123 4567" autocomplete="off">
+            <label for="apt-kind">Tipo</label>
+            <select id="apt-kind">
+              <option value="appartamento">Appartamento</option>
+              <option value="negozio">Negozio</option>
+              <option value="ufficio">Ufficio</option>
+              <option value="struttura">Struttura (hotel, condominio…)</option>
+              <option value="altro">Altro</option>
+            </select>
           </div>
-        </div>
-        <div class="field">
-          <label for="apt-notes">Note di accesso</label>
-          <textarea id="apt-notes" rows="3" placeholder="Es. citofono Rossi, chiavi dal portinaio, dove parcheggiare…"></textarea>
-        </div>
-        <button type="button" class="btn ghost danger modal-delete" data-action="delete-apartment" hidden><span data-icon="trash"></span> Elimina appartamento</button>
-        <div class="modal-actions">
+          <div class="field">
+            <label for="apt-label">Etichetta appartamento</label>
+            <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
+          </div>
+        </section>
+        <section class="step">
+          <h3 tabindex="-1">Come si entra?</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="apt-contact">Referente sul posto</label>
+              <input id="apt-contact" type="text" maxlength="120" placeholder="Es. custode, inquilino" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="apt-contact-phone">Telefono del referente</label>
+              <input id="apt-contact-phone" type="tel" maxlength="40" placeholder="Es. 333 123 4567" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="apt-notes">Note di accesso</label>
+            <textarea id="apt-notes" rows="3" placeholder="Es. citofono Rossi, chiavi dal portinaio, dove parcheggiare…"></textarea>
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-apartment" hidden><span data-icon="trash"></span> Elimina appartamento</button>
+        </section>
+        <p class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary">Salva appartamento</button>
         </div>
       </form>
