@@ -938,16 +938,11 @@ function renderClientDetail() {
           rowTitle(titleLine, 'edit-apartment', a.id) +
           (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
           (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
-          '<div class="apt-badges">' + apartmentBadge(a) +
-            (a.lat != null && a.lng != null
-              ? '<span class="badge badge-gray">' + esc(a.lat) + ', ' + esc(a.lng) + '</span>'
-              : '') +
-          '</div>' +
         '</div>' +
         ROW_GO +
       '</div>';
     }).join('')
-    : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo, cercandolo online.</p>';
+    : '<p class="mini-empty">Nessun appartamento: aggiungi il primo indirizzo.</p>';
 
   const apartmentsPanel = '<section class="panel detail-block">' +
         '<div class="panel-head"><h3>Appartamenti (' + apartments.length + ')</h3>' +

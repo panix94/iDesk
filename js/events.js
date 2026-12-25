@@ -827,16 +827,6 @@ function bindEvents() {
   ['#apt-address', '#client-address'].forEach((sel) => {
     $(sel).addEventListener('input', (event) => typeAddress(event.target));
   });
-
-  ['#apt-address', '#apt-city', '#apt-postal'].forEach((sel) => {
-    const el = $(sel);
-    if (el) {
-      el.addEventListener('input', () => {
-        const verified = $('#apt-verified');
-        if (verified && verified.value === '1') markApartmentManual();
-      });
-    }
-  });
 }
 
 /* ---------- Via! ---------- */

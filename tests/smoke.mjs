@@ -311,9 +311,10 @@ async function cloudPart() {
     }
     await evaluate(`(() => {
       document.querySelector('#client-name').value = 'Cliente Prova Cloud A';
-      document.querySelector('#client-address').value = 'Via Prova 1';
+      writeAddress('client', { address: 'Via Prova', number: '1', city: 'Milano', postal: '20121' });
       document.querySelector('#client-notes').value = 'Dati inventati per il test automatico';
       document.querySelector('#client-form').requestSubmit();
+      document.querySelector('#confirm-ok').click();
       return true;
     })()`);
     const clientSaved = !!(await waitForValue(`state.clients.length === 1 &&
@@ -2706,9 +2707,10 @@ async function run() {
   await evaluate(`(() => {
     document.querySelector('#client-name').value = 'Mario Rossi';
     document.querySelector('#client-phones .phone-number').value = '333 1234567';
-    document.querySelector('#client-address').value = 'Via Roma 1';
+    writeAddress('client', { address: 'Via Roma', number: '1', city: 'Milano' });
     document.querySelector('#client-notes').value = 'Cliente di prova';
     document.querySelector('#client-form').requestSubmit();
+    document.querySelector('#confirm-ok').click();
     return true;
   })()`);
   await sleep(800);
@@ -2783,10 +2785,11 @@ async function run() {
     out.none = shown('#job-apartment-new') && !shown('#job-apartment') && state.jobs.length === 0;
     q('#job-apartment-new').click();
     await wait(100);
-    q('#apt-address').value = 'Via Prima 1';
+    writeAddress('apt', { address: 'Via Prima', number: '1', city: 'Milano' });
     q('#apartment-form').requestSubmit();
+    q('#confirm-ok').click();
     await wait(500);
-    out.only = !q('#job-modal').hidden && !shown('#job-apartment') && q('#job-apartment-name').textContent === 'Via Prima 1' && q('#job-title').value === 'Tapparella camera';
+    out.only = !q('#job-modal').hidden && !shown('#job-apartment') && q('#job-apartment-name').textContent === 'Via Prima, 1' && q('#job-title').value === 'Tapparella camera';
     out.zero = state.apartments[0].lat === null;
     return out;
   })()`);
@@ -3336,39 +3339,54 @@ async function run() {
     clientDetail.view === 'client-detail' && clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes && !!clientDetail.openRowId
   );
 
-  // Appartamento del cliente: prima a mano (non verificato)
+  // Appartamento con una via che non è nell'elenco: si salva solo dopo la conferma
   await evaluate(`document.querySelector('[data-action="new-apartment-for-client"]').click()`);
   await sleep(400);
-  await evaluate(`(() => {
-    document.querySelector('#apt-label').value = 'Casa Via Roma';
-    document.querySelector('#apt-address').value = 'Via Roma 1';
-    document.querySelector('#apt-city').value = 'Milano';
-    document.querySelector('#apt-postal').value = '20121';
-    document.querySelector('#apartment-form').requestSubmit();
-    return true;
+  const manualApartment = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const before = state.apartments.length;
+    const out = {};
+    const refused = async (parts) => {
+      writeAddress('apt', parts);
+      q('#apartment-form').requestSubmit();
+      await wait(50);
+      return q('#confirm-modal').hidden && !q('#apartment-modal').hidden && state.apartments.length === before;
+    };
+    q('#apt-label').value = 'Casa Via Roma';
+    out.noRoad = await refused({ number: '1', city: 'Milano' });
+    out.noNumber = await refused({ address: 'Via Roma', city: 'Milano' });
+    out.badNumber = await refused({ address: 'Via Roma', number: 'primo', city: 'Milano' });
+    out.noCity = await refused({ address: 'Via Roma', number: '1' });
+    out.badPostal = await refused({ address: 'Via Roma', number: '1', city: 'Milano', postal: '201' });
+    writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    q('#apartment-form').requestSubmit();
+    out.asked = !q('#confirm-modal').hidden && q('#confirm-message').textContent.includes('Via Roma, 1, 20121 Milano') && q('#confirm-ok').textContent === 'Usa lo stesso';
+    q('#confirm-cancel').click();
+    await wait(300);
+    out.cancel = !q('#apartment-modal').hidden && state.apartments.length === before;
+    q('#apartment-form').requestSubmit();
+    q('#confirm-ok').click();
+    await wait(700);
+    out.saved = state.apartments.length === before + 1 && state.apartments[0].address === 'Via Roma, 1' && state.apartments[0].source === 'manual';
+    out.label = q('#apt-label').compareDocumentPosition(q('#apt-address')) === Node.DOCUMENT_POSITION_PRECEDING && q('label[for="apt-label"]').textContent === 'Etichetta appartamento';
+    out.noBadge = !/verificat/i.test(document.body.textContent);
+    return out;
   })()`);
-  await sleep(700);
-
-  const manualApartment = await evaluate(`({
-    count: state.apartments.length,
-    verified: state.apartments[0] && state.apartments[0].verified,
-    label: document.querySelector('#apt-label').compareDocumentPosition(document.querySelector('#apt-address')) === Node.DOCUMENT_POSITION_PRECEDING && document.querySelector('label[for="apt-label"]').textContent === 'Etichetta appartamento'
-  })`);
-
-  check(
-    'Appartamento salvato a mano (non verificato)',
-    manualApartment.count === 2 && manualApartment.verified === false && manualApartment.label
-  );
+  check('Indirizzo incompleto non salvato: servono via, civico valido, città e CAP di 5 cifre',
+    ['noRoad', 'noNumber', 'badNumber', 'noCity', 'badPostal'].every((k) => manualApartment[k] === true), JSON.stringify(manualApartment));
+  check('Indirizzo fuori dall’elenco: si salva solo dopo la conferma',
+    Object.values(manualApartment).every((v) => v === true), JSON.stringify(manualApartment));
 
   // Ricerca automatica mentre si scrive (Photon simulato): nessun pulsante,
-  // il civico scritto non si perde, le risposte in ritardo si scartano
+  // il civico sta nella sua casella, le risposte in ritardo si scartano
   const addressSearch = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const q = (s) => document.querySelector(s);
     const out = {};
     window.__origFetch = window.fetch;
     const asked = [];
-    const feature = (props, at) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at || [9.19, 45.4642] }, properties: { countrycode: 'IT', ...props } });
+    const feature = (props) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [9.19, 45.4642] }, properties: { countrycode: 'IT', ...props } });
     let answer = [];
     let slow = 0;
     window.fetch = async (url, options) => {
@@ -3382,170 +3400,142 @@ async function run() {
     const type = async (sel, text, pause) => { q(sel).value = text; q(sel).dispatchEvent(new Event('input', { bubbles: true })); await wait(pause === undefined ? 550 : pause); };
     const hits = (sel) => [...document.querySelectorAll(sel + ' .apt-result')].map((b) => b.textContent);
     window.__closeSearch = () => { window.fetch = window.__origFetch; };
+    window.__setAnswer = (value) => { answer = value; };
+    window.__typeAddress = type;
+    window.__feature = feature;
 
     q('[data-action="edit-apartment"]').click();
     await wait(200);
-    answer = [feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' }), feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' }),
-      feature({ name: 'Via Roma', city: 'Koper', countrycode: 'SI' }), feature({ street: '<b>Via Roma</b>', housenumber: '12/b', city: 'Monza', postcode: '20900' })];
+    out.opened = JSON.stringify(readAddress('apt')) === JSON.stringify({ address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    answer = [feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' }), feature({ street: 'Via Roma', housenumber: '14', city: 'Milano', postcode: '20121' }),
+      feature({ name: 'Via Roma', city: 'Koper', countrycode: 'SI' }), feature({ type: 'house', name: 'Bar Roma', city: 'Milano' }), feature({ street: '<b>Via Roma</b>', housenumber: '12/b', city: 'Monza', postcode: '20900' })];
     await type('#apt-address', 'Via', 550);
     out.short = asked.length === 0;
     await type('#apt-address', 'Via Rom', 50);
-    await type('#apt-address', 'Via Roma 12/b Milano');
-    out.once = asked.length === 1 && asked[0] === 'Via Roma 12/b Milano';
+    await type('#apt-address', 'Via Roma Milano');
+    out.once = asked.length === 1 && asked[0] === 'Via Roma Milano';
     const list = hits('#apt-suggestions');
-    out.list = list.length === 2 && list[0].startsWith('Via Roma 12/b 20121 Milano') && list[1].startsWith('<b>Via Roma</b> 12/b');
-    q('#apt-label').value = '';
-    document.querySelector('#apt-suggestions .apt-result').click();
-    out.number = q('#apt-address').value === 'Via Roma 12/b' && q('#apt-verified-status').textContent.includes('numero civico') &&
-      q('#apt-verified').value === '0' && q('#apt-lat').value === '';
-    /* L'elenco di prima sparisce alla prima lettera: toccarlo salverebbe un altro civico */
+    out.list = list.length === 2 && list[0].trim() === 'Via Roma 20121 Milano' && list[1].startsWith('<b>Via Roma</b>');
+    /* Il civico della mappa non sostituisce mai quello scritto */
+    q('#apt-number').value = '12/B';
+    q('#apt-suggestions .apt-result').click();
+    out.number = JSON.stringify(readAddress('apt')) === JSON.stringify({ address: 'Via Roma', number: '12/B', city: 'Milano', postal: '20121' });
+    out.fromList = addressFromList('apt') && await checkAddress('apt');
+    q('#apt-city').value = 'Milan';
+    out.changed = !addressFromList('apt');
+    /* L'elenco di prima sparisce alla prima lettera */
+    q('#apt-city').value = '';
     answer = [feature({ name: 'Via Roma', city: 'Lodi' })];
     await type('#apt-address', 'Via Roma Lodi');
     out.stale = hits('#apt-suggestions').length === 1;
-    await type('#apt-address', 'Via Roma 12 Lodi', 20);
+    await type('#apt-address', 'Via Romagna Lodi', 20);
     out.stale = out.stale && hits('#apt-suggestions').length === 0;
-    out.kmExact = !(await fetchAddresses('Via Roma km 12,500', ''))[0].exact;
-    /* Civico, numeri della via, interni */
-    const cases = [['Via 1° Maggio 3', 'Via Primo Maggio', '3', ''], ['Via dei 1000 5', 'Via dei Mille', '5', ''], ['Via 7 Fratelli Cervi 10', 'Via Sette Fratelli Cervi', '10', ''],
-      ['Via 25 Aprile 25', 'Via 25 Aprile', '25', ''], ['Via 25 Aprile', 'Via Venticinque Aprile', '', ''], ['Via Roma 12 B', 'Via Roma', '12 B', ''], ['Via Roma 12-b', 'Via Roma', '12-b', ''],
-      ['Via Roma 12/int 3', 'Via Roma', '12', 'int 3'], ['Via Roma scala 2 civico 14', 'Via Roma', '14', 'scala 2'], ['SS16 km 12,500', 'Strada Statale Adriatica', '', 'km 12,500'],
-      ['12 Via Roma', 'Via Roma', '12', ''], ['Via Roma 12 a Milano', 'Via Roma', '12', ''], ['Via della Scala 5 Firenze', 'Via della Scala', '5', ''], ['Via Roma 1, 20121 Milano', 'Via Roma', '1', ''], ['Via Roma snc', 'Via Roma', '', 'snc'],
-      ['Via Assarotti 12/3', 'Via Assarotti', '12/3', ''], ['Via San Donato 5 San Donato Milanese', 'Via San Donato', '5', ''], ['Via Roma 12 Roma', 'Via Roma', '12', ''], ['via roma 12 pavia', 'Via Pavia', '12', ''],
-      ['Via Bartolomeo Scala 5 Firenze', 'Via Bartolommeo Scala', '5', ''], ['Via Bartolomeo Scala 5 int 3', 'Via Bartolommeo Scala', '5', 'int 3'], ['Via Roma interno 3', 'Via Roma', '', 'interno 3'],
-      ['Via Roma scala 2', 'Via Roma', '', ''], ['Via Roma 12, 3 piano', 'Via Roma', '12', '3 piano'], ['Via Roma 12 piano terra', 'Via Roma', '12', 'piano terra'], ['Via Lorenzo Lotto 5', 'Via Lorenzo Lotto', '5', ''],
-      ['Via Roma 12 appartamento 4', 'Via Roma', '12', 'appartamento 4'], ['Via Roma 12 palazzina 3', 'Via Roma', '12', 'palazzina 3'], ['Via Roma 12-14 Pavia', 'Via Roma', '12-14', '']];
-    out.cases = cases.filter(([text, road, number, extras]) => {
-      const parts = splitExtras(text);
-      return parts.extras !== extras || typedNumbers(parts.query, road).number !== number;
-    }).length === 0;
-    /* Mai verificato se un numero scritto non torna */
-    const wrong = [];
-    const verified = async (want, text, road, known) => {
-      answer = [feature({ street: road, housenumber: known, city: 'Milano', postcode: '20121' })];
-      const hit = (await fetchAddresses(text, ''))[0];
-      if (hit.exact !== want) wrong.push(text + ' -> ' + hit.address);
-    };
-    for (const [text, road, known] of [['via roma 12 milano', 'Via Roma', '12'], ['via roma', 'Via Roma', ''], ['via roma 12 B', 'Via Roma', '12/b'], ['via roma 12 b 20121 milano', 'Via Roma', '12/b'], ['via roma n12 milano', 'Via Roma', '12'],
-      ['via roma, 12, 20121 milano', 'Via Roma', '12'], ['via 25 aprile 10', 'Via Venticinque Aprile', '10'], ['via 25 aprile 10', 'Via 25 Aprile', '10'], ['via 1° maggio 3', 'Via Primo Maggio', '3'], ['via roma 12 int 3', 'Via Roma', '12'],
-      ['via bartolomeo scala 5', 'Via Bartolommeo Scala', '5'], ['via roma 12 bis', 'Via Roma', '12 bis'], ['via roma 5 piano di sorrento', 'Via Roma', '5']]) await verified(text === 'via roma 5 piano di sorrento' ? false : true, text, road, known);
-    for (const [text, road, known] of [['via roma 12/3', 'Via Roma', '12'], ['via roma 12/3', 'Via Roma', '123'], ['via roma 12', 'Via Roma', '14'], ['via roma scala 2', 'Via Roma', ''], ['via roma 7 bosco 12', 'Via Roma', '12'],
-      ['via roma n12 milano', 'Via Roma', ''], ['via roma nr12', 'Via Roma', ''], ['via roma12', 'Via Roma', ''], ['via roma km12', 'Via Roma', ''], ['via roma 12 b 20121 milano', 'Via Roma', '12'], ['via roma 12 a milano', 'Via Roma', '12'],
-      ['via roma 12 b - milano', 'Via Roma', '12'], ['via roma 12 b. milano', 'Via Roma', '12'], ['via roma 12 b (MI)', 'Via Roma', '12'], ["via roma 12 b l'aquila", 'Via Roma', '12'], ['via roma 12a3', 'Via Roma', '12'],
-      ['via XXV aprile 25 milano', 'Via 25 Aprile', ''], ['via iv novembre 4', 'Via 4 Novembre', ''], ['via primo maggio 1', 'Via 1 Maggio', ''], ['via xx settembre 20', 'Via 20 Settembre', ''], ['ss16 16', 'SS16', ''], ['via fratelli cervi 7', 'Via 7 Fratelli Cervi', ''],
-      ['via 12 roma milano', 'Via Roma', ''], ['via roma 12° milano', 'Via Roma', ''], ['via roma snc', 'Via Roma', ''], ['via roma s.n.c.', 'Via Roma', ''], ['via roma s.n.', 'Via Roma', ''], ['via roma senza numero', 'Via Roma', ''],
-      ['via roma 12 barrato', 'Via Roma', '12'], ['via roma 12 nero', 'Via Roma', '12'], ['via roma 12 edificio b', 'Via Roma', '12'], ['via roma 12 dx', 'Via Roma', '12'], ['via roma km 12+500', 'Via Roma', '']]) await verified(false, text, road, known);
-    out.exact = wrong.length ? wrong.join(' | ') : true;
-    answer = [feature({ street: 'Via Roma', housenumber: '12', city: 'Pavia di Udine', county: 'Udine' }), feature({ street: 'Via Roma', housenumber: '12', city: 'Siziano', county: 'Pavia' }),
-      feature({ name: 'Via Roma', city: 'Pavia', county: 'Pavia' })];
-    q('#apt-city').value = '';
-    await type('#apt-address', 'via roma 12 pavia');
-    out.order2 = hits('#apt-suggestions')[0].startsWith('Via Roma 12 Pavia') && !hits('#apt-suggestions')[0].includes('Udine');
+    answer = [feature({ name: 'Via Roma', city: 'Pavia di Udine', county: 'Udine' }), feature({ name: 'Via Roma', city: 'Siziano', county: 'Pavia' }), feature({ name: 'Via Roma', city: 'Pavia', county: 'Pavia' })];
+    await type('#apt-address', 'via roma pavia');
+    out.order2 = hits('#apt-suggestions')[0].trim() === 'Via Roma Pavia';
     /* La città del suo campo entra nella domanda; un altro comune svuota il CAP vecchio */
     q('#apt-city').value = 'Lodi';
     q('#apt-postal').value = '26900';
     asked.length = 0;
-    answer = [feature({ street: 'Via Roma', housenumber: '12', city: 'Torino' })];
-    await type('#apt-address', 'via roma 12');
-    out.cityAsked = asked[0] === 'via roma 12 Lodi';
+    answer = [feature({ name: 'Via Roma', city: 'Torino' })];
+    await type('#apt-address', 'via roma');
+    out.cityAsked = asked[0] === 'via roma Lodi';
     q('#apt-suggestions .apt-result').click();
     out.postal = q('#apt-city').value === 'Torino' && q('#apt-postal').value === '';
     /* Finestra chiusa: nessuna domanda parte più */
     asked.length = 0;
-    q('#apt-address').value = 'via chiusa 1';
+    q('#apt-address').value = 'via chiusa';
     q('#apt-address').dispatchEvent(new Event('input', { bubbles: true }));
     closeModal(q('#apartment-modal'));
     await wait(700);
     out.stopped = asked.length === 0;
     openApartmentModal(null, state.clients[0].id);
-    out.town = otherTown('via roma 12 pavia', 'Pavia di Udine') > 0 && otherTown('via roma 12 pavia', 'Pavia') === 0;
-    out.label = q('#apt-label').value === '';
+    out.empty0 = Object.values(readAddress('apt')).every((v) => v === '') && !addressFromList('apt');
+    out.town = otherTown('via roma pavia', 'Pavia di Udine') > 0 && otherTown('via roma pavia', 'Pavia') === 0;
     out.closed = hits('#apt-suggestions').length === 0;
-    /* Prima la via giusta, anche se un'altra ha lo stesso civico */
+    /* Prima la via giusta; con un civico che la mappa non ha si richiede senza numeri */
     answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' }), feature({ name: 'Vico di San Donato', city: 'Genova' })];
-    await type('#apt-address', 'vico san donato 5 genova');
-    out.order = hits('#apt-suggestions')[0].startsWith('Vico di San Donato 5');
-    /* Civico sconosciuto alla mappa: si richiede la via da sola */
+    await type('#apt-address', 'vico san donato genova');
+    out.order = hits('#apt-suggestions')[0].startsWith('Vico di San Donato');
     answer = [feature({ street: 'Vico di Mezzagalera', housenumber: '5', city: 'Genova' })];
-    q('#apt-city').value = '';
     asked.length = 0;
-    await type('#apt-address', 'vico san donato 5 genova');
-    out.again = asked.join('|') === 'vico san donato 5 genova|vico san donato genova';
+    await type('#apt-address', 'vico san donato 5/a genova');
+    out.again = asked.join('|') === 'vico san donato 5/a genova|vico san donato genova';
     /* Risposta lenta di un testo vecchio */
-    answer = [feature({ street: 'Via Vecchia', housenumber: '1', city: 'Lodi' })];
+    answer = [feature({ name: 'Via Vecchia', city: 'Lodi' })];
     slow = 1200;
-    await type('#apt-address', 'Via Vecchia 1', 450);
+    await type('#apt-address', 'Via Vecchia', 450);
     slow = 0;
-    answer = [feature({ street: 'Via Nuova', housenumber: '5', city: 'Lodi' })];
-    await type('#apt-address', 'Via Nuova 5');
-    out.late = hits('#apt-suggestions').join().startsWith('Via Nuova 5');
+    answer = [feature({ name: 'Via Nuova', city: 'Lodi' })];
+    await type('#apt-address', 'Via Nuova');
+    out.late = hits('#apt-suggestions').join().startsWith('Via Nuova');
     await wait(1000);
-    out.late = out.late && hits('#apt-suggestions').join().startsWith('Via Nuova 5');
-    out.manual = q('#apt-verified').value === '0';
+    out.late = out.late && hits('#apt-suggestions').join().startsWith('Via Nuova');
     const consoleError = console.error;
     console.error = () => {};
     answer = 'errore';
-    await type('#apt-address', 'Via Senza Rete 3');
+    await type('#apt-address', 'Via Senza Rete');
     console.error = consoleError;
-    out.offline = q('#apt-suggestions').textContent.includes('a mano') && q('#apt-address').value === 'Via Senza Rete 3';
+    out.offline = q('#apt-suggestions').textContent.includes('a mano') && q('#apt-address').value === 'Via Senza Rete';
     answer = [];
-    await type('#apt-address', 'Via Inesistente 3');
-    out.empty = q('#apt-suggestions').textContent.includes('Nessun indirizzo');
-    answer = [feature({ street: 'Via Roma', housenumber: '1', city: 'Milano', postcode: '20121' })];
-    await type('#apt-address', 'Via Roma 1 Milano');
-    q('#apt-suggestions .apt-result').click();
-    q('#apt-label').value = 'Casa Via Roma';
-    window.__setAnswer = (value) => { answer = value; };
-    window.__typeAddress = type;
-    window.__feature = feature;
+    await type('#apt-address', 'Via Inesistente');
+    out.empty = q('#apt-suggestions').textContent.includes('Nessuna via');
+    closeModal(q('#apartment-modal'));
     return out;
   })()`);
-  check('Indirizzi: ricerca automatica, civico tenuto, risposte vecchie scartate, senza rete si scrive a mano',
+  check('Indirizzi: vie vere mentre si scrive, civico nella sua casella, risposte vecchie scartate, senza rete si scrive a mano',
     Object.values(addressSearch).every((v) => v === true), JSON.stringify(addressSearch));
 
-  // Un indirizzo vero di Genova, scritto a metà e senza città
-  const photonApplied = await evaluate(`(async () => {
+  const addressParts = await evaluate(`(() => {
+    /* Salvato e riaperto: ogni parte torna nella sua casella */
+    const wrong = [];
+    for (const [address, number] of [['Via Roma', '12'], ['Via 25 Aprile', '25'], ['Via dei 1000', '5'], ['Via Lorenzo Lotto', '12-14'], ['Via della Scala', '12 scala A'], ['Località 7 Fratelli', 'snc'], ['Strada Statale 16', 'km 3,5'], ['Via Roma', '12, int. 3'], ['Via Roma', '12 p. 2']]) {
+      const back = splitRoad(joinRoad({ address, number }));
+      const whole = splitClientAddress(joinClientAddress({ address, number, city: "L'Aquila", postal: '67100' }));
+      const noPostal = splitClientAddress(joinClientAddress({ address, number, city: 'Reggio Emilia', postal: '' }));
+      if ([back, whole, noPostal].some((p) => p.address !== address || p.number !== number) || whole.city !== "L'Aquila" || whole.postal !== '67100' || noPostal.city !== 'Reggio Emilia' || noPostal.postal) wrong.push(address + ' ' + number);
+    }
+    for (const [text, address, number] of [['Via Roma 12', 'Via Roma', '12'], ['Via dei 1000', 'Via dei 1000', ''], ['Via 25 Aprile', 'Via 25 Aprile', ''], ['Via Roma, snc', 'Via Roma', 'snc'], ['Via Roma', 'Via Roma', ''], ['', '', '']]) {
+      const p = splitClientAddress(text);
+      if (p.address !== address || p.number !== number || p.city) wrong.push('vecchio ' + text);
+    }
+    return wrong.join(' | ');
+  })()`);
+  check('Indirizzo salvato e riaperto: via, civico, città e CAP tornano ognuno nella sua casella', addressParts === '', String(addressParts));
+
+  // Scelto dall'elenco: nessuna domanda. Senza modifiche l'indirizzo vecchio resta identico
+  const listApartment = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const q = (s) => document.querySelector(s);
-    const keep = ['#apt-address', '#apt-city', '#apt-postal', '#apt-lat', '#apt-lng'].map((s) => [s, q(s).value]);
-    window.__setAnswer([window.__feature({ osm_type: 'W', osm_id: 295298467, name: 'Vico di San Donato', city: 'Genova', postcode: '16123' }, [8.9318006, 44.4054927])]);
-    await window.__typeAddress('#apt-address', 'Vico San Donato');
+    const out = {};
+    const id = state.apartments[0].id;
+    openApartmentModal(apartmentById(id));
+    window.__setAnswer([window.__feature({ name: 'Via Roma', city: 'Milano', postcode: '20121' })]);
+    await window.__typeAddress('#apt-address', 'Via Roma');
     q('#apt-suggestions .apt-result').click();
-    const out = { address: q('#apt-address').value, city: q('#apt-city').value, verified: q('#apt-verified').value, lat: q('#apt-lat').value };
-    keep.forEach(([s, value]) => { q(s).value = value; });
+    q('#apt-number').value = '12';
+    q('#apartment-form').requestSubmit();
+    out.noQuestion = q('#confirm-modal').hidden;
+    await wait(500);
+    out.saved = q('#apartment-modal').hidden && apartmentById(id).address === 'Via Roma, 12' && apartmentById(id).city === 'Milano' && apartmentById(id).source === 'online';
+    const old = { ...apartmentById(id), address: 'Via Vecchia 7', city: '', postal_code: '' };
+    state.apartments = state.apartments.map((a) => (a.id === id ? old : a));
+    openApartmentModal(old);
+    out.split = q('#apt-address').value === 'Via Vecchia' && q('#apt-number').value === '7';
+    q('#apt-notes').value = 'solo la nota';
+    q('#apartment-form').requestSubmit();
+    out.noQuestion2 = q('#confirm-modal').hidden;
+    await wait(500);
+    out.kept = apartmentById(id).address === 'Via Vecchia 7' && apartmentById(id).notes === 'solo la nota';
+    openApartmentModal(apartmentById(id));
+    writeAddress('apt', { address: 'Via Roma', number: '1', city: 'Milano', postal: '20121' });
+    q('#apartment-form').requestSubmit();
+    q('#confirm-ok').click();
+    await wait(500);
     return out;
   })()`);
-  check(
-    'Risultato Photon applicato (Genova, verificato)',
-    photonApplied.city === 'Genova' && photonApplied.address === 'Vico di San Donato' &&
-      photonApplied.verified === '1' && photonApplied.lat === '44.4054927',
-    JSON.stringify(photonApplied)
-  );
-
-  const verifiedFields = await evaluate(`({
-    flag: document.querySelector('#apt-verified').value,
-    city: document.querySelector('#apt-city').value,
-    lat: document.querySelector('#apt-lat').value
-  })`);
-
-  check(
-    'Risultato online applicato (verificato)',
-    verifiedFields.flag === '1' && verifiedFields.city === 'Milano' && verifiedFields.lat === '45.4642'
-  );
-
-  await evaluate(`document.querySelector('#apartment-form').requestSubmit()`);
-  await sleep(700);
-
-  const savedApartment = await evaluate(`({
-    verified: state.apartments[0] && state.apartments[0].verified,
-    lat: state.apartments[0] && state.apartments[0].lat,
-    source: state.apartments[0] && state.apartments[0].source
-  })`);
-
-  check(
-    'Appartamento verificato salvato con coordinate',
-    savedApartment.verified === true &&
-      Number(savedApartment.lat) === 45.4642 &&
-      savedApartment.source === 'online'
-  );
+  check('Via scelta dall’elenco salvata senza domande; un indirizzo vecchio non cambia se non lo si tocca',
+    Object.values(listApartment).every((v) => v === true), JSON.stringify(listApartment));
 
   // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
   const jobCard = await evaluate(`(async () => {
@@ -3661,20 +3651,21 @@ async function run() {
     const fill = async (name, home) => {
       openClientModal(null);
       q('#client-name').value = name;
-      await window.__typeAddress('#client-address', 'Via Po 7 Torino');
+      await window.__typeAddress('#client-address', 'Via Po Torino');
       q('#client-suggestions .apt-result').click();
+      q('#client-number').value = '7';
       q('#client-home').checked = home;
     };
     const mine = (name) => { const c = state.clients.find((x) => x.name === name); return state.apartments.filter((a) => a.client_id === c.id); };
     window.__setAnswer([window.__feature({ street: 'Via Po', housenumber: '7', city: 'Torino', postcode: '10123' })]);
     await fill('Con Casa', true);
-    out.text = q('#client-address').value === 'Via Po 7, 10123 Torino';
+    out.text = q('#client-address').value === 'Via Po' && q('#client-city').value === 'Torino' && q('#client-postal').value === '10123';
     window.__fakeCalls = [];
     q('#client-form').requestSubmit();
     await wait(500);
     const calls = window.__fakeCalls.length;
     const [home] = mine('Con Casa');
-    out.saved = !!home && home.address === 'Via Po 7' && home.city === 'Torino' && home.verified === true && home.label === '';
+    out.saved = !!home && home.address === 'Via Po, 7' && home.city === 'Torino' && home.source === 'online' && state.clients.some((c) => c.address === 'Via Po, 7, 10123 Torino') && home.label === '';
     out.calls = calls === 2;
     await fill('Senza Casa', false);
     q('#client-form').requestSubmit();
@@ -3689,7 +3680,7 @@ async function run() {
     await wait(500);
     window.__fakeFail = null;
     console.error = consoleError;
-    out.half = state.clients.filter((c) => c.name === 'Casa a Meta').length === 1 && !q('#apartment-modal').hidden && q('#apt-address').value === 'Via Po 7';
+    out.half = state.clients.filter((c) => c.name === 'Casa a Meta').length === 1 && !q('#apartment-modal').hidden && q('#apt-address').value === 'Via Po' && q('#apt-number').value === '7';
     q('#apartment-form').requestSubmit();
     await wait(500);
     out.retry = mine('Casa a Meta').length === 1;
