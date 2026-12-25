@@ -12,6 +12,8 @@
    AZIONI DEI PULSANTI
    ============================================================ */
 
+let duplicatingQuote = false; // un doppio tocco non fa due copie
+
 async function handleAction(action, id) {
   if (action.startsWith('photo-')) { await handlePhotoAction(action, id); return; }
 
@@ -118,6 +120,26 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'new-quote-for-job') {
+    const job = jobById(id);
+    if (!job) return;
+    openQuoteModal(null);
+    $('#quote-job-id').value = job.id;
+    $('#quote-client').value = job.client_id;
+    $('#quote-client').disabled = true;
+    fillApartmentSelect($('#quote-apartment'), job.client_id, job.apartment_id);
+    return;
+  }
+
+  if (action === 'new-job-for-apartment') {
+    const apartment = apartmentById(id);
+    if (!apartment) return;
+    openJobModal(null);
+    $('#job-client').value = apartment.client_id;
+    fillJobApartment(apartment.client_id, apartment.id);
+    return;
+  }
+
   if (action === 'new-job-for-client') {
     openJobModal(null);
     const sel = $('#job-client');
@@ -217,7 +239,7 @@ async function handleAction(action, id) {
 
   if (action === 'duplicate-quote') {
     const source = state.quotes.find((q) => q.id === id);
-    if (!source) return;
+    if (!source || duplicatingQuote) return;
 
     const lines = (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
       description: l.description || '',
@@ -226,13 +248,13 @@ async function handleAction(action, id) {
       vat: Number(l.vat) || 0
     }));
     const totals = calculateTotals(lines);
-    const number = nextQuoteNumber();
 
     const copy = {
       id: null,
       client_id: source.client_id || null,
+      job_id: source.job_id || null,
       apartment_id: source.apartment_id || null,
-      number,
+      number: '',
       date: todayISO(),
       status: 'Bozza',
       lines,
@@ -242,7 +264,10 @@ async function handleAction(action, id) {
       notes: source.notes || ''
     };
 
+    duplicatingQuote = true;
     try {
+      const number = await Store.nextQuoteNumber();
+      copy.number = number;
       await Store.saveQuote(copy);
       renderCurrentView();
       toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
@@ -252,6 +277,50 @@ async function handleAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      duplicatingQuote = false;
+    }
+    return;
+  }
+
+  /* Stato del preventivo: solo passaggi, mai scelto da un elenco */
+  if (['quote-send', 'quote-accept', 'quote-refuse', 'quote-back'].includes(action)) {
+    const quote = state.quotes.find((q) => q.id === id);
+    if (!quote) return;
+    const [from, to] = { 'quote-send': ['Bozza', 'Inviato'], 'quote-accept': ['Inviato', 'Accettato'], 'quote-refuse': ['Inviato', 'Rifiutato'] }[action] ||
+      [quote.status, QUOTE_BACK[quote.status]];
+    if (quote.status !== from || !to) return;
+    const other = action === 'quote-accept' && quote.job_id && jobQuotes(quote.job_id).find((q) => q.status === 'Accettato');
+    if (other) {
+      toast('Il lavoro ha già il preventivo n. ' + (other.number || '—') + ' accettato: prima riportalo a “Inviato”.', 'error');
+      return;
+    }
+    state.savingQuotes = state.savingQuotes || new Set();
+    if (state.savingQuotes.has(id)) return;
+    state.savingQuotes.add(id);
+    try {
+      const href = action === 'quote-send' ? quoteSendHref(quote) : '';
+      if (action === 'quote-back' && !await askConfirm({
+        title: 'Tornare indietro?',
+        message: 'Il preventivo n. ' + (quote.number || '—') + ' torna “' + to + '”.' +
+          (from === 'Accettato' && jobFromQuote(id) ? ' Il lavoro collegato resta.' : '') +
+          (from === 'Accettato' && quotePaidTotal(quote) ? ' I pagamenti registrati restano.' : ''),
+        confirmLabel: 'Torna indietro'
+      })) return;
+      if (action === 'quote-send' && !href && !await askConfirm({
+        title: 'Segnare come inviato?',
+        message: 'Il cliente non ha un telefono per WhatsApp: consegna il preventivo con “Stampa”, anche in PDF.',
+        confirmLabel: 'Segna inviato'
+      })) return;
+      if (href) window.open(href, '_blank', 'noopener');
+      await Store.updateQuoteStatus(id, to);
+      renderCurrentView();
+      toast('Preventivo segnato come “' + to + '”.', 'success');
+    } catch (err) {
+      console.error(err);
+      toast(friendlyError(err), 'error');
+    } finally {
+      state.savingQuotes.delete(id);
     }
     return;
   }
@@ -285,7 +354,7 @@ async function handleAction(action, id) {
   if (action === 'edit-job') {
     /* Dall'intervento si torna al lavoro già aperto sotto: riaprirlo
        cancellerebbe foto e note non ancora salvate */
-    if (!$('#job-modal').hidden && $('#job-id').value === id) return;
+    if (!$('#job-modal').hidden && $('#job-id').value === id) { raiseModal($('#job-modal')); return; }
     openJobModal(state.jobs.find((j) => j.id === id) || null);
     return;
   }
@@ -332,12 +401,13 @@ async function handleAction(action, id) {
     return;
   }
 
-  /* Con un preventivo il pagamento è lo stesso che si vede lì: si conta una volta */
+  /* Con un preventivo mandato il pagamento è lo stesso che si vede lì: si conta
+     una volta. Su una bozza o un rifiutato no: resta un pagamento del lavoro */
   if (action === 'job-payment') {
     const job = jobById(id);
     if (!job) return;
-    const quote = job.quote_id && state.quotes.find((q) => q.id === job.quote_id);
-    if (quote) openPaymentModal(quote);
+    const quote = jobQuote(job.id);
+    if (quote && ['Accettato', 'Inviato'].includes(quote.status)) openPaymentModal(quote);
     else openEntryModal(null, 'entrata', job);
     return;
   }
@@ -397,20 +467,15 @@ async function handleAction(action, id) {
     state.creatingJobFor.add(quote.id);
 
     const job = {
-      id: null,
-      client_id: quote.client_id || null,
       apartment_id: apartmentId,
-      quote_id: quote.id,
       title: title || 'Lavoro da preventivo',
-      status: 'Da iniziare',
       notes: quote.notes || ''
     };
     try {
-      await Store.saveJob(job);
+      const saved = await Store.createJobFromQuote(quote.id, job);
       renderCurrentView();
       toast('Lavoro creato dal preventivo.', 'success');
-      const saved = jobFromQuote(quote.id);
-      if (saved) openJobModal(saved);
+      openJobModal(saved);
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

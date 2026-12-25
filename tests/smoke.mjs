@@ -850,10 +850,10 @@ function fakeSupabaseBootstrap() {
 
   /* Come i collegamenti di supabase/schema.sql: [tabella, colonna, effetto] */
   const LINKS = {
-    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'null']],
-    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'null']],
-    quotes: [['jobs', 'quote_id', 'null'], ['entries', 'quote_id', 'null']],
-    jobs: [['interventions', 'job_id', 'cascade'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null']],
+    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
+    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block']],
+    quotes: [['entries', 'quote_id', 'null']],
+    jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null']],
     interventions: [['media', 'intervention_id', 'null']],
     materials: [['material_movements', 'material_id', 'cascade']]
   };
@@ -862,9 +862,29 @@ function fakeSupabaseBootstrap() {
     (LINKS[table] || []).forEach(([child, col, effect]) => {
       db.tables[child].filter((row) => row[col] === id).forEach((row) => {
         if (effect === 'cascade') removeRow(db, child, row.id);
-        else row[col] = null;
+        else if (effect === 'null') row[col] = null;
       });
     });
+  };
+
+  /* Come i trigger jobs_set_client e keep_link */
+  const badLink = (db, table, row, old) => {
+    if (table === 'jobs') {
+      const home = db.tables.apartments.find((a) => a.id === row.apartment_id && a.user_id === row.user_id);
+      if (!home) return { code: '23503', message: 'L\'appartamento del lavoro non c\'è' };
+      if (old && home.client_id !== old.client_id) return { code: '23514', message: 'Il cliente di un lavoro non si cambia' };
+      row.client_id = home.client_id;
+    }
+    if (table === 'quotes' && row.job_id) {
+      if (!db.tables.jobs.some((j) => j.id === row.job_id && j.client_id === row.client_id && j.user_id === row.user_id)) return { code: '23514', message: 'Il lavoro del preventivo non c\'è o ha un altro cliente' };
+      if (row.status === 'Accettato' && db.tables.quotes.some((q) => q.id !== row.id && q.job_id === row.job_id && q.status === 'Accettato')) return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_one_accepted_idx"' };
+    }
+    if (table === 'quotes' && row.number && !row.is_sample && db.tables.quotes.some((q) => q.id !== row.id && q.user_id === row.user_id && !q.is_sample && q.number === row.number)) {
+      return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_number_idx"' };
+    }
+    if (old && table === 'quotes' && old.job_id && row.job_id !== old.job_id) return { code: '23514', message: 'Il lavoro di un preventivo non si cambia' };
+    const fixed = { apartments: 'client_id', interventions: 'job_id' }[table];
+    return old && fixed && row[fixed] !== old[fixed] ? { code: '23514', message: 'Questo collegamento non si cambia' } : null;
   };
 
   const publicUser = (user) => (user
@@ -951,7 +971,7 @@ function fakeSupabaseBootstrap() {
       }
     };
 
-    const rpc = async (name) => {
+    const rpc = async (name, args) => {
       const db = load();
       const user = currentUser(db);
       if (!user) return { data: null, error: { message: 'Not authenticated' } };
@@ -963,6 +983,41 @@ function fakeSupabaseBootstrap() {
         db.session = null;
         save(db);
         return { data: null, error: null };
+      }
+      if (name === 'next_quote_number') {
+        const fail = window.__fakeFail;
+        if (fail && fail.op === 'rpc') return { data: null, error: { message: 'Failed to fetch' } };
+        const series = String(args.p_prefix || '').trim();
+        const head = series || new Date().getFullYear() + '-';
+        const mine = db.tables.quotes.filter((q) => q.user_id === user.id && q.number.startsWith(series));
+        db.counters = db.counters || {};
+        const key = user.id + '|' + series;
+        let n = Math.max(db.counters[key] || 0, ...mine.map((q) => Number((/(\d{1,9})\s*$/.exec(q.number.slice(series.length)) || [])[1]) || 0)) + 1;
+        const text = () => head + String(n).padStart(3, '0');
+        while (mine.some((q) => q.number === text())) n += 1;
+        db.counters[key] = n;
+        save(db);
+        return { data: text(), error: null };
+      }
+      if (name === 'create_job_from_quote') {
+        (window.__fakeCalls = window.__fakeCalls || []).push('rpc ' + name);
+        const fail = window.__fakeFail;
+        if (fail && fail.op === 'rpc') return { data: null, error: { message: 'Failed to fetch' } };
+        const quote = db.tables.quotes.find((q) => q.id === args.p_quote && q.user_id === user.id);
+        if (!quote) return { data: null, error: { code: '23503', message: 'Il preventivo non c\'è più' } };
+        let job = db.tables.jobs.find((j) => j.id === quote.job_id);
+        if (!job) {
+          if (quote.status !== 'Accettato') return { data: null, error: { code: '23514', message: 'Il preventivo non è accettato' } };
+          job = { id: nextId(db), user_id: user.id, client_id: null, apartment_id: args.p_apartment, title: args.p_title, notes: args.p_notes, status: 'Da iniziare', work_date: null,
+            is_sample: quote.is_sample === true, created_at: new Date().toISOString(), updated_at: stamp(db) };
+          const wrong = badLink(db, 'jobs', job, null);
+          if (wrong || job.client_id !== quote.client_id) return { data: null, error: wrong || { code: '23514', message: 'altro cliente' } };
+          db.tables.jobs.push(job);
+          quote.job_id = job.id;
+          quote.updated_at = stamp(db);
+          save(db);
+        }
+        return { data: JSON.parse(JSON.stringify({ job, quote })), error: null };
       }
       return { data: null, error: { message: 'Funzione non trovata' } };
     };
@@ -1052,33 +1107,41 @@ function fakeSupabaseBootstrap() {
         } else if (op === 'insert') {
           const created = [];
           const now = new Date().toISOString();
+          let refused = null;
           payload.forEach((raw) => {
             const row = Object.assign({}, raw);
             if (!row.id) row.id = nextId(db);
             if (!row.user_id) row.user_id = user.id;
             if (!row.created_at) row.created_at = now;
             if (!row.updated_at && !NO_STAMP.includes(table)) row.updated_at = stamp(db);
+            refused = refused || badLink(db, table, row, null);
             rows.push(row);
             created.push(row);
           });
+          if (refused) return { data: null, error: refused };
           save(db);
           /* after: la riga è scritta ma la risposta si perde */
           if (fail && fail.after && fail.op === op && fail.table === table) return { data: null, error: { message: 'Failed to fetch' } };
           resultData = created.map((row) => project(JSON.parse(JSON.stringify(row))));
         } else if (op === 'update') {
           const touched = [];
+          let refused = null;
           rows.forEach((row, idx) => {
             if (row.user_id !== user.id) return;
             if (!filters.every(({ col, val }) => row[col] === val)) return;
             rows[idx] = Object.assign({}, row, payload);
+            refused = refused || badLink(db, table, rows[idx], row);
             if (!NO_STAMP.includes(table)) rows[idx].updated_at = stamp(db);
             touched.push(rows[idx]);
           });
+          if (refused) return { data: null, error: refused };
           save(db);
           resultData = selectCols ? touched.map((row) => project(JSON.parse(JSON.stringify(row)))) : null;
         } else if (op === 'delete') {
           const gone = rows.filter((row) => row.user_id === user.id &&
             filters.every(({ col, val }) => row[col] === val));
+          const held = (LINKS[table] || []).some(([child, col, effect]) => effect === 'block' && db.tables[child].some((row) => gone.some((g) => g.id === row[col])));
+          if (held) return { data: null, error: { code: '23503', message: 'violates foreign key constraint' } };
           gone.forEach((row) => removeRow(db, table, row.id));
           save(db);
           resultData = selectCols ? gone.map((row) => project(row)) : null;
@@ -1359,8 +1422,8 @@ async function run() {
   await waitForValue(`state.sampleBusy === false && sampleDataCount() === 113`, 30000);
   await sleep(200);
   const sampleLoaded = await evaluate(`(() => {
-    const job = state.jobs.find((j) => j.quote_id);
-    const quote = job && state.quotes.find((q) => q.id === job.quote_id);
+    const quote = state.quotes.find((q) => q.job_id);
+    const job = quote && state.jobs.find((j) => j.id === quote.job_id);
     const client = quote && state.clients.find((c) => c.id === quote.client_id);
     return {
       total: sampleDataCount(),
@@ -1458,7 +1521,8 @@ async function run() {
     const photo = await uploadMedia(blob, { intervention_id: visit.id });
     const left = await Store.deleteSampleData();
     const row = state.media.find((m) => m.id === photo.id);
-    const out = [left === 2, !!row && row.intervention_id === visit.id, window.__fakeFiles.has(photo.storage_path),
+    const kept = state.jobs.find((j) => j.id === visit.job_id) || {};
+    const out = [left === 4 && state.clients.some((c) => c.id === kept.client_id) && state.apartments.some((a) => a.id === kept.apartment_id), !!row && row.intervention_id === visit.id, window.__fakeFiles.has(photo.storage_path),
       state.interventions.some((i) => i.id === visit.id), state.jobs.some((j) => j.id === visit.job_id)];
     await Store.deleteMedia(photo.id);
     out.push(await Store.deleteSampleData() === 0);
@@ -1468,6 +1532,37 @@ async function run() {
   })()`);
   check('Elimina esempi: l’intervento con una foto vera resta con il suo lavoro',
     samplePhoto === Array(7).fill('true').join(), samplePhoto);
+
+  // Passo 1.2: lavoro sempre con appartamento, anche dai backup vecchi
+  const jobHomes = await evaluate(`(async () => {
+    const out = {};
+    const known = Object.fromEntries(['clients', 'apartments', 'jobs'].map((k) => [k, new Set(state[k].map((r) => r.id))]));
+    const fresh = (key) => state[key].filter((r) => !known[key].has(r.id));
+    await importBackupData({
+      clients: [{ id: 'a', name: 'Uno' }, { id: 'b', name: 'Due' }],
+      apartments: [{ id: 'h', client_id: 'b', address: 'Via Due 2' }],
+      jobs: [
+        { id: '1', title: 'Primo', client_id: 'a' }, { id: '2', title: 'Secondo', client_id: 'a', apartment_id: 'sparito' },
+        { id: '3', title: 'Terzo' }, { id: '4', title: 'Quarto', client_id: 'b', apartment_id: 'h' }, { id: '5', title: 'Quinto', client_id: 'a', apartment_id: 'h' }
+      ]
+    });
+    const job = (title) => fresh('jobs').find((j) => j.title === title);
+    const home = (title) => apartmentById(job(title).apartment_id);
+    out.all = fresh('jobs').length === 5 && fresh('jobs').every((j) => apartmentById(j.apartment_id).client_id === j.client_id);
+    out.one = home('Primo').id === home('Secondo').id && home('Primo').label === 'Da completare' && clientName(job('Primo').client_id) === 'Uno';
+    out.lost = clientName(job('Terzo').client_id) === 'Cliente da completare' && fresh('clients').length === 3 && fresh('apartments').length === 3;
+    out.owner = home('Quarto').address === 'Via Due 2' && clientName(job('Quinto').client_id) === 'Due';
+    const refused = async (work) => { try { await work(); return ''; } catch (err) { return friendlyError(err); } };
+    out.held = (await refused(() => Store.deleteClient(job('Primo').client_id))).includes('dati collegati') &&
+      (await refused(() => Store.deleteApartment(home('Primo').id))).includes('dati collegati') && !!home('Primo');
+    out.move = !!(await refused(() => Store.saveJob({ ...job('Primo'), apartment_id: home('Quarto').id }))) && clientName(job('Primo').client_id) === 'Uno';
+    for (const row of fresh('jobs')) await Store.deleteJob(row.id);
+    for (const row of fresh('clients')) await Store.deleteClient(row.id);
+    out.clean = fresh('apartments').length === 0;
+    return out;
+  })()`);
+  check('Lavoro sempre con appartamento: backup vecchi compresi, cliente dell’appartamento, niente eliminazioni a sorpresa',
+    Object.values(jobHomes).every((v) => v === true), JSON.stringify(jobHomes));
 
   const pagedRows = await evaluate(`(async () => {
     const out = [];
@@ -1586,7 +1681,7 @@ async function run() {
       const apartment = state.apartments.find((a) => a.label === 'Casa ' + tag);
       await add(() => Store.saveQuote({ client_id: client.id, apartment_id: apartment.id, number: 'M/' + tag, date: todayISO(), status: 'Bozza', lines: [], subtotal: 0, vat_total: 0, total: 0, payments: [], notes: '' }));
       const quote = state.quotes.find((q) => q.number === 'M/' + tag);
-      await add(() => Store.saveJob({ client_id: client.id, apartment_id: apartment.id, quote_id: quote.id, title: 'Lavoro ' + tag, status: 'Completato', photos: [], notes: '' }));
+      await add(() => Store.saveJob({ client_id: client.id, apartment_id: apartment.id, title: 'Lavoro ' + tag, status: 'Completato', photos: [], notes: '' }));
       const job = state.jobs.find((j) => j.title === 'Lavoro ' + tag);
       await add(() => Store.saveIntervention({ job_id: job.id, title: '', date: todayISO(), status: 'Programmato' }));
       await add(() => Store.saveEntry({ kind: 'spesa', amount: 10, date: todayISO(), description: 'Spesa ' + tag, job_id: job.id, quote_id: quote.id }));
@@ -1750,8 +1845,10 @@ async function run() {
     out.quote = await window.__same();
     await Store.deleteMaterial(state.materials[2].id);
     out.material = state.materialMovements.length === 29 && await window.__same();
+    for (const j of state.jobs.filter((x) => x.apartment_id === state.apartments[4].id)) await Store.deleteJob(j.id);
     await Store.deleteApartment(state.apartments[4].id);
     out.apartment = await window.__same();
+    for (const j of state.jobs.filter((x) => x.client_id === state.clients[5].id)) await Store.deleteJob(j.id);
     await Store.deleteClient(state.clients[5].id);
     out.client = await window.__same();
     await Store.deleteEntry(state.entries[0].id);
@@ -2060,6 +2157,7 @@ async function run() {
 
   const quoteAfterDelete = await evaluate(`(async () => {
     const quote = state.quotes.find((q) => clientById(q.client_id));
+    for (const j of state.jobs.filter((x) => x.client_id === quote.client_id)) await Store.deleteJob(j.id);
     await Store.deleteClient(quote.client_id);
     return window.__try(() => Store.saveQuote({ ...state.quotes.find((q) => q.id === quote.id), notes: 'Dopo' }));
   })()`);
@@ -2067,9 +2165,9 @@ async function run() {
 
   const bulkImport = await evaluate(`(async () => {
     const wipe = async () => {
+      for (const j of state.jobs.slice()) await Store.deleteJob(j.id);
       for (const c of state.clients.slice()) await Store.deleteClient(c.id);
       for (const q of state.quotes.slice()) await Store.deleteQuote(q.id);
-      for (const j of state.jobs.slice()) await Store.deleteJob(j.id);
       for (const e of state.entries.slice()) await Store.deleteEntry(e.id);
       for (const m of state.materials.slice()) await Store.deleteMaterial(m.id);
       for (const p of state.priceItems.slice()) await Store.deletePriceItem(p.id);
@@ -2614,10 +2712,14 @@ async function run() {
     state.supa = { from: () => ({ insert: () => ({ select: async () => ({ data: null, error: new Error('rete') }) }) }) };
     await Store.insertRecords('price_items', [{ description: 'x', price: 1 }]).catch(() => {});
     if (Store.isWriting()) bad.push('scrittura fallita ma ancora contata');
-    photoQueue = [{ jobId: 'x', failed: true }];
+    const jobsNow = state.jobs;
+    state.jobs = [{ id: 'x' }];
+    photoQueue = [{ jobId: 'x', userId: 'u', failed: true }];
     button.click();
     if (sent.length || button.disabled) bad.push('Aggiorna con foto ancora in coda');
-    photoQueue = [];
+    /* Il lavoro non c'è più: quella foto non blocca niente */
+    state.jobs = jobsNow;
+    if (waitingPhotos()) bad.push('coda di un lavoro eliminato');
     button.click();
     if (sent.join() !== 'aggiorna' || !button.disabled) bad.push('Aggiorna non parte');
     const modal = document.querySelector('#client-modal');
@@ -2800,6 +2902,7 @@ async function run() {
     try { await Store.loadAll(); } catch (err) { refused = true; }
     window.__fakeFail = null;
     const kept = window.__snap() === before;
+    for (const j of state.jobs.filter((x) => x.client_id === state.clients[0].id)) await Store.deleteJob(j.id);
     await Store.deleteClient(state.clients[0].id);
     await Store.deletePriceItem(state.priceItems[0].id);
     return { refused, kept, empty: accountIsEmpty() };
@@ -3142,8 +3245,7 @@ async function run() {
     waLink.slice(0, 80)
   );
   await evaluate(`(() => {
-    document.querySelector('#quote-status').value = 'Accettato';
-    document.querySelector('#quote-form').requestSubmit();
+    document.querySelector('#quote-modal [data-action="quote-accept"]').click();
     return true;
   })()`);
   await sleep(900);
@@ -3766,6 +3868,7 @@ async function run() {
     await Store.deleteMedia(row.id);
     out.removed = !state.media.some((m) => m.id === row.id) && !files.has(row.storage_path) && !files.has(row.thumb_path);
     await Store.deleteJob(newJob.id);
+    await Store.deleteClient(newJob.client_id);
     out.unlinked = state.media.filter((m) => m.job_id === null).length === 2;
     /* Pulizia prima di eliminare l'account: anche i file senza riga, oltre i 100 */
     for (let i = 0; i < 130; i += 1) files.set(state.user.id + '/jobs/molti/' + i + '.jpg', new Blob(['x']));
@@ -3864,6 +3967,384 @@ async function run() {
   check('Piano e interno: facoltativi, salvati, visibili e fuori dal link della mappa',
     Object.values(insideFields).every((v) => v === true), JSON.stringify(insideFields));
 
+  // Passo 1.3: stato del preventivo solo con i passaggi
+  const quoteSteps = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const real = [window.open, askConfirm, Store.updateQuoteStatus];
+    const opened = [];
+    let asked = [];
+    let answer = true;
+    window.open = (href) => { opened.push(href); };
+    askConfirm = async (o) => { asked.push(o.title); return answer; };
+    const client = await Store.saveRow('clients', { name: 'Passi', phones: ['333 444 5555'] });
+    const mute = await Store.saveRow('clients', { name: 'Senza telefono', phones: [] });
+    const make = (c, number) => Store.saveRow('quotes', { client_id: c.id, number, date: todayISO(), status: 'Bozza', lines: [{ description: 'V', qty: 1, price: 10, vat: 22 }], subtotal: 10, vat_total: 2.2, total: 12.2, payments: [], notes: '' });
+    const first = await make(client, 'P-1');
+    const second = await make(mute, 'P-2');
+    const status = (row) => state.quotes.find((x) => x.id === row.id).status;
+    const buttons = () => [...document.querySelectorAll('#quote-modal .modal-view [data-action^="quote-"], #quote-modal .view-actions [data-action^="quote-"]')].map((b) => b.dataset.action).join();
+    const press = async (action) => { q('#quote-modal [data-action="' + action + '"]').click(); await wait(120); };
+    out.noList = !q('#quote-status') && !q('#quote-modal select option[value="Accettato"]');
+    openQuoteModal(first);
+    out.draft = buttons() === 'quote-send';
+    let calls = 0;
+    Store.updateQuoteStatus = async function (...args) { calls += 1; await wait(60); return real[2].apply(Store, args); };
+    q('#quote-modal [data-action="quote-send"]').click();
+    q('#quote-modal [data-action="quote-send"]').click();
+    await wait(250);
+    out.sent = status(first) === 'Inviato' && calls === 1 && opened.length === 1 && opened[0].startsWith('https://wa.me/39') && asked.length === 0 && buttons() === 'quote-back,quote-refuse,quote-accept';
+    Store.updateQuoteStatus = real[2];
+    await press('quote-refuse');
+    out.refused = status(first) === 'Rifiutato' && buttons() === 'quote-back';
+    answer = false;
+    await press('quote-back');
+    out.stay = status(first) === 'Rifiutato' && asked.join() === 'Tornare indietro?';
+    answer = true;
+    await press('quote-back');
+    await press('quote-accept');
+    out.accepted = status(first) === 'Accettato' && buttons() === 'quote-back' && !!q('#quote-modal [data-action="create-job-from-quote"]');
+    editCard('quote-modal');
+    q('#quote-notes').value = 'Nota';
+    q('#quote-form').requestSubmit();
+    await wait(200);
+    out.edit = status(first) === 'Accettato' && state.quotes.find((x) => x.id === first.id).notes === 'Nota';
+    openQuoteModal(second);
+    asked = [];
+    await press('quote-send');
+    out.noPhone = asked.join() === 'Segnare come inviato?' && opened.length === 1 && status(second) === 'Inviato';
+    closeModal(q('#quote-modal'));
+    await handleAction('quote-send', first.id);
+    out.wrongStep = status(first) === 'Accettato';
+    [window.open, askConfirm] = real;
+    for (const row of [first, second]) await Store.deleteQuote(row.id);
+    for (const row of [client, mute]) await Store.deleteClient(row.id);
+    return out;
+  })()`);
+  check('Preventivo: Invia, Accettato, Rifiutato e Torna indietro, senza elenco degli stati',
+    Object.values(quoteSteps).every((v) => v === true), JSON.stringify(quoteSteps));
+
+  // Passo 1.4: preventivo che diventa lavoro, più preventivi per lavoro
+  const jobFromQuotes = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const consoleError = console.error;
+    console.error = () => {};
+    const known = Object.fromEntries(['clients', 'quotes', 'jobs'].map((k) => [k, new Set(state[k].map((r) => r.id))]));
+    const fresh = (key) => state[key].filter((r) => !known[key].has(r.id));
+    const client = await Store.saveRow('clients', { name: 'Quattro', phones: [] });
+    const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Quattro 4' });
+    const quote = await Store.saveRow('quotes', { client_id: client.id, number: 'Q-1', date: '2026-12-01', status: 'Accettato', lines: [{ description: 'V', qty: 1, price: 100, vat: 0 }], subtotal: 100, vat_total: 0, total: 100, payments: [], notes: 'Nota <b>q</b>' });
+    const row = (id) => state.quotes.find((x) => x.id === id);
+    /* La rete cade: né lavoro né collegamento, e si può riprovare */
+    window.__fakeFail = { op: 'rpc' };
+    await handleAction('create-job-from-quote', quote.id);
+    window.__fakeFail = null;
+    await Store.loadAll();
+    out.failed = fresh('jobs').length === 0 && !row(quote.id).job_id;
+    await handleAction('create-job-from-quote', quote.id);
+    const job = fresh('jobs')[0];
+    out.made = fresh('jobs').length === 1 && row(quote.id).job_id === job.id && job.client_id === client.id && job.apartment_id === home.id && job.notes === 'Nota <b>q</b>' && !q('#job-modal').hidden;
+    /* Un altro dispositivo l'aveva già trasformato: torna lo stesso lavoro */
+    const again = await Store.createJobFromQuote(quote.id, { apartment_id: home.id, title: 'Doppio' });
+    out.once = again.id === job.id && fresh('jobs').length === 1;
+    /* Nuovo preventivo dal lavoro: cliente fermo */
+    q('#job-modal [data-action="new-quote-for-job"]').click();
+    out.locked = q('#quote-client').disabled && q('#quote-client').value === client.id && q('#quote-apartment').value === home.id;
+    q('#quote-number').value = 'Q-2';
+    const line = q('#quote-lines');
+    line.querySelector('input').value = 'Variante';
+    q('#quote-form').requestSubmit();
+    await wait(250);
+    const second = fresh('quotes').find((x) => x.number === 'Q-2');
+    out.second = !!second && second.job_id === job.id && second.status === 'Bozza' && jobQuotes(job.id).length === 2 && jobQuote(job.id).id === quote.id;
+    out.card = q('#job-modal .view-steps').textContent.includes('Q-1') && q('#job-modal .view-steps').textContent.includes('Q-2');
+    openQuoteModal(null);
+    out.free = !q('#quote-client').disabled && q('#quote-job-id').value === '';
+    /* Un solo accettato: lo dice l'app e lo rifiuta il database */
+    await Store.updateQuoteStatus(second.id, 'Inviato');
+    await handleAction('quote-accept', second.id);
+    let refused = '';
+    try { await Store.updateQuoteStatus(second.id, 'Accettato'); } catch (err) { refused = friendlyError(err); }
+    out.one = row(second.id).status === 'Inviato' && q('#toasts').textContent.includes('ha già il preventivo n. Q-1') && refused.includes('già un preventivo accettato');
+    /* La variante nasce nello stesso lavoro */
+    await handleAction('duplicate-quote', second.id);
+    out.variant = jobQuotes(job.id).length === 3;
+    closeModal(q('#quote-modal'));
+    /* Backup nuovo e vecchio: collegamenti conservati */
+    const text = JSON.stringify(buildBackupJson(null, { clients: [client], apartments: [home], jobs: [job], quotes: jobQuotes(job.id) }));
+    await importBackupData(JSON.parse(text));
+    const copy = fresh('jobs').find((j) => j.id !== job.id);
+    out.backup = jobQuotes(copy.id).length === 3 && jobQuote(copy.id).number === 'Q-1 (2)';
+    await importBackupData({ clients: [{ id: 'c', name: 'Vecchio' }], quotes: [{ id: 'v', client_id: 'c', number: 'V-1', status: 'Accettato', lines: [] }], jobs: [{ id: 'l', title: 'Vecchio lavoro', client_id: 'c', quote_id: 'v' }] });
+    const old = fresh('jobs').find((j) => j.title === 'Vecchio lavoro');
+    out.old = jobQuotes(old.id).length === 1 && jobQuote(old.id).number === 'V-1';
+    /* Eliminato il lavoro, i preventivi restano da soli */
+    await Store.deleteJob(job.id);
+    await Store.loadAll();
+    out.alone = row(quote.id).job_id === null && row(second.id).job_id === null;
+    closeModal(q('#job-modal'));
+    for (const j of fresh('jobs')) await Store.deleteJob(j.id);
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    for (const c of fresh('clients')) await Store.deleteClient(c.id);
+    console.error = consoleError;
+    return out;
+  })()`);
+  check('Preventivo in lavoro una volta sola, più preventivi per lavoro e uno solo accettato, backup compresi',
+    Object.values(jobFromQuotes).every((v) => v === true), JSON.stringify(jobFromQuotes));
+
+  // Passo 1.5: numeri dei preventivi dal database, mai doppi
+  const quoteNumbers = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const consoleError = console.error;
+    console.error = () => {};
+    const known = new Set(state.quotes.map((r) => r.id));
+    const fresh = () => state.quotes.filter((r) => !known.has(r.id));
+    const client = await Store.saveRow('clients', { name: 'Numeri', phones: [] });
+    const open = () => { openQuoteModal(null); q('#quote-client').value = client.id; q('#quote-lines input').value = 'V'; };
+    const save = async () => { q('#quote-form').requestSubmit(); await wait(200); };
+    const last = (text) => Number(/(\\d+)$/.exec(text)[1]);
+    /* Mentre il modulo è aperto un altro dispositivo prende lo stesso numero */
+    open();
+    const shown = q('#quote-number').value;
+    const taken = await Store.nextQuoteNumber();
+    out.same = last(taken) >= last(shown);
+    window.__fakeFail = { op: 'insert', table: 'quotes' };
+    await save();
+    window.__fakeFail = null;
+    out.kept = !q('#quote-modal').hidden && fresh().length === 0;
+    const given = q('#quote-number').dataset.given;
+    await save();
+    out.next = fresh().length === 1 && fresh()[0].number === given && last(given) === last(taken) + 1 && q('#toasts').textContent.includes(given + ' creato');
+    /* Eliminato: quel numero non torna */
+    await Store.deleteQuote(fresh()[0].id);
+    out.gone = last(await Store.nextQuoteNumber()) === last(given) + 1;
+    /* Scritto a mano: vale, ma non due volte */
+    open(); q('#quote-number').value = 'MANO-7'; await save();
+    out.hand = fresh().length === 1 && fresh()[0].number === 'MANO-7';
+    open(); q('#quote-number').value = 'MANO-7'; await save();
+    out.twice = fresh().length === 1 && !q('#quote-modal').hidden && q('#toasts').textContent.includes('già un preventivo n. MANO-7');
+    closeModal(q('#quote-modal'));
+    let refused = '';
+    try { await Store.saveRow('quotes', { ...fresh()[0], id: null }); } catch (err) { refused = friendlyError(err); }
+    out.refused = refused.includes('già un preventivo con questo numero');
+    /* Importare due volte lo stesso backup */
+    const data = { quotes: [{ id: 'x', number: 'MANO-7', status: 'Bozza', lines: [] }, { id: 'y', number: 'MANO-7', status: 'Bozza', lines: [] }] };
+    await importBackupData(data);
+    out.backup = fresh().map((r) => r.number).sort().join() === 'MANO-7,MANO-7 (2),MANO-7 (3)';
+    /* Un prefisso che finisce con una cifra */
+    const profile = state.profile;
+    state.profile = { ...profile, quotePrefix: 'P26' };
+    out.prefix = nextQuoteNumber() === 'P26001' && await Store.nextQuoteNumber() === 'P26001' && await Store.nextQuoteNumber() === 'P26002';
+    state.profile = profile;
+    for (const r of fresh()) await Store.deleteQuote(r.id);
+    await Store.deleteClient(client.id);
+    console.error = consoleError;
+    return out;
+  })()`);
+  check('Numeri dei preventivi dal database: mai doppi, nemmeno da due dispositivi o reimportando',
+    Object.values(quoteNumbers).every((v) => v === true), JSON.stringify(quoteNumbers));
+
+  // Passo 1.6: da una scheda all'altra, la nuova sempre sopra e indietro torna a quella di prima
+  const cardTrail = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const keep = ['clients', 'apartments', 'jobs', 'quotes', 'interventions'].map((k) => [k, state[k]]);
+    state.clients = [{ id: 'tc', name: 'Traccia <b>c</b>', phones: [] }];
+    state.apartments = [{ id: 'ta', client_id: 'tc', kind: 'negozio', label: 'Bottega <b>x</b>', address: 'Via Sei 6', city: 'Como', postal_code: '22100', floor: '', unit: '', contact_name: 'Custode', contact_phone: '333 999 0000', notes: 'Suonare' }];
+    state.jobs = [{ id: 'tj', title: 'Lavoro <i>t</i>', client_id: 'tc', apartment_id: 'ta', status: 'Da iniziare', notes: '' }];
+    state.quotes = [{ id: 'tq', number: 'T-1', client_id: 'tc', apartment_id: 'ta', job_id: 'tj', status: 'Bozza', date: todayISO(), total: 5, lines: [], payments: [] },
+      { id: 'ts', number: 'T-2', client_id: 'tc', apartment_id: 'ta', job_id: null, status: 'Bozza', date: todayISO(), total: 5, lines: [], payments: [] }];
+    state.interventions = [];
+    /* La finestra che si vede davvero in mezzo allo schermo */
+    const top = () => { const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('.modal-backdrop'); return el ? el.id : ''; };
+    const press = async (box, action) => { q('#' + box + ' .modal-view [data-action="' + action + '"]').click(); await wait(120); };
+    const back = async () => { handleBackButtonTop(); await wait(60); };
+    const handleBackButtonTop = () => { const open = [...document.querySelectorAll('.modal-backdrop')].filter((m) => !m.hidden); closeModal(open[open.length - 1]); };
+    await handleAction('edit-apartment', 'ta');
+    const text = q('#apartment-modal').textContent;
+    out.card = top() === 'apartment-modal' && text.includes('Bottega <b>x</b>') && text.includes('Negozio, Via Sei 6') && text.includes('Suonare') && text.includes('Custode') &&
+      text.includes('Lavoro <i>t</i>') && text.includes('N. T-2') && !text.includes('T-1') && !q('#apartment-modal .modal-view b, #apartment-modal .modal-view i');
+    await press('apartment-modal', 'edit-job');
+    out.job = top() === 'job-modal';
+    await press('job-modal', 'edit-quote');
+    out.quote = top() === 'quote-modal';
+    await press('quote-modal', 'edit-job');
+    out.again = top() === 'job-modal';
+    await back(); out.back1 = top() === 'quote-modal';
+    await back(); out.back2 = top() === 'apartment-modal';
+    await back(); out.back3 = top() === '';
+    openJobModal(state.jobs[0]);
+    await press('job-modal', 'new-quote-for-job');
+    out.fresh = top() === 'quote-modal';
+    const sure = askConfirm({ title: 'x' });
+    out.confirm = top() === 'confirm-modal';
+    q('#confirm-cancel').click();
+    await sure;
+    await back(); await back();
+    /* Modifica dalla scheda, lavoro nuovo già sull'appartamento, ricerca */
+    openApartmentModal(state.apartments[0]);
+    editCard('apartment-modal');
+    out.edit = !q('#apartment-form').classList.contains('reading') && q('#apt-contact').value === 'Custode' && q('#apt-address').offsetParent !== null;
+    closeModal(q('#apartment-modal'));
+    await handleAction('new-job-for-apartment', 'ta');
+    out.newJob = q('#job-client').value === 'tc' && getSelectedApartmentId('tc', '#job-apartment') === 'ta' && q('#job-id').value === '';
+    closeModal(q('#job-modal'));
+    openSearch();
+    q('#search-text').value = 'via sei';
+    renderSearch();
+    out.search = !!q('#search-results [data-action="edit-apartment"][data-id="ta"]') && !q('#search-results b');
+    closeModal(q('#search-modal'));
+    keep.forEach(([k, v]) => { state[k] = v; });
+    renderCurrentView();
+    return out;
+  })()`);
+  check('Schede cliente, appartamento, lavoro e preventivo: la nuova sta sopra, indietro torna a quella di prima',
+    Object.values(cardTrail).every((v) => v === true), JSON.stringify(cardTrail));
+
+  // Revisione della Fase 1: soldi su più preventivi, clienti dei backup vecchi, rete lenta
+  const phaseOne = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const known = Object.fromEntries(['clients', 'quotes', 'jobs'].map((k) => [k, new Set(state[k].map((r) => r.id))]));
+    const fresh = (key) => state[key].filter((r) => !known[key].has(r.id));
+    const client = await Store.saveRow('clients', { name: 'Revisione', phones: [] });
+    const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Cinque 5' });
+    const job = await Store.saveRow('jobs', { title: 'Soldi', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+    const add = (number, status, total, paid) => Store.saveRow('quotes', { client_id: client.id, job_id: job.id, number, date: '2026-12-01', status,
+      lines: [{ description: 'V', qty: 1, price: total, vat: 0 }], subtotal: total, vat_total: 0, total, payments: paid ? [{ date: '2026-12-01', amount: paid }] : [] });
+    /* Acconto di 500 su una versione poi sostituita da una da 1.000 */
+    await add('R-1', 'Inviato', 800, 500);
+    renderDashboard();
+    const before = numVal(q('#today-missing').textContent.replace(/[^0-9,]/g, ''));
+    const good = await add('R-2', 'Accettato', 1000, 0);
+    openJobModal(jobById(job.id));
+    const card = q('#job-modal .view-body').textContent.replace(/\\s/g, ' ');
+    out.due = quoteDue(good) === 500 && card.includes('Ancora da incassaresu 1.000,00 €500,00 €') && card.includes('Già pagato su altri preventivi');
+    renderDashboard();
+    out.today = round2(numVal(q('#today-missing').textContent.replace(/[^0-9,]/g, '')) - before) === 500;
+    await handleAction('job-payment', job.id);
+    out.payAccepted = !q('#payment-modal').hidden && paymentQuoteId === good.id;
+    /* La finestra Pagamenti dice la stessa cifra e non lascia incassare di più */
+    const shown = q('#payment-modal').textContent.replace(/\\s/g, ' ');
+    out.payShown = shown.includes('500,00 € su altri preventivi del lavoro') && shown.includes('Mancano 500,00 €');
+    q('#payment-amount').value = '501';
+    q('#payment-form').requestSubmit();
+    await wait(100);
+    out.payMax = !q('#payment-error').hidden && q('#payment-error').textContent.includes('500,00') && quotePaidTotal(state.quotes.find((x) => x.id === good.id)) === 0;
+    q('#payment-amount').value = '500';
+    q('#payment-form').requestSubmit();
+    await wait(200);
+    out.payAll = quoteDue(state.quotes.find((x) => x.id === good.id)) === 0 && quotePaidTotal(state.quotes.find((x) => x.id === good.id)) === 500;
+    closeModal(q('#payment-modal'));
+    /* Bozza o rifiutato: il pagamento resta del lavoro */
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    for (const status of ['Bozza', 'Rifiutato']) {
+      const only = await add('R-3', status, 100, 0);
+      await handleAction('job-payment', job.id);
+      out['pay' + status] = q('#payment-modal').hidden && !q('#entry-modal').hidden;
+      closeModal(q('#entry-modal'));
+      await Store.deleteQuote(only.id);
+    }
+    closeModal(q('#job-modal'));
+    /* Due tocchi su Duplica: una copia sola */
+    const single = await add('R-4', 'Bozza', 100, 0);
+    await Promise.all([handleAction('duplicate-quote', single.id), handleAction('duplicate-quote', single.id)]);
+    out.copy = fresh('quotes').length === 2;
+    closeModal(q('#quote-modal'));
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    /* Rete lenta: il modulo aperto dopo non si chiude e non eredita il numero */
+    const realNumber = Store.nextQuoteNumber;
+    Store.nextQuoteNumber = async () => { await wait(300); return realNumber.call(Store); };
+    openQuoteModal(null);
+    q('#quote-client').value = client.id;
+    q('#quote-lines input').value = 'Primo';
+    q('#quote-form').requestSubmit();
+    closeModal(q('#quote-modal'));
+    openQuoteModal(null);
+    q('#quote-notes').value = 'Sto scrivendo';
+    await wait(700);
+    Store.nextQuoteNumber = realNumber;
+    out.slow = fresh('quotes').length === 1 && !q('#quote-modal').hidden && q('#quote-notes').value === 'Sto scrivendo' && q('#quote-number').dataset.given === '';
+    closeModal(q('#quote-modal'));
+    /* Backup vecchio: cliente e appartamento presi dal preventivo del lavoro */
+    await importBackupData({
+      clients: [{ id: 'r', name: 'Rossi R' }, { id: 'b', name: 'Bianchi R' }, { id: 'v', name: 'Verdi R' }],
+      apartments: [{ id: 'ra', client_id: 'r', address: 'Via Rossi 1' }, { id: 'ba', client_id: 'b', address: 'Via Bianchi 2' }],
+      quotes: [{ id: '1', client_id: 'r', apartment_id: 'ra', number: 'B-1', status: 'Accettato', lines: [] },
+        { id: '2', client_id: 'b', number: 'B-2', status: 'Inviato', lines: [] },
+        { id: '3', client_id: 'v', number: 'B-3', status: 'Inviato', lines: [] },
+        { id: '4', client_id: null, apartment_id: 'ba', number: 'B-4', status: 'Inviato', lines: [] }],
+      jobs: [{ id: 'n', title: 'L nuovo', quote_id: '1', created_at: '2026-02-01' }, { id: 'o', title: 'L vecchio', quote_id: '1', created_at: '2026-01-01' },
+        { id: 'p', title: 'L Bianchi', quote_id: '2' }, { id: 's', title: 'L Rossi', client_id: 'r', apartment_id: 'ra', quote_id: '3' }, { id: 't', title: 'L solo casa', quote_id: '4' }] });
+    const jobOf = (title) => fresh('jobs').find((j) => j.title === title);
+    const quoteOf = (number) => fresh('quotes').find((x) => x.number === number);
+    const names = (row) => clientName(row.client_id);
+    out.kept = names(quoteOf('B-1')) === 'Rossi R' && names(quoteOf('B-2')) === 'Bianchi R' && names(quoteOf('B-3')) === 'Verdi R' && names(quoteOf('B-4')) === 'Bianchi R';
+    out.place = apartmentById(jobOf('L nuovo').apartment_id).address === 'Via Rossi 1' && names(jobOf('L Bianchi')) === 'Bianchi R' && apartmentById(jobOf('L solo casa').apartment_id).address === 'Via Bianchi 2';
+    out.links = quoteOf('B-1').job_id === jobOf('L vecchio').id && quoteOf('B-2').job_id === jobOf('L Bianchi').id && quoteOf('B-3').job_id === null;
+    out.noFake = !fresh('clients').some((c) => c.name === 'Cliente da completare');
+    for (const j of fresh('jobs')) await Store.deleteJob(j.id);
+    for (const x of fresh('quotes')) await Store.deleteQuote(x.id);
+    for (const c of fresh('clients')) await Store.deleteClient(c.id);
+    renderCurrentView();
+    return out;
+  })()`);
+  check('Acconto su un altro preventivo tolto da quanto manca, clienti dei backup vecchi conservati, rete lenta senza danni',
+    Object.values(phaseOne).every((v) => v === true), JSON.stringify(phaseOne));
+
+  // Passo 1.1: tipo, referente sul posto e note di accesso
+  const siteFields = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const id = state.apartments[0].id;
+    const row = () => state.apartments.find((a) => a.id === id);
+    const before = row();
+    const out = { empty: before.kind === 'appartamento' && before.contact_name === '' && before.contact_phone === '' };
+    const save = async (kind, name, phone, notes) => {
+      openApartmentModal(row());
+      q('#apt-kind').value = kind;
+      q('#apt-contact').value = name;
+      q('#apt-contact-phone').value = phone;
+      q('#apt-notes').value = notes;
+      q('#apartment-form').requestSubmit();
+      await wait(500);
+    };
+    await save('negozio', ' Tosi <b>x</b> ', '333 111 2222', 'Citofono <i>9</i>');
+    await Store.loadAll();
+    out.saved = row().kind === 'negozio' && row().contact_name === 'Tosi <b>x</b>' && row().contact_phone === '333 111 2222' && row().address === before.address;
+    openApartmentModal(row());
+    out.again = q('#apt-kind').value === 'negozio' && q('#apt-contact').value === 'Tosi <b>x</b>' && q('#apt-contact-phone').value === '333 111 2222';
+    openApartmentModal(null, row().client_id);
+    out.fresh = q('#apt-kind').value === 'appartamento' && q('#apt-contact').value === '';
+    closeModal(q('#apartment-modal'));
+    const card = q('#view-client-detail .apt-row');
+    out.client = card.textContent.includes('Negozio, ') && card.textContent.includes('Sul posto: Tosi <b>x</b>, 333 111 2222') && !card.querySelector('b');
+    const keep = [state.jobs, state.interventions];
+    state.jobs = [{ id: 'sx', title: 'L', client_id: row().client_id, apartment_id: id, status: 'Da iniziare' }];
+    openJobModal(state.jobs[0]);
+    const lines = [...document.querySelectorAll('#job-modal .client-line')].filter((el) => el.textContent.includes('Sul posto'));
+    out.job = lines.length === 1 && lines[0].querySelector('a').getAttribute('href') === phoneHref('333 111 2222') && !lines[0].querySelector('b') &&
+      q('#job-modal').textContent.includes('Come si entra') && q('#job-modal').textContent.includes('Citofono <i>9</i>');
+    closeModal(q('#job-modal'));
+    const now = todayNowHtml({ id: 'v', job_id: 'sx', title: 'V', date: todayISO(), all_day: true, status: 'Programmato' });
+    out.today = now.includes(phoneHref('333 111 2222')) && now.includes('Chiama Tosi &lt;b&gt;');
+    const built = ROW_BUILDERS.apartments({ kind: 'castello', contact_name: 'y'.repeat(200) });
+    out.file = built.kind === 'appartamento' && built.contact_name.length === 120 && built.contact_phone === '';
+    [state.jobs, state.interventions] = keep;
+    await save('appartamento', '', '', before.notes);
+    out.cleared = row().contact_name === '' && !q('#view-client-detail .apt-row').textContent.includes('Sul posto');
+    return out;
+  })()`);
+  check('Appartamento: tipo, referente sul posto e note di accesso, salvati e visibili dove servono',
+    Object.values(siteFields).every((v) => v === true), JSON.stringify(siteFields));
+
   // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
   const jobCard = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -3876,9 +4357,9 @@ async function run() {
     const photo = 'data:image/png;base64,iVBORw0KGgo=';
     state.clients = [{ id: 'k1', name: 'Rossi <b>x</b>', phones: ['+39 333 1112223'], phone: '+39 333 1112223' }];
     state.apartments = [{ id: 'a1', client_id: 'k1', label: '', address: 'Via Uno 1' }, { id: 'a2', client_id: 'k1', label: 'Mare', address: 'Via Due 2' }];
-    state.quotes = [{ id: 'q1', client_id: 'k1', number: '9', status: 'Accettato', date: todayISO(), total: 100, lines: [], payments: [] },
+    state.quotes = [{ id: 'q1', client_id: 'k1', job_id: 'j1', number: '9', status: 'Accettato', date: todayISO(), total: 100, lines: [], payments: [] },
       { id: 'q2', client_id: 'k1', number: '10', status: 'Bozza', date: todayISO(), total: 50, lines: [], payments: [] }];
-    state.jobs = [{ id: 'j1', title: 'Con preventivo', client_id: 'k1', apartment_id: 'a1', quote_id: 'q1', status: 'Da iniziare' },
+    state.jobs = [{ id: 'j1', title: 'Con preventivo', client_id: 'k1', apartment_id: 'a1', status: 'Da iniziare' },
       { id: 'j2', title: 'Senza preventivo', client_id: 'k1', apartment_id: 'a2', quote_id: null, status: 'Da iniziare', photos: [] }];
     state.entries = [];
     state.media = [{ id: 'f1', job_id: 'j1', kind: 'foto', mime: 'image/jpeg', phase: '', caption: '', storage_path: 'x/f1.jpg', thumb_path: '' }];
@@ -4136,7 +4617,7 @@ async function run() {
   await sleep(900);
 
   const converted = await evaluate(`({
-    linked: state.jobs.filter((j) => j.quote_id).length,
+    linked: state.jobs.filter((j) => jobQuotes(j.id).length).length,
     modalOpen: !document.querySelector('#job-modal').hidden,
     title: document.querySelector('#job-title').value
   })`);
@@ -4160,7 +4641,7 @@ async function run() {
 
   const intervCreated = await evaluate(`({
     count: state.interventions.length,
-    linked: !!(state.interventions[0] && state.interventions[0].job_id === state.jobs.find((j) => j.quote_id).id),
+    linked: !!(state.interventions[0] && state.interventions[0].job_id === state.jobs.find((j) => jobQuotes(j.id).length).id),
     jobModalOpen: !document.querySelector('#job-modal').hidden
   })`);
   check(
@@ -4192,7 +4673,7 @@ async function run() {
   await sleep(900);
 
   const photoSaved = await evaluate(`(() => {
-    const job = state.jobs.find((j) => j.quote_id);
+    const job = state.jobs.find((j) => jobQuotes(j.id).length);
     const rows = state.media.filter((m) => m.job_id === job.id);
     return rows.length === 1 && window.__fakeFiles.has(rows[0].storage_path) ? rows[0].mime : '';
   })()`);
@@ -4502,7 +4983,7 @@ async function run() {
     document.querySelector('#entry-amount').value = '50';
     document.querySelector('#entry-category').value = 'Carburante';
     document.querySelector('#entry-description').value = 'Benzina furgone';
-    document.querySelector('#entry-job').value = state.jobs.find((j) => j.quote_id).id;
+    document.querySelector('#entry-job').value = state.jobs.find((j) => jobQuotes(j.id).length).id;
     document.querySelector('#entry-form').requestSubmit();
     return true;
   })()`);
@@ -4665,7 +5146,7 @@ async function run() {
   await sleep(400);
   await evaluate(`(() => {
     document.querySelector('#movement-quantity').value = '30';
-    document.querySelector('#movement-job').value = state.jobs.find((j) => j.quote_id).id;
+    document.querySelector('#movement-job').value = state.jobs.find((j) => jobQuotes(j.id).length).id;
     document.querySelector('#movement-form').requestSubmit();
     return true;
   })()`);
@@ -4957,7 +5438,7 @@ async function run() {
     const quote = state.quotes.find((q) => q.number === 'IMP/001');
     return {
       clients: state.clients.filter((c) => c.name === 'Cliente Importato').length,
-      linked: !!(job && quote && job.quote_id === quote.id),
+      linked: !!(job && quote && quote.job_id === job.id),
       interventions: state.interventions.filter((i) => i.title === 'Sopralluogo importato').length,
       materials: state.materials.filter((m) => m.name === 'Materiale importato').length,
       entries: state.entries.filter((e) => e.description === 'Spesa importata').length,
@@ -5486,16 +5967,17 @@ async function run() {
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
   await sleep(200);
   const newScreens = await evaluate(`(async () => {
-    const keep = ['clients', 'quotes', 'jobs', 'interventions', 'materialMovements', 'entries', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
+    const keep = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'materialMovements', 'entries', 'calendarMode', 'calendarDate'].map((k) => [k, state[k]]);
     const t = (s) => (document.querySelector(s) || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim();
     const bad = [];
     const say = (ok, what) => { if (!ok) bad.push(what); };
     const evil = '<img src=x>';
     const mk = (id, time, status) => ({ id, job_id: 'nj', title: 'Att ' + id, date: todayISO(), time, status, notes: '' });
+    state.apartments = [];
     state.clients = [{ id: 'nc', name: 'Rossi ' + evil, phones: ['+39 333 1234567'], address: 'Via Roma 1' }];
-    state.quotes = [{ id: 'nq', number: 'N/1', client_id: 'nc', status: 'Accettato', date: todayISO(), total: 122, notes: evil,
+    state.quotes = [{ id: 'nq', number: 'N/1', client_id: 'nc', job_id: 'nj', status: 'Accettato', date: todayISO(), total: 122, notes: evil,
       lines: [{ description: 'Porta ' + evil, qty: 2, price: 50, vat: 22 }], payments: [{ amount: 22, date: todayISO() }] }];
-    state.jobs = [{ id: 'nj', title: 'Cucina ' + evil, client_id: 'nc', quote_id: 'nq', status: 'In corso', notes: evil, updated_at: todayISO() }];
+    state.jobs = [{ id: 'nj', title: 'Cucina ' + evil, client_id: 'nc', status: 'In corso', notes: evil, updated_at: todayISO() }];
     state.entries = [{ id: 'ne', kind: 'spesa', amount: 30, date: todayISO(), category: 'Varie', job_id: 'nj' }];
     state.materialMovements = [{ id: 'nm', kind: 'uso', quantity: -2, unit_cost: 10, job_id: 'nj', date: todayISO() }];
     state.interventions = [mk('a', '08:00', 'Completato'), mk('b', '09:00', 'Programmato'), mk('c', '15:00', 'Programmato'), mk('p', '07:00', 'Programmato')];
@@ -5591,12 +6073,20 @@ async function run() {
     state.quotes = [quote];
     state.jobs = [];
     let created = 0;
-    Store.saveJob = async (j) => { created += 1; await wait(200); state.jobs = state.jobs.concat({ ...j, id: 'new' + created }); };
+    const realFromQuote = Store.createJobFromQuote;
+    Store.createJobFromQuote = async (quoteId, j) => {
+      created += 1;
+      const row = { ...j, id: 'new' + created, client_id: 'fc', status: 'Da iniziare' };
+      await wait(200);
+      state.jobs = state.jobs.concat(row);
+      state.quotes = state.quotes.map((x) => (x.id === quoteId ? { ...x, job_id: row.id } : x));
+      return row;
+    };
     await Promise.all([handleAction('create-job-from-quote', 'fq'), handleAction('create-job-from-quote', 'fq')]);
     say(created === 1, 'lavori creati: ' + created);
     closeModal(jobModal);
     state.jobs = []; created = 0;
-    state.quotes = state.quotes.concat({ ...quote, id: 'fq2', number: 'F/2' });
+    state.quotes = [quote, { ...quote, id: 'fq2', number: 'F/2' }];
     await Promise.all(['fq', 'fq2', 'fq'].map((q) => handleAction('create-job-from-quote', q)));
     say(created === 2, 'preventivi incrociati, lavori creati: ' + created);
     closeModal(jobModal);
@@ -5610,7 +6100,7 @@ async function run() {
     say((document.activeElement.dataset || {}).action === 'new-payment', 'cursore perso dopo i pagamenti');
     closeModal(quoteModal);
 
-    Store.saveJob = real.job; Store.saveIntervention = real.visit;
+    Store.createJobFromQuote = realFromQuote; Store.saveIntervention = real.visit;
     keep.forEach(([k, v]) => { state[k] = v; });
     showView('settings');
     return bad.join(' | ');
@@ -5822,6 +6312,7 @@ async function run() {
     await handleAction('delete-job', job.id);
     out.jobGone = asked.includes('anche le sue 3 foto') && gone.every((m) => !files.has(m.storage_path) && !files.has(m.thumb_path) && !state.media.some((r) => r.id === m.id));
     await handleAction('delete-job', old.id);
+    await Store.deleteClient(old.client_id);
     await handleAction('delete-job', other.id);
     await handleAction('delete-job', many.id);
     askConfirm = realConfirm;
@@ -6104,7 +6595,7 @@ async function run() {
   check(
     'Backup dei dati di prova scaricato in JSON v2, senza cancellare i dati',
     downloaded.name.startsWith('idesk-backup-') && downloaded.name.endsWith('.json') &&
-      downloaded.done && downloaded.app === 'iDesk' && downloaded.version === 2 &&
+      downloaded.done && downloaded.app === 'iDesk' && downloaded.version === 3 &&
       downloaded.clients === 1 && downloaded.clientName === 'Cliente di prova locale' &&
       downloaded.jobs === 1 && downloaded.quotes === 1 && downloaded.hasProfile && downloaded.keys && downloaded.stillStored,
     JSON.stringify(downloaded)

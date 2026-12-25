@@ -3277,6 +3277,111 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Tipo e referente dell'appartamento (1.1)
+
+**Obiettivo:** passo 1.1 del piano, primo della Fase 1, sul ramo `feat/1-struttura`.
+
+**Fatto:** `apartments` ha `kind`, `contact_name` e `contact_phone` (migrazione `20261225120000`, non ancora applicata). Nel modulo ci sono tipo e referente; nella scheda del lavoro «Sul posto» con chiamata e WhatsApp e «Come si entra»; in Oggi «Chiama» usa il telefono del referente, se c'è, e ne dice il nome.
+
+**Scelte:** le «note di accesso» sono le note che c'erano già, con un'etichetta più chiara: nessuna colonna doppia. Nell'app resta la parola «appartamento», usata dall'utente nelle ultime richieste; «immobile», come scrive il piano, è fra le domande per lui.
+
+**Test:** smoke locale 211/211, parte cloud saltata. Migrazione provata due volte di fila su un PostgreSQL locale. Schermate guardate a 360, 390 e 1366 px, solo Metro; dopo le foto è cambiato solo lo spazio fra le righe Cliente e Sul posto.
+
+---
+
+## 25 dicembre 2026 - Lavoro sempre con un appartamento (1.2)
+
+**Obiettivo:** passo 1.2 del piano e decisione 1 del 23 dicembre (collegamenti fissi) anche nel database.
+
+**Fatto:**
+- Migrazione `20261225130000` (non ancora applicata): cliente e appartamento del lavoro obbligatori, il cliente è sempre quello dell'appartamento. Ai lavori che non l'avevano se ne crea uno «Da completare»: nessuna riga tolta. Cliente di un appartamento e lavoro di un intervento non si cambiano più.
+- Importando un backup vecchio succede lo stesso, un «Da completare» per cliente.
+- «Elimina esempi»: un lavoro che resta tiene il suo cliente e il suo appartamento (era annotato come difetto).
+
+**Controlli cambiati** perché è cambiato il comportamento: cinque prove eliminavano un cliente o un appartamento con lavori, cosa che ora il database rifiuta; prima eliminano il lavoro. L'intervento di esempio con una foto vera ora lascia quattro righe e non due. Il database finto applica le stesse regole di quello vero.
+
+**Test:** smoke locale al 100% (numero nel commit), parte cloud saltata; migrazione provata due volte di fila su un PostgreSQL locale, con account eliminato e dati di due artigiani; `schema.sql` dà lo stesso risultato delle migrazioni.
+
+---
+
+## 25 dicembre 2026 - Stato del preventivo a passaggi (1.3)
+
+**Obiettivo:** passo 1.3 e decisione 4 del 23 dicembre: stati mai da una tendina.
+
+**Fatto:** tolta la tendina dal modulo. Nella scheda: «Invia» (apre WhatsApp e segna Inviato; senza telefono lo chiede), «Accettato» o «Rifiutato», «Torna a…» di un passaggio solo e con conferma. «Crea il lavoro» si chiama «Trasforma in lavoro».
+
+**Scelta:** gli stati del lavoro del piano (Richiesta, Preventivo inviato…) non si fanno: valgono quelli chiesti dall'utente il 24 dicembre, già online.
+
+**Corretto anche:** le foto non riuscite di un lavoro eliminato non bloccano più «Aggiorna» (rilievo del revisore).
+
+**Controllo cambiato:** «Promemoria sparisce dopo accettazione» ora tocca «Accettato» invece di usare la tendina, che non c'è più.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata. Scheda guardata a 360 e 1366 px, solo Metro; i pulsanti sul telefono sono stati sistemati dopo lo smoke, solo nello stile.
+
+---
+
+## 25 dicembre 2026 - Più preventivi per lavoro (1.4)
+
+**Obiettivo:** passo 1.4 del piano e decisione 3 del 23 dicembre.
+
+**Fatto:** il collegamento sta nel preventivo (`quotes.job_id`, migrazione `20261225140000`, non ancora applicata); quelli di prima si conservano. «Trasforma in lavoro» passa da una funzione del database: lavoro e collegamento insieme o niente, e una volta sola anche da due dispositivi. Nella scheda del lavoro si vedono tutti i preventivi e c'è «Nuovo preventivo»; nel preventivo di un lavoro «Duplica» diventa «Variante». Uno solo accettato: lo dice l'app e lo rifiuta il database. Con un lavoro, il cliente del preventivo non si cambia più.
+
+**Scelte:** la vecchia colonna `jobs.quote_id` resta, non usata, e si toglie dopo la pubblicazione. Nei soldi del lavoro conta il preventivo accettato, altrimenti l'ultimo non rifiutato. Lo stato di partenza è «Da iniziare», come chiesto il 24 dicembre, non «Da programmare».
+
+**Controlli cambiati:** quelli che leggevano `job.quote_id` leggono il collegamento nuovo; la versione del backup attesa è 3.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata; migrazione e funzione provate su un PostgreSQL locale con due artigiani. Scheda del lavoro guardata a 360 px.
+
+---
+
+## 25 dicembre 2026 - Numeri dei preventivi dal database (1.5)
+
+**Obiettivo:** passo 1.5 del piano, difetto DT-11.
+
+**Fatto:** il numero lo dà la funzione `next_quote_number()` quando si salva (migrazione `20261225150000`, non ancora applicata), uno alla volta, e un numero eliminato non torna. Il modulo mostra quello previsto; se è cambiato, il messaggio dice quello vero. Un numero scritto a mano vale, ma non due volte. I doppioni già presenti e quelli di un backup importato prendono una parte finale, «2026-004 (2)».
+
+**Scelte:** i preventivi di esempio restano fuori dal vincolo. Senza prefisso la numerazione continua fra un anno e l'altro, come prima. Se la rete cade dopo aver preso il numero, riprovando si usa lo stesso; chiudendo il modulo quel numero resta saltato.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata; funzione provata su un PostgreSQL locale (prefissi con cifre, oltre 999, due artigiani, eliminazioni).
+
+---
+
+## 25 dicembre 2026 - Schede collegate e ricerca unica (1.6)
+
+**Obiettivo:** passo 1.6 del piano, ultimo della Fase 1.
+
+**Fatto:** toccando un appartamento si apre la sua scheda (cliente, referente, come si entra, lavori, preventivi senza lavoro, «Nuovo lavoro», «Portami lì»); «Modifica» apre il modulo di prima. Dalla scheda del lavoro si arriva all'appartamento e a ogni preventivo. L'ultima finestra aperta sta sempre sopra e il tasto indietro torna a quella di prima. «Cerca» trova anche appartamenti e referenti.
+
+**Corretto anche:** nel passo 1.4 un preventivo aperto dai passaggi del lavoro finiva sotto la scheda. Non è mai andato online.
+
+**Controllo cambiato:** la prova di «Cerca» parte senza appartamenti rimasti dalle prove prima, perché ora li trova.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata. Scheda guardata a 360 px, solo Metro.
+
+**Non online:** la galleria ha il via libera del revisore, ma il controllo dei permessi di Claude Code ha fermato la pubblicazione. La Fase 1 è da revisionare. Vedi `HANDOFF.md` §2.
+
+---
+
+## 25 dicembre 2026 - Correzioni dopo la revisione della Fase 1
+
+**Obiettivo:** correggere i difetti trovati da un agente distinto su `5d55223` (esito: da correggere).
+
+**Fatto:**
+- Un lavoro vecchio senza cliente o appartamento li prende dal suo preventivo, nella migrazione nuova `20261225125000` (da applicare prima della 130000) e nell'importazione dei backup. Prima finivano tutti sotto «Cliente da completare», preventivi compresi.
+- Se lavoro e preventivo vecchi hanno due clienti diversi, il preventivo resta da solo: il suo cliente non si cambia più di nascosto. Fra due lavori sullo stesso preventivo vale il più vecchio, anche importando.
+- «Quanto manca» toglie i pagamenti fatti su altri preventivi dello stesso lavoro: scheda del lavoro, preventivo, elenco e Oggi.
+- Anche la finestra Pagamenti usa quella cifra, come riepilogo e come massimo (secondo giro del revisore, su `031b1be`).
+- «Pagamento» dal lavoro va sul preventivo solo se accettato o inviato; altrimenti resta un pagamento del lavoro.
+- Rete lenta: il salvataggio di un preventivo non chiude e non numera il modulo aperto dopo. Un doppio tocco su «Duplica» fa una copia sola.
+
+Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vieta, quindi la correzione sta in una nuova. Nessuna è ancora applicata.
+
+**Da ricordare:** la migrazione che toglierà `jobs.quote_id` ripete prima la copia dei collegamenti, per chi avesse usato l'app vecchia nel frattempo.
+
+**Test:** smoke locale (numero nel commit) con un controllo nuovo, parte cloud saltata; le cinque migrazioni di fila su un PostgreSQL locale con dati vecchi incompleti.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

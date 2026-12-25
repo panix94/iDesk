@@ -59,22 +59,25 @@ function buildSampleData(baseDate) {
   /* ---------- immobili ---------- */
   const apartments = [
     { id: 'a1', client_id: 'c1', label: 'Casa', floor: '3', unit: '7', address: 'Via Washington 18', city: 'Milano', postal_code: '20146', notes: 'Citofono Conti-Riva. Ascensore stretto: pannelli max 2,40 m.' },
-    { id: 'a2', client_id: 'c1', label: 'Casa al lago', address: 'Via Lungolago 4', city: 'Menaggio', postal_code: '22017', notes: 'Chiavi dal vicino, Sig. Tosi.' },
-    { id: 'a3', client_id: 'c2', label: 'Locale bar', address: 'Corso Garibaldi 45', city: 'Monza', postal_code: '20900', notes: 'Carico/scarico dal retro, Via Carlo Alberto.' },
-    { id: 'a4', client_id: 'c3', label: 'Studio', floor: '1', address: 'Via Manzoni 10', city: 'Lecco', postal_code: '23900', notes: 'Parcheggio riservato pazienti: chiedere il permesso.' },
-    { id: 'a5', client_id: 'c4', label: 'Corpo principale (32 camere)', address: 'Via Lungolago 22', city: 'Menaggio', postal_code: '22017', notes: 'Montacarichi sul retro.' },
-    { id: 'a6', client_id: 'c4', label: 'Dependance Villa Glicine', address: 'Via Lungolago 24', city: 'Menaggio', postal_code: '22017', notes: '8 camere, piano terra e primo.' },
+    { id: 'a2', contact_name: 'Sig. Tosi', contact_phone: '333 000 0002', client_id: 'c1', label: 'Casa al lago', address: 'Via Lungolago 4', city: 'Menaggio', postal_code: '22017', notes: 'Chiavi dal vicino, Sig. Tosi.' },
+    { id: 'a3', kind: 'negozio', client_id: 'c2', label: 'Locale bar', address: 'Corso Garibaldi 45', city: 'Monza', postal_code: '20900', notes: 'Carico/scarico dal retro, Via Carlo Alberto.' },
+    { id: 'a4', kind: 'ufficio', client_id: 'c3', label: 'Studio', floor: '1', address: 'Via Manzoni 10', city: 'Lecco', postal_code: '23900', notes: 'Parcheggio riservato pazienti: chiedere il permesso.' },
+    { id: 'a5', kind: 'struttura', client_id: 'c4', label: 'Corpo principale (32 camere)', address: 'Via Lungolago 22', city: 'Menaggio', postal_code: '22017', notes: 'Montacarichi sul retro.' },
+    { id: 'a6', kind: 'struttura', client_id: 'c4', label: 'Dependance Villa Glicine', address: 'Via Lungolago 24', city: 'Menaggio', postal_code: '22017', notes: '8 camere, piano terra e primo.' },
     { id: 'a7', client_id: 'c5', label: 'Appartamento', address: 'Via Dante 3', city: 'Bergamo', postal_code: '24122', notes: 'ZTL: permesso da chiedere al cliente.' },
     { id: 'a8', client_id: 'c6', label: 'Casa', address: 'Viale Monza 120', city: 'Milano', postal_code: '20127', notes: '' },
     { id: 'a9', client_id: 'c6', label: 'Bilocale in affitto', address: 'Via Padova 61', city: 'Milano', postal_code: '20127', notes: 'Inquilino nuovo dal 1° febbraio.' },
-    { id: 'a10', client_id: 'c7', label: 'Parti comuni (portone e androne)', address: 'Via dei Pini 7', city: 'Monza', postal_code: '20900', notes: 'Portineria aperta 8-12.' },
-    { id: 'a11', client_id: 'c8', label: 'Negozio e laboratorio', address: 'Piazza Roma 2', city: 'Arcore', postal_code: '20862', notes: 'Il laboratorio è sul retro, pavimento in pendenza.' }
+    { id: 'a10', kind: 'altro', client_id: 'c7', label: 'Parti comuni (portone e androne)', address: 'Via dei Pini 7', city: 'Monza', postal_code: '20900', notes: 'Portineria aperta 8-12.' },
+    { id: 'a11', kind: 'negozio', client_id: 'c8', label: 'Negozio e laboratorio', address: 'Piazza Roma 2', city: 'Arcore', postal_code: '20862', notes: 'Il laboratorio è sul retro, pavimento in pendenza.' }
   ];
   apartments.forEach((a, i) => {
     /* Tutte le righe con gli stessi campi: in un inserimento a gruppi quello che
        manca diventa NULL, e il database lo rifiuta */
     a.floor = a.floor || '';
     a.unit = a.unit || '';
+    a.kind = a.kind || 'appartamento';
+    a.contact_name = a.contact_name || '';
+    a.contact_phone = a.contact_phone || '';
     a.lat = null;
     a.lng = null;
     a.verified = false;
@@ -139,31 +142,32 @@ function buildSampleData(baseDate) {
     return {
       id, client_id: clientId, apartment_id: apartmentId, number, date: d(day), status,
       lines, subtotal: totals.sub, vat_total: totals.iva, total: totals.total,
+      job_id: { q1: 'j1', q3: 'j2', q4: 'j3', q6: 'j4', q7: 'j5', q8: 'j6', q9: 'j7' }[id] || null,
       payments, notes, created_at: ts(day), is_sample: true
     };
   });
 
   /* ---------- lavori (senza foto disegnate) ---------- */
   const jobs = [
-    { id: 'j1', client_id: 'c1', apartment_id: 'a1', quote_id: 'q1', title: 'Cucina su misura in rovere', status: 'In corso',
+    { id: 'j1', client_id: 'c1', apartment_id: 'a1', title: 'Cucina su misura in rovere', status: 'In corso',
       notes: 'Basi montate. Pensili e top da completare. Elettricista del cliente il 19/12.',
       work_date: d(0), created_at: ts(-38) },
-    { id: 'j2', client_id: 'c2', apartment_id: 'a3', quote_id: 'q3', title: 'Bancone bar nuovo', status: 'In corso',
+    { id: 'j2', client_id: 'c2', apartment_id: 'a3', title: 'Bancone bar nuovo', status: 'In corso',
       notes: 'Fronte in noce pronto in laboratorio. Retrobanco da montare il prossimo lunedì.',
       work_date: d(5), created_at: ts(-52) },
-    { id: 'j3', client_id: 'c2', apartment_id: 'a3', quote_id: 'q4', title: 'Riparazione 12 sgabelli', status: 'Completato',
+    { id: 'j3', client_id: 'c2', apartment_id: 'a3', title: 'Riparazione 12 sgabelli', status: 'Completato',
       notes: 'Consegnati e pagati.', work_date: null, created_at: ts(-68) },
-    { id: 'j4', client_id: 'c4', apartment_id: 'a5', quote_id: 'q6', title: 'Manutenzione porte 32 camere', status: 'In corso',
+    { id: 'j4', client_id: 'c4', apartment_id: 'a5', title: 'Manutenzione porte 32 camere', status: 'In corso',
       notes: 'Fatte camere 101-116. Mancano 201-216.', work_date: d(1), created_at: ts(-58) },
-    { id: 'j5', client_id: 'c4', apartment_id: 'a6', quote_id: 'q7', title: 'Testiere e comodini Dependance', status: 'Da iniziare',
+    { id: 'j5', client_id: 'c4', apartment_id: 'a6', title: 'Testiere e comodini Dependance', status: 'Da iniziare',
       notes: 'Tessuto scelto: velluto salvia. Ordine tessuto da fare entro il 20/12.', work_date: d(22), created_at: ts(-24) },
-    { id: 'j6', client_id: 'c5', apartment_id: 'a7', quote_id: 'q8', title: 'Libreria a muro con scala', status: 'Completato',
+    { id: 'j6', client_id: 'c5', apartment_id: 'a7', title: 'Libreria a muro con scala', status: 'Completato',
       notes: 'Consegnata. Saldo 2.988 € da incassare: sollecitare.', work_date: null, created_at: ts(-72) },
-    { id: 'j7', client_id: 'c6', apartment_id: 'a9', quote_id: 'q9', title: 'Sistemazione cucina e armadio bilocale', status: 'Completato',
+    { id: 'j7', client_id: 'c6', apartment_id: 'a9', title: 'Sistemazione cucina e armadio bilocale', status: 'Completato',
       notes: 'Tutto fatto, pagato con bonifico.', work_date: null, created_at: ts(-16) },
-    { id: 'j8', client_id: 'c3', apartment_id: 'a4', quote_id: null, title: "Sopralluogo arredo sala d'attesa", status: 'Da iniziare',
+    { id: 'j8', client_id: 'c3', apartment_id: 'a4', title: "Sopralluogo arredo sala d'attesa", status: 'Da iniziare',
       notes: 'Rilievo misure fatto. Preventivo in bozza da mandare.', work_date: null, created_at: ts(-6) },
-    { id: 'j9', client_id: 'c1', apartment_id: 'a1', quote_id: null, title: 'Regolazione ante armadio camera (garanzia)', status: 'Da iniziare',
+    { id: 'j9', client_id: 'c1', apartment_id: 'a1', title: 'Regolazione ante armadio camera (garanzia)', status: 'Da iniziare',
       notes: 'Intervento in garanzia, nessun costo.', work_date: null, created_at: ts(-2) }
   ];
   jobs.forEach((j) => {

@@ -18,12 +18,19 @@ function openModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
   lastFocused = document.activeElement;
+  raiseModal(modal);
   modal.hidden = false;
   document.body.classList.add('modal-open');
   setTimeout(() => {
     const first = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
     if (first) first.focus();
   }, 60);
+}
+
+/* L'ultima finestra aperta sta sopra le altre: è quella che si vede e la prima
+   che il tasto indietro chiude */
+function raiseModal(modal) {
+  if (modal.nextElementSibling) modal.parentNode.appendChild(modal);
 }
 
 function closeModal(modal) {
@@ -327,15 +334,22 @@ function recalcQuoteTotals() {
 
 /* Riempie la finestra. La usa anche refreshOpenCards: la scheda da leggere
    e il modulo che sta sotto devono partire sempre dagli stessi dati. */
+/* Cambia a ogni apertura: un salvataggio lento non tocca il modulo aperto dopo */
+let quoteOpening = 0;
+
 function fillQuoteModal(quote) {
+  quoteOpening += 1;
   rememberOpened(quote);
   const form = $('#quote-form');
   form.reset();
 
   $('#quote-id').value = quote ? quote.id : '';
+  $('#quote-job-id').value = quote ? (quote.job_id || '') : '';
+  $('#quote-client').disabled = !!(quote && quote.job_id);
   $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
+  $('#quote-number').dataset.shown = quote ? '' : $('#quote-number').value;
+  $('#quote-number').dataset.given = '';
   $('#quote-date').value = quote ? (quote.date || todayISO()) : todayISO();
-  $('#quote-status').value = quote ? quote.status : 'Bozza';
   $('#quote-notes').value = quote ? (quote.notes || '') : '';
   fillClientSelect($('#quote-client'), quote ? quote.client_id : '', 'Scegli un cliente…');
   fillApartmentSelect($('#quote-apartment'), quote ? quote.client_id : '', quote ? quote.apartment_id : '');
@@ -350,12 +364,13 @@ function fillQuoteModal(quote) {
   $('#quote-modal-title').textContent = quote ? 'Preventivo n. ' + (quote.number || '—') : 'Nuovo preventivo';
   const accepted = !!quote && quote.status === 'Accettato';
   const sent = !!quote && quote.status === 'Inviato';
-  const waHref = !quote || quote.status === 'Rifiutato' ? '' : (sent ? quoteWhatsAppHref(quote) : quoteSendHref(quote));
+  /* Una bozza si manda con «Invia», in fondo alla scheda */
+  const waHref = sent ? quoteWhatsAppHref(quote) : (accepted ? quoteSendHref(quote) : '');
   setModalTools('quote-modal', quote ? quote.id : '', [
     { action: 'print-quote', icon: 'print', label: 'Stampa' },
-    waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Invia' } : null,
+    waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Rimanda' } : null,
     accepted ? { action: 'new-payment', icon: 'euro', label: 'Pagamenti' } : null,
-    { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
+    { action: 'duplicate-quote', icon: 'copy', label: quote && quote.job_id ? 'Variante' : 'Duplica' }
   ]);
   openAsCard('quote-modal', quote && quote.id ? quote : null);
 }
@@ -390,10 +405,11 @@ async function handleQuoteSubmit(event) {
   const quote = {
     id: $('#quote-id').value || null,
     client_id: clientId,
+    job_id: $('#quote-job-id').value || null,
     apartment_id: getSelectedApartmentId(clientId, '#quote-apartment'),
-    number: $('#quote-number').value.trim() || nextQuoteNumber(),
+    number: $('#quote-number').value.trim(),
     date: $('#quote-date').value || todayISO(),
-    status: $('#quote-status').value,
+    status: existingQuote ? existingQuote.status : 'Bozza',
     lines,
     subtotal: totals.subtotal,
     vat_total: totals.vatTotal,
@@ -402,14 +418,28 @@ async function handleQuoteSubmit(event) {
     notes: $('#quote-notes').value.trim()
   };
 
+  const field = $('#quote-number');
+  const automatic = !quote.number || quote.number === field.dataset.shown;
+  if (!automatic && state.quotes.some((q) => q.id !== quote.id && !q.is_sample && q.number === quote.number)) {
+    toast('C’è già un preventivo n. ' + quote.number + ': scrivi un altro numero.', 'error');
+    field.focus();
+    return;
+  }
+
   const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
+  const opening = quoteOpening;
 
   try {
+    /* Se poi il salvataggio non riesce, riprovando si usa lo stesso numero */
+    if (automatic) {
+      quote.number = field.dataset.given || await Store.nextQuoteNumber();
+      if (opening === quoteOpening) field.dataset.given = quote.number;
+    }
     await Store.saveQuote({ ...quote, fromWindow: true });
-    closeModal($('#quote-modal'));
+    if (opening === quoteOpening) closeModal($('#quote-modal'));
     renderCurrentView();
-    toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo creato.', 'success');
+    toast(quote.id ? 'Preventivo aggiornato.' : 'Preventivo n. ' + quote.number + ' creato.', 'success');
   } catch (err) {
     console.error(err);
     toast(friendlyError(err), 'error');
@@ -428,7 +458,8 @@ function renderPaymentList(quote) {
 
   const payments = normalizePayments(quote.payments);
   if (summary) {
-    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
+    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + (quotePaidElsewhere(quote) ? ' · ' + fmtMoney(quotePaidElsewhere(quote)) + ' su altri preventivi del lavoro' : '') +
+      ' · Mancano ' + fmtMoney(quoteDue(quote)) + '.';
   }
   if (!payments.length) {
     box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
@@ -473,7 +504,7 @@ async function handlePaymentSubmit(event) {
   if (!quote) return;
 
   const amount = round2(numVal($('#payment-amount').value));
-  const remaining = quoteRemaining(quote);
+  const remaining = quoteDue(quote);
   if (!(amount > 0)) {
     errorEl.textContent = 'Scrivi un importo maggiore di zero.';
     errorEl.hidden = false;
@@ -538,7 +569,7 @@ function fillJobModal(job) {
   renderJobInterventions(job ? job.id : '');
 
   $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
-  const linkedQuote = job && job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
+  const linkedQuote = job ? jobQuote(job.id) : null;
   const address = job ? interventionAddress(job) : '';
   setModalTools('job-modal', job ? job.id : '', [
     address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
@@ -605,7 +636,6 @@ async function handleJobSubmit(event) {
     title: $('#job-title').value.trim(),
     status: existingJob ? existingJob.status : 'Da iniziare',
     notes: $('#job-notes').value.trim(),
-    quote_id: existingJob ? (existingJob.quote_id || null) : ($('#job-quote-id').value || null),
     work_date: existingJob ? (existingJob.work_date || null) : null
   };
 
@@ -622,7 +652,8 @@ async function handleJobSubmit(event) {
     toast(clientApartments(job.client_id).length ? 'Scegli l’appartamento del lavoro.' : 'Aggiungi l’appartamento del cliente, poi salva il lavoro.', 'error');
     return;
   }
-  if (!existingJob && jobFromQuote(job.quote_id)) {
+  const fromQuote = existingJob ? '' : $('#job-quote-id').value;
+  if (jobFromQuote(fromQuote)) {
     toast('Questo preventivo ha già il suo lavoro.', 'error');
     return;
   }
@@ -630,7 +661,8 @@ async function handleJobSubmit(event) {
   btn.disabled = true;
 
   try {
-    await Store.saveJob({ ...job, fromWindow: true });
+    if (fromQuote) await Store.createJobFromQuote(fromQuote, job);
+    else await Store.saveJob({ ...job, fromWindow: true });
     closeModal($('#job-modal'));
     renderCurrentView();
     toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');
@@ -1270,6 +1302,11 @@ function refreshInterventions() {
 /* ---------- Appartamenti del cliente ---------- */
 
 function openApartmentModal(apartment, presetClientId) {
+  fillApartmentModal(apartment, presetClientId);
+  openModal('apartment-modal');
+}
+
+function fillApartmentModal(apartment, presetClientId) {
   rememberOpened(apartment);
   const form = $('#apartment-form');
   if (!form) return;
@@ -1284,10 +1321,17 @@ function openApartmentModal(apartment, presetClientId) {
   openAddress('apt', apartment ? { ...splitRoad(apartment.address), city: apartment.city, postal: apartment.postal_code } : {});
   $('#apt-floor').value = apartment ? (apartment.floor || '') : '';
   $('#apt-unit').value = apartment ? (apartment.unit || '') : '';
+  $('#apt-kind').value = apartment ? apartment.kind : 'appartamento';
+  $('#apt-contact').value = apartment ? apartment.contact_name : '';
+  $('#apt-contact-phone').value = apartment ? apartment.contact_phone : '';
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
-  setModalTools('apartment-modal', apartment ? apartment.id : '', []);
-  openModal('apartment-modal');
+  const address = apartment ? [apartment.address, apartment.city, apartment.postal_code].filter(Boolean).join(', ') : '';
+  setModalTools('apartment-modal', apartment ? apartment.id : '', [
+    address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
+    { action: 'new-job-for-apartment', icon: 'briefcase', label: 'Nuovo lavoro' }
+  ]);
+  openAsCard('apartment-modal', apartment && apartment.id ? apartment : null);
 }
 
 async function handleApartmentSubmit(event) {
@@ -1304,6 +1348,9 @@ async function handleApartmentSubmit(event) {
       : { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('apt') ? 'online' : 'manual' }),
     floor: $('#apt-floor').value,
     unit: $('#apt-unit').value,
+    kind: $('#apt-kind').value,
+    contact_name: $('#apt-contact').value,
+    contact_phone: $('#apt-contact-phone').value,
     notes: $('#apt-notes').value
   };
 

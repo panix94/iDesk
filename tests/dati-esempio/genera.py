@@ -80,16 +80,16 @@ for i, c in enumerate(clients):
 # ---------- immobili ----------
 apartments = [
     dict(id="a1", client_id="c1", label="Casa", floor="3", unit="7", address="Via Washington 18", city="Milano", postal_code="20146", notes="Citofono Conti-Riva. Ascensore stretto: pannelli max 2,40 m."),
-    dict(id="a2", client_id="c1", label="Casa al lago", address="Via Lungolago 4", city="Menaggio", postal_code="22017", notes="Chiavi dal vicino, Sig. Tosi."),
-    dict(id="a3", client_id="c2", label="Locale bar", address="Corso Garibaldi 45", city="Monza", postal_code="20900", notes="Carico/scarico dal retro, Via Carlo Alberto."),
-    dict(id="a4", client_id="c3", label="Studio", floor="1", address="Via Manzoni 10", city="Lecco", postal_code="23900", notes="Parcheggio riservato pazienti: chiedere il permesso."),
-    dict(id="a5", client_id="c4", label="Corpo principale (32 camere)", address="Via Lungolago 22", city="Menaggio", postal_code="22017", notes="Montacarichi sul retro."),
-    dict(id="a6", client_id="c4", label="Dependance Villa Glicine", address="Via Lungolago 24", city="Menaggio", postal_code="22017", notes="8 camere, piano terra e primo."),
+    dict(id="a2", contact_name="Sig. Tosi", contact_phone="333 000 0002", client_id="c1", label="Casa al lago", address="Via Lungolago 4", city="Menaggio", postal_code="22017", notes="Chiavi dal vicino, Sig. Tosi."),
+    dict(id="a3", kind="negozio", client_id="c2", label="Locale bar", address="Corso Garibaldi 45", city="Monza", postal_code="20900", notes="Carico/scarico dal retro, Via Carlo Alberto."),
+    dict(id="a4", kind="ufficio", client_id="c3", label="Studio", floor="1", address="Via Manzoni 10", city="Lecco", postal_code="23900", notes="Parcheggio riservato pazienti: chiedere il permesso."),
+    dict(id="a5", kind="struttura", client_id="c4", label="Corpo principale (32 camere)", address="Via Lungolago 22", city="Menaggio", postal_code="22017", notes="Montacarichi sul retro."),
+    dict(id="a6", kind="struttura", client_id="c4", label="Dependance Villa Glicine", address="Via Lungolago 24", city="Menaggio", postal_code="22017", notes="8 camere, piano terra e primo."),
     dict(id="a7", client_id="c5", label="Appartamento", address="Via Dante 3", city="Bergamo", postal_code="24122", notes="ZTL: permesso da chiedere al cliente."),
     dict(id="a8", client_id="c6", label="Casa", address="Viale Monza 120", city="Milano", postal_code="20127", notes=""),
     dict(id="a9", client_id="c6", label="Bilocale in affitto", address="Via Padova 61", city="Milano", postal_code="20127", notes="Inquilino nuovo dal 1° febbraio."),
-    dict(id="a10", client_id="c7", label="Parti comuni (portone e androne)", address="Via dei Pini 7", city="Monza", postal_code="20900", notes="Portineria aperta 8-12."),
-    dict(id="a11", client_id="c8", label="Negozio e laboratorio", address="Piazza Roma 2", city="Arcore", postal_code="20862", notes="Il laboratorio è sul retro, pavimento in pendenza."),
+    dict(id="a10", kind="altro", client_id="c7", label="Parti comuni (portone e androne)", address="Via dei Pini 7", city="Monza", postal_code="20900", notes="Portineria aperta 8-12."),
+    dict(id="a11", kind="negozio", client_id="c8", label="Negozio e laboratorio", address="Piazza Roma 2", city="Arcore", postal_code="20862", notes="Il laboratorio è sul retro, pavimento in pendenza."),
 ]
 for i, a in enumerate(apartments):
     a.update(lat=None, lng=None, verified=False, source="", created_at=ts(-78 + i * 3))
@@ -125,30 +125,31 @@ quotes = []
 for (qid, cid, aid, num, day, status, lines, pays, notes) in quotes_def:
     sub, iva, total = tot(lines)
     quotes.append(dict(id=qid, client_id=cid, apartment_id=aid, number=num, date=d(day), status=status,
-                       lines=lines, subtotal=sub, vat_total=iva, total=total, payments=pays, notes=notes, created_at=ts(day)))
+                       lines=lines, subtotal=sub, vat_total=iva, total=total, payments=pays, notes=notes, created_at=ts(day),
+                       job_id=dict(q1="j1", q3="j2", q4="j3", q6="j4", q7="j5", q8="j6", q9="j7").get(qid)))
 
 # ---------- lavori ----------
 jobs = [
-    dict(id="j1", client_id="c1", apartment_id="a1", quote_id="q1", title="Cucina su misura in rovere", status="In corso",
+    dict(id="j1", client_id="c1", apartment_id="a1", title="Cucina su misura in rovere", status="In corso",
          notes="Basi montate. Pensili e top da completare. Elettricista del cliente il 19/12.",
          photos=foto_lista("Cucina Conti", ["prima", "durante"], (196, 160, 112), -20), work_date=d(0), created_at=ts(-38)),
-    dict(id="j2", client_id="c2", apartment_id="a3", quote_id="q3", title="Bancone bar nuovo", status="In corso",
+    dict(id="j2", client_id="c2", apartment_id="a3", title="Bancone bar nuovo", status="In corso",
          notes="Fronte in noce pronto in laboratorio. Retrobanco da montare il prossimo lunedì.",
          photos=foto_lista("Bancone Bar Centrale", ["prima", "durante", "durante"], (150, 104, 70), -14), work_date=d(5), created_at=ts(-52)),
-    dict(id="j3", client_id="c2", apartment_id="a3", quote_id="q4", title="Riparazione 12 sgabelli", status="Completato",
+    dict(id="j3", client_id="c2", apartment_id="a3", title="Riparazione 12 sgabelli", status="Completato",
          notes="Consegnati e pagati.", photos=foto_lista("Sgabelli", ["dopo"], (120, 86, 60), -58), created_at=ts(-68)),
-    dict(id="j4", client_id="c4", apartment_id="a5", quote_id="q6", title="Manutenzione porte 32 camere", status="In corso",
+    dict(id="j4", client_id="c4", apartment_id="a5", title="Manutenzione porte 32 camere", status="In corso",
          notes="Fatte camere 101-116. Mancano 201-216.", photos=[], work_date=d(1), created_at=ts(-58)),
-    dict(id="j5", client_id="c4", apartment_id="a6", quote_id="q7", title="Testiere e comodini Dependance", status="Da iniziare",
+    dict(id="j5", client_id="c4", apartment_id="a6", title="Testiere e comodini Dependance", status="Da iniziare",
          notes="Tessuto scelto: velluto salvia. Ordine tessuto da fare entro il 20/12.", photos=[], work_date=d(22), created_at=ts(-24)),
-    dict(id="j6", client_id="c5", apartment_id="a7", quote_id="q8", title="Libreria a muro con scala", status="Completato",
+    dict(id="j6", client_id="c5", apartment_id="a7", title="Libreria a muro con scala", status="Completato",
          notes="Consegnata. Saldo 2.988 € da incassare: sollecitare.",
          photos=foto_lista("Libreria Galli", ["prima", "dopo"], (225, 205, 170), -30), created_at=ts(-72)),
-    dict(id="j7", client_id="c6", apartment_id="a9", quote_id="q9", title="Sistemazione cucina e armadio bilocale", status="Completato",
+    dict(id="j7", client_id="c6", apartment_id="a9", title="Sistemazione cucina e armadio bilocale", status="Completato",
          notes="Tutto fatto, pagato con bonifico.", photos=foto_lista("Bilocale Russo", ["dopo"], (205, 180, 140), -5), created_at=ts(-16)),
-    dict(id="j8", client_id="c3", apartment_id="a4", quote_id=None, title="Sopralluogo arredo sala d'attesa", status="Da iniziare",
+    dict(id="j8", client_id="c3", apartment_id="a4", title="Sopralluogo arredo sala d'attesa", status="Da iniziare",
          notes="Rilievo misure fatto. Preventivo in bozza da mandare.", photos=[], created_at=ts(-6)),
-    dict(id="j9", client_id="c1", apartment_id="a1", quote_id=None, title="Regolazione ante armadio camera (garanzia)", status="Da iniziare",
+    dict(id="j9", client_id="c1", apartment_id="a1", title="Regolazione ante armadio camera (garanzia)", status="Da iniziare",
          notes="Intervento in garanzia, nessun costo.", photos=[], created_at=ts(-2)),
 ]
 for j in jobs:
@@ -266,7 +267,7 @@ for collezione in (clients, apartments, quotes, jobs, I, entries, materials, mov
     for riga in collezione:
         riga["is_sample"] = True
 
-backup = dict(app="iDesk", version=2, exported_at=f"{d(0)}T12:00:00Z",
+backup = dict(app="iDesk", version=3, exported_at=f"{d(0)}T12:00:00Z",
               clients=clients, apartments=apartments, quotes=quotes, jobs=jobs, interventions=I,
               entries=entries, materials=materials, materialMovements=movements, priceItems=priceItems)
 with open(sys.argv[1], "w", encoding="utf-8") as f:

@@ -339,6 +339,9 @@ function conflictError() {
 
 function friendlyError(err) {
   if (err && err.code === CONFLICT_CODE) return err.message;
+  if (err && err.code === '23505' && String(err.message).includes('quotes_one_accepted')) return 'In questo lavoro c’è già un preventivo accettato.';
+  if (err && err.code === '23505' && String(err.message).includes('quotes_number')) return 'C’è già un preventivo con questo numero: scrivine un altro.';
+  if (err && err.code === '23503') return 'Ci sono dati collegati, forse aggiunti da un altro dispositivo: premi “Aggiorna i dati” e riprova.';
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
   if (msg.includes('relation') && msg.includes('does not exist')) {
     return 'Le tabelle non esistono ancora su Supabase. Incolla il codice SQL fornito nell’SQL Editor.';
@@ -465,6 +468,8 @@ function apartmentInside(apartment) {
   ].filter(Boolean).join(', ');
 }
 
+const APARTMENT_KINDS = { appartamento: 'Appartamento', negozio: 'Negozio', ufficio: 'Ufficio', struttura: 'Struttura', altro: 'Altro' };
+
 function apartmentName(id) {
   const apartment = apartmentById(id);
   if (!apartment) return '';
@@ -538,8 +543,31 @@ function normalizePhotos(list) {
 }
 
 function jobFromQuote(quoteId) {
-  if (!quoteId) return null;
-  return state.jobs.find((j) => j.quote_id === quoteId) || null;
+  const quote = quoteId && state.quotes.find((q) => q.id === quoteId);
+  return (quote && quote.job_id && state.jobs.find((j) => j.id === quote.job_id)) || null;
+}
+
+/* I preventivi di un lavoro, dal più vecchio */
+function jobQuotes(jobId) {
+  return state.quotes.filter((q) => q.job_id === jobId)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.number).localeCompare(String(b.number), 'it', { numeric: true }));
+}
+
+/* Quello che conta: l'accettato, altrimenti l'ultimo non rifiutato */
+function jobQuote(jobId) {
+  const quotes = jobQuotes(jobId);
+  return quotes.find((q) => q.status === 'Accettato') || quotes.filter((q) => q.status !== 'Rifiutato').pop() || quotes.pop() || null;
+}
+
+/* Pagato su altri preventivi dello stesso lavoro: per esempio l'acconto su una
+   versione poi sostituita. Quello che manca all'accettato è già meno. */
+function quotePaidElsewhere(quote) {
+  if (!quote || !quote.job_id || quote.status !== 'Accettato') return 0;
+  return round2(jobQuotes(quote.job_id).filter((q) => q.id !== quote.id).reduce((sum, q) => sum + quotePaidTotal(q), 0));
+}
+
+function quoteDue(quote) {
+  return round2(Math.max(0, quoteRemaining(quote) - quotePaidElsewhere(quote)));
 }
 
 /* ---------- Soldi (entrate/spese) e magazzino: aiuti condivisi ---------- */

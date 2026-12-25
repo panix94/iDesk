@@ -25,12 +25,13 @@ const TABLE_STATE = {
 };
 
 /* Cosa fa il database quando si elimina una riga (supabase/schema.sql):
-   "remove" = on delete cascade, "clear" = on delete set null. */
+   "remove" = on delete cascade, "clear" = on delete set null. Un cliente o
+   un appartamento con lavori il database non lo elimina. */
 const DELETE_EFFECTS = {
-  clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id'], ['jobs', 'client_id']] },
-  apartments: { remove: [], clear: [['quotes', 'apartment_id'], ['jobs', 'apartment_id']] },
-  quotes: { remove: [], clear: [['jobs', 'quote_id'], ['entries', 'quote_id']] },
-  jobs: { remove: [['interventions', 'job_id']], clear: [['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
+  clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id']] },
+  apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
+  quotes: { remove: [], clear: [['entries', 'quote_id']] },
+  jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id']] },
   materials: { remove: [['material_movements', 'material_id']], clear: [] }
 };
@@ -107,6 +108,9 @@ const ROW_BUILDERS = {
       postal_code: String(apartment.postal_code || '').trim(),
       floor: String(apartment.floor || '').trim().slice(0, 20),
       unit: String(apartment.unit || '').trim().slice(0, 20),
+      kind: APARTMENT_KINDS[apartment.kind] ? apartment.kind : 'appartamento',
+      contact_name: String(apartment.contact_name || '').trim().slice(0, 120),
+      contact_phone: String(apartment.contact_phone || '').trim().slice(0, 40),
       lat: Number.isFinite(lat) ? lat : null,
       lng: Number.isFinite(lng) ? lng : null,
       verified: apartment.verified === true,
@@ -118,6 +122,7 @@ const ROW_BUILDERS = {
   quotes(quote) {
     return {
       client_id: quote.client_id || null,
+      job_id: quote.job_id || null,
       apartment_id: quote.apartment_id || null,
       number: quote.number,
       date: quote.date,
@@ -135,7 +140,6 @@ const ROW_BUILDERS = {
     return {
       client_id: job.client_id || null,
       apartment_id: job.apartment_id || null,
-      quote_id: job.quote_id || null,
       work_date: job.work_date || null,
       title: job.title.trim(),
       status: job.status,
@@ -206,7 +210,7 @@ const ROW_BUILDERS = {
 
 /* Collegamenti fissi (decisione del 23 dicembre 2026): si scelgono alla
    creazione, una modifica non li manda mai al database. */
-const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id' };
+const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id', quotes: 'job_id' };
 
 /* Righe per richiesta nell'importazione: poche per i lavori, che possono
    contenere le foto (DT-9). */
@@ -324,9 +328,34 @@ const Store = {
 
   async saveQuote(quote) { await this.saveRow('quotes', quote); },
 
+  async updateQuoteStatus(id, status) {
+    const { data, error } = await this.writeRow('quotes', { id }, { status });
+    if (error) throw error;
+    putRows('quotes', [data]);
+  },
+
   async deleteQuote(id) { await this.deleteRow('quotes', id); },
 
   async saveJob(job) { await this.saveRow('jobs', job); },
+
+  /* Il numero lo dà il database: due dispositivi insieme non prendono lo stesso */
+  async nextQuoteNumber() {
+    const { data, error } = await state.supa.rpc('next_quote_number', { p_prefix: quotePrefix() });
+    if (error) throw error;
+    return data;
+  },
+
+  /* Lavoro e collegamento al preventivo insieme, oppure niente. Se il lavoro
+     c'è già il database restituisce quello. */
+  async createJobFromQuote(quoteId, job) {
+    const { data, error } = await state.supa.rpc('create_job_from_quote', {
+      p_quote: quoteId, p_apartment: job.apartment_id, p_title: job.title, p_notes: job.notes || ''
+    });
+    if (error) throw error;
+    putRows('jobs', [data.job]);
+    putRows('quotes', [data.quote]);
+    return data.job;
+  },
 
   async updateJobStatus(id, status) {
     const { data, error } = await this.writeRow('jobs', { id }, { status });
@@ -564,17 +593,17 @@ const Store = {
         ...base('apartments', a),
         client_id: mapId('clients', a.client_id)
       }))],
+      ['jobs', data.jobs.map((j) => ({
+        ...base('jobs', j),
+        client_id: mapId('clients', j.client_id),
+        apartment_id: mapId('apartments', j.apartment_id)
+      }))],
       ['quotes', data.quotes.map((q) => ({
         ...base('quotes', q),
         client_id: mapId('clients', q.client_id),
         apartment_id: mapId('apartments', q.apartment_id),
+        job_id: mapId('jobs', q.job_id),
         payments: (q.payments || []).map((p) => ({ ...p }))
-      }))],
-      ['jobs', data.jobs.map((j) => ({
-        ...base('jobs', j),
-        client_id: mapId('clients', j.client_id),
-        apartment_id: mapId('apartments', j.apartment_id),
-        quote_id: mapId('quotes', j.quote_id)
       }))],
       ['interventions', data.interventions.map((i) => ({
         ...base('interventions', i),
@@ -633,10 +662,12 @@ const Store = {
         ...idsOf(realRows('jobs'), 'apartment_id')
       ]),
       quotes: new Set([
-        ...idsOf(realRows('jobs'), 'quote_id'),
+        /* Il preventivo di esempio di un lavoro vero */
+        ...state.quotes.filter((q) => q.job_id && realRows('jobs').some((j) => j.id === q.job_id)).map((q) => q.id),
         ...idsOf(realRows('entries'), 'quote_id')
       ]),
       jobs: new Set([
+        ...idsOf(realRows('quotes'), 'job_id'),
         ...idsOf(realRows('interventions'), 'job_id'),
         ...idsOf(realRows('materialMovements'), 'job_id'),
         ...idsOf(realRows('entries'), 'job_id'),
@@ -650,6 +681,11 @@ const Store = {
       entries: new Set(),
       price_items: new Set()
     };
+    /* Un lavoro che resta tiene il suo cliente e il suo appartamento */
+    state.jobs.filter((job) => protectedIds.jobs.has(job.id)).forEach((job) => {
+      protectedIds.clients.add(job.client_id);
+      protectedIds.apartments.add(job.apartment_id);
+    });
     const order = ['material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
     const stateKey = {
       material_movements: 'materialMovements',

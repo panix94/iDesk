@@ -35,21 +35,27 @@ function fillCard(modal, title, sub, top, body, actions) {
 /* ---------- Preventivo ---------- */
 function quotePaidLine(quote) {
   if (quote.status !== 'Accettato') return '';
-  const remaining = quoteRemaining(quote);
+  const remaining = quoteDue(quote);
   const paid = quotePaidTotal(quote);
-  if (remaining > 0 || paid <= 0) {
-    return '<p class="view-paid">Mancano ' + esc(fmtMoney(remaining)) + (paid > 0 ? ', già pagati ' + esc(fmtMoney(paid)) : '') + '</p>';
+  const elsewhere = quotePaidElsewhere(quote);
+  if (remaining > 0 || paid + elsewhere <= 0) {
+    return '<p class="view-paid">Mancano ' + esc(fmtMoney(remaining)) + (paid > 0 ? ', già pagati ' + esc(fmtMoney(paid)) : '') +
+      (elsewhere > 0 ? ', ' + esc(fmtMoney(elsewhere)) + ' pagati su altri preventivi del lavoro' : '') + '</p>';
   }
   const last = normalizePayments(quote.payments).map((p) => String(p.date || '')).sort().pop();
   return '<p class="view-paid done">' + ICONS.check + 'Pagato tutto' + (last ? ' il ' + esc(fmtDate(last)) : '') + '</p>';
 }
 
+/* Un errore di tocco si corregge tornando indietro di un passaggio */
+const QUOTE_BACK = { Inviato: 'Bozza', Accettato: 'Inviato', Rifiutato: 'Inviato' };
+
 function fillQuoteCard(quote) {
   const lines = Array.isArray(quote.lines) ? quote.lines : [];
   const apartment = apartmentName(quote.apartment_id);
-  const job = quote.status === 'Accettato' ? jobFromQuote(quote.id) : null;
+  const job = jobFromQuote(quote.id);
   const top = viewCard('', '<div class="view-total-head"><span>Totale con IVA</span>' + statusBadge(quote.status) + '</div>' +
-    '<p class="view-total">' + esc(fmtMoney(quote.total)) + '</p>' + quotePaidLine(quote));
+    '<p class="view-total">' + esc(fmtMoney(quote.total)) + '</p>' + quotePaidLine(quote) +
+    (QUOTE_BACK[quote.status] ? viewButton('quote-back', quote.id, 'arrowLeft', 'Torna a “' + QUOTE_BACK[quote.status] + '”', 'small ghost') : ''));
   const body = viewCard('Cosa comprende', lines.map((line) => {
     const net = round2(Number(line.qty || 0) * Number(line.price || 0));
     const vat = Number(line.vat || 0);
@@ -57,23 +63,26 @@ function fillQuoteCard(quote) {
       fmtMoney(round2(net + round2(net * vat / 100))));
   }).join('')) +
     (apartment ? viewCard('Dove', '<p class="view-text">' + esc(apartment) + '</p>') : '') +
+    (job && quote.status !== 'Accettato' ? viewCard('Lavoro', viewButton('edit-job', job.id, 'briefcase', job.title, 'small ghost')) : '') +
     (quote.notes ? viewCard('Note per il cliente', '<p class="view-text">' + esc(quote.notes) + '</p>') : '');
-  const main = quote.status !== 'Accettato' ? ''
+  const main = quote.status === 'Bozza' ? viewButton('quote-send', quote.id, 'chat', 'Invia', 'primary')
+    : quote.status === 'Inviato' ? viewButton('quote-refuse', quote.id, 'x', 'Rifiutato', 'ghost') + viewButton('quote-accept', quote.id, 'check', 'Accettato', 'primary')
+    : quote.status !== 'Accettato' ? ''
     : (job ? viewButton('edit-job', job.id, 'briefcase', 'Apri il lavoro', 'primary')
-      : viewButton('create-job-from-quote', quote.id, 'briefcase', 'Crea il lavoro', 'primary'));
+      : viewButton('create-job-from-quote', quote.id, 'briefcase', 'Trasforma in lavoro', 'primary'));
   fillCard($('#quote-modal'), clientName(quote.client_id), 'Preventivo n. ' + (quote.number || '—') + ', ' + fmtDate(quote.date),
     top, body, viewButton('edit-card', 'quote-modal', 'pencil', 'Modifica', main ? 'ghost' : 'primary') + main);
 }
 
 /* ---------- Lavoro ---------- */
-function jobStep(cls, title, when, id) {
+function jobStep(cls, title, when, id, action = 'edit-intervention') {
   return '<li class="' + cls + '"><span class="step-dot">' + (cls === 'done' ? ICONS.check : '') + '</span>' +
-    (id ? '<button type="button" class="step-open" data-action="edit-intervention" data-id="' + esc(id) + '">' : '<span class="step-open">') +
+    (id ? '<button type="button" class="step-open" data-action="' + action + '" data-id="' + esc(id) + '">' : '<span class="step-open">') +
     '<span class="view-name">' + esc(title) + '</span> <span class="row-sub">' + esc(when) + '</span>' + (id ? '</button>' : '</span>') + '</li>';
 }
 
-function jobStepsHtml(job, quote, next) {
-  const steps = quote ? [jobStep(quote.status === 'Accettato' ? 'done' : '', 'Preventivo n. ' + (quote.number || '—'), quote.status.toLowerCase())] : [];
+function jobStepsHtml(job, next) {
+  const steps = jobQuotes(job.id).map((q) => jobStep(q.status === 'Accettato' ? 'done' : '', 'Preventivo n. ' + (q.number || '—'), fmtMoney(q.total) + ', ' + q.status.toLowerCase(), q.id, 'edit-quote'));
   interventionsForJob(job.id).forEach((i) => {
     const cls = i.status === 'Completato' ? 'done' : (next && next.id === i.id ? 'now' : '');
     const when = (interventionDiffDays(i.date) === 0 ? 'oggi' : fmtDate(i.date)) + (interventionHours(i) ? ', ' + interventionHours(i).replace('Tutto', 'tutto') : '') +
@@ -81,13 +90,23 @@ function jobStepsHtml(job, quote, next) {
     steps.push(jobStep(cls, i.title || 'Intervento', i.status === 'Annullato' ? 'da programmare' : when, i.id));
   });
   return (steps.length ? '<ol class="view-steps">' + steps.join('') + '</ol>' : '<p class="view-text">Nessun intervento programmato.</p>') +
-    viewButton('new-intervention', job.id, 'plus', 'Nuovo intervento', 'small ghost');
+    '<div class="step-tools">' + viewButton('new-intervention', job.id, 'plus', 'Nuovo intervento', 'small ghost') +
+    viewButton('new-quote-for-job', job.id, 'file', 'Nuovo preventivo', 'small ghost') + '</div>';
 }
 
 /* Il cliente del lavoro: nome e, se ha un telefono, Chiama e WhatsApp */
 function jobClientLine(job) {
-  const phone = clientPrimaryPhone(clientById(job.client_id));
-  return '<div class="client-line"><p><span class="row-sub">Cliente</span> <strong>' + esc(clientName(job.client_id)) + '</strong></p>' +
+  return personLine('Cliente', clientName(job.client_id), clientPrimaryPhone(clientById(job.client_id)));
+}
+
+/* Il referente sul posto, se c'è */
+function siteContactLine(apartment) {
+  if (!apartment || !(apartment.contact_name || apartment.contact_phone)) return '';
+  return personLine('Sul posto', apartment.contact_name || apartment.contact_phone, apartment.contact_phone);
+}
+
+function personLine(role, name, phone) {
+  return '<div class="client-line"><p><span class="row-sub">' + role + '</span> <strong>' + esc(name) + '</strong></p>' +
     (phone ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '" aria-label="Chiama">' + ICONS.phone + '</a>' +
       '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICONS.chat + '</a>' : '') + '</div>';
 }
@@ -98,7 +117,7 @@ function currentIntervention(jobId) {
 }
 
 function fillJobCard(job) {
-  const quote = job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
+  const quote = jobQuote(job.id);
   const next = currentIntervention(job.id);
   const materials = jobMaterialCost(job.id);
   const expenses = jobLinkedEntries(job.id, 'spesa');
@@ -106,19 +125,40 @@ function fillJobCard(job) {
   const apartment = apartmentById(job.apartment_id);
   const address = interventionAddress(job);
   const money = (quote && quote.status === 'Accettato'
-    ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteRemaining(quote))) : '') +
+    ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteDue(quote))) : '') +
+    (quotePaidElsewhere(quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(quote))) : '') +
     (quote && quote.status !== 'Accettato' && quotePaidTotal(quote) ? viewRow('Pagato sul preventivo', quote.status, fmtMoney(quotePaidTotal(quote))) : '') +
     (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
-  const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, quote, next)) +
+  const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +
+    (apartment ? viewCard(apartment.notes ? 'Come si entra' : 'Dove', (apartment.notes ? '<p class="view-text">' + esc(apartment.notes) + '</p>' : '') +
+      viewButton('edit-apartment', apartment.id, 'briefcase', 'Lavori in questo appartamento', 'small ghost')) : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
     viewCard('Foto', '<div id="job-gallery"></div>');
   fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address, apartmentInside(apartment)].filter(Boolean).join(', ') || 'Senza appartamento',
-    viewCard('', jobClientLine(job)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
+    viewCard('', jobClientLine(job) + siteContactLine(apartment)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')
       : viewButton('close-job', job.id, 'check', 'Chiudi lavoro', 'ghost')));
   openGallery(job.id);
+}
+
+/* ---------- Appartamento: come si entra e i suoi lavori ---------- */
+function openRow(action, id, title, sub) {
+  return '<button type="button" class="search-hit" data-action="' + action + '" data-id="' + esc(id) + '">' +
+    '<span class="view-name">' + esc(title) + '</span> <span class="row-sub">' + esc(sub) + '</span></button>';
+}
+
+function fillApartmentCard(apartment) {
+  const jobs = state.jobs.filter((j) => j.apartment_id === apartment.id);
+  const quotes = state.quotes.filter((q) => q.apartment_id === apartment.id && !q.job_id);
+  const name = apartmentName(apartment.id);
+  const body = (apartment.notes ? viewCard('Come si entra', '<p class="view-text">' + esc(apartment.notes) + '</p>') : '') +
+    viewCard('Lavori', jobs.map((j) => openRow('edit-job', j.id, j.title || 'Lavoro', jobStatus(j))).join('') || '<p class="view-text">Nessun lavoro qui.</p>') +
+    (quotes.length ? viewCard('Preventivi senza lavoro', quotes.map((q) => openRow('edit-quote', q.id, 'N. ' + (q.number || '—'), fmtMoney(q.total) + ', ' + q.status.toLowerCase())).join('')) : '');
+  fillCard($('#apartment-modal'), name, [apartment.kind === 'appartamento' ? '' : APARTMENT_KINDS[apartment.kind],
+    name === apartment.address ? '' : apartment.address, apartment.city, apartment.postal_code, apartmentInside(apartment)].filter(Boolean).join(', '),
+    viewCard('', jobClientLine(apartment) + siteContactLine(apartment)), body, viewButton('edit-card', 'apartment-modal', 'pencil', 'Modifica', 'primary'));
 }
 
 /* ---------- Passaggio fra scheda e modulo ---------- */
@@ -126,6 +166,7 @@ function openAsCard(modalId, record) {
   $('#' + modalId + ' form').classList.toggle('reading', !!record);
   if (!record) return;
   if (modalId === 'quote-modal') fillQuoteCard(record);
+  else if (modalId === 'apartment-modal') fillApartmentCard(record);
   else fillJobCard(record);
 }
 
@@ -133,7 +174,7 @@ function editCard(modalId) {
   const modal = document.getElementById(modalId);
   modal.querySelector('form').classList.remove('reading');
   modal.querySelector('.modal-head h2').textContent = modalId === 'quote-modal'
-    ? 'Preventivo n. ' + ($('#quote-number').value || '—') : 'Modifica lavoro';
+    ? 'Preventivo n. ' + ($('#quote-number').value || '—') : (modalId === 'job-modal' ? 'Modifica lavoro' : 'Modifica appartamento');
   modal.querySelector('.modal').scrollTop = 0;
 }
 
@@ -142,7 +183,8 @@ function editCard(modalId) {
    altrimenti Modifica partirebbe dai dati vecchi e Salva li riscriverebbe. Un
    modulo già in modifica non si tocca. */
 function refreshOpenCards() {
-  [['quote-modal', '#quote-id', state.quotes, fillQuoteModal], ['job-modal', '#job-id', state.jobs, fillJobModal]]
+  [['quote-modal', '#quote-id', state.quotes, fillQuoteModal], ['job-modal', '#job-id', state.jobs, fillJobModal],
+    ['apartment-modal', '#apartment-id', state.apartments, fillApartmentModal]]
     .forEach(([modalId, idField, rows, fill]) => {
       const modal = document.getElementById(modalId);
       if (modal.hidden) return;
@@ -169,8 +211,7 @@ function searchGroup(title, rows, action, label) {
   if (!rows.length) return '';
   return '<h3>' + esc(title) + '</h3>' + rows.slice(0, SEARCH_MAX).map((r) => {
     const [name, sub] = label(r);
-    return '<button type="button" class="search-hit" data-action="' + action + '" data-id="' + esc(r.id) + '">' +
-      '<span class="view-name">' + esc(name) + '</span> <span class="row-sub">' + esc(sub) + '</span></button>';
+    return openRow(action, r.id, name, sub);
   }).join('') + (rows.length > SEARCH_MAX ? '<p class="row-sub">E altri ' + (rows.length - SEARCH_MAX) + ': scrivi qualche lettera in più.</p>' : '');
 }
 
@@ -178,12 +219,14 @@ function renderSearch() {
   const query = normalizeText($('#search-text').value);
   const box = $('#search-results');
   if (!query) {
-    box.innerHTML = '<p class="view-text">Scrivi un nome, un numero di preventivo, un telefono o un lavoro.</p>';
+    box.innerHTML = '<p class="view-text">Scrivi un nome, un indirizzo, un numero di preventivo, un telefono o un lavoro.</p>';
     return;
   }
   const has = (parts) => normalizeText(parts.join(' ')).includes(query);
   const html = searchGroup('Clienti', state.clients.filter((c) => has([c.name, c.email, c.address].concat(clientPhones(c)))),
     'open-client', (c) => [c.name, clientPrimaryPhone(c) || c.address || '']) +
+    searchGroup('Appartamenti', state.apartments.filter((a) => has([apartmentText(a), a.contact_name, a.contact_phone])),
+      'edit-apartment', (a) => [apartmentName(a.id), clientName(a.client_id)]) +
     searchGroup('Preventivi', state.quotes.filter((q) => has([q.number, clientName(q.client_id), q.notes]
       .concat((Array.isArray(q.lines) ? q.lines : []).map((l) => l.description)))),
     'edit-quote', (q) => [clientName(q.client_id), 'N. ' + (q.number || '—') + ', ' + fmtMoney(q.total) + ', ' + q.status]) +

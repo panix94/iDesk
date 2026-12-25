@@ -109,7 +109,10 @@ function mapHref(address) {
 /* Riquadro scuro in cima a Oggi. */
 function todayNowHtml(i) {
   const { job, address, where } = interventionPlace(i);
-  const phone = clientPrimaryPhone(job ? clientById(job.client_id) : null);
+  /* Chi è sul posto, se c'è, altrimenti il cliente */
+  const site = job ? apartmentById(job.apartment_id) : null;
+  const onSite = !!(site && site.contact_phone);
+  const phone = onSite ? site.contact_phone : clientPrimaryPhone(job ? clientById(job.client_id) : null);
   const started = interventionPhase(i) === 'In corso';
   const start = interventionStart(i);
   const end = hourText(i.end_time);
@@ -122,7 +125,7 @@ function todayNowHtml(i) {
     '<p class="where">' + esc(where + (i.assigned_to ? ' · Assegnato a ' + i.assigned_to : '')) + '</p>' +
     '<div class="acts">' +
       (address ? '<a class="btn on-dark" href="' + esc(mapHref(address)) + '" target="_blank" rel="noopener">' + ICONS.route + ' Portami lì</a>' : '') +
-      (phone ? '<a class="btn on-dark" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' : '') +
+      (phone ? '<a class="btn on-dark" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama' + (onSite && site.contact_name ? ' ' + esc(site.contact_name) : '') + '</a>' : '') +
       (started ? '<button type="button" class="btn primary" data-action="edit-intervention" data-id="' + esc(i.id) + '">' + ICONS.check + ' Com’è andata?</button>' : '') +
     '</div></li></ul>';
 }
@@ -188,7 +191,7 @@ function renderTodayMoney() {
   const spent = round2(monthRows.filter((r) => r.kind === 'spesa').reduce((sum, r) => sum + r.amount, 0));
   const accepted = state.quotes.filter((q) => q.status === 'Accettato');
   const acceptedTotal = round2(accepted.reduce((sum, q) => sum + Number(q.total || 0), 0));
-  const missing = round2(accepted.reduce((sum, q) => sum + quoteRemaining(q), 0));
+  const missing = round2(accepted.reduce((sum, q) => sum + quoteDue(q), 0));
   const acceptedPaid = round2(acceptedTotal - missing);
   let percent = acceptedTotal > 0 ? Math.round((acceptedPaid / acceptedTotal) * 100) : 0;
   if (missing > 0) percent = Math.min(percent, 99); // 100% solo se è pagato tutto

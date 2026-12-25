@@ -162,7 +162,7 @@ async function loadAndRender() {
 /* ---------- Uscire ---------- */
 async function logout() {
   /* Le foto in coda stanno solo in questa pagina: uscendo si perdono */
-  const waiting = photoQueue.length;
+  const waiting = waitingPhotos();
   const ok = await askConfirm({
     title: waiting ? 'Uscire senza queste foto?' : 'Vuoi uscire?',
     message: waiting
@@ -331,7 +331,7 @@ function buildBackupJson(profile, data) {
   const asArray = (value) => (Array.isArray(value) ? value : []);
   return {
     app: 'iDesk',
-    version: 2,
+    version: 3,
     exported_at: new Date().toISOString(),
     profile: profile || emptyBusinessProfile(),
     clients: asArray(data && data.clients),
@@ -515,6 +515,55 @@ async function importBackupData(data) {
   counts.apartments = await insertAll('apartments', apartments.filter((a) => clientMap.has(a.client_id)),
     (a) => ({ ...a, client_id: clientMap.get(a.client_id) }), apartmentMap);
 
+  /* Un lavoro ha sempre cliente e appartamento: nei backup vecchi potevano
+     mancare. Si prendono dal preventivo del lavoro; se non ci sono nemmeno lì
+     se ne crea uno «Da completare» per cliente */
+  const homes = new Map();
+  const quoteOf = (j) => quotes.find((q) => j.quote_id && q.id === j.quote_id) || {};
+  const ownerOf = (id) => (apartments.find((a) => a.id === id && apartmentMap.has(id)) || {}).client_id;
+  const homeKey = (j) => [j.client_id, quoteOf(j).client_id, ownerOf(quoteOf(j).apartment_id)].find((id) => clientMap.has(id)) || '';
+  const placeOf = (j) => {
+    if (apartmentMap.has(j.apartment_id)) return apartmentMap.get(j.apartment_id);
+    const other = quoteOf(j).apartment_id;
+    return apartmentMap.has(other) && ownerOf(other) === homeKey(j) ? apartmentMap.get(other) : null;
+  };
+  for (const job of jobs.filter((j) => !placeOf(j))) {
+    const key = homeKey(job);
+    if (homes.has(key)) continue;
+    const mark = { is_sample: jobs.every((j) => placeOf(j) || homeKey(j) !== key || j.is_sample === true) };
+    const owner = clientMap.get(key) || (await Store.insertRecords('clients', [{ name: 'Cliente da completare', phones: [], ...mark }]))[0];
+    homes.set(key, (await Store.insertRecords('apartments', [{ client_id: owner, label: 'Da completare', ...mark }]))[0]);
+  }
+
+  counts.jobs = await insertAll('jobs', jobs, (j) => ({
+    apartment_id: placeOf(j) || homes.get(homeKey(j)),
+    work_date: String(j.work_date || '').slice(0, 10) || null,
+    title: String(j.title || '').trim() || 'Lavoro importato',
+    status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
+    notes: String(j.notes || '')
+  }), jobMap);
+
+  /* Dalla versione 3 il lavoro è scritto nel preventivo, prima era il contrario.
+     Cliente uguale a quello del lavoro (altrimenti il preventivo resta da solo),
+     un solo accettato per lavoro. Fra due lavori vale il più vecchio, come nella
+     migrazione. */
+  const jobOwner = new Map(state.jobs.map((j) => [j.id, j.client_id]));
+  const sameClient = (jobId, q) => !clientMap.has(q.client_id) || jobOwner.get(jobId) === clientMap.get(q.client_id);
+  const oldLinks = new Map();
+  jobs.slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach((j) => {
+    if (j.quote_id && !oldLinks.has(j.quote_id) && sameClient(jobMap.get(j.id), quoteOf(j))) oldLinks.set(j.quote_id, j.id);
+  });
+  const accepted = new Set();
+  /* Un numero già usato prende una parte finale: 2026-004 (2) */
+  const numbers = new Set(state.quotes.filter((q) => !q.is_sample).map((q) => q.number));
+  const freeNumber = (q) => {
+    const number = String(q.number || '').trim();
+    if (!number || q.is_sample === true) return number;
+    let free = number;
+    for (let n = 2; numbers.has(free); n += 1) free = number + ' (' + n + ')';
+    numbers.add(free);
+    return free;
+  };
   counts.quotes = await insertAll('quotes', quotes, (q) => {
     const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
       description: String(l.description || '').trim(),
@@ -523,10 +572,17 @@ async function importBackupData(data) {
       vat: Math.min(100, Math.max(0, Number(l.vat) || 0))
     })).filter((l) => l.description || l.qty > 0 || l.price > 0);
     const totals = calculateTotals(lines);
+    let jobId = jobMap.get(q.job_id) || jobMap.get(oldLinks.get(q.id)) || null;
+    if (jobId && !sameClient(jobId, q)) jobId = null;
+    if (jobId && q.status === 'Accettato') {
+      if (accepted.has(jobId)) jobId = null;
+      else accepted.add(jobId);
+    }
     return {
-      client_id: clientMap.get(q.client_id) || null,
+      job_id: jobId,
+      client_id: jobOwner.get(jobId) || clientMap.get(q.client_id) || null,
       apartment_id: apartmentMap.get(q.apartment_id) || null,
-      number: String(q.number || '').trim(),
+      number: freeNumber(q),
       date: String(q.date || '').slice(0, 10) || todayISO(),
       status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
       lines,
@@ -537,16 +593,6 @@ async function importBackupData(data) {
       notes: String(q.notes || '').trim()
     };
   }, quoteMap);
-
-  counts.jobs = await insertAll('jobs', jobs, (j) => ({
-    client_id: clientMap.get(j.client_id) || null,
-    apartment_id: apartmentMap.get(j.apartment_id) || null,
-    quote_id: quoteMap.get(j.quote_id) || null,
-    work_date: String(j.work_date || '').slice(0, 10) || null,
-    title: String(j.title || '').trim() || 'Lavoro importato',
-    status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
-    notes: String(j.notes || '')
-  }), jobMap);
 
   counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
     (i) => ({ ...i, job_id: jobMap.get(i.job_id) }), interventionMap);
@@ -910,12 +956,12 @@ function watchUpdates(registration) {
   /* Ricaricare a metà di un salvataggio o di un modulo perderebbe dati:
      in quel caso l'avviso resta e si preme di nuovo dopo. */
   const reload = () => {
-    if (!Store.isWriting() && !photoQueue.length && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
+    if (!Store.isWriting() && !waitingPhotos() && !businessUnsaved() && !$$('.modal-backdrop').some((m) => !m.hidden)) { location.reload(); return; }
     button.disabled = false;
   };
   button.addEventListener('click', () => {
     if (Store.isWriting()) { toast('Sto ancora salvando: premi Aggiorna tra un momento.', 'info'); return; }
-    if (photoQueue.length) { toast('Ci sono foto non ancora caricate: apri il lavoro e aspetta o tocca Riprova, poi premi Aggiorna.', 'info'); return; }
+    if (waitingPhotos()) { toast('Ci sono foto non ancora caricate: apri il lavoro e aspetta o tocca Riprova, poi premi Aggiorna.', 'info'); return; }
     if (businessUnsaved()) { toast('Prima salva i dati dell’attività, poi premi Aggiorna.', 'info'); return; }
     button.disabled = true;
     /* Già partita da un'altra finestra: basta ricaricare */

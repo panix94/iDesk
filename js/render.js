@@ -294,10 +294,14 @@ function quoteSendHref(quote) {
       business ? 'A presto,\n' + business : 'A presto!').join('\n'));
 }
 
+function quotePrefix() {
+  return String((state.profile && state.profile.quotePrefix) || '').trim().slice(0, 40);
+}
+
+/* Il numero da mostrare nel modulo. Quello vero arriva dal database quando si
+   salva (Store.nextQuoteNumber) e di solito è lo stesso. */
 function nextQuoteNumber() {
-  const prefix = (state.profile && state.profile.quotePrefix)
-    ? String(state.profile.quotePrefix).trim()
-    : '';
+  const prefix = quotePrefix();
   const year = new Date().getFullYear();
   let max = 0;
 
@@ -306,7 +310,7 @@ function nextQuoteNumber() {
     : state.quotes;
 
   candidates.forEach((q) => {
-    const m = String(q.number || '').match(/(\d+)\s*$/);
+    const m = String(q.number || '').slice(prefix.length).match(/(\d{1,9})\s*$/);
     if (m) max = Math.max(max, parseInt(m[1], 10));
   });
 
@@ -772,7 +776,7 @@ function clientLinkParts(clientId, withState, withJob = quotesWithJob()) {
 }
 
 function quotesWithJob() {
-  return new Set(state.jobs.map((j) => j.quote_id).filter(Boolean));
+  return new Set(state.quotes.filter((q) => q.job_id).map((q) => q.id));
 }
 
 /* Una riga della rubrica: toccandola si apre (o richiude) il riquadro
@@ -932,11 +936,13 @@ function renderClientDetail() {
   const apartmentRows = apartments.length
     ? apartments.map((a) => {
       const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
-      const subParts = [a.address, a.city, a.postal_code, apartmentInside(a)].filter(Boolean).join(', ');
+      const subParts = [a.kind === 'appartamento' ? '' : APARTMENT_KINDS[a.kind], a.address, a.city, a.postal_code, apartmentInside(a)].filter(Boolean).join(', ');
+      const contact = [a.contact_name, a.contact_phone].filter(Boolean).join(', ');
       return '<div class="apt-row row-open">' +
         '<div>' +
           rowTitle(titleLine, 'edit-apartment', a.id) +
           (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
+          (contact ? '<p class="muted">Sul posto: ' + esc(contact) + '</p>' : '') +
           (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
         '</div>' +
         ROW_GO +
@@ -1071,8 +1077,8 @@ function renderQuotes() {
 
   list.innerHTML = filtered.map((q) => {
     const righe = Array.isArray(q.lines) ? q.lines.length : 0;
-    const paid = quotePaidTotal(q);
-    const remaining = quoteRemaining(q);
+    const paid = quotePaidTotal(q) + quotePaidElsewhere(q);
+    const remaining = quoteDue(q);
     const accepted = q.status === 'Accettato';
     const apartment = apartmentName(q.apartment_id);
     return '<article class="quote-card row-open">' +
@@ -1147,7 +1153,7 @@ function renderJobs() {
   }
 
   list.innerHTML = filtered.map((j) => {
-    const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
+    const linkedQuote = jobQuote(j.id);
     const matCost = jobMaterialCost(j.id);
     const linkedExp = jobLinkedEntries(j.id, 'spesa');
     const moneyLine = [

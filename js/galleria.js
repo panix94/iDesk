@@ -131,14 +131,19 @@ function dropFailedPhotos(jobId) {
   renderGallery();
 }
 
+/* Uscendo dall'account o eliminando il lavoro la sua coda finisce */
+function waitingPhotos() {
+  photoQueue = photoQueue.filter((p) => state.user && p.userId === state.user.id && state.jobs.some((j) => j.id === p.jobId));
+  return photoQueue.length;
+}
+
 async function runPhotoQueue() {
   if (photoQueueRunning) { renderGallery(); return; }
   photoQueueRunning = true;
   const added = new Map();
   try {
     for (;;) {
-      /* Uscendo dall'account o eliminando il lavoro la sua coda finisce */
-      photoQueue = photoQueue.filter((p) => state.user && p.userId === state.user.id && state.jobs.some((j) => j.id === p.jobId));
+      waitingPhotos();
       const item = photoQueue.find((p) => !p.failed);
       if (!item) break;
       renderGallery();
@@ -420,6 +425,6 @@ function bindGallery() {
   });
   /* Chiudendo iDesk adesso le foto in coda si perderebbero */
   window.addEventListener('beforeunload', (event) => {
-    if (photoQueue.length) event.preventDefault();
+    if (waitingPhotos()) event.preventDefault();
   });
 }

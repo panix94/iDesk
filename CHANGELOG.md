@@ -22,6 +22,16 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Un nuovo cliente può avere subito il suo indirizzo come appartamento.
 - **Piano e interno** dell'appartamento, facoltativi: si leggono sul lavoro, in Oggi, in
   Agenda e sul preventivo stampato.
+- **Scheda dell'appartamento**: come si entra, chi chiamare, i suoi lavori, "Nuovo lavoro".
+  "Cerca" trova anche gli appartamenti e i referenti.
+- **Numeri dei preventivi mai doppi**, nemmeno da due dispositivi: li dà il database.
+- **Quanto manca da incassare** tiene conto degli acconti su altri preventivi dello stesso lavoro.
+- **Più preventivi per lavoro**: "Nuovo preventivo" e "Variante" dalla scheda, uno solo accettato.
+  "Trasforma in lavoro" crea il lavoro una volta sola. Backup versione 3 (i vecchi si importano ancora).
+- **Stato del preventivo a passaggi**: Invia, Accettato o Rifiutato, e "Torna a…" se si sbaglia.
+  Tolta la tendina dello stato.
+- **Tipo e referente sul posto** dell'appartamento: chi apre si chiama dalla scheda del lavoro
+  e da Oggi; le note di accesso si leggono nel lavoro.
 - **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
 - **Archivio privato di foto e documenti** (passi 0.7a e 0.7b): database e funzioni sono
   pronti, anche nel backup. Nell'app non si vede ancora niente.
