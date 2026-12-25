@@ -34,6 +34,9 @@ create table if not exists public.apartments (
   postal_code text default '',
   floor text not null default '',
   unit text not null default '',
+  kind text not null default 'appartamento',
+  contact_name text not null default '',
+  contact_phone text not null default '',
   lat numeric(10,7),
   lng numeric(10,7),
   verified boolean not null default false,
@@ -42,7 +45,9 @@ create table if not exists public.apartments (
   is_sample boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint apartments_floor_unit_check check (char_length(floor) <= 20 and char_length(unit) <= 20)
+  constraint apartments_floor_unit_check check (char_length(floor) <= 20 and char_length(unit) <= 20),
+  constraint apartments_kind_check check (kind in ('appartamento', 'negozio', 'ufficio', 'struttura', 'altro')),
+  constraint apartments_contact_check check (char_length(contact_name) <= 120 and char_length(contact_phone) <= 40)
 );
 
 -- ------------------------------------------------------------

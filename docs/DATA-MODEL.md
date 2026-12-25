@@ -57,10 +57,12 @@ il 15 dicembre 2026 (migrazione
 | `city` | `text` | default `''` | Città |
 | `postal_code` | `text` | default `''` | CAP |
 | `floor` / `unit` | `text` | NOT NULL, default `''`, al massimo 20 caratteri | Piano e interno, facoltativi. Non vanno nel link della mappa |
+| `kind` | `text` | NOT NULL, default `'appartamento'` | `appartamento`, `negozio`, `ufficio`, `struttura` o `altro` |
+| `contact_name` / `contact_phone` | `text` | NOT NULL, default `''`, al massimo 120 e 40 caratteri | Referente sul posto, facoltativo |
 | `lat` / `lng` | `numeric(10,7)` | NULL | Coordinate se trovato online |
 | `verified` | `boolean` | NOT NULL, default `false` | Non più usato dall'app: sempre `false` dal 25 dicembre 2026 |
 | `source` | `text` | default `''` | `online` oppure `manual` |
-| `notes` | `text` | default `''` | Note libere |
+| `notes` | `text` | default `''` | Come si entra (citofono, chiavi, parcheggio) e altre note |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |

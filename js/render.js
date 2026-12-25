@@ -932,11 +932,13 @@ function renderClientDetail() {
   const apartmentRows = apartments.length
     ? apartments.map((a) => {
       const titleLine = (a.label || '').trim() || a.address || 'Appartamento';
-      const subParts = [a.address, a.city, a.postal_code, apartmentInside(a)].filter(Boolean).join(', ');
+      const subParts = [a.kind === 'appartamento' ? '' : APARTMENT_KINDS[a.kind], a.address, a.city, a.postal_code, apartmentInside(a)].filter(Boolean).join(', ');
+      const contact = [a.contact_name, a.contact_phone].filter(Boolean).join(', ');
       return '<div class="apt-row row-open">' +
         '<div>' +
           rowTitle(titleLine, 'edit-apartment', a.id) +
           (subParts && subParts !== titleLine ? '<p class="muted">' + esc(subParts) + '</p>' : '') +
+          (contact ? '<p class="muted">Sul posto: ' + esc(contact) + '</p>' : '') +
           (a.notes ? '<p class="muted">' + esc(a.notes) + '</p>' : '') +
         '</div>' +
         ROW_GO +

@@ -3265,6 +3265,18 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Tipo e referente dell'appartamento (1.1)
+
+**Obiettivo:** passo 1.1 del piano, primo della Fase 1, sul ramo `feat/1-struttura`.
+
+**Fatto:** `apartments` ha `kind`, `contact_name` e `contact_phone` (migrazione `20261225120000`, non ancora applicata). Nel modulo ci sono tipo e referente; nella scheda del lavoro «Sul posto» con chiamata e WhatsApp e «Come si entra»; in Oggi «Chiama» usa il telefono del referente, se c'è, e ne dice il nome.
+
+**Scelte:** le «note di accesso» sono le note che c'erano già, con un'etichetta più chiara: nessuna colonna doppia. Nell'app resta la parola «appartamento», usata dall'utente nelle ultime richieste; «immobile», come scrive il piano, è fra le domande per lui.
+
+**Test:** smoke locale 211/211, parte cloud saltata. Migrazione provata due volte di fila su un PostgreSQL locale. Schermate guardate a 360, 390 e 1366 px, solo Metro; dopo le foto è cambiato solo lo spazio fra le righe Cliente e Sul posto.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

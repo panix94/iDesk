@@ -112,3 +112,4 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261225100000_archivio_file.sql`](20261225100000_archivio_file.sql) | Archivio privato `idesk-files` e tabella `media` (foto e documenti) |
 | [`20261225100100_archivio_file_permessi.sql`](20261225100100_archivio_file_permessi.sql) | `media`: permessi espliciti e percorsi senza `..` |
 | [`20261225110000_interno_piano.sql`](20261225110000_interno_piano.sql) | `apartments`: `floor` (piano) e `unit` (interno), facoltativi |
+| [`20261225120000_tipo_referente.sql`](20261225120000_tipo_referente.sql) | `apartments`: `kind` (tipo), `contact_name` e `contact_phone` (referente sul posto) |

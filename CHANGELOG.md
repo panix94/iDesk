@@ -22,6 +22,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - Un nuovo cliente può avere subito il suo indirizzo come appartamento.
 - **Piano e interno** dell'appartamento, facoltativi: si leggono sul lavoro, in Oggi, in
   Agenda e sul preventivo stampato.
+- **Tipo e referente sul posto** dell'appartamento: chi apre si chiama dalla scheda del lavoro
+  e da Oggi; le note di accesso si leggono nel lavoro.
 - **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
 - **Archivio privato di foto e documenti** (passi 0.7a e 0.7b): database e funzioni sono
   pronti, anche nel backup. Nell'app non si vede ancora niente.

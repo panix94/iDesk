@@ -1284,6 +1284,9 @@ function openApartmentModal(apartment, presetClientId) {
   openAddress('apt', apartment ? { ...splitRoad(apartment.address), city: apartment.city, postal: apartment.postal_code } : {});
   $('#apt-floor').value = apartment ? (apartment.floor || '') : '';
   $('#apt-unit').value = apartment ? (apartment.unit || '') : '';
+  $('#apt-kind').value = apartment ? apartment.kind : 'appartamento';
+  $('#apt-contact').value = apartment ? apartment.contact_name : '';
+  $('#apt-contact-phone').value = apartment ? apartment.contact_phone : '';
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
   setModalTools('apartment-modal', apartment ? apartment.id : '', []);
@@ -1304,6 +1307,9 @@ async function handleApartmentSubmit(event) {
       : { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('apt') ? 'online' : 'manual' }),
     floor: $('#apt-floor').value,
     unit: $('#apt-unit').value,
+    kind: $('#apt-kind').value,
+    contact_name: $('#apt-contact').value,
+    contact_phone: $('#apt-contact-phone').value,
     notes: $('#apt-notes').value
   };
 

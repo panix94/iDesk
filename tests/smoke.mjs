@@ -3860,6 +3860,52 @@ async function run() {
   check('Piano e interno: facoltativi, salvati, visibili e fuori dal link della mappa',
     Object.values(insideFields).every((v) => v === true), JSON.stringify(insideFields));
 
+  // Passo 1.1: tipo, referente sul posto e note di accesso
+  const siteFields = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const id = state.apartments[0].id;
+    const row = () => state.apartments.find((a) => a.id === id);
+    const before = row();
+    const out = { empty: before.kind === 'appartamento' && before.contact_name === '' && before.contact_phone === '' };
+    const save = async (kind, name, phone, notes) => {
+      openApartmentModal(row());
+      q('#apt-kind').value = kind;
+      q('#apt-contact').value = name;
+      q('#apt-contact-phone').value = phone;
+      q('#apt-notes').value = notes;
+      q('#apartment-form').requestSubmit();
+      await wait(500);
+    };
+    await save('negozio', ' Tosi <b>x</b> ', '333 111 2222', 'Citofono <i>9</i>');
+    await Store.loadAll();
+    out.saved = row().kind === 'negozio' && row().contact_name === 'Tosi <b>x</b>' && row().contact_phone === '333 111 2222' && row().address === before.address;
+    openApartmentModal(row());
+    out.again = q('#apt-kind').value === 'negozio' && q('#apt-contact').value === 'Tosi <b>x</b>' && q('#apt-contact-phone').value === '333 111 2222';
+    openApartmentModal(null, row().client_id);
+    out.fresh = q('#apt-kind').value === 'appartamento' && q('#apt-contact').value === '';
+    closeModal(q('#apartment-modal'));
+    const card = q('#view-client-detail .apt-row');
+    out.client = card.textContent.includes('Negozio, ') && card.textContent.includes('Sul posto: Tosi <b>x</b>, 333 111 2222') && !card.querySelector('b');
+    const keep = [state.jobs, state.interventions];
+    state.jobs = [{ id: 'sx', title: 'L', client_id: row().client_id, apartment_id: id, status: 'Da iniziare' }];
+    openJobModal(state.jobs[0]);
+    const lines = [...document.querySelectorAll('#job-modal .client-line')].filter((el) => el.textContent.includes('Sul posto'));
+    out.job = lines.length === 1 && lines[0].querySelector('a').getAttribute('href') === phoneHref('333 111 2222') && !lines[0].querySelector('b') &&
+      q('#job-modal').textContent.includes('Come si entra') && q('#job-modal').textContent.includes('Citofono <i>9</i>');
+    closeModal(q('#job-modal'));
+    const now = todayNowHtml({ id: 'v', job_id: 'sx', title: 'V', date: todayISO(), all_day: true, status: 'Programmato' });
+    out.today = now.includes(phoneHref('333 111 2222')) && now.includes('Chiama Tosi &lt;b&gt;');
+    const built = ROW_BUILDERS.apartments({ kind: 'castello', contact_name: 'y'.repeat(200) });
+    out.file = built.kind === 'appartamento' && built.contact_name.length === 120 && built.contact_phone === '';
+    [state.jobs, state.interventions] = keep;
+    await save('appartamento', '', '', before.notes);
+    out.cleared = row().contact_name === '' && !q('#view-client-detail .apt-row').textContent.includes('Sul posto');
+    return out;
+  })()`);
+  check('Appartamento: tipo, referente sul posto e note di accesso, salvati e visibili dove servono',
+    Object.values(siteFields).every((v) => v === true), JSON.stringify(siteFields));
+
   // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
   const jobCard = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));

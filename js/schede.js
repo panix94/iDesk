@@ -86,8 +86,17 @@ function jobStepsHtml(job, quote, next) {
 
 /* Il cliente del lavoro: nome e, se ha un telefono, Chiama e WhatsApp */
 function jobClientLine(job) {
-  const phone = clientPrimaryPhone(clientById(job.client_id));
-  return '<div class="client-line"><p><span class="row-sub">Cliente</span> <strong>' + esc(clientName(job.client_id)) + '</strong></p>' +
+  return personLine('Cliente', clientName(job.client_id), clientPrimaryPhone(clientById(job.client_id)));
+}
+
+/* Il referente sul posto, se c'è */
+function siteContactLine(apartment) {
+  if (!apartment || !(apartment.contact_name || apartment.contact_phone)) return '';
+  return personLine('Sul posto', apartment.contact_name || apartment.contact_phone, apartment.contact_phone);
+}
+
+function personLine(role, name, phone) {
+  return '<div class="client-line"><p><span class="row-sub">' + role + '</span> <strong>' + esc(name) + '</strong></p>' +
     (phone ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '" aria-label="Chiama">' + ICONS.phone + '</a>' +
       '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICONS.chat + '</a>' : '') + '</div>';
 }
@@ -112,10 +121,11 @@ function fillJobCard(job) {
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
   const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, quote, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +
+    (apartment && apartment.notes ? viewCard('Come si entra', '<p class="view-text">' + esc(apartment.notes) + '</p>') : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
     viewCard('Foto', '<div id="job-gallery"></div>');
   fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address, apartmentInside(apartment)].filter(Boolean).join(', ') || 'Senza appartamento',
-    viewCard('', jobClientLine(job)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
+    viewCard('', jobClientLine(job) + siteContactLine(apartment)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')
       : viewButton('close-job', job.id, 'check', 'Chiudi lavoro', 'ghost')));
   openGallery(job.id);

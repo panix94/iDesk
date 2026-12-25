@@ -465,6 +465,8 @@ function apartmentInside(apartment) {
   ].filter(Boolean).join(', ');
 }
 
+const APARTMENT_KINDS = { appartamento: 'Appartamento', negozio: 'Negozio', ufficio: 'Ufficio', struttura: 'Struttura', altro: 'Altro' };
+
 function apartmentName(id) {
   const apartment = apartmentById(id);
   if (!apartment) return '';

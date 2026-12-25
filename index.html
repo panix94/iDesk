@@ -1282,12 +1282,32 @@
           </div>
         </div>
         <div class="field">
+          <label for="apt-kind">Tipo</label>
+          <select id="apt-kind">
+            <option value="appartamento">Appartamento</option>
+            <option value="negozio">Negozio</option>
+            <option value="ufficio">Ufficio</option>
+            <option value="struttura">Struttura (hotel, condominio…)</option>
+            <option value="altro">Altro</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="apt-label">Etichetta appartamento</label>
           <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
         </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="apt-contact">Referente sul posto</label>
+            <input id="apt-contact" type="text" maxlength="120" placeholder="Es. custode, inquilino" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="apt-contact-phone">Telefono del referente</label>
+            <input id="apt-contact-phone" type="tel" maxlength="40" placeholder="Es. 333 123 4567" autocomplete="off">
+          </div>
+        </div>
         <div class="field">
-          <label for="apt-notes">Note</label>
-          <textarea id="apt-notes" rows="3" placeholder="Es. citofono Rossi, chiave dal portinaio…"></textarea>
+          <label for="apt-notes">Note di accesso</label>
+          <textarea id="apt-notes" rows="3" placeholder="Es. citofono Rossi, chiavi dal portinaio, dove parcheggiare…"></textarea>
         </div>
         <button type="button" class="btn ghost danger modal-delete" data-action="delete-apartment" hidden><span data-icon="trash"></span> Elimina appartamento</button>
         <div class="modal-actions">
