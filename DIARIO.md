@@ -3413,6 +3413,20 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Acquisti nell'app (4.1-4.4)
+
+**Obiettivo:** schermata Acquisti, ricevuta con più righe e magazzino contato dal database.
+
+**Fatto:** in Soldi c'è «Nuovo acquisto» (anche dal «+») e il filtro «Acquisti»: fornitore, documento, pagamento, righe per magazzino, lavoro o attività, ricevute foto o PDF. L'acquisto entra una volta sola nel registro e nei costi del lavoro. Anche i movimenti di magazzino passano dal database (DT-10). Backup e importazione comprendono gli acquisti.
+
+**Scelte:** nel lavoro il costo di un acquisto è IVA compresa. Se la rete cade dopo il salvataggio, riprovando si corregge lo stesso acquisto.
+
+**Controlli cambiati:** la giacenza ora la conta il database, quindi un materiale cambiato altrove non blocca più il movimento; il caricamento iniziale legge 12 tabelle invece di 10.
+
+**Test:** smoke locale 217/218 prima di aggiornare il numero delle tabelle; il giro completo si ripete con il passo dopo. Parte cloud scritta ma non eseguita: vuole la migrazione. Foto guardate a 360 e 1366 px, solo Metro.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

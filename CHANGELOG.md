@@ -7,6 +7,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Acquisti** con più righe (magazzino, lavoro, attività), totali con IVA e ricevuta in foto o PDF.
 - **Foto del lavoro**: più foto insieme anche dalla fotocamera, "Riprova" se cade la rete,
   prima/durante/dopo, didascalia, schermo intero e condivisione. Stanno nell'archivio
   privato, senza più il limite di 6. Eliminando un lavoro si eliminano anche le sue foto.

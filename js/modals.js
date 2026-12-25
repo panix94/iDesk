@@ -920,7 +920,11 @@ function refreshMovementDefaults() {
   if (supplierInput && !supplierInput.value) supplierInput.value = material.supplier || '';
 }
 
+/* Riprovando dopo un errore di rete il movimento resta lo stesso */
+let movementId = '';
+
 function openMovementModal(kind, materialId) {
+  movementId = uid();
   const title = $('#movement-modal-title');
   if (title) title.textContent = 'Movimento di magazzino';
   $('#movement-kind').value = (kind === 'uso' || kind === 'rettifica') ? kind : 'acquisto';
@@ -966,6 +970,7 @@ async function handleMovementSubmit(event) {
   const quantity = numVal($('#movement-quantity').value);
   const rawCost = $('#movement-cost').value.trim();
   const movement = {
+    id: movementId,
     material_id: materialId,
     job_id: jobId,
     kind,

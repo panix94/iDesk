@@ -631,7 +631,20 @@ function buildMoneyRows() {
     });
   });
 
-  state.materialMovements.filter((m) => m.kind === 'acquisto').forEach((m) => {
+  state.purchases.forEach((p) => {
+    const lines = purchaseLinesOf(p.id);
+    const jobs = [...new Set(lines.map((l) => l.job_id).filter(Boolean))];
+    rows.push({
+      key: 'bill-' + p.id, source: 'bill', id: p.id, kind: 'spesa',
+      amount: round2(Number(p.total || 0)), date: p.date, category: 'Acquisti',
+      description: 'Acquisto' + (p.supplier ? ' da ' + p.supplier : '') + (p.doc_number ? ' n. ' + p.doc_number : ''),
+      contact: lines.map((l) => l.description || (materialById(l.material_id) || {}).name).filter(Boolean).join(', '),
+      method: p.method, job_id: jobs.length === 1 ? jobs[0] : null, quote_id: null, notes: p.notes
+    });
+  });
+
+  /* Quelli arrivati da un acquisto sono già contati lì */
+  state.materialMovements.filter((m) => m.kind === 'acquisto' && !m.purchase_id).forEach((m) => {
     const material = materialById(m.material_id);
     const amount = round2(Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0));
     if (!(amount > 0)) return;
@@ -719,7 +732,7 @@ function renderMoney() {
 
   const query = normalizeText(state.moneySearch);
   const filtered = allRows.filter((r) => {
-    if (state.moneyKind !== 'all' && r.kind !== state.moneyKind) return false;
+    if (state.moneyKind === 'acquisti' ? r.source !== 'bill' : state.moneyKind !== 'all' && r.kind !== state.moneyKind) return false;
     if (state.moneyCategory !== 'all' && r.category !== state.moneyCategory) return false;
     if (!moneyPeriodMatch(r.date, state.moneyPeriod)) return false;
     if (!query) return true;
@@ -749,7 +762,7 @@ function renderMoney() {
     const sign = r.kind === 'entrata' ? '+' : '−';
     /* Un acquisto di materiale non si modifica da qui: la riga non si apre */
     const title = r.description || r.category || 'Movimento';
-    const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : null);
+    const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : (r.source === 'bill' ? ['edit-purchase', r.id] : null));
     return '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
       '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
       '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
@@ -1156,8 +1169,10 @@ function renderJobs() {
     const linkedQuote = jobQuote(j.id);
     const matCost = jobMaterialCost(j.id);
     const linkedExp = jobLinkedEntries(j.id, 'spesa');
+    const bought = jobPurchaseCost(j.id);
     const moneyLine = [
       matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
+      bought > 0 ? 'Acquisti: ' + fmtMoney(bought) : '',
       linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
     ].filter(Boolean).join(' · ');
     const allIntervs = interventionsForJob(j.id);

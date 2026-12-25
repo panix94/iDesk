@@ -789,6 +789,7 @@ function bindEvents() {
   if (movementMaterial) movementMaterial.addEventListener('change', () => refreshMovementDefaults());
 
   bindGallery();
+  bindPurchases();
 
   const search = $('#client-search');
   if (search) {

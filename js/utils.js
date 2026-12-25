@@ -129,6 +129,8 @@ const state = {
   priceItems: [],
   interventions: [],
   media: [],
+  purchases: [],
+  purchaseLines: [],
   calendarDate: todayISO(),
   calendarMode: '',    // al primo disegno: settimana su PC, mese sul telefono
   moneySearch: '',
@@ -624,9 +626,20 @@ function manualEntriesTotal(kind) {
     .reduce((sum, e) => sum + e.amount, 0));
 }
 
+function purchaseLinesOf(purchaseId) {
+  return state.purchaseLines.filter((l) => l.purchase_id === purchaseId).sort((a, b) => a.position - b.position);
+}
+
+/* Quanto è costato a un lavoro quello comprato apposta, IVA compresa */
+function jobPurchaseCost(jobId) {
+  if (!jobId) return 0;
+  return round2(state.purchaseLines.filter((l) => l.job_id === jobId)
+    .reduce((sum, l) => sum + purchaseLineTotals(l).total, 0));
+}
+
 function purchasesTotal() {
   return round2(state.materialMovements
-    .filter((m) => m.kind === 'acquisto')
+    .filter((m) => m.kind === 'acquisto' && !m.purchase_id)
     .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
 }
 

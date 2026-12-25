@@ -529,6 +529,11 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (['new-purchase', 'edit-purchase', 'delete-purchase', 'delete-receipt'].includes(action)) {
+    await handlePurchaseAction(action, id);
+    return;
+  }
+
   if (action === 'new-entry') {
     openEntryModal(null, id === 'spesa' ? 'spesa' : 'entrata');
     return;

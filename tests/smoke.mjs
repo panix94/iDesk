@@ -616,6 +616,39 @@ async function cloudPart() {
       throw new Error('dati non riletti dopo la ricarica');
     }
 
+    // Passi 4.1-4.4: acquisto vero, tutto o niente, e giacenza
+    const cloudBuy = await evaluate(`(async () => {
+      const out = {};
+      try {
+        await Store.saveMaterial({ name: 'Prova acquisti', quantity: 5 });
+        const m = state.materials.find((x) => x.name === 'Prova acquisti');
+        const qty = () => Number(materialById(m.id).quantity);
+        const job = state.jobs[0];
+        const line = (destination, quantity, unit_cost, extra) => ({ description: 'x', destination, quantity, unit_cost, vat: 22, material_id: null, job_id: null, ...extra });
+        const p = { id: uid(), isNew: true, supplier: 'Prova', date: todayISO(), method: 'Carta', doc_number: '', notes: '',
+          lines: [line('magazzino', 3, 2.5, { material_id: m.id }), line('lavoro', 1, 10.05, { job_id: job.id })] };
+        await Store.savePurchase(p);
+        out.salvato = qty() === 8 && Number(state.purchases[0].total) === 21.41 && jobPurchaseCost(job.id) === 12.26;
+        const refused = (work) => work.then(() => false, () => true);
+        out.meta = await refused(Store.savePurchase({ ...p, id: uid(), lines: [p.lines[0], line('lavoro', 1, 1, { job_id: uid() })] }));
+        await Store.saveMovement({ material_id: m.id, job_id: job.id, kind: 'uso', quantity: 7 });
+        out.usato = await refused(Store.deletePurchase(p.id));
+        await Store.loadAll();
+        out.niente = state.purchases.length === 1 && state.purchaseLines.length === 2 && qty() === 1;
+        rememberOpened(state.purchases[0]);
+        await Store.saveMovement({ material_id: m.id, kind: 'rettifica', quantity: 9 });
+        await Store.savePurchase({ ...p, isNew: false, lines: [p.lines[1]] });
+        out.modificato = qty() === 7 && state.purchaseLines.length === 1;
+        await Store.deletePurchase(p.id);
+        await Store.deleteMaterial(m.id);
+        await Store.loadAll();
+        out.pulito = !state.purchases.length && !state.purchaseLines.length && !state.materialMovements.length;
+      } catch (err) { out.errore = String(err && err.message || err); }
+      return out;
+    })()`);
+    check('Parte cloud: acquisto, magazzino e lavoro insieme oppure niente',
+      !cloudBuy.errore && ['salvato', 'meta', 'usato', 'niente', 'modificato', 'pulito'].every((key) => cloudBuy[key] === true), JSON.stringify(cloudBuy));
+
     // Passo 0.6a: updated_at lo scrive il database (DT-12)
     const stamps = await evaluate(`(async () => {
       const db = state.supa;
@@ -808,7 +841,7 @@ let fakeSupabaseScriptId = null;
 function fakeSupabaseBootstrap() {
   'use strict';
   const KEY = 'idesk_fake_supabase_v1';
-  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media'];
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines'];
 
   const emptyDb = () => {
     const tables = {};
@@ -837,7 +870,7 @@ function fakeSupabaseBootstrap() {
 
   /* Come il trigger set_updated_at(): l'ora la scrive il database, con i
      microsecondi e sempre crescente. L'app non deve riformattarla. */
-  const NO_STAMP = ['material_movements'];
+  const NO_STAMP = ['material_movements', 'purchase_lines'];
   const stamp = (db) => {
     db.clock = Math.max(Date.now(), (db.clock || 0) + 1);
     return new Date(db.clock).toISOString().replace('Z', '456+00:00');
@@ -853,9 +886,10 @@ function fakeSupabaseBootstrap() {
     clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
     apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block']],
     quotes: [['entries', 'quote_id', 'null']],
-    jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null']],
+    jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null'], ['purchase_lines', 'job_id', 'null']],
     interventions: [['media', 'intervention_id', 'null']],
-    materials: [['material_movements', 'material_id', 'cascade']]
+    materials: [['material_movements', 'material_id', 'cascade'], ['purchase_lines', 'material_id', 'null']],
+    purchases: [['purchase_lines', 'purchase_id', 'cascade'], ['media', 'purchase_id', 'null']]
   };
   const removeRow = (db, table, id) => {
     db.tables[table] = db.tables[table].filter((row) => row.id !== id);
@@ -1018,6 +1052,79 @@ function fakeSupabaseBootstrap() {
           save(db);
         }
         return { data: JSON.parse(JSON.stringify({ job, quote })), error: null };
+      }
+      /* Come save_movement, save_purchase e delete_purchase: si scrive solo alla
+         fine, quindi un errore non lascia niente a metà */
+      if (['save_movement', 'save_purchase', 'delete_purchase'].includes(name)) {
+        const fail = window.__fakeFail;
+        const lost = { data: null, error: { message: 'TypeError: Failed to fetch' } };
+        if (fail && fail.op === 'rpc') return lost;
+        const no = (code, message) => ({ data: null, error: { code, message } });
+        const copy = (value) => JSON.parse(JSON.stringify(value));
+        const money = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+        const t = db.tables;
+        const mine = (table, id) => t[table].find((row) => row.id === id && row.user_id === user.id);
+        const row = (values) => ({ id: nextId(db), user_id: user.id, is_sample: false, created_at: new Date().toISOString(), ...values });
+        const add = (material, quantity) => { material.quantity = money(Number(material.quantity) + quantity); material.updated_at = stamp(db); };
+        if (name === 'save_movement') {
+          const d = args.p_data;
+          const material = mine('materials', d.material_id);
+          if (!material) return no('23503', 'Il materiale non c\'è più');
+          let movement = mine('material_movements', d.id);
+          if (!movement) {
+            add(material, d.kind === 'uso' ? -d.quantity : d.quantity);
+            if (material.quantity < 0) return no('ID422', 'Disponibilità insufficiente');
+            if (d.kind === 'acquisto') material.unit_cost = d.unit_cost;
+            movement = row({ ...d, purchase_id: null });
+            t.material_movements.push(movement);
+            save(db);
+          }
+          return fail && fail.op === 'answer' ? lost : { data: copy({ movement, material }), error: null };
+        }
+        const pid = name === 'save_purchase' ? args.p_data.id : args.p_id;
+        const old = mine('purchases', pid);
+        const touched = new Set();
+        const undo = () => {
+          t.material_movements.filter((m) => m.purchase_id === pid).forEach((m) => { touched.add(m.material_id); add(mine('materials', m.material_id), -m.quantity); });
+          t.material_movements = t.material_movements.filter((m) => m.purchase_id !== pid);
+          t.purchase_lines = t.purchase_lines.filter((l) => l.purchase_id !== pid);
+        };
+        const answer = () => {
+          save(db);
+          return fail && fail.op === 'answer' ? lost : { data: copy({ purchase: mine('purchases', pid) || null, lines: t.purchase_lines.filter((l) => l.purchase_id === pid),
+            movements: t.material_movements.filter((m) => m.purchase_id === pid), materials: t.materials.filter((m) => touched.has(m.id)) }), error: null };
+        };
+        if (name === 'delete_purchase') {
+          undo();
+          if ([...touched].some((id) => mine('materials', id).quantity < 0)) return no('ID422', 'già usato');
+          removeRow(db, 'purchases', pid);
+          return answer();
+        }
+        const d = args.p_data;
+        if (!d.updated_at && old) return answer();
+        if (d.updated_at && (!old || old.updated_at !== d.updated_at)) return no('ID409', 'Acquisto modificato');
+        undo();
+        let net = 0;
+        let vat = 0;
+        for (const [i, l] of d.lines.entries()) {
+          if (l.destination === 'magazzino' && !mine('materials', l.material_id)) return no('23503', 'Il materiale di una riga non c\'è più');
+          if (l.destination === 'lavoro' && !mine('jobs', l.job_id)) return no('23503', 'Il lavoro di una riga non c\'è più');
+          t.purchase_lines.push(row({ ...l, purchase_id: pid, position: i + 1 }));
+          if (l.destination === 'magazzino') {
+            touched.add(l.material_id);
+            add(mine('materials', l.material_id), l.quantity);
+            mine('materials', l.material_id).unit_cost = l.unit_cost;
+            t.material_movements.push(row({ material_id: l.material_id, job_id: null, kind: 'acquisto', quantity: l.quantity, unit_cost: l.unit_cost, date: d.date, supplier: d.supplier, notes: '', purchase_id: pid }));
+          }
+          const part = money(l.quantity * l.unit_cost);
+          net = money(net + part);
+          vat = money(vat + money(part * l.vat / 100));
+        }
+        if ([...touched].some((id) => mine('materials', id).quantity < 0)) return no('ID422', 'già usato');
+        const { lines, ...head } = d;
+        const saved = { ...(old || row({})), ...head, subtotal: net, vat_total: vat, total: money(net + vat), updated_at: stamp(db) };
+        t.purchases = t.purchases.filter((p) => p.id !== pid).concat(saved);
+        return answer();
       }
       return { data: null, error: { message: 'Funzione non trovata' } };
     };
@@ -1883,7 +1990,7 @@ async function run() {
     await attempt('jobs', 'insert', () => Store.saveJob({ ...j, id: null }));
     await attempt('jobs', 'update', () => Store.saveJob({ ...j, notes: 'mai' }));
     await attempt('jobs', 'delete', () => Store.deleteJob(j.id));
-    await attempt('materials', 'update', () => Store.saveMovement({ material_id: m.id, kind: 'acquisto', quantity: 1, unit_cost: 1 }));
+    await attempt('materials', 'rpc', () => Store.saveMovement({ material_id: m.id, kind: 'acquisto', quantity: 1, unit_cost: 1 }));
     return { wrong, same: await window.__same() };
   })()`);
   check('Salvataggio non riuscito: errore segnalato e dati invariati',
@@ -2008,8 +2115,11 @@ async function run() {
     if (status !== ${JSON.stringify(conflictText)}) bad.push('stato lavoro: ' + status);
     const moves = JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.material_movements.length;
     const move = await window.__try(() => Store.saveMovement({ material_id: state.materials[0].id, kind: 'acquisto', quantity: 1, unit_cost: 1 }));
-    if (move !== ${JSON.stringify(conflictText)}) bad.push('movimento: ' + move);
-    if (JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.material_movements.length !== moves) bad.push('movimento rimasto');
+    /* Dal passo 4.4 la giacenza la conta il database: materiale cambiato
+       altrove e movimento valgono tutti e due */
+    const stock = window.__inDb('materials', state.materials[0].id);
+    if (move) bad.push('movimento: ' + move);
+    if (JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.material_movements.length !== moves + 1 || stock.notes !== 'Altrove materials') bad.push('movimento perso');
     const gone = await window.__try(() => Store.saveClient({ id: 'eliminato-altrove', name: 'X' }));
     if (gone !== ${JSON.stringify(conflictText)}) bad.push('riga sparita: ' + gone);
     window.__fakeFail = { table: 'quotes', op: 'insert', error: { code: '23503', message: 'insert or update on table "quotes" violates foreign key constraint' } };
@@ -2890,7 +3000,7 @@ async function run() {
   })()`);
   /* Dal passo 0.7b si carica anche l'elenco dei file (media): 9 + 1 */
   check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
-    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 9 + 1 && noFallback.refused && noFallback.tries === 1,
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 12 && noFallback.refused && noFallback.tries === 1,
     JSON.stringify(noFallback));
 
   const loadFailure = await evaluate(`(async () => {
@@ -5168,6 +5278,120 @@ async function run() {
     'Costo materiali visibile sulla scheda lavoro',
     await evaluate(`document.querySelector('#jobs-list').textContent.includes('Materiali usati: 3,60')`)
   );
+
+  /* Passi 4.1-4.3: acquisto con righe per magazzino, due lavori, e ricevuta */
+  const buy = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const wait = async (test) => { for (let i = 0; i < 100 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return !!test(); };
+    const $q = (sel) => document.querySelector(sel);
+    const realError = console.error;
+    console.error = () => {};
+    const out = {};
+    try {
+      const home = state.apartments[0];
+      await Store.saveJob({ apartment_id: home.id, client_id: home.client_id, title: 'Acquisti A', status: 'Da iniziare' });
+      await Store.saveJob({ apartment_id: home.id, client_id: home.client_id, title: 'Acquisti B', status: 'Da iniziare' });
+      const [a, b] = ['Acquisti A', 'Acquisti B'].map((title) => state.jobs.find((j) => j.title === title));
+      const material = state.materials[0];
+      const qty = () => Number(materialById(material.id).quantity);
+      const start = qty();
+      const spent = () => round2(buildMoneyRows().filter((r) => r.kind === 'spesa').reduce((sum, r) => sum + r.amount, 0));
+      const spentStart = spent();
+      const fill = (row, v) => Object.entries(v).forEach(([key, value]) => { const el = row.querySelector('.buy-' + key); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      const submit = async () => { $q('#purchase-form').requestSubmit(); await wait(() => !$q('#purchase-submit').disabled); };
+      const rows = () => [...document.querySelectorAll('.buy-row')];
+      showView('money');
+      $q('#view-money [data-action="new-purchase"]').click();
+      await submit();
+      out.vuoto = $q('#purchase-error').textContent.includes('scrivi che cosa') && !state.purchases.length;
+      $q('#purchase-supplier').value = '<b>Ferramenta</b>';
+      $q('#purchase-add-line').click();
+      $q('#purchase-add-line').click();
+      fill(rows()[0], { target: 'magazzino', material: material.id, qty: '3', cost: '2.50' });
+      fill(rows()[1], { desc: 'Tubo', target: 'lavoro', job: a.id, qty: '1', cost: '10.05' });
+      fill(rows()[2], { desc: 'Colla', target: 'lavoro', job: b.id, qty: '2', cost: '0.33', vat: '10' });
+      out.totale = $q('#purchase-total').textContent.replace(/\\s/g, ' ');
+      window.__fakeFail = { op: 'rpc' };
+      await submit();
+      const db = () => JSON.parse(localStorage.getItem(KEY)).tables;
+      out.senzaRete = !$q('#purchase-modal').hidden && $q('#purchase-error').textContent.includes('Impossibile collegarsi') && !db().purchases.length && !db().purchase_lines.length && qty() === start;
+      /* Salvato, ma la risposta si perde; poi si corregge e si riprova */
+      window.__fakeFail = { op: 'answer' };
+      await submit();
+      window.__fakeFail = null;
+      out.rispostaPersa = db().purchases.length === 1 && !state.purchases.length;
+      $q('#purchase-number').value = '77';
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 40;
+      const photo = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+      const box = new DataTransfer();
+      box.items.add(new File([photo], 'scontrino.png', { type: 'image/png' }));
+      $q('#purchase-files').files = box.files;
+      $q('#purchase-files').dispatchEvent(new Event('change', { bubbles: true }));
+      out.ricevutaScelta = $q('#purchase-receipts').textContent.includes('scontrino.png');
+      await submit();
+      const p = state.purchases[0];
+      out.unoSolo = db().purchases.length === 1 && state.purchases.length === 1 && p.doc_number === '77' && $q('#purchase-modal').hidden;
+      out.conti = qty() === start + 3 && Number(p.total) === 22.14 && jobPurchaseCost(a.id) === 12.26 && jobPurchaseCost(b.id) === 0.73;
+      out.soldi = round2(spent() - spentStart) === 22.14;
+      out.ricevuta = state.media.filter((m) => m.purchase_id === p.id && m.kind === 'ricevuta').length === 1;
+      out.registro = !!$q('#money-list [data-action="edit-purchase"]') && $q('#money-list').textContent.includes('<b>Ferramenta</b>') && !$q('#money-list b');
+      $q('[data-money-kind="acquisti"]').click();
+      out.filtro = document.querySelectorAll('#money-list .money-row').length === 1;
+      $q('[data-money-kind="all"]').click();
+      openJobModal(a);
+      out.scheda = $q('#job-modal').textContent.includes('Acquisti per questo lavoro');
+      closeModal($q('#job-modal'));
+      /* Backup: acquisto, righe e collegamenti */
+      const file = JSON.parse(JSON.stringify(buildBackupJson(null, { ...state, media: [] })));
+      out.backup = file.purchases.length === 1 && file.purchaseLines.length === 3;
+      await importBackupData(file);
+      const twin = state.purchases.find((x) => x.id !== p.id);
+      const twinLines = twin ? purchaseLinesOf(twin.id) : [];
+      const twinJob = jobById((twinLines[1] || {}).job_id);
+      out.importato = twinLines.length === 3 && Number(twin.total) === 22.14 && !!twinJob && twinJob.id !== a.id && twinJob.title === 'Acquisti A' &&
+        !!materialById(twinLines[0].material_id) && twinLines[0].material_id !== material.id && state.materialMovements.filter((m) => m.purchase_id === twin.id).length === 1;
+      /* Modifica, versione vecchia, materiale già usato */
+      openPurchaseModal(state.purchases.find((x) => x.id === p.id));
+      rows()[0].querySelector('.buy-qty').value = '1';
+      await submit();
+      out.modificato = qty() === start + 1 && state.media.some((m) => m.purchase_id === p.id);
+      const old = state.purchases.find((x) => x.id === p.id);
+      openPurchaseModal(old);
+      const changed = JSON.parse(localStorage.getItem(KEY));
+      changed.tables.purchases.find((x) => x.id === p.id).updated_at = '2030-01-01T00:00:00.000456+00:00';
+      localStorage.setItem(KEY, JSON.stringify(changed));
+      await submit();
+      out.altrove = $q('#purchase-error').textContent.includes('altro dispositivo');
+      closeModal($q('#purchase-modal'));
+      await Store.saveMovement({ material_id: material.id, job_id: a.id, kind: 'uso', quantity: qty(), unit_cost: 1 });
+      const remove = async () => { const done = handlePurchaseAction('delete-purchase', p.id); await wait(() => !$q('#confirm-modal').hidden); $q('#confirm-ok').click(); await done; };
+      await remove();
+      out.usato = state.purchases.some((x) => x.id === p.id) && qty() === 0 && state.media.some((m) => m.purchase_id === p.id);
+      await Store.saveMovement({ material_id: material.id, kind: 'rettifica', quantity: 5 });
+      await remove();
+      out.eliminato = !state.purchases.some((x) => x.id === p.id) && qty() === 4 && !state.media.some((m) => m.kind === 'ricevuta') && !db().purchase_lines.some((l) => l.purchase_id === p.id);
+      /* Movimento salvato con la risposta persa: riprovando resta uno */
+      const move = { id: uid(), material_id: material.id, kind: 'acquisto', quantity: 2, unit_cost: 1 };
+      window.__fakeFail = { op: 'answer' };
+      const refused = await Store.saveMovement(move).then(() => false, () => true);
+      window.__fakeFail = null;
+      await Store.saveMovement(move);
+      out.movimentoUnico = refused && qty() === 6;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    window.__fakeFail = null;
+    console.error = realError;
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Acquisto: tre righe, giacenza, costi dei lavori, ricevuta, backup ed eliminazione, mai a metà',
+    !buy.errore && buy.totale === '22,14 €' && Object.entries(buy).every(([key, value]) => key === 'totale' || value === true), JSON.stringify(buy));
 
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {

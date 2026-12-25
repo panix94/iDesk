@@ -121,6 +121,7 @@ function fillJobCard(job) {
   const next = currentIntervention(job.id);
   const materials = jobMaterialCost(job.id);
   const expenses = jobLinkedEntries(job.id, 'spesa');
+  const bought = jobPurchaseCost(job.id);
   const income = jobLinkedEntries(job.id, 'entrata');
   const apartment = apartmentById(job.apartment_id);
   const address = interventionAddress(job);
@@ -129,6 +130,7 @@ function fillJobCard(job) {
     (quotePaidElsewhere(quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(quote))) : '') +
     (quote && quote.status !== 'Accettato' && quotePaidTotal(quote) ? viewRow('Pagato sul preventivo', quote.status, fmtMoney(quotePaidTotal(quote))) : '') +
     (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
+    (bought ? viewRow('Acquisti per questo lavoro', 'IVA compresa', fmtMoney(bought)) : '') +
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
   const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +

@@ -21,7 +21,9 @@ const TABLE_STATE = {
   material_movements: { key: 'materialMovements', order: 'date', asc: false },
   price_items: { key: 'priceItems', order: 'description', asc: true },
   interventions: { key: 'interventions', order: 'date', asc: true },
-  media: { key: 'media', order: 'created_at', asc: false }
+  media: { key: 'media', order: 'created_at', asc: false },
+  purchases: { key: 'purchases', order: 'date', asc: false },
+  purchase_lines: { key: 'purchaseLines', order: 'created_at', asc: true }
 };
 
 /* Cosa fa il database quando si elimina una riga (supabase/schema.sql):
@@ -31,9 +33,10 @@ const DELETE_EFFECTS = {
   clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id']] },
   apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
   quotes: { remove: [], clear: [['entries', 'quote_id']] },
-  jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
+  jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id']] },
-  materials: { remove: [['material_movements', 'material_id']], clear: [] }
+  materials: { remove: [['material_movements', 'material_id']], clear: [['purchase_lines', 'material_id']] },
+  purchases: { remove: [['purchase_lines', 'purchase_id'], ['material_movements', 'purchase_id']], clear: [['media', 'purchase_id']] }
 };
 
 /* Che data (updated_at) aveva la riga quando si è aperta la sua finestra:
@@ -76,6 +79,15 @@ function dropRow(table, id) {
     const childKey = TABLE_STATE[child].key;
     state[childKey] = state[childKey].map((row) => (row[column] === id ? { ...row, [column]: null } : row));
   });
+}
+
+/* Quello che torna dal database dopo un acquisto salvato o eliminato */
+function putPurchase(id, result) {
+  dropRow('purchases', id);
+  if (result.purchase) putRows('purchases', [result.purchase]);
+  putRows('purchase_lines', result.lines);
+  putRows('material_movements', result.movements);
+  putRows('materials', result.materials);
 }
 
 /* ---------- Dal modulo alla riga del database ----------
@@ -176,7 +188,38 @@ const ROW_BUILDERS = {
       unit_cost: round2(Math.max(0, Number(movement.unit_cost) || 0)),
       date: String(movement.date || '').slice(0, 10) || todayISO(),
       supplier: String(movement.supplier || '').trim().slice(0, 120),
-      notes: String(movement.notes || '').trim().slice(0, 200)
+      notes: String(movement.notes || '').trim().slice(0, 200),
+      purchase_id: movement.purchase_id || null
+    };
+  },
+
+  /* Acquisti e righe: solo per importare un backup. Dall'app si salvano con
+     savePurchase(). */
+  purchases(purchase) {
+    const amount = (value) => round2(Math.max(0, Number(value) || 0));
+    return {
+      supplier: String(purchase.supplier || '').trim().slice(0, 120),
+      date: String(purchase.date || '').slice(0, 10) || todayISO(),
+      doc_number: String(purchase.doc_number || '').trim().slice(0, 60),
+      method: PAYMENT_METHODS.includes(purchase.method) ? purchase.method : 'Altro',
+      subtotal: amount(purchase.subtotal),
+      vat_total: amount(purchase.vat_total),
+      total: amount(purchase.total),
+      notes: String(purchase.notes || '').trim().slice(0, 2000)
+    };
+  },
+
+  purchase_lines(line) {
+    return {
+      purchase_id: line.purchase_id,
+      position: Math.round(Number(line.position)) || 0,
+      description: String(line.description || '').trim().slice(0, 500),
+      destination: ['magazzino', 'lavoro', 'generale'].includes(line.destination) ? line.destination : 'generale',
+      material_id: line.material_id || null,
+      job_id: line.job_id || null,
+      quantity: Math.max(0.01, round2(Number(line.quantity) || 1)),
+      unit_cost: round2(Math.max(0, Number(line.unit_cost) || 0)),
+      vat: Math.min(100, Math.max(0, Number(line.vat) || 0))
     };
   },
 
@@ -194,6 +237,7 @@ const ROW_BUILDERS = {
     return {
       job_id: item.job_id || null,
       intervention_id: item.intervention_id || null,
+      purchase_id: item.purchase_id || null,
       kind: ['foto', 'ricevuta', 'documento'].includes(item.kind) ? item.kind : 'foto',
       storage_path: item.storage_path,
       thumb_path: item.thumb_path || '',
@@ -413,30 +457,49 @@ const Store = {
 
     const material = state.materials.find((m) => m.id === movement.material_id);
     if (!material) throw new Error('Materiale non trovato');
-    const delta = kind === 'acquisto' ? quantity : (kind === 'uso' ? -quantity : quantity);
-    const newQty = round2(Number(material.quantity || 0) + delta);
-    if (newQty < 0) throw new Error('Disponibilità insufficiente: in magazzino ce ne sono ' + formatQty(material.quantity) + '.');
 
-    const { data: inserted, error: insError } = await state.supa
-      .from('material_movements')
-      .insert({ ...payload, material_id: material.id, user_id: state.user.id })
-      .select().single();
-    if (insError) throw insError;
-
-    const materialUpdate = { quantity: newQty };
-    if (kind === 'acquisto') materialUpdate.unit_cost = unitCost;
-    let updated;
-    try {
-      const { data, error } = await this.writeRow('materials', material, materialUpdate);
-      if (error) throw error;
-      updated = data;
-    } catch (err) {
-      await state.supa.from('material_movements').delete().eq('id', inserted.id);
-      throw err;
+    /* Movimento e giacenza insieme, e la giacenza la conta il database: due
+       dispositivi insieme non la sbagliano. Con lo stesso id, riprovando non
+       nasce un doppione. */
+    const { data, error } = await state.supa.rpc('save_movement', {
+      p_data: { ...payload, id: movement.id || uid(), material_id: material.id }
+    });
+    if (error && error.code === 'ID422') throw new Error('Disponibilità insufficiente: in magazzino non ce n’è abbastanza.');
+    if (error && error.code === '23503') throw conflictError();
+    if (error) throw error;
+    putRows('material_movements', [data.movement]);
+    putRows('materials', [data.material]);
+    if (data.movement.kind !== kind || data.movement.material_id !== material.id || Number(data.movement.quantity) !== quantity) {
+      throw new Error('Il movimento era già stato salvato prima dell’errore, con i dati di allora. Chiudi e controlla il magazzino.');
     }
+  },
 
-    putRows('material_movements', [inserted]);
-    putRows('materials', [updated]);
+  /* Acquisto, righe, movimenti e giacenze insieme, oppure niente (DAT-3).
+     purchase.retry = il primo salvataggio non ha risposto: se però era
+     arrivato si modifica quello, così valgono i dati a schermo. */
+  async savePurchase(purchase) {
+    const { isNew, retry, ...data } = purchase;
+    let version = isNew ? null : openedRows.get(purchase.id);
+    if (isNew && retry) {
+      const found = await state.supa.from('purchases').select('*').eq('id', purchase.id);
+      if (found.error) throw found.error;
+      if (found.data.length) version = found.data[0].updated_at;
+    }
+    const { data: result, error } = await state.supa.rpc('save_purchase', { p_data: { ...data, updated_at: version || null } });
+    if (error && error.code === 'ID409') throw conflictError();
+    if (error && error.code === 'ID422') throw new Error('Il materiale di questo acquisto è già stato usato: non puoi toglierlo dal magazzino.');
+    if (error) throw error;
+    /* Le ricevute restano dell'acquisto anche mentre la riga si rinfresca */
+    const media = state.media;
+    putPurchase(purchase.id, result);
+    state.media = media;
+  },
+
+  async deletePurchase(id) {
+    const { data, error } = await state.supa.rpc('delete_purchase', { p_id: id });
+    if (error && error.code === 'ID422') throw new Error('Il materiale di questo acquisto è già stato usato: non puoi eliminarlo.');
+    if (error) throw error;
+    putPurchase(id, data);
   },
 
   async savePriceItem(item) { await this.saveRow('price_items', item); },
@@ -480,7 +543,7 @@ const Store = {
   async addMedia(ready, info) {
     const box = state.supa.storage.from(MEDIA_BUCKET);
     const id = uid();
-    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : 'media/' + id);
+    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : 'media/' + id));
     const base = state.user.id + '/' + owner + '/' + id;
     const files = [[base + '.' + MEDIA_ENDINGS[ready.mime], ready.blob, ready.mime]];
     if (ready.thumb) files.push([base + '-mini.jpg', ready.thumb, 'image/jpeg']);
@@ -672,10 +735,11 @@ const Store = {
         ...idsOf(realRows('materialMovements'), 'job_id'),
         ...idsOf(realRows('entries'), 'job_id'),
         ...idsOf(realRows('media'), 'job_id'),
+        ...idsOf(realRows('purchaseLines'), 'job_id'),
         /* e il lavoro di un intervento che ha una foto vera */
         ...idsOf(state.interventions.filter((i) => idsOf(realRows('media'), 'intervention_id').has(i.id)), 'job_id')
       ]),
-      materials: idsOf(realRows('materialMovements'), 'material_id'),
+      materials: new Set([...idsOf(realRows('materialMovements'), 'material_id'), ...idsOf(realRows('purchaseLines'), 'material_id')]),
       material_movements: new Set(),
       interventions: idsOf(realRows('media'), 'intervention_id'),
       entries: new Set(),

@@ -343,7 +343,9 @@ function buildBackupJson(profile, data) {
     materials: asArray(data && data.materials),
     materialMovements: asArray(data && data.materialMovements),
     priceItems: asArray(data && data.priceItems),
-    media: asArray(data && data.media)
+    media: asArray(data && data.media),
+    purchases: asArray(data && data.purchases),
+    purchaseLines: asArray(data && data.purchaseLines)
   };
 }
 
@@ -484,6 +486,8 @@ async function importBackupData(data) {
   const materials = asArray(data.materials);
   const movements = asArray(data.materialMovements);
   const priceItems = asArray(data.priceItems);
+  const purchases = asArray(data.purchases);
+  const purchaseLines = asArray(data.purchaseLines);
 
   const clientMap = new Map();
   const apartmentMap = new Map();
@@ -491,7 +495,8 @@ async function importBackupData(data) {
   const jobMap = new Map();
   const materialMap = new Map();
   const interventionMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, media: 0, mediaMissing: 0 };
+  const purchaseMap = new Map();
+  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -600,8 +605,14 @@ async function importBackupData(data) {
   counts.materials = await insertAll('materials', materials,
     (m) => ({ ...m, name: String(m.name || '').trim() || 'Materiale importato' }), materialMap);
 
+  /* Le giacenze sono già quelle finali: qui non si ricontano */
+  counts.purchases = await insertAll('purchases', purchases, (p) => p, purchaseMap);
+  await insertAll('purchase_lines', purchaseLines.filter((l) => purchaseMap.has(l.purchase_id)), (l) => ({
+    ...l, purchase_id: purchaseMap.get(l.purchase_id), material_id: materialMap.get(l.material_id) || null, job_id: jobMap.get(l.job_id) || null
+  }));
+
   counts.movements = await insertAll('material_movements', movements.filter((mv) => materialMap.has(mv.material_id)),
-    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null }));
+    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null, purchase_id: purchaseMap.get(mv.purchase_id) || null }));
 
   counts.entries = await insertAll('entries', entries,
     (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null }));
@@ -611,7 +622,7 @@ async function importBackupData(data) {
   /* Un file che non si carica non ferma gli altri: alla fine si dice quanti mancano */
   for (const item of asArray(data.media)) {
     try {
-      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null });
+      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null, purchase_id: purchaseMap.get(item.purchase_id) || null });
       counts.media += 1;
     } catch (err) {
       console.error(err);
@@ -662,6 +673,7 @@ async function handleImportBackupFile(file) {
     countOf('interventions') + ' interventi, ' +
     countOf('materials') + ' materiali, ' +
     countOf('entries') + ' registrazioni soldi, ' +
+    countOf('purchases') + ' acquisti, ' +
     countOf('priceItems') + ' voci di listino, ' +
     countOf('media') + ' foto e documenti. ' +
     'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
@@ -843,6 +855,8 @@ async function deleteAccount() {
     state.quotes = [];
     state.jobs = [];
     state.media = [];
+    state.purchases = [];
+    state.purchaseLines = [];
   state.apartments = [];
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;

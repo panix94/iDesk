@@ -289,6 +289,7 @@
             <div class="head-actions">
               <button type="button" class="btn primary" data-action="new-entry" data-id="entrata"><span data-icon="plus"></span> Nuova entrata</button>
               <button type="button" class="btn ghost" data-action="new-entry" data-id="spesa"><span data-icon="plus"></span> Nuova spesa</button>
+              <button type="button" class="btn ghost" data-action="new-purchase"><span data-icon="plus"></span> Nuovo acquisto</button>
             </div>
           </div>
 
@@ -329,6 +330,7 @@
                 <button type="button" class="chip active" data-money-kind="all">Tutti</button>
                 <button type="button" class="chip" data-money-kind="entrata">Entrate</button>
                 <button type="button" class="chip" data-money-kind="spesa">Spese</button>
+                <button type="button" class="chip" data-money-kind="acquisti">Acquisti</button>
               </div>
               <select id="money-period" aria-label="Periodo">
                 <option value="all">Tutti i periodi</option>
@@ -571,6 +573,7 @@
       <button type="button" class="qa-item" role="menuitem" data-action="new-client"><span data-icon="users"></span>Nuovo cliente</button>
       <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="entrata"><span data-icon="euro"></span>Nuova entrata</button>
       <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="spesa"><span data-icon="euro"></span>Nuova spesa</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-purchase"><span data-icon="package"></span>Nuovo acquisto</button>
       <button type="button" class="qa-item" role="menuitem" data-action="new-material"><span data-icon="package"></span>Nuovo materiale</button>
     </div>
   </div>
@@ -937,6 +940,67 @@
         <p id="entry-error" class="form-error" hidden></p>
         <div class="modal-actions">
           <button type="submit" class="btn primary" id="entry-submit">Salva registrazione</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= ACQUISTO ================= -->
+  <div class="modal-backdrop" id="purchase-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="purchase-modal-title">
+      <div class="modal-head">
+        <h2 id="purchase-modal-title">Nuovo acquisto</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="purchase-form" novalidate>
+        <div class="field">
+          <label for="purchase-supplier">Fornitore</label>
+          <input id="purchase-supplier" type="text" maxlength="120" placeholder="Es. Ferramenta Rossi" list="purchase-suppliers">
+          <datalist id="purchase-suppliers"></datalist>
+        </div>
+        <div class="field">
+          <label for="purchase-date">Data</label>
+          <input id="purchase-date" type="date">
+        </div>
+        <div class="field">
+          <label for="purchase-number">Numero del documento (se c’è)</label>
+          <input id="purchase-number" type="text" maxlength="60" placeholder="Es. 1254">
+        </div>
+        <div class="field">
+          <label for="purchase-method">Come hai pagato</label>
+          <select id="purchase-method">
+            <option value="Bonifico">Bonifico</option>
+            <option value="Contanti">Contanti</option>
+            <option value="Carta">Carta</option>
+            <option value="Assegno">Assegno</option>
+            <option value="Altro">Altro</option>
+          </select>
+        </div>
+        <div class="lines-box">
+          <div class="lines-head">
+            <h3>Che cosa hai comprato</h3>
+            <button type="button" class="btn small ghost" id="purchase-add-line"><span data-icon="plus"></span> Aggiungi riga</button>
+          </div>
+          <div id="purchase-lines"></div>
+        </div>
+        <div class="totals-box">
+          <div class="totals-row"><span>Totale senza IVA</span><span id="purchase-subtotal">0,00 €</span></div>
+          <div class="totals-row"><span>IVA</span><span id="purchase-vat">0,00 €</span></div>
+          <div class="totals-row grand"><span>Totale</span><span id="purchase-total">0,00 €</span></div>
+        </div>
+        <div class="field">
+          <label for="purchase-files">Ricevuta: foto o PDF, anche più pagine</label>
+          <input id="purchase-files" type="file" accept="image/*,application/pdf" multiple>
+          <div id="purchase-receipts"></div>
+        </div>
+        <div class="field">
+          <label for="purchase-notes">Nota (facoltativa)</label>
+          <input id="purchase-notes" type="text" maxlength="2000">
+        </div>
+        <button type="button" class="btn ghost danger modal-delete" data-action="delete-purchase" hidden><span data-icon="trash"></span> Elimina acquisto</button>
+        <p id="purchase-error" class="form-error" hidden></p>
+        <div class="modal-actions">
+          <button type="submit" class="btn primary" id="purchase-submit">Salva acquisto</button>
         </div>
       </form>
     </div>
@@ -1386,6 +1450,7 @@
   <script src="js/schede.js"></script>
   <script src="js/indirizzi.js"></script>
   <script src="js/galleria.js"></script>
+  <script src="js/acquisti.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>
