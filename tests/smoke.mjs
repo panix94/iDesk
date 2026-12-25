@@ -1018,7 +1018,7 @@ function fakeSupabaseBootstrap() {
         /* Per i controlli: richieste contate e guasto simulato a comando */
         (window.__fakeCalls = window.__fakeCalls || []).push(op + ' ' + table);
         const fail = window.__fakeFail;
-        if (fail && fail.op === op && fail.table === table) {
+        if (fail && fail.op === op && fail.table === table && !fail.after) {
           return { data: null, error: fail.error || { message: 'Failed to fetch' } };
         }
         const rows = db.tables[table];
@@ -1056,6 +1056,8 @@ function fakeSupabaseBootstrap() {
             created.push(row);
           });
           save(db);
+          /* after: la riga è scritta ma la risposta si perde */
+          if (fail && fail.after && fail.op === op && fail.table === table) return { data: null, error: { message: 'Failed to fetch' } };
           resultData = created.map((row) => project(JSON.parse(JSON.stringify(row))));
         } else if (op === 'update') {
           const touched = [];
@@ -3653,6 +3655,10 @@ async function run() {
     out.stop2 = await fails(() => uploadMedia(big)) && files.size === 0 && await rowsNow() === 0;
     window.__fakeFail = { table: 'media', op: 'insert' };
     out.stop3 = await fails(() => uploadMedia(big)) && files.size === 0 && state.media.length === 0;
+    /* Riga scritta ma risposta persa: si tolgono riga e file, e se la rete non
+       torna restano tutti e due */
+    window.__fakeFail = { table: 'media', op: 'insert', after: true };
+    out.lost = await fails(() => uploadMedia(big)) && files.size === 0 && await rowsNow() === 0;
     window.__fakeFail = null;
     const job = await Store.saveRow('jobs', { title: 'Foto', client_id: state.clients[0].id, apartment_id: state.apartments[0].id, status: 'Da iniziare' });
     const row = await uploadMedia(big, { job_id: job.id, phase: 'prima', caption: ' Porta ' });
@@ -3677,6 +3683,18 @@ async function run() {
     const partial = await mediaForBackup(state.media);
     window.__fakeFail = null;
     out.partial = partial.failed === 4 && partial.rows.length === 4;
+    /* Troppe foto per un file: escono le prime, i dati ci sono tutti */
+    const few = await mediaForBackup(state.media, state.media[0].size + 1);
+    out.limit = few.left > 0 && few.rows.length === 4 && few.rows.filter((r) => r.file).length === 4 - few.left;
+    const realDownload = downloadFile;
+    const realText = JSON.stringify;
+    let backupText = '';
+    downloadFile = (name, content) => { backupText = content; };
+    JSON.stringify = (value, ...more) => { if (value && value.media && value.media.some((r) => r.file)) throw new RangeError('Invalid string length'); return realText(value, ...more); };
+    await exportData('json');
+    JSON.stringify = realText;
+    downloadFile = realDownload;
+    out.always = JSON.parse(backupText || '{"clients":[]}').clients.length === state.clients.length && document.querySelector('#toasts').textContent.includes('troppi per un file solo');
     out.badFile = dataUrlToBlob('data:text/html;base64,AAAA') === null && dataUrlToBlob('') === null;
     /* Eliminare: se il file non si toglie la riga resta */
     window.__fakeFail = { table: 'storage', op: 'remove' };
@@ -3701,6 +3719,14 @@ async function run() {
     await deleteAccount();
     window.__fakeFail = null;
     out.account = asked === 0 && !!state.user;
+    for (let i = 0; i < 130; i += 1) files.set(state.user.id + '/jobs/molti/' + i + '.jpg', new Blob(['x']));
+    window.__fakeFail = { table: 'storage', op: 'remove', skip: 1 };
+    await deleteAccount();
+    window.__fakeFail = null;
+    out.halfway = asked === 0 && !!state.user && files.size === 30 && document.querySelector('#toasts').textContent.includes('100 foto o documenti sono già stati eliminati');
+    state.supa.rpc = async () => ({ error: { message: 'Could not find the function' } });
+    await deleteAccount();
+    out.noFunction = !!state.user && files.size === 0 && document.querySelector('#toasts').textContent.includes('foto e documenti sono stati eliminati, gli altri dati no');
     [askConfirm, state.supa.rpc] = real;
     console.error = consoleError;
     for (const m of [...state.media]) await Store.deleteMedia(m.id);

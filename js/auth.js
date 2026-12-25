@@ -372,16 +372,29 @@ async function exportData(kind) {
 
   if (kind === 'json') {
     let missing = 0;
+    let left = 0;
     let media = [];
     if (state.media.length) {
       toast('Preparo il backup con foto e documenti: può servire qualche minuto.', 'info');
       const files = await mediaForBackup(state.media);
       media = files.rows;
       missing = files.failed;
+      left = files.left;
     }
-    const backup = buildBackupJson(state.profile || emptyBusinessProfile(), { ...state, media });
-    downloadFile('idesk-backup-' + today + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
-    if (missing) toast('Backup scaricato, ma ' + missing + ' foto o documenti non ci sono entrati: controlla la rete e riprova.', 'error');
+    const text = (list) => JSON.stringify(buildBackupJson(state.profile || emptyBusinessProfile(), { ...state, media: list }), null, 2);
+    let content;
+    try {
+      content = text(media);
+    } catch (err) {
+      /* I dati escono sempre, anche se i file non ci stanno */
+      console.error(err);
+      left = media.length;
+      missing = 0;
+      content = text(state.media);
+    }
+    downloadFile('idesk-backup-' + today + '.json', content, 'application/json;charset=utf-8');
+    if (left) toast('Backup scaricato con tutti i dati, ma ' + (left + missing) + ' foto o documenti non ci sono entrati: sono troppi per un file solo.', 'error');
+    else if (missing) toast('Backup scaricato, ma ' + missing + ' foto o documenti non ci sono entrati: controlla la rete e riprova.', 'error');
     else toast('Backup scaricato.', 'success');
     return;
   }
@@ -758,7 +771,7 @@ async function deleteAccount() {
   let filesGone = 0;
   try {
     /* Prima i file: il database toglie solo le righe (SIC-10) */
-    filesGone = await Store.deleteAllFiles();
+    await Store.deleteAllFiles((count) => { filesGone += count; });
     const { error } = await supa.rpc('delete_my_account');
     if (error) throw error;
 
@@ -778,10 +791,11 @@ async function deleteAccount() {
   } catch (err) {
     console.error(err);
     const msg = String((err && err.message) || '').toLowerCase();
-    if (filesGone) {
-      toast('Foto e documenti sono stati eliminati, l’account e gli altri dati no: riprova.', 'error');
-    } else if (msg.includes('function') || msg.includes('schema') || msg.includes('does not exist') || msg.includes('404') || msg.includes('could not find')) {
-      toast('La cancellazione automatica non è ancora attiva sul server: nessun dato è stato toccato. Contatta l’amministratore.', 'error');
+    if (msg.includes('function') || msg.includes('schema') || msg.includes('does not exist') || msg.includes('404') || msg.includes('could not find')) {
+      toast('La cancellazione automatica non è ancora attiva sul server: ' +
+        (filesGone ? 'foto e documenti sono stati eliminati, gli altri dati no' : 'nessun dato è stato toccato') + '. Contatta l’amministratore.', 'error');
+    } else if (filesGone) {
+      toast('Eliminazione interrotta: ' + filesGone + ' foto o documenti sono già stati eliminati. Controlla la rete, rientra e riprova.', 'error');
     } else {
       toast(friendlyError(err), 'error');
     }

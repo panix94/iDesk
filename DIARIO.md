@@ -3188,6 +3188,10 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Scelte:** nessuna schermata, arriva con la Fase 3; le foto di oggi restano dentro il lavoro. Eliminando un lavoro le sue foto dell'archivio restano senza collegamento: da decidere con la Fase 3.
 
+**Revisione** (agente distinto) di `449a7b1`: «da correggere». Con più di mille foto il backup non usciva e non lo diceva. Ora entrano al massimo 200 MB di file, i dati escono sempre e l'app dice quante foto mancano. Corretti anche i messaggi quando l'eliminazione dell'account si interrompe e la protezione di un lavoro di esempio con una foto vera.
+
+**Annotato, da fare entro la Fase 3:** oltre 1000 righe per tabella il caricamento potrebbe non prenderle tutte (vale già per le altre tabelle); un backup diviso in più file quando le foto sono tante.
+
 **Controllo cambiato:** all'avvio le richieste sono 10 e non 9, perché si carica anche l'elenco dei file. Il nome del controllo è rimasto uguale.
 
 **Test:** smoke locale 201/201, «Parte cloud saltata» in locale: gira su GitHub. Sito `idesk-v112` aperto in Chrome a 390 e 1366 px senza errori. Niente da fotografare: a schermo non cambia niente.

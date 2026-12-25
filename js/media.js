@@ -15,6 +15,9 @@ const MEDIA_MAX_BYTES = 10485760;
 /* Gli indirizzi firmati valgono un'ora: si richiedono poco prima che scadano */
 const MEDIA_URL_SECONDS = 3600;
 const mediaUrlCache = new Map();
+/* Il browser non scrive un testo oltre i 500 milioni di caratteri circa: con
+   troppe foto il backup intero non uscirebbe, dati compresi */
+const MEDIA_BACKUP_BYTES = 200 * 1024 * 1024;
 
 function loadMediaImage(file) {
   return new Promise((resolve, reject) => {
@@ -95,11 +98,20 @@ function dataUrlToBlob(text) {
   }
 }
 
-/* Le righe di media con il loro file. failed = quanti non si sono scaricati */
-async function mediaForBackup(rows) {
+/* Le righe di media con il loro file, dalle più recenti. failed = quanti non si
+   sono scaricati, left = quanti non ci stanno */
+async function mediaForBackup(rows, maxBytes = MEDIA_BACKUP_BYTES) {
   const out = [];
   let failed = 0;
+  let left = 0;
+  let bytes = 0;
   for (const row of rows) {
+    if (bytes + row.size > maxBytes) {
+      left += 1;
+      out.push(row);
+      continue;
+    }
+    bytes += row.size;
     try {
       out.push({ ...row, file: await blobToDataUrl(await Store.downloadMedia(row.storage_path)) });
     } catch (err) {
@@ -108,7 +120,7 @@ async function mediaForBackup(rows) {
       out.push(row);
     }
   }
-  return { rows: out, failed };
+  return { rows: out, failed, left };
 }
 
 /* Un file del backup torna nell'archivio così com'era, con percorso nuovo */

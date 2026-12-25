@@ -481,8 +481,8 @@ const Store = {
   },
 
   /* Tutti i file dell'utente, anche quelli rimasti senza riga (SIC-10).
-     Restituisce quanti ne ha tolti. */
-  async deleteAllFiles() {
+     Restituisce quanti ne ha tolti; onRemoved li conta anche se si interrompe. */
+  async deleteAllFiles(onRemoved) {
     const box = state.supa.storage.from(MEDIA_BUCKET);
     const files = [];
     const walk = async (folder) => {
@@ -501,6 +501,7 @@ const Store = {
     for (let i = 0; i < files.length; i += 100) {
       const { error } = await box.remove(files.slice(i, i + 100));
       if (error) throw error;
+      if (onRemoved) onRemoved(Math.min(100, files.length - i));
     }
     return files.length;
   },
@@ -615,7 +616,9 @@ const Store = {
         ...idsOf(realRows('interventions'), 'job_id'),
         ...idsOf(realRows('materialMovements'), 'job_id'),
         ...idsOf(realRows('entries'), 'job_id'),
-        ...idsOf(realRows('media'), 'job_id')
+        ...idsOf(realRows('media'), 'job_id'),
+        /* e il lavoro di un intervento che ha una foto vera */
+        ...idsOf(state.interventions.filter((i) => idsOf(realRows('media'), 'intervention_id').has(i.id)), 'job_id')
       ]),
       materials: idsOf(realRows('materialMovements'), 'material_id'),
       material_movements: new Set(),
