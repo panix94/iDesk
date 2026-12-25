@@ -753,6 +753,26 @@ async function cloudPart() {
     })()`);
     check("Parte cloud: archivio privato, l'utente B non legge, non elenca e non cancella il file di A",
       Object.keys(files).length === 15 && Object.values(files).every(Boolean), JSON.stringify(files));
+
+    // Passo 0.7b: le funzioni dell'app sull'archivio vero, con l'utente B
+    const appFiles = await evaluate(`(async () => {
+      const out = {};
+      const c = document.createElement('canvas');
+      c.width = 2000; c.height = 1000;
+      const photo = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const row = await uploadMedia(photo, { caption: 'Prova' });
+      await uploadMedia(photo, {});
+      const small = (await mediaUrls([row], true)).get(row.id);
+      const img = new Image();
+      out.mostra = await new Promise((r) => { img.onload = () => r(img.naturalWidth === 320); img.onerror = () => r(false); img.src = small; });
+      const backup = await mediaForBackup([row]);
+      out.scarica = backup.failed === 0 && dataUrlToBlob(backup.rows[0].file).size === row.size;
+      await Store.deleteMedia(row.id);
+      out.elimina = (await state.supa.from('media').select('id')).data.length === 1 && !(await mediaUrls([{ id: 'z', storage_path: row.storage_path, thumb_path: '' }])).size;
+      out.tutti = await Store.deleteAllFiles() === 2 && await Store.deleteAllFiles() === 0;
+      return out;
+    })()`);
+    check("Parte cloud: foto caricata, mostrata, scaricata ed eliminata dall'app", Object.values(appFiles).every(Boolean), JSON.stringify(appFiles));
   } catch (err) {
     check('Parte cloud: esecuzione senza errori', false, redact(err && err.message ? err.message : String(err)));
   } finally {
@@ -788,7 +808,7 @@ let fakeSupabaseScriptId = null;
 function fakeSupabaseBootstrap() {
   'use strict';
   const KEY = 'idesk_fake_supabase_v1';
-  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions'];
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media'];
 
   const emptyDb = () => {
     const tables = {};
@@ -833,7 +853,8 @@ function fakeSupabaseBootstrap() {
     clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'null']],
     apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'null']],
     quotes: [['jobs', 'quote_id', 'null'], ['entries', 'quote_id', 'null']],
-    jobs: [['interventions', 'job_id', 'cascade'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null']],
+    jobs: [['interventions', 'job_id', 'cascade'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null']],
+    interventions: [['media', 'intervention_id', 'null']],
     materials: [['material_movements', 'material_id', 'cascade']]
   };
   const removeRow = (db, table, id) => {
@@ -1066,7 +1087,47 @@ function fakeSupabaseBootstrap() {
       return builder;
     };
 
-    return { auth, from, rpc };
+    /* Archivio file: una Map in memoria, con le cartelle come quelle vere */
+    const files = (window.__fakeFiles = window.__fakeFiles || new Map());
+    const down = (op) => {
+      (window.__fakeCalls = window.__fakeCalls || []).push(op + ' storage');
+      const fail = window.__fakeFail;
+      return fail && fail.table === 'storage' && fail.op === op && !(fail.skip && fail.skip-- > 0) ? { data: null, error: { message: 'Failed to fetch' } } : null;
+    };
+    const storage = { from: () => ({
+      async upload(path, blob, options) {
+        const bad = down('upload');
+        if (bad) return bad;
+        if (files.has(path)) return { data: null, error: { message: 'The resource already exists' } };
+        files.set(path, new Blob([blob], { type: (options && options.contentType) || blob.type }));
+        return { data: { path }, error: null };
+      },
+      async remove(paths) {
+        const bad = down('remove');
+        if (bad) return bad;
+        return { data: paths.filter((p) => files.delete(p)).map((name) => ({ name })), error: null };
+      },
+      async download(path) {
+        const bad = down('download');
+        return bad || (files.has(path) ? { data: files.get(path), error: null } : { data: null, error: { message: 'Object not found' } });
+      },
+      async list(folder, { limit, offset }) {
+        const bad = down('list');
+        if (bad) return bad;
+        const names = new Map();
+        [...files.keys()].filter((p) => p.startsWith(folder + '/')).forEach((p) => {
+          const [name, ...more] = p.slice(folder.length + 1).split('/');
+          names.set(name, more.length ? null : p);
+        });
+        return { data: [...names].sort().slice(offset, offset + limit).map(([name, id]) => ({ name, id })), error: null };
+      },
+      async createSignedUrls(paths) {
+        const bad = down('sign');
+        return bad || { data: paths.map((path) => (files.has(path) ? { path, signedUrl: 'https://finto/' + path + '?token=1', error: null } : { path, signedUrl: null, error: 'Either the object does not exist' })), error: null };
+      }
+    }) };
+
+    return { auth, from, rpc, storage };
   };
 
   const fake = { createClient: () => makeClient() };
@@ -2662,8 +2723,9 @@ async function run() {
     window.__fakeFail = null;
     return { calls, refused, tries };
   })()`);
+  /* Dal passo 0.7b si carica anche l'elenco dei file (media): 9 + 1 */
   check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
-    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 9 && noFallback.refused && noFallback.tries === 1,
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 9 + 1 && noFallback.refused && noFallback.tries === 1,
     JSON.stringify(noFallback));
 
   const loadFailure = await evaluate(`(async () => {
@@ -3562,6 +3624,92 @@ async function run() {
   check('Cambiando via il civico di prima non resta: va riscritto', roadChanged === '', String(roadChanged));
   check('Via scelta dall’elenco salvata senza domande; un indirizzo vecchio non cambia se non lo si tocca',
     Object.values(listApartment).every((v) => v === true), JSON.stringify(listApartment));
+
+  // Archivio foto (passo 0.7b): riduzione, caricamento, errori, backup, pulizia
+  const mediaFiles = await evaluate(`(async () => {
+    const out = {};
+    const files = window.__fakeFiles;
+    const picture = (w, h) => new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').fillRect(0, 0, w / 2, h / 2);
+      c.toBlob((b) => resolve(b), 'image/png');
+    });
+    const sizeOf = async (blob) => { const b = await createImageBitmap(blob); return b.width + 'x' + b.height; };
+    const fails = async (work) => { try { await work(); return false; } catch (err) { return true; } };
+    const big = await picture(4000, 3000);
+    const ready = await prepareMedia(big);
+    out.big = await sizeOf(ready.blob) === '1600x1200' && await sizeOf(ready.thumb) === '320x240' && ready.width === 1600 && ready.height === 1200 && ready.blob.type === 'image/jpeg';
+    const tall = await prepareMedia(await picture(200, 600));
+    out.small = await sizeOf(tall.blob) === '200x600' && await sizeOf(tall.thumb) === '107x320';
+    out.wrong = await fails(() => prepareMedia(new Blob(['x'], { type: 'text/plain' }))) && await fails(() => prepareMedia(new Blob(['x'], { type: 'image/png' })));
+    const consoleError = console.error;
+    console.error = () => {};
+    const rowsNow = async () => (await state.supa.from('media').select('*')).data.length;
+    /* Interrotto alla foto, alla miniatura o alla riga: niente resta */
+    window.__fakeFail = { table: 'storage', op: 'upload' };
+    out.stop1 = await fails(() => uploadMedia(big)) && files.size === 0 && await rowsNow() === 0;
+    window.__fakeFail = { table: 'storage', op: 'upload', skip: 1 };
+    out.stop2 = await fails(() => uploadMedia(big)) && files.size === 0 && await rowsNow() === 0;
+    window.__fakeFail = { table: 'media', op: 'insert' };
+    out.stop3 = await fails(() => uploadMedia(big)) && files.size === 0 && state.media.length === 0;
+    window.__fakeFail = null;
+    const job = await Store.saveRow('jobs', { title: 'Foto', client_id: state.clients[0].id, apartment_id: state.apartments[0].id, status: 'Da iniziare' });
+    const row = await uploadMedia(big, { job_id: job.id, phase: 'prima', caption: ' Porta ' });
+    const pdf = await uploadMedia(new Blob(['%PDF-1.4 prova'], { type: 'application/pdf' }), { job_id: job.id, kind: 'documento' });
+    out.saved = state.media.length === 2 && files.size === 3 && row.storage_path === state.user.id + '/jobs/' + job.id + '/' + row.id + '.jpg' && row.phase === 'prima' && row.caption === 'Porta' && row.size === files.get(row.storage_path).size;
+    out.pdf = pdf.thumb_path === '' && pdf.kind === 'documento' && pdf.storage_path.endsWith('.pdf');
+    /* Indirizzi temporanei: una richiesta sola, poi la copia */
+    window.__fakeCalls = [];
+    const urls = await mediaUrls([row, pdf, { id: 'x', storage_path: 'manca', thumb_path: '' }], true);
+    await mediaUrls([row, pdf], true);
+    out.urls = urls.size === 2 && urls.get(row.id).includes('-mini.jpg') && window.__fakeCalls.filter((c) => c === 'sign storage').length === 1;
+    /* Backup e ritorno: stesso file, collegamento al lavoro nuovo */
+    const { rows, failed } = await mediaForBackup(state.media);
+    const text = JSON.stringify(buildBackupJson(null, { jobs: [job], media: rows }));
+    const known = new Set(state.jobs.map((j) => j.id));
+    const counts = await importBackupData(JSON.parse(text));
+    const newJob = state.jobs.find((j) => !known.has(j.id));
+    const back = state.media.find((m) => m.job_id === newJob.id && m.mime === 'image/jpeg');
+    out.backup = failed === 0 && counts.media === 2 && counts.mediaMissing === 0 && back.caption === 'Porta' && back.phase === 'prima' && back.id !== row.id &&
+      await blobToDataUrl(files.get(back.storage_path)) === await blobToDataUrl(files.get(row.storage_path));
+    window.__fakeFail = { table: 'storage', op: 'download' };
+    const partial = await mediaForBackup(state.media);
+    window.__fakeFail = null;
+    out.partial = partial.failed === 4 && partial.rows.length === 4;
+    out.badFile = dataUrlToBlob('data:text/html;base64,AAAA') === null && dataUrlToBlob('') === null;
+    /* Eliminare: se il file non si toglie la riga resta */
+    window.__fakeFail = { table: 'storage', op: 'remove' };
+    out.keep = await fails(() => Store.deleteMedia(row.id)) && state.media.some((m) => m.id === row.id);
+    window.__fakeFail = null;
+    await Store.deleteMedia(row.id);
+    out.removed = !state.media.some((m) => m.id === row.id) && !files.has(row.storage_path) && !files.has(row.thumb_path);
+    await Store.deleteJob(newJob.id);
+    out.unlinked = state.media.filter((m) => m.job_id === null).length === 2;
+    /* Pulizia prima di eliminare l'account: anche i file senza riga, oltre i 100 */
+    for (let i = 0; i < 130; i += 1) files.set(state.user.id + '/jobs/molti/' + i + '.jpg', new Blob(['x']));
+    files.set('altro-utente/jobs/a/1.jpg', new Blob(['x']));
+    const mine = files.size - 1;
+    out.all = await Store.deleteAllFiles() === mine && files.size === 1;
+    files.clear();
+    /* Account: se i file non si tolgono, l'account resta */
+    const real = [window.askConfirm, state.supa.rpc];
+    let asked = 0;
+    askConfirm = async () => true;
+    state.supa.rpc = async () => { asked += 1; return { error: { message: 'fermo' } }; };
+    window.__fakeFail = { table: 'storage', op: 'list' };
+    await deleteAccount();
+    window.__fakeFail = null;
+    out.account = asked === 0 && !!state.user;
+    [askConfirm, state.supa.rpc] = real;
+    console.error = consoleError;
+    for (const m of [...state.media]) await Store.deleteMedia(m.id);
+    await Store.deleteJob(job.id);
+    out.clean = state.media.length === 0;
+    return out;
+  })()`);
+  check('Archivio foto: ridotte a 1600 e 320, caricamento interrotto senza righe a metà, backup, eliminazione',
+    Object.values(mediaFiles).every((v) => v === true), JSON.stringify(mediaFiles));
 
   // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
   const jobCard = await evaluate(`(async () => {

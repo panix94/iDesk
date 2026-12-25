@@ -20,7 +20,8 @@ const TABLE_STATE = {
   materials: { key: 'materials', order: 'name', asc: true },
   material_movements: { key: 'materialMovements', order: 'date', asc: false },
   price_items: { key: 'priceItems', order: 'description', asc: true },
-  interventions: { key: 'interventions', order: 'date', asc: true }
+  interventions: { key: 'interventions', order: 'date', asc: true },
+  media: { key: 'media', order: 'created_at', asc: false }
 };
 
 /* Cosa fa il database quando si elimina una riga (supabase/schema.sql):
@@ -29,7 +30,8 @@ const DELETE_EFFECTS = {
   clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id'], ['jobs', 'client_id']] },
   apartments: { remove: [], clear: [['quotes', 'apartment_id'], ['jobs', 'apartment_id']] },
   quotes: { remove: [], clear: [['jobs', 'quote_id'], ['entries', 'quote_id']] },
-  jobs: { remove: [['interventions', 'job_id']], clear: [['material_movements', 'job_id'], ['entries', 'job_id']] },
+  jobs: { remove: [['interventions', 'job_id']], clear: [['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
+  interventions: { remove: [], clear: [['media', 'intervention_id']] },
   materials: { remove: [['material_movements', 'material_id']], clear: [] }
 };
 
@@ -181,6 +183,23 @@ const ROW_BUILDERS = {
 
   interventions(intervention) {
     return normalizeIntervention(intervention);
+  },
+
+  media(item) {
+    return {
+      job_id: item.job_id || null,
+      intervention_id: item.intervention_id || null,
+      kind: ['foto', 'ricevuta', 'documento'].includes(item.kind) ? item.kind : 'foto',
+      storage_path: item.storage_path,
+      thumb_path: item.thumb_path || '',
+      mime: item.mime,
+      size: item.size,
+      width: item.width || null,
+      height: item.height || null,
+      phase: ['prima', 'durante', 'dopo'].includes(item.phase) ? item.phase : '',
+      caption: String(item.caption || '').trim().slice(0, 300),
+      taken_at: item.taken_at || null
+    };
   }
 };
 
@@ -194,6 +213,10 @@ const IMPORT_BATCH = { jobs: 10 };
 const IMPORT_BATCH_DEFAULT = 200;
 
 /* ---------- Magazziniere dei dati (Supabase) ---------- */
+/* Archivio privato: ognuno vede solo la sua cartella (passo 0.7a) */
+const MEDIA_BUCKET = 'idesk-files';
+const MEDIA_ENDINGS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
 const Store = {
   async loadAll() {
     if (!state.supa) throw new Error('Supabase non collegato');
@@ -398,6 +421,90 @@ const Store = {
 
   async deleteIntervention(id) { await this.deleteRow('interventions', id); },
 
+  /* ---------- Archivio file (passo 0.7b) ----------
+     Percorso: {utente}/{tabella}/{id}/{nome}. Prima i file, poi la riga: se il
+     caricamento si interrompe non resta una riga senza foto. */
+  async addMedia(ready, info) {
+    const box = state.supa.storage.from(MEDIA_BUCKET);
+    const id = uid();
+    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : 'media/' + id);
+    const base = state.user.id + '/' + owner + '/' + id;
+    const files = [[base + '.' + MEDIA_ENDINGS[ready.mime], ready.blob, ready.mime]];
+    if (ready.thumb) files.push([base + '-mini.jpg', ready.thumb, 'image/jpeg']);
+    const paths = files.map(([path]) => path);
+    let rowSent = false;
+    try {
+      for (const [path, blob, contentType] of files) {
+        const { error } = await box.upload(path, blob, { contentType });
+        if (error) throw error;
+      }
+      rowSent = true;
+      const { data, error } = await state.supa.from('media').insert({
+        ...ROW_BUILDERS.media({ ...info, storage_path: paths[0], thumb_path: paths[1], mime: ready.mime, size: ready.blob.size, width: ready.width, height: ready.height }),
+        id,
+        is_sample: false,
+        user_id: state.user.id
+      }).select().single();
+      if (error) throw error;
+      putRows('media', [data]);
+      return data;
+    } catch (err) {
+      /* La rete può cadere dopo che il database ha scritto la riga: i file si
+         tolgono solo se la riga di sicuro non c'è */
+      try {
+        const undone = rowSent ? await state.supa.from('media').delete().eq('id', id) : {};
+        if (!undone.error) await box.remove(paths);
+      } catch (e) { /* restano file senza riga: si tolgono con l'account */ }
+      throw err;
+    }
+  },
+
+  async deleteMedia(id) {
+    const row = state.media.find((m) => m.id === id);
+    if (!row) return;
+    const { error } = await state.supa.storage.from(MEDIA_BUCKET).remove([row.storage_path, row.thumb_path].filter(Boolean));
+    if (error) throw error;
+    await this.deleteRow('media', id);
+  },
+
+  /* Map da percorso a indirizzo temporaneo; i file che mancano non ci sono */
+  async signMedia(paths, seconds) {
+    const { data, error } = await state.supa.storage.from(MEDIA_BUCKET).createSignedUrls(paths, seconds);
+    if (error) throw error;
+    return new Map(data.filter((d) => !d.error && d.signedUrl).map((d) => [d.path, d.signedUrl]));
+  },
+
+  async downloadMedia(path) {
+    const { data, error } = await state.supa.storage.from(MEDIA_BUCKET).download(path);
+    if (error) throw error;
+    return data;
+  },
+
+  /* Tutti i file dell'utente, anche quelli rimasti senza riga (SIC-10).
+     Restituisce quanti ne ha tolti. */
+  async deleteAllFiles() {
+    const box = state.supa.storage.from(MEDIA_BUCKET);
+    const files = [];
+    const walk = async (folder) => {
+      for (let offset = 0; ; offset += 100) {
+        const { data, error } = await box.list(folder, { limit: 100, offset });
+        if (error) throw error;
+        for (const item of data) {
+          /* Le cartelle non hanno id */
+          if (item.id) files.push(folder + '/' + item.name);
+          else await walk(folder + '/' + item.name);
+        }
+        if (data.length < 100) return;
+      }
+    };
+    await walk(state.user.id);
+    for (let i = 0; i < files.length; i += 100) {
+      const { error } = await box.remove(files.slice(i, i + 100));
+      if (error) throw error;
+    }
+    return files.length;
+  },
+
   /* Dati di esempio (passo 0.3): inserisce tutte le righe con is_sample = true
      in un colpo solo per tabella, con id generati qui per risolvere i
      collegamenti senza dipendere dall'ordine di risposta del server. */
@@ -507,11 +614,12 @@ const Store = {
       jobs: new Set([
         ...idsOf(realRows('interventions'), 'job_id'),
         ...idsOf(realRows('materialMovements'), 'job_id'),
-        ...idsOf(realRows('entries'), 'job_id')
+        ...idsOf(realRows('entries'), 'job_id'),
+        ...idsOf(realRows('media'), 'job_id')
       ]),
       materials: idsOf(realRows('materialMovements'), 'material_id'),
       material_movements: new Set(),
-      interventions: new Set(),
+      interventions: idsOf(realRows('media'), 'intervention_id'),
       entries: new Set(),
       price_items: new Set()
     };

@@ -338,7 +338,8 @@ function buildBackupJson(profile, data) {
     entries: asArray(data && data.entries),
     materials: asArray(data && data.materials),
     materialMovements: asArray(data && data.materialMovements),
-    priceItems: asArray(data && data.priceItems)
+    priceItems: asArray(data && data.priceItems),
+    media: asArray(data && data.media)
   };
 }
 
@@ -366,13 +367,22 @@ function downloadLegacyTrialBackup() {
   if (done) done.hidden = false;
 }
 
-function exportData(kind) {
+async function exportData(kind) {
   const today = todayISO();
 
   if (kind === 'json') {
-    const backup = buildBackupJson(state.profile || emptyBusinessProfile(), state);
+    let missing = 0;
+    let media = [];
+    if (state.media.length) {
+      toast('Preparo il backup con foto e documenti: può servire qualche minuto.', 'info');
+      const files = await mediaForBackup(state.media);
+      media = files.rows;
+      missing = files.failed;
+    }
+    const backup = buildBackupJson(state.profile || emptyBusinessProfile(), { ...state, media });
     downloadFile('idesk-backup-' + today + '.json', JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
-    toast('Backup scaricato.', 'success');
+    if (missing) toast('Backup scaricato, ma ' + missing + ' foto o documenti non ci sono entrati: controlla la rete e riprova.', 'error');
+    else toast('Backup scaricato.', 'success');
     return;
   }
 
@@ -463,7 +473,8 @@ async function importBackupData(data) {
   const quoteMap = new Map();
   const jobMap = new Map();
   const materialMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0 };
+  const interventionMap = new Map();
+  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -522,7 +533,7 @@ async function importBackupData(data) {
   }), jobMap);
 
   counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
-    (i) => ({ ...i, job_id: jobMap.get(i.job_id) }));
+    (i) => ({ ...i, job_id: jobMap.get(i.job_id) }), interventionMap);
 
   counts.materials = await insertAll('materials', materials,
     (m) => ({ ...m, name: String(m.name || '').trim() || 'Materiale importato' }), materialMap);
@@ -534,6 +545,17 @@ async function importBackupData(data) {
     (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null }));
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
+
+  /* Un file che non si carica non ferma gli altri: alla fine si dice quanti mancano */
+  for (const item of asArray(data.media)) {
+    try {
+      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null });
+      counts.media += 1;
+    } catch (err) {
+      console.error(err);
+      counts.mediaMissing += 1;
+    }
+  }
 
   if (data.profile && (data.profile.name || data.profile.vatNumber)) {
     await saveBusinessProfile(data.profile);
@@ -565,7 +587,8 @@ async function handleImportBackupFile(file) {
     countOf('interventions') + ' interventi, ' +
     countOf('materials') + ' materiali, ' +
     countOf('entries') + ' registrazioni soldi, ' +
-    countOf('priceItems') + ' voci di listino. ' +
+    countOf('priceItems') + ' voci di listino, ' +
+    countOf('media') + ' foto e documenti. ' +
     'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
     'I dati attività del file sostituiranno quelli attuali. Continuare?';
 
@@ -580,7 +603,8 @@ async function handleImportBackupFile(file) {
   try {
     const counts = await importBackupData(data);
     renderAll();
-    toast('Backup importato: ' + counts.clients + ' clienti, ' + counts.quotes + ' preventivi, ' + counts.jobs + ' lavori, ' + counts.interventions + ' interventi, ' + counts.materials + ' materiali aggiunti.', 'success');
+    toast('Backup importato: ' + counts.clients + ' clienti, ' + counts.quotes + ' preventivi, ' + counts.jobs + ' lavori, ' + counts.interventions + ' interventi, ' + counts.materials + ' materiali, ' + counts.media + ' foto e documenti aggiunti.', 'success');
+    if (counts.mediaMissing) toast(counts.mediaMissing + ' foto o documenti del backup non sono stati aggiunti.', 'error');
   } catch (err) {
     console.error(err);
     toast('Importazione non riuscita: ' + (err.message || 'riprova con un altro file.'), 'error');
@@ -731,7 +755,10 @@ async function deleteAccount() {
     return;
   }
 
+  let filesGone = 0;
   try {
+    /* Prima i file: il database toglie solo le righe (SIC-10) */
+    filesGone = await Store.deleteAllFiles();
     const { error } = await supa.rpc('delete_my_account');
     if (error) throw error;
 
@@ -740,6 +767,7 @@ async function deleteAccount() {
     state.clients = [];
     state.quotes = [];
     state.jobs = [];
+    state.media = [];
   state.apartments = [];
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;
@@ -750,7 +778,9 @@ async function deleteAccount() {
   } catch (err) {
     console.error(err);
     const msg = String((err && err.message) || '').toLowerCase();
-    if (msg.includes('function') || msg.includes('schema') || msg.includes('does not exist') || msg.includes('404') || msg.includes('could not find')) {
+    if (filesGone) {
+      toast('Foto e documenti sono stati eliminati, l’account e gli altri dati no: riprova.', 'error');
+    } else if (msg.includes('function') || msg.includes('schema') || msg.includes('does not exist') || msg.includes('404') || msg.includes('could not find')) {
       toast('La cancellazione automatica non è ancora attiva sul server: nessun dato è stato toccato. Contatta l’amministratore.', 'error');
     } else {
       toast(friendlyError(err), 'error');

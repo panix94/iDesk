@@ -3174,6 +3174,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Archivio foto: riduzione, caricamento, backup (0.7b)
+
+**Obiettivo:** passo 0.7b del piano. Parole dell'utente di oggi: «poi vai avanti con compiti piu pesanti».
+
+**Prima:** le richieste 1-14 e gli indirizzi semplificati sono online (richiesta 38, sito `idesk-v112`), con i tre controlli di GitHub verdi.
+
+**Fatto:**
+- `js/media.js` (nuovo): foto ridotte a 1600 px, miniatura da 320 px, PDF fino a 10 MB lasciati com'è, indirizzi temporanei riusati per meno di un'ora.
+- `js/store.js`: prima si caricano i file, poi la riga. Se qualcosa si interrompe non resta una riga senza foto.
+- Il backup contiene anche i file; importandolo tornano nell'archivio, collegati al lavoro giusto. Se qualcuno manca, l'app dice quanti.
+- Eliminando l'account si tolgono prima tutti i file, anche quelli rimasti senza riga. Se non ci si riesce l'account resta.
+
+**Scelte:** nessuna schermata, arriva con la Fase 3; le foto di oggi restano dentro il lavoro. Eliminando un lavoro le sue foto dell'archivio restano senza collegamento: da decidere con la Fase 3.
+
+**Controllo cambiato:** all'avvio le richieste sono 10 e non 9, perché si carica anche l'elenco dei file. Il nome del controllo è rimasto uguale.
+
+**Test:** smoke locale 201/201, «Parte cloud saltata» in locale: gira su GitHub. Sito `idesk-v112` aperto in Chrome a 390 e 1366 px senza errori. Niente da fotografare: a schermo non cambia niente.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

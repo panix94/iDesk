@@ -29,6 +29,7 @@ Gli script sono caricati in quest'ordine:
 <script src="js/utils.js"></script>
 <script src="js/esempio.js"></script>
 <script src="js/store.js"></script>
+<script src="js/media.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/render.js"></script>
 <script src="js/home.js"></script>
@@ -79,6 +80,7 @@ Gli script sono caricati in quest'ordine:
 | Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
 | Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
+| Archivio foto (`js/media.js`) | `prepareMedia`, `uploadMedia`, `mediaUrls`, `mediaForBackup`, `restoreMedia`; in `Store`: `addMedia`, `deleteMedia`, `signMedia`, `downloadMedia`, `deleteAllFiles` | Riduce, carica e mostra foto e PDF dell'archivio privato. Ancora senza schermate |
 | Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `pickAddress`, `openAddress`, `checkAddress`, `splitRoad` | Vie vere da Photon per appartamento e cliente; civico in una casella sua; conferma se la via non è dell'elenco |
 | Azioni | `handleAction` | Smista i `data-action` |
 | Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |
