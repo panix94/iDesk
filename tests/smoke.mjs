@@ -3563,6 +3563,14 @@ async function run() {
   check('Via scelta dall’elenco salvata senza domande; un indirizzo vecchio non cambia se non lo si tocca',
     Object.values(listApartment).every((v) => v === true), JSON.stringify(listApartment));
 
+  // Righe con campi diversi: nel database vero quello che manca diventa NULL
+  const uneven = await evaluate(`(() => {
+    const data = buildSampleData(new Date());
+    const fields = (row) => Object.keys(row).sort().join();
+    return SAMPLE_TABLE_KEYS.filter((key) => new Set(data[key].map(fields)).size !== 1).join(', ');
+  })()`);
+  check('Dati di esempio: in ogni tabella tutte le righe hanno gli stessi campi', uneven === '', uneven);
+
   // Piano e interno facoltativi (25 dicembre 2026)
   const insideFields = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));

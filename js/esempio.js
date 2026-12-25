@@ -71,6 +71,10 @@ function buildSampleData(baseDate) {
     { id: 'a11', client_id: 'c8', label: 'Negozio e laboratorio', address: 'Piazza Roma 2', city: 'Arcore', postal_code: '20862', notes: 'Il laboratorio è sul retro, pavimento in pendenza.' }
   ];
   apartments.forEach((a, i) => {
+    /* Tutte le righe con gli stessi campi: in un inserimento a gruppi quello che
+       manca diventa NULL, e il database lo rifiuta */
+    a.floor = a.floor || '';
+    a.unit = a.unit || '';
     a.lat = null;
     a.lng = null;
     a.verified = false;

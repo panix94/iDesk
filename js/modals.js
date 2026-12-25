@@ -672,7 +672,7 @@ function fillJobApartment(clientId, selectedId) {
   select.options[0].textContent = 'Scegli l’appartamento…';
   select.hidden = !list.length || !!only;
   $('#job-apartment-field').hidden = !clientId;
-  $('#job-apartment-name').textContent = only ? apartmentName(only.id) : (list.length ? '' : 'Questo cliente non ha ancora un appartamento.');
+  $('#job-apartment-name').textContent = only ? [apartmentName(only.id), apartmentInside(only)].filter(Boolean).join(', ') : (list.length ? '' : 'Questo cliente non ha ancora un appartamento.');
   $('#job-apartment-new').hidden = list.length > 0;
   $('#job-apartment-new').dataset.id = clientId || '';
 }
