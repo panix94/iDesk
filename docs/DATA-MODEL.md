@@ -58,18 +58,19 @@ il 15 dicembre 2026 (migrazione
 | `postal_code` | `text` | default `''` | CAP |
 | `floor` / `unit` | `text` | NOT NULL, default `''`, al massimo 20 caratteri | Piano e interno, facoltativi. Non vanno nel link della mappa |
 | `lat` / `lng` | `numeric(10,7)` | NULL | Coordinate se trovato online |
-| `verified` | `boolean` | NOT NULL, default `false` | True se scelto dai risultati online |
+| `verified` | `boolean` | NOT NULL, default `false` | Non più usato dall'app: sempre `false` dal 25 dicembre 2026 |
 | `source` | `text` | default `''` | `online` oppure `manual` |
 | `notes` | `text` | default `''` | Note libere |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
 | `updated_at` | `timestamptz` | NOT NULL, default `now()` | Scritto dal database a ogni modifica |
 
-La verifica online usa **Photon** di Komoot (gratuito, dati
-OpenStreetMap, solo Italia) mentre si scrive: l'utente sceglie un
-risultato esistente e i campi
-`(verified, source, lat, lng)` vengono salvati. Se l'indirizzo viene
-modificato a mano dopo la scelta, torna “non verificato”.
+Le vie arrivano da **Photon** di Komoot (gratuito, dati OpenStreetMap,
+solo Italia) mentre si scrive: si tocca quella giusta e il civico si
+scrive nella sua casella. `address` è "Via Roma, 12" (la virgola separa
+via e civico); in `clients.address` seguono CAP e città. Una via non
+scelta dall'elenco si salva solo dopo una conferma (`source` = `manual`).
+`lat` e `lng` restano vuoti: sarebbero quelli della via, non del civico.
 Se la tabella non esiste ancora sul database, l'app continua a funzionare
 senza appartamenti e mostra un avviso (nessun dato perso).
 Preventivi e lavori possono collegarsi a un appartamento del cliente

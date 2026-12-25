@@ -3138,6 +3138,10 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 **Seconda revisione degli indirizzi** (`779e05e`): ancora «da correggere». «Via Assarotti 12/3» poteva diventare 12 e risultare verificato; «Via Bartolomeo Scala 5» era presa per una scala; «12 appartamento 4» dava il civico 4. Ora vale una regola generale: se un numero scritto non torna nel risultato, l'indirizzo non è mai «verificato». Aggiunte prove su ordine dei comuni, città del campo, CAP vecchio e ricerca a finestra chiusa.
 
+**Terzo giro sugli indirizzi** (`d0d5424`): ancora «da correggere». «Via Roma n12», «12 a Milano» e «XXV Aprile 25» potevano risultare verificati con il civico perso. Aggiunto un controllo finale: ogni numero scritto deve ritrovarsi nell'indirizzo proposto. Circa 45 scritture provate nello smoke. **Il quarto giro di revisione non è stato fatto.**
+
+**Parte lavori:** via libera su `779e05e`. Annotati e non corretti: un lavoro di esempio con un intervento vero resta senza cliente dopo «Elimina esempi»; modificare la nota di un intervento non completato riapre un lavoro chiuso senza dirlo; manca una prova automatica per l'appartamento aggiunto mentre si cambia lavoro.
+
 **Corretto, difetti di prima:** togliendo i dati di esempio, un cliente di esempio con un lavoro o preventivo vero resta; eliminando un preventivo si dice che spariscono anche i pagamenti.
 
 **Non corretto, da proporre:** due dispositivi possono ancora creare due lavori dallo stesso preventivo (serve un vincolo nel database); l'elenco completo con 5.000 lavori è lento come prima.

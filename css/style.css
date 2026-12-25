@@ -989,9 +989,6 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .apt-result span { color: var(--muted); font-size: .85rem; }
 .apt-suggest-msg { font-size: .9rem; color: var(--muted); padding: 4px 2px; }
 
-.apt-status { font-size: .9rem; font-weight: 700; margin: 0; }
-.apt-status.success { color: var(--green); }
-.apt-status.manual { color: var(--muted); font-weight: 600; }
 
 .apt-row {
   display: flex;
@@ -1003,7 +1000,6 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 }
 .apt-row:last-child { border-bottom: 0; }
 .apt-row p { margin: 3px 0 0; }
-.apt-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 
 .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 

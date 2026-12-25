@@ -141,20 +141,16 @@ function readClientPhones() {
   ).filter(Boolean);
 }
 
-/* L'indirizzo scelto dall'elenco nel modulo del cliente: { text, hit } */
-let clientAddressPick = null;
-
 function openClientModal(client) {
   rememberOpened(client);
   stopAddressSearch();
-  clientAddressPick = null;
   const form = $('#client-form');
   form.reset();
   $('#client-id').value = client ? client.id : '';
   $('#client-name').value = client ? client.name : '';
   renderClientPhoneRows(client ? clientPhones(client) : []);
   $('#client-email').value = client ? (client.email || '') : '';
-  $('#client-address').value = client ? (client.address || '') : '';
+  openAddress('client', splitClientAddress(client && client.address));
   $('#client-notes').value = client ? (client.notes || '') : '';
   $('#client-home-field').hidden = !!client;
   $('#client-home-inside').hidden = true;
@@ -162,26 +158,20 @@ function openClientModal(client) {
   openModal('client-modal');
 }
 
-/* L'indirizzo del cliente come suo appartamento: verificato solo se è ancora
-   quello scelto dall'elenco. */
-function clientHome(address) {
-  const hit = clientAddressPick && clientAddressPick.text === address ? clientAddressPick.hit : null;
-  if (!hit) return { address, verified: false, source: 'manual' };
-  return !hit.exact ? { ...hit, lat: null, lng: null, verified: false, source: 'manual' } : { ...hit, verified: true, source: 'online' };
-}
-
 async function handleClientSubmit(event) {
   event.preventDefault();
 
   const phones = readClientPhones();
   const email = $('#client-email').value.trim();
+  const where = readAddress('client');
+  const opened = clientById($('#client-id').value);
   const client = {
     id: $('#client-id').value || null,
     name: $('#client-name').value.trim(),
     phone: phones[0] || '',
     phones,
     email,
-    address: $('#client-address').value.trim(),
+    address: addressUnchanged('client') && opened ? (opened.address || '') : joinClientAddress(where),
     notes: $('#client-notes').value.trim()
   };
 
@@ -201,12 +191,15 @@ async function handleClientSubmit(event) {
     return;
   }
 
+  if (!(await checkAddress('client'))) return;
+
   const btn = event.target.querySelector('button[type="submit"]');
   btn.disabled = true;
 
   try {
     const home = !client.id && client.address && $('#client-home').checked
-      ? { ...clientHome(client.address), floor: $('#client-floor').value, unit: $('#client-unit').value } : null;
+      ? { address: joinRoad(where), city: where.city, postal_code: where.postal, source: addressFromList('client') ? 'online' : 'manual',
+        floor: $('#client-floor').value, unit: $('#client-unit').value } : null;
     const saved = await Store.saveClient({ ...client, fromWindow: true });
     closeModal($('#client-modal'));
     if (home) {
@@ -222,10 +215,11 @@ async function handleClientSubmit(event) {
           return;
         }
         openApartmentModal(null, saved.id);
-        $('#apt-address').value = home.address;
+        /* Già scelto o confermato: non si chiede due volte */
+        writeAddress('apt', where);
+        addressPicks.apt = where;
         $('#apt-floor').value = home.floor;
         $('#apt-unit').value = home.unit;
-        if (home.city) fillApartmentAddress(home);
         toast('Cliente aggiunto, ma l’appartamento no: controlla e premi Salva.', 'error');
         return;
       }
@@ -1383,43 +1377,6 @@ function refreshInterventions() {
 
 /* ---------- Appartamenti del cliente ---------- */
 
-function apartmentBadge(apartment) {
-  return apartment && apartment.verified
-    ? '<span class="badge badge-green">Verificato online</span>'
-    : '<span class="badge badge-gray">Non verificato</span>';
-}
-
-function setApartmentStatus(mode) {
-  const el = $('#apt-verified-status');
-  if (!el) return;
-
-  if (mode === 'verified') {
-    el.textContent = '✓ Indirizzo trovato online: verificato.';
-    el.className = 'apt-status success';
-    el.hidden = false;
-  } else if (mode === 'manual') {
-    el.textContent = 'Indirizzo inserito a mano: non verificato.';
-    el.className = 'apt-status manual';
-    el.hidden = false;
-  } else {
-    el.textContent = '';
-    el.className = 'apt-status';
-    el.hidden = true;
-  }
-}
-
-function markApartmentManual() {
-  const verified = $('#apt-verified');
-  if (verified) verified.value = '0';
-  const source = $('#apt-source');
-  if (source) source.value = 'manual';
-  const lat = $('#apt-lat');
-  if (lat) lat.value = '';
-  const lng = $('#apt-lng');
-  if (lng) lng.value = '';
-  setApartmentStatus('manual');
-}
-
 function openApartmentModal(apartment, presetClientId) {
   rememberOpened(apartment);
   const form = $('#apartment-form');
@@ -1432,61 +1389,30 @@ function openApartmentModal(apartment, presetClientId) {
     ? apartment.client_id
     : (presetClientId || state.selectedClientId || '');
   $('#apt-label').value = apartment ? (apartment.label || '') : '';
-  $('#apt-address').value = apartment ? (apartment.address || '') : '';
-  $('#apt-city').value = apartment ? (apartment.city || '') : '';
-  $('#apt-postal').value = apartment ? (apartment.postal_code || '') : '';
+  openAddress('apt', apartment ? { ...splitRoad(apartment.address), city: apartment.city, postal: apartment.postal_code } : {});
   $('#apt-floor').value = apartment ? (apartment.floor || '') : '';
   $('#apt-unit').value = apartment ? (apartment.unit || '') : '';
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
-  $('#apt-lat').value = apartment && apartment.lat != null ? String(apartment.lat) : '';
-  $('#apt-lng').value = apartment && apartment.lng != null ? String(apartment.lng) : '';
-
-  const verified = !!(apartment && apartment.verified);
-  $('#apt-verified').value = verified ? '1' : '0';
-  $('#apt-source').value = apartment ? (apartment.source || '') : '';
-  setApartmentStatus(verified ? 'verified' : (apartment ? 'manual' : 'none'));
-
   $('#apartment-modal-title').textContent = apartment ? 'Modifica appartamento' : 'Nuovo appartamento';
   setModalTools('apartment-modal', apartment ? apartment.id : '', []);
   openModal('apartment-modal');
 }
 
-/* Un indirizzo scelto dall'elenco. L'etichetta resta vuota: la scrive l'artigiano. */
-function fillApartmentAddress(hit) {
-  $('#apt-address').value = hit.address;
-  /* Con un'altra città il CAP di prima non vale più */
-  if (hit.postal_code || (hit.city && hit.city !== $('#apt-city').value.trim())) $('#apt-postal').value = hit.postal_code;
-  if (hit.city) $('#apt-city').value = hit.city;
-  if (!hit.exact) {
-    /* La mappa conosce la via, non il civico scritto: niente "verificato" e niente
-       coordinate, sarebbero quelle di un altro punto della via */
-    markApartmentManual();
-    $('#apt-verified-status').textContent = 'Via trovata online. Controlla il numero civico: non è verificato.';
-    return;
-  }
-  $('#apt-lat').value = hit.lat != null ? String(hit.lat) : '';
-  $('#apt-lng').value = hit.lng != null ? String(hit.lng) : '';
-  $('#apt-verified').value = '1';
-  $('#apt-source').value = 'online';
-  setApartmentStatus('verified');
-}
-
 async function handleApartmentSubmit(event) {
   event.preventDefault();
 
+  const where = readAddress('apt');
+  const opened = addressUnchanged('apt') ? apartmentById($('#apartment-id').value) : null;
   const apartment = {
     id: $('#apartment-id').value || null,
     client_id: $('#apartment-client-id').value || state.selectedClientId || null,
     label: $('#apt-label').value,
-    address: $('#apt-address').value,
-    city: $('#apt-city').value,
-    postal_code: $('#apt-postal').value,
+    address: opened ? opened.address : joinRoad(where),
+    city: where.city,
+    postal_code: where.postal,
     floor: $('#apt-floor').value,
     unit: $('#apt-unit').value,
-    lat: $('#apt-lat').value,
-    lng: $('#apt-lng').value,
-    verified: $('#apt-verified').value === '1',
-    source: $('#apt-source').value || ($('#apt-verified').value === '1' ? 'online' : 'manual'),
+    source: opened ? opened.source : (addressFromList('apt') ? 'online' : 'manual'),
     notes: $('#apt-notes').value
   };
 
@@ -1494,11 +1420,12 @@ async function handleApartmentSubmit(event) {
     toast('Cliente non collegato: riapri la finestra dalla scheda del cliente.', 'error');
     return;
   }
-  if (!apartment.address.trim()) {
-    toast('Scrivi l’indirizzo dell’appartamento.', 'error');
+  if (!apartment.address) {
+    toast('Scrivi la via e toccala nell’elenco.', 'error');
     $('#apt-address').focus();
     return;
   }
+  if (!(await checkAddress('apt'))) return;
 
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
@@ -1511,12 +1438,7 @@ async function handleApartmentSubmit(event) {
     renderCurrentView();
     /* Aggiunto mentre si scrive un lavoro: è già scelto, ma solo in quel lavoro */
     if (!apartment.id && opening === jobOpening && !$('#job-modal').hidden && $('#job-client').value === added.client_id) fillJobApartment(added.client_id, added.id);
-    toast(
-      apartment.verified
-        ? 'Appartamento salvato e verificato online.'
-        : 'Appartamento salvato.',
-      'success'
-    );
+    toast('Appartamento salvato.', 'success');
   } catch (err) {
     console.error(err);
     toast(friendlyError(err), 'error');

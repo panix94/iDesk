@@ -11,8 +11,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   dice "Completato" o "Saltato"; uno annullato resta in Oggi, "Da programmare".
 - **Stato del lavoro automatico**: Da iniziare, Programmato, In corso; "Chiuso" si
   sceglie dalla scheda. Tolte le tendine degli stati di lavori e interventi.
-- **Indirizzi automatici**: scrivendo l'indirizzo di un appartamento o di un cliente
-  compaiono quelli veri; il numero civico non si perde più.
+- **Indirizzi scelti da un elenco di vie vere**, per clienti e appartamenti; il numero
+  civico ha la sua casella. Se la via non è nell'elenco iDesk chiede conferma. Tolta
+  la scritta "Verificato".
 - **Lavoro sempre con cliente e appartamento**; nella sua scheda i pulsanti "Spesa" e
   "Pagamento", con chiamata e WhatsApp accanto al nome del cliente.
 - Un nuovo cliente può avere subito il suo indirizzo come appartamento.

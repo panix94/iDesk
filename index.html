@@ -672,10 +672,24 @@
           <input id="client-email" type="email" placeholder="Es. nome@email.it" autocomplete="email" inputmode="email">
         </div>
         <div class="field">
-          <label for="client-address">Indirizzo</label>
-          <input id="client-address" type="text" maxlength="200" placeholder="Via, numero civico e città" autocomplete="off">
+          <label for="client-address">Via</label>
+          <input id="client-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
           <div id="client-suggestions" class="apt-suggestions" aria-live="polite"></div>
-          <p class="muted small">Mentre scrivi iDesk cerca l’indirizzo su Photon (OpenStreetMap): tocca quello giusto.</p>
+          <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
+        </div>
+        <div class="field">
+          <label for="client-number">Numero civico</label>
+          <input id="client-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="client-city">Città</label>
+            <input id="client-city" type="text" maxlength="80" placeholder="Es. Milano" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="client-postal">CAP</label>
+            <input id="client-postal" type="text" maxlength="5" inputmode="numeric" placeholder="Es. 20121" autocomplete="off">
+          </div>
         </div>
         <div class="field" id="client-home-field">
           <label class="check-row" for="client-home"><input id="client-home" type="checkbox"> Salva l’indirizzo anche come suo appartamento</label>
@@ -1240,21 +1254,20 @@
       <form id="apartment-form" novalidate>
         <input type="hidden" id="apartment-id">
         <input type="hidden" id="apartment-client-id">
-        <input type="hidden" id="apt-lat">
-        <input type="hidden" id="apt-lng">
-        <input type="hidden" id="apt-verified" value="0">
-        <input type="hidden" id="apt-source" value="">
 
         <div class="field">
-          <label for="apt-address">Indirizzo *</label>
-          <input id="apt-address" type="text" maxlength="200" placeholder="Via, numero civico e città" autocomplete="off">
+          <label for="apt-address">Via *</label>
+          <input id="apt-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
           <div id="apt-suggestions" class="apt-suggestions" aria-live="polite"></div>
-          <p id="apt-verified-status" class="apt-status" hidden></p>
-          <p class="muted small">Mentre scrivi iDesk cerca l’indirizzo su Photon (OpenStreetMap): tocca quello giusto.</p>
+          <p class="muted small">Scrivi via e città, poi tocca quella giusta nell’elenco (OpenStreetMap, con Photon).</p>
+        </div>
+        <div class="field">
+          <label for="apt-number">Numero civico *</label>
+          <input id="apt-number" type="text" maxlength="20" placeholder="Es. 12/B, oppure snc" autocomplete="off">
         </div>
         <div class="form-grid">
           <div class="field">
-            <label for="apt-city">Città</label>
+            <label for="apt-city">Città *</label>
             <input id="apt-city" type="text" placeholder="Es. Milano" autocomplete="address-level2">
           </div>
           <div class="field">

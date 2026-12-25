@@ -1,8 +1,10 @@
 /* ============================================================
    iDesk — Ricerca indirizzi
    ------------------------------------------------------------
-   Mentre si scrive un indirizzo (appartamento o cliente) compaiono
-   gli indirizzi veri che gli somigliano. Il servizio è Photon,
+   Mentre si scrive una via (appartamento o cliente) compaiono le vie
+   vere che le somigliano: si tocca quella giusta e il numero civico si
+   scrive nella sua casella. Un indirizzo non scelto dall'elenco si
+   salva solo dopo una conferma. Il servizio è Photon,
    gratuito, sui dati OpenStreetMap: Nominatim non permette la
    ricerca a ogni lettera, quindi non si usa.
    ============================================================ */
@@ -23,105 +25,96 @@ let addressHits = [];
 let addressTimer = null;
 let addressRun = 0;
 
-/* Parole dopo le quali un numero (o "scala", "piano") fa parte del nome della
-   via: "Via 7 Fratelli Cervi", "Via dei 1000", "Via della Scala" */
-const ROAD_WORDS = /(?:^|\s)(?:via|viale|corso|piazza|piazzale|vico|vicolo|largo|strada|statale|provinciale|contrada|ss|sp|sr|dei|degli|delle|del|della|di|i|le|gli)\.?\s+$/i;
-const AFTER_ROAD_NUMBER = /^\s*(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/i;
 const plainText = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-const ROAD_TYPES = ['via', 'viale', 'vico', 'vicolo', 'corso', 'piazza', 'piazzale', 'largo', 'strada', 'localita', 'contrada', 'salita'];
+/* ---------- Le quattro caselle: via, civico, città, CAP ----------
+   where è 'apt' o 'client'. L'indirizzo salvato è "Via Roma, 12": la virgola
+   dice dove finisce la via, quindi "Via 25 Aprile, 12" non si confonde. */
+const ADDRESS_PARTS = ['address', 'number', 'city', 'postal'];
+let addressPicks = {};
+let addressOpened = {};
 
-/* Interno, appartamento, km e "snc" la mappa non li conosce: si tolgono dalla
-   domanda e si rimettono dopo l'indirizzo scelto. Scala, piano, palazzina e
-   lotto possono essere il nome della via ("Via Bartolomeo Scala 5"): si tolgono
-   solo se resta un altro numero, che è il civico. */
-const EXTRA_VALUE = String.raw`\b\.?\s*(?:n\.?\s*)?(?:\d+(?:[.,]\d+)?[a-z]?\b|(?:terra|rialzato)\b|[a-z]\b(?!['’]))`;
-const EXTRAS = new RegExp(String.raw`[\s,\/-]*\b(?:(interno|int|appartamento|app|km)` + EXTRA_VALUE +
-  String.raw`|(snc)\b|(?:scala|sc|piano|palazzina|lotto)` + EXTRA_VALUE +
-  String.raw`|\d{1,2}\s?[°º^]?\s?piano\b(?!\s*(?:\d|terra|rialzato)))`, 'gi');
-
-function splitExtras(text) {
-  const whole = String(text || '');
-  const others = /(?:^|\D)\d{1,4}(?!\d)/.test(whole.replace(EXTRAS, ' '));
-  const extras = [];
-  const query = whole.replace(EXTRAS, (found, sure, snc, at) => {
-    const word = found.replace(/^[\s,\/-]+/, '');
-    if (ROAD_WORDS.test(whole.slice(0, at + found.length - word.length)) || (!sure && !snc && !others)) return found;
-    extras.push(word.trim());
-    return ' ';
-  }).replace(/\s+/g, ' ').trim();
-  return { query, extras: extras.join(', ') };
+function readAddress(where) {
+  return Object.fromEntries(ADDRESS_PARTS.map((part) => {
+    const text = $('#' + where + '-' + part).value.replace(/\s+/g, ' ').trim();
+    return [part, part === 'number' ? text : text.replace(/\s*,\s*/g, ' ').trim()];
+  }));
 }
 
-/* I numeri scritti, tolti quelli che fanno parte del nome della via. number è
-   il civico: molte vie sulla mappa non ce l'hanno e senza questo andrebbe
-   perso. lost: ce n'è un altro che non si sa dove mettere. */
-function typedNumbers(query, road) {
-  const text = String(query || '');
-  const inRoad = String(road || '').match(/\d+/g) || [];
-  const wordsOf = (value) => plainText(value).split(/[^a-z]+/).filter((word) => word.length > 2 && !ROAD_TYPES.includes(word));
-  const roadWords = wordsOf(road);
-  const use = (digits) => { const i = inRoad.indexOf(digits); if (i >= 0) inRoad.splice(i, 1); return i >= 0; };
-  const found = [];
-  let lost = false;
-  /* Lettera staccata ("12 B"): non la "a" o la "e" minuscola di "12 a Milano" */
-  const pattern = /(^|[^\da-z])((\d{1,4})(?!\d)([°º^])?((?:\s?\/\s?[a-z0-9]{1,4}|\s?(?:bis|ter|quater|rosso)|[a-z]|\s?-\s?(?:[a-z]|\d{1,4})|\s[a-z](?=\s*(?:,|$)|\s+[a-z]{3}))(?![a-z0-9]))?)/gi;
-  for (const m of text.matchAll(pattern)) {
-    const at = m.index + m[1].length;
-    let raw = m[2];
-    if (/\s[ae]$/.test(raw) && /^\s+[a-z]/i.test(text.slice(at + raw.length))) raw = raw.slice(0, -2);
-    const before = text.slice(0, at);
-    const rest = text.slice(at + raw.length);
-    const nextWord = plainText((rest.match(/^\s+([a-zà-ù]{3,})/i) || [])[1]);
-    const wordBefore = plainText((before.match(/([a-zà-ù]+)\.?\s*$/i) || [])[1]);
-    /* "Località 7 Fratelli" sì, "Via San Donato 5 San Donato Milanese" no: lì
-       prima del numero c'è già il nome della via */
-    const insideName = at > 0 && roadWords.includes(nextWord) && !wordsOf(before).length;
-    if (m[4] || AFTER_ROAD_NUMBER.test(rest) || ROAD_WORDS.test(before) || insideName) use(m[3]);
-    else if (/^(scala|sc|piano|palazzina|lotto)$/.test(wordBefore) && !roadWords.includes(wordBefore)) lost = true;
-    else found.push({ digits: m[3], raw, at });
-  }
-  const free = found.filter((f) => !use(f.digits));
-  /* In fondo alla via; un numero all'inizio ("12 Via Roma") solo se è l'unico */
-  const last = free[free.length - 1];
-  return {
-    number: last ? last.raw.replace(/\s?([\/-])\s?/, '$1') : '',
-    at: last ? last.at : -1,
-    length: last ? last.raw.length : 0,
-    lost: lost || free.length > 1
-  };
+function writeAddress(where, parts) {
+  ADDRESS_PARTS.forEach((part) => { $('#' + where + '-' + part).value = parts[part] || ''; });
 }
 
-/* Un risultato di Photon nella forma dei nostri appartamenti */
-function photonToAddress(feature, query) {
+/* Gli indirizzi scritti prima di questa regola non hanno la virgola */
+function splitRoad(text) {
+  const road = String(text || '').trim();
+  const m = road.match(/^([^,]+), ?((?:\d|snc\b|km\b).*)$/i) ||
+    road.match(/^([^,]*[a-zà-ù]{2} [^,]*?[a-zà-ù.'’]) (\d{1,4}(?: ?\/? ?[a-z])?|snc)$/i);
+  return m && !/\s(?:dei|degli|delle|del|della|di)$/i.test(m[1]) ? { address: m[1], number: m[2] } : { address: road, number: '' };
+}
+
+/* L'indirizzo del cliente è un testo solo: "Via Roma, 12, 20121 Milano" */
+function splitClientAddress(text) {
+  const m = String(text || '').trim().match(/^(.+), (?!snc$)(?:(\d{5}) )?([^,\d]+)$/i);
+  return m ? { ...splitRoad(m[1]), city: m[3], postal: m[2] || '' } : splitRoad(text);
+}
+
+const joinRoad = (parts) => [parts.address, parts.number].filter(Boolean).join(', ');
+const joinClientAddress = (parts) => [joinRoad(parts), [parts.postal, parts.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+
+/* All'apertura della finestra: finché non cambia niente, l'indirizzo resta com'è */
+function openAddress(where, parts) {
+  writeAddress(where, parts);
+  addressPicks[where] = null;
+  addressOpened[where] = JSON.stringify(readAddress(where));
+}
+
+const addressUnchanged = (where) => JSON.stringify(readAddress(where)) === addressOpened[where];
+
+/* Via, città e CAP sono ancora quelli toccati nell'elenco. Se la mappa non dà
+   la città o il CAP, li scrive l'artigiano. */
+function addressFromList(where) {
+  const pick = addressPicks[where];
+  const now = readAddress(where);
+  return !!pick && now.address === pick.address && (!pick.city || now.city === pick.city) && (!pick.postal || now.postal === pick.postal);
+}
+
+/* Prima di salvare: true se l'indirizzo va bene */
+async function checkAddress(where) {
+  if (addressUnchanged(where)) return true;
+  const now = readAddress(where);
+  if (where === 'client' && !Object.values(now).some(Boolean)) return true;
+  const stop = (part, message) => { toast(message, 'error'); $('#' + where + '-' + part).focus(); return false; };
+  if (!now.address) return stop('address', 'Scrivi la via e toccala nell’elenco.');
+  if (!now.number) return stop('number', 'Scrivi il numero civico, oppure snc se non c’è.');
+  if (!/^(?:\d|snc$|km\b)/i.test(now.number)) return stop('number', 'Il numero civico comincia con un numero (es. 12 o 12/B). Se non c’è, scrivi snc.');
+  if (!now.city) return stop('city', 'Scrivi la città.');
+  if (now.postal && !/^\d{5}$/.test(now.postal)) return stop('postal', 'Il CAP ha 5 cifre.');
+  if (addressFromList(where)) return true;
+  return askConfirm({
+    title: 'Indirizzo non scelto dall’elenco',
+    message: '“' + joinClientAddress(now) + '” può contenere un errore. Meglio annullare e toccare la via giusta nell’elenco. Se la via non c’è, controlla come è scritta e usala lo stesso.',
+    confirmLabel: 'Usa lo stesso'
+  });
+}
+
+/* Un risultato di Photon: solo la via e il comune, mai il civico */
+function photonToAddress(feature) {
   const p = (feature && feature.properties) || {};
-  const point = feature && feature.geometry && feature.geometry.coordinates;
-  const road = String(p.street || p.name || '').trim();
-  if (p.countrycode !== 'IT' || !road || !Array.isArray(point)) return null;
-  const { number: typed, lost } = typedNumbers(query, road);
-  /* "12/b" e "12 B" sono lo stesso civico, "12/3" e "123" no */
-  const plain = (number) => String(number || '').toLowerCase().replace(/[\s\/-]+(?=[a-z])/g, '').replace(/\s/g, '');
-  const known = String(p.housenumber || '').trim();
-  /* La mappa ha il 12 ma è scritto 12/B, 12/3 o 12-14: vale quello scritto */
-  const cut = !!known && plain(typed) !== plain(known) && typed.toLowerCase().startsWith(known.toLowerCase()) && !/^\d/.test(typed.slice(known.length));
-  const numberTyped = !!typed && (!known || cut);
+  const road = String(p.street || (p.type === 'house' ? '' : p.name) || '').replace(/\s*,\s*/g, ' ').trim();
+  if (p.countrycode !== 'IT' || !road) return null;
   return {
-    address: [road, numberTyped ? typed : known].filter(Boolean).join(' '),
-    city: String(p.city || p.locality || p.district || '').trim(),
-    postal_code: String(p.postcode || '').trim(),
+    address: road,
+    city: String(p.city || p.locality || p.district || '').replace(/\s*,\s*/g, ' ').trim(),
+    postal: /^\d{5}$/.test(p.postcode || '') ? p.postcode : '',
     district: String(p.district || '').trim(),
-    county: String(p.county || '').trim(),
-    lat: point[1],
-    lng: point[0],
-    /* Verificato solo se la mappa conosce tutto quello che è stato scritto */
-    exact: !numberTyped && !lost && (!typed || plain(typed) === plain(known)),
-    sameNumber: !!typed && plain(typed) === plain(known)
+    county: String(p.county || '').trim()
   };
 }
 
 /* Quante parole scritte mancano nel risultato: prima la via e il comune
-   giusti, poi il numero. Altrimenti vincerebbe un'altra via con lo stesso
-   civico, o un paese della provincia al posto del capoluogo. */
+   giusti. Altrimenti vincerebbe un'altra via, o un paese della provincia al
+   posto del capoluogo. */
 function missingWords(query, places) {
   const words = plainText(places.join(' ')).split(/[^a-z]+/);
   return plainText(query).split(/[^a-z]+/).filter((word) => word.length > 2 && !words.some((w) => w.startsWith(word))).length;
@@ -144,7 +137,7 @@ async function askPhoton(asked, query) {
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const data = await response.json();
     return (data && Array.isArray(data.features) ? data.features : [])
-      .map((feature) => photonToAddress(feature, query))
+      .map((feature) => photonToAddress(feature))
       .filter(Boolean)
       .map((hit) => ({ hit, other: otherTown(query, hit.city), missing: missingWords(query, [hit.address, hit.city, hit.district]),
         far: missingWords(query, [hit.address, hit.city, hit.district, hit.county]) }));
@@ -154,8 +147,7 @@ async function askPhoton(asked, query) {
 }
 
 /* city è la città già scritta nel suo campo: vale se nel testo non ce n'è un'altra */
-async function fetchAddresses(text, city) {
-  const { query, extras } = splitExtras(text);
+async function fetchAddresses(query, city) {
   const right = (list) => list.some((f) => !f.missing && !f.other);
   /* Una domanda in più che non riesce non butta ciò che si è già trovato */
   const more = async (asked) => { try { return await askPhoton(asked, query); } catch (err) { if (!found.length) throw err; console.error(err); return []; } };
@@ -163,19 +155,16 @@ async function fetchAddresses(text, city) {
   const inText = !city || !missingWords(city, [query]);
   if (!inText) found = (await more(query + ' ' + city)).filter((f) => !missingWords(city, [f.hit.city, f.hit.district]));
   if (!right(found)) found = found.concat(await more(query));
-  /* Se quel civico non è sulla mappa Photon può non dare la via: si richiede
-     la via da sola, il civico resta quello scritto */
-  const number = typedNumbers(query, '');
-  if (number.number && !right(found)) {
-    const alone = (query.slice(0, number.at) + ' ' + query.slice(number.at + number.length)).replace(/\s+/g, ' ').trim();
-    found = found.concat(await more(alone));
-  }
+  /* Con un civico che la mappa non ha, Photon può non dare la via: si richiede
+     senza numeri */
+  const alone = query.replace(/\d+(?:\s?\/\s?[a-z0-9]+|[a-z])?(?![a-z])/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (alone !== query && !right(found)) found = found.concat(await more(alone));
   const seen = new Set();
   return found
-    .sort((a, b) => a.missing - b.missing || a.other - b.other || a.far - b.far || Number(b.hit.sameNumber) - Number(a.hit.sameNumber))
-    .map(({ hit }) => ({ ...hit, address: [hit.address, extras].filter(Boolean).join(', '), exact: hit.exact && !/\b(km|snc)\b/i.test(extras) }))
+    .sort((a, b) => a.missing - b.missing || a.other - b.other || a.far - b.far)
+    .map(({ hit }) => hit)
     .filter((hit) => {
-      const key = [hit.address, hit.city, hit.postal_code].join('|').toLowerCase();
+      const key = [hit.address, hit.city, hit.postal].join('|').toLowerCase();
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -207,34 +196,32 @@ async function searchAddresses(input) {
   const box = addressBox(input);
   const run = ++addressRun;
   try {
-    const hits = await fetchAddresses(input.value.trim(), input.id === 'apt-address' ? $('#apt-city').value.trim() : '');
+    const hits = await fetchAddresses(input.value.trim(), $(input.id === 'apt-address' ? '#apt-city' : '#client-city').value.trim());
     if (run !== addressRun) return;
     addressHits = hits;
     box.innerHTML = hits.length
       ? hits.map((hit, i) => '<button type="button" class="apt-result" data-address-hit="' + i + '">' +
           '<strong>' + esc(hit.address) + '</strong> ' +
-          '<span>' + esc([[hit.postal_code, hit.city].filter(Boolean).join(' '), ...new Set([hit.district, hit.county].filter((x) => x !== hit.city))].filter(Boolean).join(', ')) + '</span></button>').join('')
-      : '<p class="apt-suggest-msg">Nessun indirizzo trovato: aggiungi la città, oppure lascialo scritto così.</p>';
+          '<span>' + esc([[hit.postal, hit.city].filter(Boolean).join(' '), ...new Set([hit.district, hit.county].filter((x) => x !== hit.city))].filter(Boolean).join(', ')) + '</span></button>').join('')
+      : '<p class="apt-suggest-msg">Nessuna via trovata: controlla come è scritta e aggiungi la città.</p>';
   } catch (err) {
     if (run !== addressRun) return;
     console.error(err);
     addressHits = [];
-    box.innerHTML = '<p class="apt-suggest-msg">Ricerca non disponibile adesso: puoi scrivere l’indirizzo a mano.</p>';
+    box.innerHTML = '<p class="apt-suggest-msg">Ricerca non disponibile adesso: puoi scrivere l’indirizzo a mano, ti chiederò conferma.</p>';
   }
 }
 
-/* Toccato un indirizzo dell'elenco */
+/* Toccata una via dell'elenco: manca solo il civico */
 function pickAddress(button) {
   const hit = addressHits[Number(button.dataset.addressHit)];
-  const input = button.closest('.field').querySelector('input');
   if (!hit) return;
+  const where = button.closest('.field').querySelector('input').id.split('-')[0];
   stopAddressSearch();
-  if (input.id === 'client-address') {
-    input.value = [hit.address, [hit.postal_code, hit.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    clientAddressPick = { text: input.value, hit };
-  } else {
-    fillApartmentAddress(hit);
-  }
-  /* Sul telefono il cursore riaprirebbe la tastiera */
-  if (window.matchMedia('(min-width: 960px)').matches) input.focus();
+  /* Con un'altra città il CAP di prima non vale più */
+  const now = readAddress(where);
+  const postal = hit.postal || (hit.city && hit.city !== now.city ? '' : now.postal);
+  writeAddress(where, { address: hit.address, number: now.number, city: hit.city || now.city, postal });
+  addressPicks[where] = hit;
+  $('#' + where + '-number').focus();
 }
