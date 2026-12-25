@@ -538,7 +538,6 @@ async function importBackupData(data) {
     client_id: clientMap.get(j.client_id) || null,
     apartment_id: apartmentMap.get(j.apartment_id) || null,
     quote_id: quoteMap.get(j.quote_id) || null,
-    photos: j.photos,
     work_date: String(j.work_date || '').slice(0, 10) || null,
     title: String(j.title || '').trim() || 'Lavoro importato',
     status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
@@ -567,6 +566,19 @@ async function importBackupData(data) {
     } catch (err) {
       console.error(err);
       counts.mediaMissing += 1;
+    }
+  }
+
+  /* Nei backup vecchi le foto stavano dentro il lavoro */
+  for (const job of jobs) {
+    for (const photo of normalizePhotos(job.photos)) {
+      try {
+        await restoreMedia({ file: photo.data_url, caption: photo.caption, taken_at: photo.created_at }, { job_id: jobMap.get(job.id) });
+        counts.media += 1;
+      } catch (err) {
+        console.error(err);
+        counts.mediaMissing += 1;
+      }
     }
   }
 

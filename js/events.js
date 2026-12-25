@@ -788,14 +788,7 @@ function bindEvents() {
   const movementMaterial = $('#movement-material');
   if (movementMaterial) movementMaterial.addEventListener('change', () => refreshMovementDefaults());
 
-  const jobPhotoInput = $('#job-photo-file');
-  if (jobPhotoInput) {
-    jobPhotoInput.addEventListener('change', async (event) => {
-      const picked = Array.from(event.target.files || []);
-      event.target.value = '';
-      if (picked.length) await addJobPhotos(picked);
-    });
-  }
+  bindGallery();
 
   const search = $('#client-search');
   if (search) {

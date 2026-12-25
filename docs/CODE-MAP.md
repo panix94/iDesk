@@ -35,6 +35,7 @@ Gli script sono caricati in quest'ordine:
 <script src="js/home.js"></script>
 <script src="js/schede.js"></script>
 <script src="js/indirizzi.js"></script>
+<script src="js/galleria.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
@@ -77,7 +78,7 @@ Gli script sono caricati in quest'ordine:
 | Schede e ricerca (`js/schede.js`) | `fillQuoteCard`, `fillJobCard`, `openAsCard`, `editCard`, `refreshOpenCards`, `openSearch`, `renderSearch` | Scheda da leggere di preventivo e lavoro nella stessa finestra del modulo; ricerca unica. Stile in `css/schede.css` |
 | Agenda | `renderCalendar`, `weekLanes`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
 | Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
-| Foto lavori | `resizePhotoFile`, `addJobPhotos`, `renderJobPhotoStaging` | Ridimensionamento e anteprime foto nel modulo lavoro |
+| Foto lavori (`js/galleria.js`) | `openGallery`, `renderGallery`, `addJobPhotos`, `runPhotoQueue`, `openPhoto`, `showPhoto`, `savePhoto`, `sharePhotos`, `handlePhotoAction` | Riquadro Foto nella scheda del lavoro: caricamento con Riprova, filtri, schermo intero, condivisione. File in `js/media.js` |
 | Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
 | Archivio foto (`js/media.js`) | `prepareMedia`, `uploadMedia`, `mediaUrls`, `mediaForBackup`, `restoreMedia`; in `Store`: `addMedia`, `deleteMedia`, `signMedia`, `downloadMedia`, `deleteAllFiles` | Riduce, carica e mostra foto e PDF dell'archivio privato. Ancora senza schermate |

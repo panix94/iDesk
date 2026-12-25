@@ -134,7 +134,6 @@ const ROW_BUILDERS = {
       client_id: job.client_id || null,
       apartment_id: job.apartment_id || null,
       quote_id: job.quote_id || null,
-      photos: normalizePhotos(job.photos),
       work_date: job.work_date || null,
       title: job.title.trim(),
       status: job.status,

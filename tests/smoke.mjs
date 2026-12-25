@@ -1125,7 +1125,7 @@ function fakeSupabaseBootstrap() {
       },
       async createSignedUrls(paths) {
         const bad = down('sign');
-        return bad || { data: paths.map((path) => (files.has(path) ? { path, signedUrl: 'https://finto/' + path + '?token=1', error: null } : { path, signedUrl: null, error: 'Either the object does not exist' })), error: null };
+        return bad || { data: paths.map((path) => (files.has(path) ? { path, signedUrl: URL.createObjectURL(files.get(path)) + '#' + path, error: null } : { path, signedUrl: null, error: 'Either the object does not exist' })), error: null };
       }
     }) };
 
@@ -3741,7 +3741,7 @@ async function run() {
   const jobCard = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const q = (s) => document.querySelector(s);
-    const keep = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'profile'].map((k) => [k, state[k]]);
+    const keep = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'profile', 'media'].map((k) => [k, state[k]]);
     const view = state.view;
     const real = Store.saveEntry;
     const out = {};
@@ -3751,9 +3751,10 @@ async function run() {
     state.apartments = [{ id: 'a1', client_id: 'k1', label: '', address: 'Via Uno 1' }, { id: 'a2', client_id: 'k1', label: 'Mare', address: 'Via Due 2' }];
     state.quotes = [{ id: 'q1', client_id: 'k1', number: '9', status: 'Accettato', date: todayISO(), total: 100, lines: [], payments: [] },
       { id: 'q2', client_id: 'k1', number: '10', status: 'Bozza', date: todayISO(), total: 50, lines: [], payments: [] }];
-    state.jobs = [{ id: 'j1', title: 'Con preventivo', client_id: 'k1', apartment_id: 'a1', quote_id: 'q1', status: 'Da iniziare', photos: [{ data_url: photo }] },
+    state.jobs = [{ id: 'j1', title: 'Con preventivo', client_id: 'k1', apartment_id: 'a1', quote_id: 'q1', status: 'Da iniziare' },
       { id: 'j2', title: 'Senza preventivo', client_id: 'k1', apartment_id: 'a2', quote_id: null, status: 'Da iniziare', photos: [] }];
     state.entries = [];
+    state.media = [{ id: 'f1', job_id: 'j1', kind: 'foto', mime: 'image/jpeg', phase: '', caption: '', storage_path: 'x/f1.jpg', thumb_path: '' }];
     out.book = clientLinkParts('k1', false).parts.join() === '1 preventivo,2 lavori' && clientLinkParts('k1', true).quotes === 2;
     showView('jobs');
     out.list = !q('#jobs-list img');
@@ -3762,7 +3763,7 @@ async function run() {
     out.tools = tools.includes('Spesa') && tools.includes('Pagamento') && !tools.includes('Chiama');
     const line = q('#job-modal .view-top .client-line');
     out.client = line.textContent.includes('Rossi <b>x</b>') && [...line.querySelectorAll('a')].map((a) => a.getAttribute('aria-label')).join() === 'Chiama,WhatsApp';
-    out.photo = !!q('#job-modal .view-photos img');
+    out.photo = document.querySelectorAll('#job-modal .photo-tile').length === 1;
     /* Dal preventivo senza appartamento: si apre il modulo già scritto */
     state.quotes[1].status = 'Accettato';
     state.quotes[1].apartment_id = null;
@@ -4057,7 +4058,7 @@ async function run() {
 
   check(
     'Foto aggiunta in anteprima nel lavoro',
-    await evaluate(`document.querySelectorAll('#job-photos-preview img').length === 1`)
+    await evaluate(`document.querySelectorAll('#job-gallery .photo-tile').length === 1`)
   );
 
   await evaluate(`document.querySelector('#job-form').requestSubmit()`);
@@ -4065,12 +4066,13 @@ async function run() {
 
   const photoSaved = await evaluate(`(() => {
     const job = state.jobs.find((j) => j.quote_id);
-    return job && Array.isArray(job.photos) && job.photos.length === 1 ? job.photos[0].data_url : '';
+    const rows = state.media.filter((m) => m.job_id === job.id);
+    return rows.length === 1 && window.__fakeFiles.has(rows[0].storage_path) ? rows[0].mime : '';
   })()`);
 
   check(
     'Foto salvata sul lavoro collegato',
-    String(photoSaved).startsWith('data:image/'),
+    photoSaved === 'image/jpeg',
     String(photoSaved).slice(0, 30)
   );
 
@@ -5429,7 +5431,6 @@ async function run() {
     const real = { job: Store.saveJob, visit: Store.saveIntervention };
     const bad = [];
     const say = (ok, what) => { if (!ok) bad.push(what); };
-    const photo = { data_url: 'data:image/png;base64,iVBORw0KGgo=', caption: 'Nuova' };
     const job = { id: 'fj', title: 'Porta', client_id: null, status: 'Completato', notes: 'vecchia', photos: [], updated_at: 'v1' };
     const quote = { id: 'fq', number: 'F/1', client_id: 'fc', status: 'Accettato', date: todayISO(), total: 10, notes: 'vecchia', lines: [{ description: 'Voce', qty: 1, price: 10, vat: 0 }], payments: [], updated_at: 'v1' };
     state.clients = [{ id: 'fc', name: 'Cliente' }];
@@ -5438,11 +5439,11 @@ async function run() {
     const quoteModal = document.querySelector('#quote-modal');
 
     openJobModal(job);
-    state.jobs = [{ ...job, status: 'In corso', notes: 'nuova', photos: [photo], updated_at: 'v2' }];
+    state.jobs = [{ ...job, status: 'In corso', notes: 'nuova', updated_at: 'v2' }];
     renderCurrentView();
     editCard('job-modal');
-    say(document.querySelector('#job-notes').value === 'nuova' && jobPhotoStaging.length === 1 && openedRows.get('fj') === 'v2', 'modulo del lavoro vecchio');
-    jobPhotoStaging.push({ ...photo });
+    say(document.querySelector('#job-notes').value === 'nuova' && openedRows.get('fj') === 'v2', 'modulo del lavoro vecchio');
+    document.querySelector('#job-notes').value = 'a metà';
     say(readyForTool(jobModal.querySelector('.modal-tools [data-action="job-photo"]')) && !jobModal.hidden, 'seconda foto rifiutata');
     closeModal(jobModal);
 
@@ -5471,19 +5472,6 @@ async function run() {
     state.quotes = state.quotes.concat({ ...quote, id: 'fq2', number: 'F/2' });
     await Promise.all(['fq', 'fq2', 'fq'].map((q) => handleAction('create-job-from-quote', q)));
     say(created === 2, 'preventivi incrociati, lavori creati: ' + created);
-    closeModal(jobModal);
-
-    // Foto lenta: se intanto si apre un altro lavoro non finisce lì
-    const realResize = resizePhotoFile;
-    resizePhotoFile = async () => { await wait(150); return photo.data_url; };
-    openJobModal({ ...job, id: 'fa' });
-    const adding = addJobPhotos([new File(['x'], 'x.png', { type: 'image/png' })]);
-    openJobModal({ ...job, id: 'fb' });
-    await adding;
-    say(jobPhotoStaging.length === 0, 'foto nel lavoro sbagliato');
-    await addJobPhotos([new File(['x'], 'x.png', { type: 'image/png' })]);
-    say(jobPhotoStaging.length === 1, 'foto normale non aggiunta');
-    resizePhotoFile = realResize;
     closeModal(jobModal);
 
     // Pagamenti: chiusa la finestra il cursore torna sul suo pulsante
@@ -5539,54 +5527,158 @@ async function run() {
   })()`);
   check('Eliminazione lenta: non chiude la scheda aperta nel frattempo', lateDelete === 'true,true,true', lateDelete);
 
-  // Salva premuto mentre le foto si preparano: le aspetta, senza perderne
-  const photoWait = await evaluate(`(async () => {
+  // Galleria del lavoro (Fase 3): caricamento, filtri, schermo intero, condivisione
+  const galleryRun = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const real = { resize: resizePhotoFile, save: Store.saveJob, render: renderCurrentView };
-    const modal = document.querySelector('#job-modal');
-    const form = document.querySelector('#job-form');
-    const file = () => new File(['x'], 'x.png', { type: 'image/png' });
-    const saves = [];
+    const until = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await wait(50); return !!test(); };
+    const q = (s) => document.querySelector(s);
+    const tiles = () => [...document.querySelectorAll('#job-gallery .photo-tile')];
+    const files = window.__fakeFiles;
+    const consoleError = console.error;
+    console.error = () => {};
     const out = {};
-    resizePhotoFile = async () => { await wait(150); return 'data:image/png;base64,iVBORw0KGgo='; };
-    Store.saveJob = async (job) => { saves.push({ photos: job.photos.length, notes: job.notes }); };
-    renderCurrentView = () => {};
-    const submit = () => handleJobSubmit({ preventDefault() {}, target: form });
-    const linked = () => { const home = state.apartments[0]; document.querySelector('#job-client').value = home.client_id; fillJobApartment(home.client_id, home.id); };
-    openJobModal(null);
-    linked();
-    document.querySelector('#job-title').value = 'Prova';
-    addJobPhotos([file(), file()]);
-    addJobPhotos([file()]);
-    const saving = submit();
-    out.busy = form.querySelector('button[type="submit"]').disabled && saves.length === 0;
-    document.querySelector('#job-notes').value = 'scritta nell’attesa';
-    await saving;
-    out.saved = JSON.stringify(saves);
-    out.closed = modal.hidden && !form.querySelector('button[type="submit"]').disabled;
-    // Finestra chiusa nell'attesa: niente salvataggio
-    openJobModal(null);
-    linked();
-    document.querySelector('#job-title').value = 'Prova';
-    addJobPhotos([file()]);
-    const dropped = submit();
-    closeModal(modal);
-    modal.hidden = true;
-    await dropped;
-    out.dropped = saves.length === 1 && document.body.textContent.includes('Lavoro non salvato: hai chiuso');
-    // Due scelte di fila oltre il limite: mai più di 6
-    openJobModal(null);
-    await Promise.all([addJobPhotos([file(), file(), file(), file()]), addJobPhotos([file(), file(), file(), file()])]);
-    out.limit = jobPhotoStaging.length === MAX_JOB_PHOTOS;
-    closeModal(modal);
-    resizePhotoFile = real.resize;
-    Store.saveJob = real.save;
-    renderCurrentView = real.render;
+    const picture = (name, day) => new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = 40; c.height = 30;
+      c.getContext('2d').fillRect(0, 0, 20, 20);
+      c.toBlob((b) => resolve(new File([b], name, { type: 'image/png', lastModified: new Date('2026-12-0' + day + 'T10:00:00').getTime() })), 'image/png');
+    });
+    const before = state.media.map((m) => m.id);
+    const home = state.apartments[0];
+    const make = (title) => Store.saveRow('jobs', { title, client_id: home.client_id, apartment_id: home.id, status: 'Da iniziare' });
+    const job = await make('Galleria');
+    const other = await make('Altro lavoro');
+    const visit = await Store.saveRow('interventions', { job_id: job.id, title: 'Posa <b>x</b>', date: todayISO(), all_day: true, status: 'Programmato' });
+    openJobModal(job);
+    out.empty = q('#job-gallery').textContent.includes('Nessuna foto ancora') && tiles().length === 0;
+    /* Tre foto, la seconda cade: le altre entrano e Riprova recupera la sua */
+    const three = [await picture('a.png', 3), await picture('b.png', 1), await picture('c.png', 2)];
+    const realAdd = Store.addMedia;
+    let calls = 0;
+    Store.addMedia = async function (...args) { calls += 1; if (calls === 2) throw new Error('Failed to fetch'); return realAdd.apply(Store, args); };
+    const first = addJobPhotos(job.id, three);
+    out.progress = q('#job-gallery').textContent.includes('Carico la foto 1 di 3');
+    openJobModal(other);
+    await first;
+    Store.addMedia = realAdd;
+    out.right = jobPhotos(job.id).length === 2 && jobPhotos(other.id).length === 0 && tiles().length === 0;
+    const stop = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(stop);
+    out.warned = stop.defaultPrevented;
+    openJobModal(job);
+    out.failed = q('#job-gallery .photo-progress.failed').textContent.includes('Una foto non è stata caricata');
+    await handleAction('photo-retry', '');
+    out.retry = tiles().length === 3 && photoQueue.length === 0 && !q('#job-gallery .photo-progress');
+    /* Ordine dello scatto, intervento di oggi collegato da solo */
+    const rows = jobPhotos(job.id);
+    out.order = rows.map((m) => new Date(m.taken_at).getDate()).join() === '1,2,3' && rows.every((m) => m.intervention_id === visit.id);
+    out.thumbs = await until(() => tiles().every((el) => (el.querySelector('img').getAttribute('src') || '').includes('-mini.jpg')));
+    /* Un file che non è una foto non resta in coda */
+    await addJobPhotos(job.id, [new File(['x'], 'rotta.png', { type: 'image/png' })]);
+    out.broken = photoQueue.length === 0 && jobPhotos(job.id).length === 3;
+    /* Filtri: la foto nuova va dove si sta guardando */
+    await handleAction('photo-phase', 'dopo');
+    out.none = tiles().length === 0 && q('#job-gallery').textContent.includes('Nessuna foto qui');
+    await addJobPhotos(job.id, [await picture('d.png', 4)]);
+    out.filter = tiles().length === 1 && jobPhotos(job.id).filter((m) => m.phase === 'dopo').length === 1;
+    await handleAction('photo-phase', '');
+    out.visits = q('#photo-visit').options.length === 2 && !q('#photo-visit b') && q('#photo-visit').options[1].textContent.includes('Posa <b>x</b>');
+    /* Schermo intero: frecce, dito, didascalia */
+    tiles()[0].click();
+    await wait(80);
+    const title = () => q('#photo-title').textContent;
+    const key = (name) => document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    out.open = !q('#photo-modal').hidden && title() === 'Foto 1 di 4' && q('#photo-prev').disabled;
+    out.full = await until(() => (q('#photo-image').getAttribute('src') || '').includes(rows[0].storage_path));
+    key('ArrowRight');
+    out.key = title() === 'Foto 2 di 4';
+    key('ArrowLeft'); key('ArrowLeft');
+    out.edge = title() === 'Foto 1 di 4';
+    const stage = q('#photo-stage');
+    const swipe = (from, to) => {
+      const touch = (x) => new Touch({ identifier: 1, target: stage, clientX: x, clientY: 100 });
+      stage.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(from)], changedTouches: [touch(from)] }));
+      stage.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [touch(to)] }));
+    };
+    swipe(300, 100);
+    out.swipe = title() === 'Foto 2 di 4';
+    swipe(300, 290);
+    out.tap = title() === 'Foto 2 di 4';
+    q('#photo-modal [data-action="photo-edit"]').click();
+    q('#photo-form-caption').value = 'Porta <i>nuova</i>';
+    q('#photo-form-phase').value = 'durante';
+    q('#photo-form-visit').value = '';
+    key('ArrowRight');
+    out.still = title() === 'Foto 2 di 4' && !q('#photo-form').hidden;
+    q('#photo-form').requestSubmit();
+    out.edit = await until(() => q('#photo-form').hidden) && q('#photo-caption').textContent === 'Porta <i>nuova</i>' && q('#photo-info').textContent.startsWith('Durante');
+    const edited = jobPhotos(job.id)[1];
+    out.saved = edited.phase === 'durante' && edited.intervention_id === null && edited.storage_path === rows[1].storage_path;
+    /* Elimina: resta aperta sulla foto dopo */
+    q('#photo-modal [data-action="photo-delete"]').click();
+    await wait(80);
+    q('#confirm-ok').click();
+    out.deleted = await until(() => title() === 'Foto 2 di 3') && jobPhotos(job.id).length === 3 && !files.has(edited.storage_path);
+    closeModal(q('#photo-modal'));
+    /* Condividi: due foto; annullata resta la scelta; senza condivisione scarica */
+    const kept = { share: navigator.share, can: navigator.canShare, down: downloadFile };
+    const put = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true, writable: true });
+    let shared = [];
+    let refuse = 'AbortError';
+    put('canShare', () => true);
+    put('share', async (data) => { if (refuse) throw new DOMException('no', refuse); shared = data.files; });
+    await handleAction('photo-pick', '');
+    tiles()[0].click(); tiles()[2].click(); tiles()[1].click(); tiles()[1].click();
+    out.picked = q('[data-action="photo-share-picked"]').textContent === 'Condividi (2)' && q('#photo-modal').hidden;
+    await handleAction('photo-share-picked', '');
+    out.cancelled = gallery.picked.size === 2;
+    refuse = 'NotAllowedError';
+    await handleAction('photo-share-picked', '');
+    out.again = q('#toasts').textContent.includes('tocca di nuovo Condividi') && gallery.picked.size === 2;
+    refuse = '';
+    await handleAction('photo-share-picked', '');
+    out.shared = shared.length === 2 && shared.every((f) => f.type === 'image/jpeg' && f.size > 0) && !gallery.picking;
+    const downloaded = [];
+    downloadFile = (name) => { downloaded.push(name); };
+    put('canShare', undefined);
+    await sharePhotos(jobPhotos(job.id).slice(0, 2));
+    out.download = downloaded.join() === 'foto-1.jpg,foto-2.jpg';
+    downloadFile = kept.down;
+    delete navigator.share; delete navigator.canShare;
+    /* Vecchio backup: le foto dentro il lavoro entrano nell'archivio */
+    const known = new Set(state.jobs.map((j) => j.id));
+    const canvas = document.createElement('canvas');
+    canvas.width = 8; canvas.height = 8;
+    const counts = await importBackupData({ jobs: [{ id: 'v1', title: 'Vecchio backup', status: 'Da iniziare', photos: [{ data_url: canvas.toDataURL('image/png'), caption: 'Una volta' }] }] });
+    const old = state.jobs.find((j) => !known.has(j.id));
+    out.oldBackup = counts.media === 1 && counts.mediaMissing === 0 && jobPhotos(old.id).length === 1 && jobPhotos(old.id)[0].caption === 'Una volta';
+    /* Eliminando il lavoro se ne vanno anche foto e file */
+    const realConfirm = askConfirm;
+    let asked = '';
+    askConfirm = async (o) => { asked = o.message; return true; };
+    const gone = jobPhotos(job.id);
+    await handleAction('delete-job', job.id);
+    out.jobGone = asked.includes('anche le sue 3 foto') && gone.every((m) => !files.has(m.storage_path) && !files.has(m.thumb_path) && !state.media.some((r) => r.id === m.id));
+    await handleAction('delete-job', old.id);
+    await handleAction('delete-job', other.id);
+    askConfirm = realConfirm;
+    out.clean = state.media.map((m) => m.id).join() === before.join();
+    closeModal(q('#job-modal'));
+    console.error = consoleError;
     return out;
   })()`);
-  check('Foto lente: Salva le aspetta e le salva tutte',
-    photoWait.busy && photoWait.closed && photoWait.dropped && photoWait.limit &&
-      photoWait.saved === JSON.stringify([{ photos: 3, notes: 'scritta nell’attesa' }]), JSON.stringify(photoWait));
+  const galleryOk = (...keys) => keys.every((k) => galleryRun[k] === true);
+  const galleryBad = JSON.stringify(Object.entries(galleryRun).filter(([, v]) => v !== true));
+  check('Galleria: più foto insieme, Riprova dopo un errore, mai nel lavoro sbagliato',
+    galleryOk('empty', 'progress', 'right', 'warned', 'failed', 'retry', 'broken'), galleryBad);
+  check('Galleria: ordine, filtri per momento e intervento, miniature',
+    galleryOk('order', 'thumbs', 'none', 'filter', 'visits'), galleryBad);
+  check('Galleria: schermo intero con frecce e dito, didascalia, elimina',
+    galleryOk('open', 'full', 'key', 'edge', 'swipe', 'tap', 'still', 'edit', 'saved', 'deleted'), galleryBad);
+  check('Galleria: condividi una o più foto, altrimenti si scaricano',
+    galleryOk('picked', 'cancelled', 'again', 'shared', 'download'), galleryBad);
+  check('Galleria: foto dei vecchi backup recuperate, lavoro eliminato con le sue foto',
+    galleryOk('oldBackup', 'jobGone', 'clean'), galleryBad);
 
   // Passo 2.1b: inizio, fine, tutto il giorno e assegnato
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });

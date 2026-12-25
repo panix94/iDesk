@@ -3212,6 +3212,26 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Fase 3: galleria delle foto del lavoro
+
+**Obiettivo:** passi 3.1-3.4 e la parte dell'app di 3.5. Parole dell'utente: «puoi procedere con il piano».
+
+**Fatto:**
+- Nuovo `js/galleria.js`: riquadro Foto nella scheda del lavoro. Più foto insieme, una per volta e anche a scheda chiusa; quelle non riuscite restano con «Riprova». Filtri Prima/Durante/Dopo e per intervento, schermo intero (frecce, dito), didascalia, elimina, condivisione (dove non c'è, scarica).
+- La foto nuova prende il filtro scelto; con «Tutte» prende il momento dallo stato del lavoro e l'intervento di oggi, se è uno solo. Si cambia dalla foto.
+- Eliminando un lavoro la conferma dice quante foto se ne vanno, poi si tolgono anche i file.
+- L'app non legge e non scrive più `jobs.photos`. Le foto dentro i backup vecchi entrano nell'archivio. La colonna c'è ancora: si toglie dopo la pubblicazione.
+
+**Scelte tecniche:** le foto si aggiungono dalla scheda, quindi a lavoro già salvato. La data dello scatto è quella del file.
+
+**Controlli cambiati** perché è cambiato il comportamento: tolto «Foto lente: Salva le aspetta e le salva tutte», perché le foto non passano più dal Salva; aggiunti cinque controlli sulla galleria. L'archivio finto dei test ora dà immagini vere in memoria.
+
+**Test:** smoke locale 205/205 prima di unire `main`; dopo l'unione vedi il commit e `HANDOFF.md`. Schermate guardate a 360, 390 e 1366 px, solo Metro. **Non fatto:** revisione, parte cloud, telefono vero, 50 foto vere.
+
+**Pubblicazione di oggi:** online «piano e interno», `idesk-v115`: migrazione applicata prima ai due database, poi il codice; file del sito identici a `main`.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

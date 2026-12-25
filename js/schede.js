@@ -103,7 +103,6 @@ function fillJobCard(job) {
   const materials = jobMaterialCost(job.id);
   const expenses = jobLinkedEntries(job.id, 'spesa');
   const income = jobLinkedEntries(job.id, 'entrata');
-  const photos = normalizePhotos(job.photos);
   const apartment = apartmentById(job.apartment_id);
   const address = interventionAddress(job);
   const money = (quote && quote.status === 'Accettato'
@@ -114,12 +113,12 @@ function fillJobCard(job) {
   const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, quote, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
-    (photos.length ? viewCard('Foto', '<div class="view-photos">' + photos.map((p) =>
-      '<img src="' + esc(p.data_url) + '" alt="' + esc(p.caption || 'Foto del lavoro') + '">').join('') + '</div>') : '');
+    viewCard('Foto', '<div id="job-gallery"></div>');
   fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address].filter(Boolean).join(', ') || 'Senza appartamento',
     viewCard('', jobClientLine(job)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')
       : viewButton('close-job', job.id, 'check', 'Chiudi lavoro', 'ghost')));
+  openGallery(job.id);
 }
 
 /* ---------- Passaggio fra scheda e modulo ---------- */

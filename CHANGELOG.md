@@ -7,6 +7,9 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Foto del lavoro**: più foto insieme anche dalla fotocamera, "Riprova" se cade la rete,
+  prima/durante/dopo, didascalia, schermo intero e condivisione. Stanno nell'archivio
+  privato, senza più il limite di 6. Eliminando un lavoro si eliminano anche le sue foto.
 - **Interventi senza "Inizia"**: all'ora prevista iniziano da soli. Dalla scheda si
   dice "Completato" o "Saltato"; uno annullato resta in Oggi, "Da programmare".
 - **Stato del lavoro automatico**: Da iniziare, Programmato, In corso; "Chiuso" si
