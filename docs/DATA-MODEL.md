@@ -206,6 +206,28 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   (testo libero, max 80). La vecchia `time` è tenuta uguale a `start_time`
   dal trigger `sync_intervention_time()` e si toglie nel passo 2.1c.
 
+### Acquisti (`purchases`, `purchase_lines`)
+
+Migrazione `20261225160000_acquisti.sql` (passi 4.1-4.4), non ancora applicata.
+
+- `purchases`: `supplier`, `date`, `doc_number`, `method`, `subtotal`,
+  `vat_total`, `total`, `notes`. I totali li calcola il database.
+- `purchase_lines`: `position`, `description`, `quantity`, `unit_cost` (senza
+  IVA), `vat` e `destination`: `magazzino` (con `material_id`), `lavoro` (con
+  `job_id`) o `generale`.
+- `material_movements.purchase_id` dice da quale acquisto arriva il movimento;
+  `media.purchase_id` collega la ricevuta.
+
+Si scrivono **solo** con le funzioni del database, tutto o niente:
+
+- `save_purchase(dati)`: nuovo acquisto o modifica (con l'`updated_at` letto).
+- `delete_purchase(id)`: elimina e toglie dal magazzino quello che aveva aggiunto.
+- `save_movement(dati)`: movimento scritto a mano e giacenza insieme.
+
+L'`id` lo sceglie l'app: riprovando dopo un errore di rete non nascono
+doppioni. Errori: `ID409` modificato altrove, `ID422` giacenza insufficiente
+o materiale già usato.
+
 ### Ultima modifica (`updated_at`)
 
 Dal passo 0.6a tutte le tabelle modificabili (tutte tranne
@@ -252,7 +274,7 @@ cartella. La tabella `media` ne tiene l'elenco. L'app la userà dal passo 0.7b.
 Eliminando un lavoro la riga resta senza collegamento: l'app deve togliere
 prima i file, poi le righe. Vale anche per l'eliminazione dell'account: il
 database toglie le righe, **non** i file (da fare nel passo 0.7b).
-`purchase_id` arriverà con gli acquisti (passo 4.1).
+`purchase_id` collega la ricevuta al suo acquisto (passo 4.1).
 
 ## 6. Indici
 

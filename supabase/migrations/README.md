@@ -117,3 +117,4 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261225130000_lavoro_con_appartamento.sql`](20261225130000_lavoro_con_appartamento.sql) | `jobs`: cliente e appartamento obbligatori, cliente preso dall'appartamento; collegamenti fissi |
 | [`20261225140000_preventivi_del_lavoro.sql`](20261225140000_preventivi_del_lavoro.sql) | `quotes.job_id` al posto di `jobs.quote_id`, un solo accettato per lavoro, funzione `create_job_from_quote()` |
 | [`20261225150000_numeri_preventivi.sql`](20261225150000_numeri_preventivi.sql) | Tabella `quote_counters`, funzione `next_quote_number()` e numeri unici per artigiano |
+| [`20261225160000_acquisti.sql`](20261225160000_acquisti.sql) | Tabelle `purchases` e `purchase_lines`, ricevute in `media`, funzioni `save_purchase()`, `delete_purchase()` e `save_movement()` |

@@ -70,6 +70,11 @@ lavoro, regole più leggere (sotto).
 **Da dove riprendere:** in quest'ordine.
 1. **Fase 4** (piano §8), ramo `feat/4-acquisti`: un commit per passo, una revisione e una
    pubblicazione sola a fine blocco; prima le migrazioni, poi il codice.
+   Fatto: migrazione `20261225160000_acquisti.sql` (4.1-4.4), provata in locale, **non
+   applicata**. Prossimo: `Store` con `save_purchase`, `delete_purchase` e `save_movement`
+   (il client finto dello smoke deve conoscerle), poi la schermata Acquisti con ricevuta,
+   backup e importazione con le due tabelle nuove, dati di esempio.
+   Da decidere nel 4.6: costi del lavoro con o senza IVA nel margine.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`), con
    `supabase/schema.sql` e `docs/DATA-MODEL.md`.

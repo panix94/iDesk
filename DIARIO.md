@@ -3397,6 +3397,20 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Acquisti: il database (4.1-4.4)
+
+**Obiettivo:** fondamenta della Fase 4, difetto DT-10.
+
+**Fatto:** migrazione `20261225160000_acquisti.sql`, non ancora applicata. Un acquisto ha più righe, per il magazzino, per un lavoro o per l'attività. Acquisto, righe, movimenti e giacenze si salvano insieme o per niente; i totali li fa il database. L'app non è cambiata.
+
+**Scelte:** il costo di una riga è senza IVA; il costo del materiale è quello dell'acquisto con la data più recente; se il materiale è già stato usato l'acquisto non si elimina.
+
+**Test:** 36 prove su un PostgreSQL locale con due artigiani, sia sul database di oggi sia su un'installazione nuova: tutte riuscite. Smoke dell'app non rieseguito: nessun file dell'app è cambiato.
+
+**Prossimo:** `Store` e schermata Acquisti.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
