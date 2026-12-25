@@ -72,6 +72,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.8d | Apertura veloce dalla copia salvata e avviso "Nuova versione disponibile" (PWA-3) | fatto (24 dicembre 2026) |
 | **1** | Struttura cliente → immobile → lavoro → preventivi | da fare |
 | 1.1 | Tipo, referente sul posto e note di accesso dell'appartamento | fatto (25 dicembre 2026) |
+| 1.2 | Lavoro sempre con un appartamento, collegamenti fissi anche nel database | fatto (25 dicembre 2026) |
 | **2** | Interventi e agenda | da fare |
 | 2.1a | Orari veri degli interventi: solo database | fatto (24 dicembre 2026) |
 | 2.1b | Inizio, fine, tutto il giorno e assegnato nell'app e in agenda | fatto (24 dicembre 2026) |

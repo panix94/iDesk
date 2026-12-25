@@ -79,8 +79,9 @@ create table if not exists public.quotes (
 create table if not exists public.jobs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  client_id uuid references public.clients(id) on delete set null,
-  apartment_id uuid references public.apartments(id) on delete set null,
+  -- Sempre un appartamento, e il cliente è il suo (trigger jobs_set_client)
+  client_id uuid not null references public.clients(id) on delete no action,
+  apartment_id uuid not null references public.apartments(id) on delete no action,
   quote_id uuid references public.quotes(id) on delete set null,
   title text not null,
   status text not null default 'Da iniziare'
@@ -306,6 +307,54 @@ $$;
 drop trigger if exists interventions_sync_time on public.interventions;
 create trigger interventions_sync_time before insert or update on public.interventions
   for each row execute function public.sync_intervention_time();
+
+-- Il cliente del lavoro lo decide l'appartamento
+create or replace function public.set_job_client()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  owner uuid;
+begin
+  select a.client_id into owner from public.apartments a
+    where a.id = new.apartment_id and a.user_id = new.user_id;
+  if owner is null then
+    raise exception 'L''appartamento del lavoro non c''è' using errcode = '23503';
+  end if;
+  if tg_op = 'UPDATE' and owner is distinct from old.client_id then
+    raise exception 'Il cliente di un lavoro non si cambia' using errcode = '23514';
+  end if;
+  new.client_id := owner;
+  return new;
+end;
+$$;
+
+drop trigger if exists jobs_set_client on public.jobs;
+create trigger jobs_set_client before insert or update of client_id, apartment_id on public.jobs
+  for each row execute function public.set_job_client();
+
+-- Collegamenti fissi: il nome della colonna arriva dal trigger
+create or replace function public.keep_link()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if to_jsonb(new) ->> tg_argv[0] is distinct from to_jsonb(old) ->> tg_argv[0] then
+    raise exception 'Questo collegamento non si cambia: %', tg_argv[0] using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists apartments_keep_client on public.apartments;
+create trigger apartments_keep_client before update of client_id on public.apartments
+  for each row execute function public.keep_link('client_id');
+
+drop trigger if exists interventions_keep_job on public.interventions;
+create trigger interventions_keep_job before update of job_id on public.interventions
+  for each row execute function public.keep_link('job_id');
 
 -- ------------------------------------------------------------
 -- SICUREZZA (RLS)

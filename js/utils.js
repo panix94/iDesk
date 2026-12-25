@@ -339,6 +339,7 @@ function conflictError() {
 
 function friendlyError(err) {
   if (err && err.code === CONFLICT_CODE) return err.message;
+  if (err && err.code === '23503') return 'Ci sono dati collegati, forse aggiunti da un altro dispositivo: premi “Aggiorna i dati” e riprova.';
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
   if (msg.includes('relation') && msg.includes('does not exist')) {
     return 'Le tabelle non esistono ancora su Supabase. Incolla il codice SQL fornito nell’SQL Editor.';

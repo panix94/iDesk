@@ -3277,6 +3277,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Lavoro sempre con un appartamento (1.2)
+
+**Obiettivo:** passo 1.2 del piano e decisione 1 del 23 dicembre (collegamenti fissi) anche nel database.
+
+**Fatto:**
+- Migrazione `20261225130000` (non ancora applicata): cliente e appartamento del lavoro obbligatori, il cliente è sempre quello dell'appartamento. Ai lavori che non l'avevano se ne crea uno «Da completare»: nessuna riga tolta. Cliente di un appartamento e lavoro di un intervento non si cambiano più.
+- Importando un backup vecchio succede lo stesso, un «Da completare» per cliente.
+- «Elimina esempi»: un lavoro che resta tiene il suo cliente e il suo appartamento (era annotato come difetto).
+
+**Controlli cambiati** perché è cambiato il comportamento: cinque prove eliminavano un cliente o un appartamento con lavori, cosa che ora il database rifiuta; prima eliminano il lavoro. L'intervento di esempio con una foto vera ora lascia quattro righe e non due. Il database finto applica le stesse regole di quello vero.
+
+**Test:** smoke locale al 100% (numero nel commit), parte cloud saltata; migrazione provata due volte di fila su un PostgreSQL locale, con account eliminato e dati di due artigiani; `schema.sql` dà lo stesso risultato delle migrazioni.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

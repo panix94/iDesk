@@ -25,10 +25,11 @@ const TABLE_STATE = {
 };
 
 /* Cosa fa il database quando si elimina una riga (supabase/schema.sql):
-   "remove" = on delete cascade, "clear" = on delete set null. */
+   "remove" = on delete cascade, "clear" = on delete set null. Un cliente o
+   un appartamento con lavori il database non lo elimina. */
 const DELETE_EFFECTS = {
-  clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id'], ['jobs', 'client_id']] },
-  apartments: { remove: [], clear: [['quotes', 'apartment_id'], ['jobs', 'apartment_id']] },
+  clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id']] },
+  apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
   quotes: { remove: [], clear: [['jobs', 'quote_id'], ['entries', 'quote_id']] },
   jobs: { remove: [['interventions', 'job_id']], clear: [['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id']] },
@@ -653,6 +654,11 @@ const Store = {
       entries: new Set(),
       price_items: new Set()
     };
+    /* Un lavoro che resta tiene il suo cliente e il suo appartamento */
+    state.jobs.filter((job) => protectedIds.jobs.has(job.id)).forEach((job) => {
+      protectedIds.clients.add(job.client_id);
+      protectedIds.apartments.add(job.apartment_id);
+    });
     const order = ['material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
     const stateKey = {
       material_movements: 'materialMovements',

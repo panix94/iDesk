@@ -534,9 +534,20 @@ async function importBackupData(data) {
     };
   }, quoteMap);
 
+  /* Un lavoro ha sempre cliente e appartamento: nei backup vecchi potevano
+     mancare, e se ne crea uno «Da completare» per cliente */
+  const homes = new Map();
+  const homeKey = (j) => (clientMap.has(j.client_id) ? j.client_id : '');
+  for (const job of jobs.filter((j) => !apartmentMap.has(j.apartment_id))) {
+    const key = homeKey(job);
+    if (homes.has(key)) continue;
+    const mark = { is_sample: jobs.every((j) => apartmentMap.has(j.apartment_id) || homeKey(j) !== key || j.is_sample === true) };
+    const owner = clientMap.get(key) || (await Store.insertRecords('clients', [{ name: 'Cliente da completare', phones: [], ...mark }]))[0];
+    homes.set(key, (await Store.insertRecords('apartments', [{ client_id: owner, label: 'Da completare', ...mark }]))[0]);
+  }
+
   counts.jobs = await insertAll('jobs', jobs, (j) => ({
-    client_id: clientMap.get(j.client_id) || null,
-    apartment_id: apartmentMap.get(j.apartment_id) || null,
+    apartment_id: apartmentMap.get(j.apartment_id) || homes.get(homeKey(j)),
     quote_id: quoteMap.get(j.quote_id) || null,
     work_date: String(j.work_date || '').slice(0, 10) || null,
     title: String(j.title || '').trim() || 'Lavoro importato',

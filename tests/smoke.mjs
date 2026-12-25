@@ -850,8 +850,8 @@ function fakeSupabaseBootstrap() {
 
   /* Come i collegamenti di supabase/schema.sql: [tabella, colonna, effetto] */
   const LINKS = {
-    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'null']],
-    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'null']],
+    clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
+    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block']],
     quotes: [['jobs', 'quote_id', 'null'], ['entries', 'quote_id', 'null']],
     jobs: [['interventions', 'job_id', 'cascade'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null']],
     interventions: [['media', 'intervention_id', 'null']],
@@ -862,9 +862,21 @@ function fakeSupabaseBootstrap() {
     (LINKS[table] || []).forEach(([child, col, effect]) => {
       db.tables[child].filter((row) => row[col] === id).forEach((row) => {
         if (effect === 'cascade') removeRow(db, child, row.id);
-        else row[col] = null;
+        else if (effect === 'null') row[col] = null;
       });
     });
+  };
+
+  /* Come i trigger jobs_set_client e keep_link */
+  const badLink = (db, table, row, old) => {
+    if (table === 'jobs') {
+      const home = db.tables.apartments.find((a) => a.id === row.apartment_id && a.user_id === row.user_id);
+      if (!home) return { code: '23503', message: 'L\'appartamento del lavoro non c\'è' };
+      if (old && home.client_id !== old.client_id) return { code: '23514', message: 'Il cliente di un lavoro non si cambia' };
+      row.client_id = home.client_id;
+    }
+    const fixed = { apartments: 'client_id', interventions: 'job_id' }[table];
+    return old && fixed && row[fixed] !== old[fixed] ? { code: '23514', message: 'Questo collegamento non si cambia' } : null;
   };
 
   const publicUser = (user) => (user
@@ -1052,33 +1064,41 @@ function fakeSupabaseBootstrap() {
         } else if (op === 'insert') {
           const created = [];
           const now = new Date().toISOString();
+          let refused = null;
           payload.forEach((raw) => {
             const row = Object.assign({}, raw);
             if (!row.id) row.id = nextId(db);
             if (!row.user_id) row.user_id = user.id;
             if (!row.created_at) row.created_at = now;
             if (!row.updated_at && !NO_STAMP.includes(table)) row.updated_at = stamp(db);
+            refused = refused || badLink(db, table, row, null);
             rows.push(row);
             created.push(row);
           });
+          if (refused) return { data: null, error: refused };
           save(db);
           /* after: la riga è scritta ma la risposta si perde */
           if (fail && fail.after && fail.op === op && fail.table === table) return { data: null, error: { message: 'Failed to fetch' } };
           resultData = created.map((row) => project(JSON.parse(JSON.stringify(row))));
         } else if (op === 'update') {
           const touched = [];
+          let refused = null;
           rows.forEach((row, idx) => {
             if (row.user_id !== user.id) return;
             if (!filters.every(({ col, val }) => row[col] === val)) return;
             rows[idx] = Object.assign({}, row, payload);
+            refused = refused || badLink(db, table, rows[idx], row);
             if (!NO_STAMP.includes(table)) rows[idx].updated_at = stamp(db);
             touched.push(rows[idx]);
           });
+          if (refused) return { data: null, error: refused };
           save(db);
           resultData = selectCols ? touched.map((row) => project(JSON.parse(JSON.stringify(row)))) : null;
         } else if (op === 'delete') {
           const gone = rows.filter((row) => row.user_id === user.id &&
             filters.every(({ col, val }) => row[col] === val));
+          const held = (LINKS[table] || []).some(([child, col, effect]) => effect === 'block' && db.tables[child].some((row) => gone.some((g) => g.id === row[col])));
+          if (held) return { data: null, error: { code: '23503', message: 'violates foreign key constraint' } };
           gone.forEach((row) => removeRow(db, table, row.id));
           save(db);
           resultData = selectCols ? gone.map((row) => project(row)) : null;
@@ -1458,7 +1478,8 @@ async function run() {
     const photo = await uploadMedia(blob, { intervention_id: visit.id });
     const left = await Store.deleteSampleData();
     const row = state.media.find((m) => m.id === photo.id);
-    const out = [left === 2, !!row && row.intervention_id === visit.id, window.__fakeFiles.has(photo.storage_path),
+    const kept = state.jobs.find((j) => j.id === visit.job_id) || {};
+    const out = [left === 4 && state.clients.some((c) => c.id === kept.client_id) && state.apartments.some((a) => a.id === kept.apartment_id), !!row && row.intervention_id === visit.id, window.__fakeFiles.has(photo.storage_path),
       state.interventions.some((i) => i.id === visit.id), state.jobs.some((j) => j.id === visit.job_id)];
     await Store.deleteMedia(photo.id);
     out.push(await Store.deleteSampleData() === 0);
@@ -1468,6 +1489,37 @@ async function run() {
   })()`);
   check('Elimina esempi: l’intervento con una foto vera resta con il suo lavoro',
     samplePhoto === Array(7).fill('true').join(), samplePhoto);
+
+  // Passo 1.2: lavoro sempre con appartamento, anche dai backup vecchi
+  const jobHomes = await evaluate(`(async () => {
+    const out = {};
+    const known = Object.fromEntries(['clients', 'apartments', 'jobs'].map((k) => [k, new Set(state[k].map((r) => r.id))]));
+    const fresh = (key) => state[key].filter((r) => !known[key].has(r.id));
+    await importBackupData({
+      clients: [{ id: 'a', name: 'Uno' }, { id: 'b', name: 'Due' }],
+      apartments: [{ id: 'h', client_id: 'b', address: 'Via Due 2' }],
+      jobs: [
+        { id: '1', title: 'Primo', client_id: 'a' }, { id: '2', title: 'Secondo', client_id: 'a', apartment_id: 'sparito' },
+        { id: '3', title: 'Terzo' }, { id: '4', title: 'Quarto', client_id: 'b', apartment_id: 'h' }, { id: '5', title: 'Quinto', client_id: 'a', apartment_id: 'h' }
+      ]
+    });
+    const job = (title) => fresh('jobs').find((j) => j.title === title);
+    const home = (title) => apartmentById(job(title).apartment_id);
+    out.all = fresh('jobs').length === 5 && fresh('jobs').every((j) => apartmentById(j.apartment_id).client_id === j.client_id);
+    out.one = home('Primo').id === home('Secondo').id && home('Primo').label === 'Da completare' && clientName(job('Primo').client_id) === 'Uno';
+    out.lost = clientName(job('Terzo').client_id) === 'Cliente da completare' && fresh('clients').length === 3 && fresh('apartments').length === 3;
+    out.owner = home('Quarto').address === 'Via Due 2' && clientName(job('Quinto').client_id) === 'Due';
+    const refused = async (work) => { try { await work(); return ''; } catch (err) { return friendlyError(err); } };
+    out.held = (await refused(() => Store.deleteClient(job('Primo').client_id))).includes('dati collegati') &&
+      (await refused(() => Store.deleteApartment(home('Primo').id))).includes('dati collegati') && !!home('Primo');
+    out.move = !!(await refused(() => Store.saveJob({ ...job('Primo'), apartment_id: home('Quarto').id }))) && clientName(job('Primo').client_id) === 'Uno';
+    for (const row of fresh('jobs')) await Store.deleteJob(row.id);
+    for (const row of fresh('clients')) await Store.deleteClient(row.id);
+    out.clean = fresh('apartments').length === 0;
+    return out;
+  })()`);
+  check('Lavoro sempre con appartamento: backup vecchi compresi, cliente dell’appartamento, niente eliminazioni a sorpresa',
+    Object.values(jobHomes).every((v) => v === true), JSON.stringify(jobHomes));
 
   const pagedRows = await evaluate(`(async () => {
     const out = [];
@@ -1750,8 +1802,10 @@ async function run() {
     out.quote = await window.__same();
     await Store.deleteMaterial(state.materials[2].id);
     out.material = state.materialMovements.length === 29 && await window.__same();
+    for (const j of state.jobs.filter((x) => x.apartment_id === state.apartments[4].id)) await Store.deleteJob(j.id);
     await Store.deleteApartment(state.apartments[4].id);
     out.apartment = await window.__same();
+    for (const j of state.jobs.filter((x) => x.client_id === state.clients[5].id)) await Store.deleteJob(j.id);
     await Store.deleteClient(state.clients[5].id);
     out.client = await window.__same();
     await Store.deleteEntry(state.entries[0].id);
@@ -2060,6 +2114,7 @@ async function run() {
 
   const quoteAfterDelete = await evaluate(`(async () => {
     const quote = state.quotes.find((q) => clientById(q.client_id));
+    for (const j of state.jobs.filter((x) => x.client_id === quote.client_id)) await Store.deleteJob(j.id);
     await Store.deleteClient(quote.client_id);
     return window.__try(() => Store.saveQuote({ ...state.quotes.find((q) => q.id === quote.id), notes: 'Dopo' }));
   })()`);
@@ -2067,9 +2122,9 @@ async function run() {
 
   const bulkImport = await evaluate(`(async () => {
     const wipe = async () => {
+      for (const j of state.jobs.slice()) await Store.deleteJob(j.id);
       for (const c of state.clients.slice()) await Store.deleteClient(c.id);
       for (const q of state.quotes.slice()) await Store.deleteQuote(q.id);
-      for (const j of state.jobs.slice()) await Store.deleteJob(j.id);
       for (const e of state.entries.slice()) await Store.deleteEntry(e.id);
       for (const m of state.materials.slice()) await Store.deleteMaterial(m.id);
       for (const p of state.priceItems.slice()) await Store.deletePriceItem(p.id);
@@ -2796,6 +2851,7 @@ async function run() {
     try { await Store.loadAll(); } catch (err) { refused = true; }
     window.__fakeFail = null;
     const kept = window.__snap() === before;
+    for (const j of state.jobs.filter((x) => x.client_id === state.clients[0].id)) await Store.deleteJob(j.id);
     await Store.deleteClient(state.clients[0].id);
     await Store.deletePriceItem(state.priceItems[0].id);
     return { refused, kept, empty: accountIsEmpty() };
@@ -3762,6 +3818,7 @@ async function run() {
     await Store.deleteMedia(row.id);
     out.removed = !state.media.some((m) => m.id === row.id) && !files.has(row.storage_path) && !files.has(row.thumb_path);
     await Store.deleteJob(newJob.id);
+    await Store.deleteClient(newJob.client_id);
     out.unlinked = state.media.filter((m) => m.job_id === null).length === 2;
     /* Pulizia prima di eliminare l'account: anche i file senza riga, oltre i 100 */
     for (let i = 0; i < 130; i += 1) files.set(state.user.id + '/jobs/molti/' + i + '.jpg', new Blob(['x']));
@@ -5842,6 +5899,7 @@ async function run() {
     await handleAction('delete-job', job.id);
     out.jobGone = asked.includes('anche le sue 3 foto') && gone.every((m) => !files.has(m.storage_path) && !files.has(m.thumb_path) && !state.media.some((r) => r.id === m.id));
     await handleAction('delete-job', old.id);
+    await Store.deleteClient(old.client_id);
     await handleAction('delete-job', other.id);
     await handleAction('delete-job', many.id);
     askConfirm = realConfirm;

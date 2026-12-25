@@ -23,8 +23,8 @@ auth.users (Supabase)
 - Appartamenti: più immobili per cliente (`client_id` obbligatorio); se il
   cliente viene eliminato, i suoi appartamenti vengono eliminati con lui
   (`on delete cascade`).
-- Se un cliente viene eliminato, `client_id` diventa `NULL`
-  (`on delete set null`): preventivi e lavori restano.
+- Se un cliente viene eliminato, il `client_id` dei preventivi diventa `NULL`
+  (`on delete set null`). Un cliente o un appartamento con **lavori** non si elimina.
 - Le regole **RLS** impediscono a un utente di leggere o modificare righe altrui.
 
 ## 2. Tabella `clients`
@@ -75,8 +75,8 @@ scelta dall'elenco si salva solo dopo una conferma (`source` = `manual`).
 `lat` e `lng` restano vuoti: sarebbero quelli della via, non del civico.
 Se la tabella non esiste ancora sul database, l'app continua a funzionare
 senza appartamenti e mostra un avviso (nessun dato perso).
-Preventivi e lavori possono collegarsi a un appartamento del cliente
-(`apartment_id` facoltativo nel database, `on delete set null`): la tendina nei
+Un preventivo può collegarsi a un appartamento del cliente (`apartment_id`
+facoltativo), un lavoro ce l'ha **sempre**: la tendina nei
 moduli mostra solo gli appartamenti del cliente scelto. Per i **lavori** l'app
 lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 
@@ -150,8 +150,8 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 |---|---|---|---|
 | `id` | `uuid` | PK, default `gen_random_uuid()` | |
 | `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
-| `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
-| `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
+| `client_id` | `uuid` | NOT NULL, FK `clients(id)` on delete no action | Sempre il cliente dell'appartamento: lo scrive il trigger `jobs_set_client` e non cambia più |
+| `apartment_id` | `uuid` | NOT NULL, FK `apartments(id)` on delete no action | Obbligatorio; si cambia solo con un altro dello stesso cliente |
 | `quote_id` | `uuid` | FK `quotes(id)` on delete set null | Preventivo di origine (facoltativo; l'app crea un solo lavoro per preventivo) |
 | `title` | `text` | NOT NULL | Titolo del lavoro |
 | `status` | `text` | NOT NULL, default `'Da iniziare'`, check | Vedi stati sotto |
