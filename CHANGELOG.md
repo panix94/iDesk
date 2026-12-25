@@ -17,6 +17,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
   "Pagamento", con chiamata e WhatsApp accanto al nome del cliente.
 - Un nuovo cliente può avere subito il suo indirizzo come appartamento.
 - **Menu laterale** con nome e logo dell'attività. Foto dei lavori solo nella scheda.
+- **Archivio privato di foto e documenti, solo database** (passo 0.7a). Nell'app non si
+  vede ancora niente.
 - **Calendario del telefono** (passo 2.6): un intervento, o tutta la settimana, in un
   file da aprire per aggiungerlo al proprio calendario.
 - **Sposta e ripeti un intervento** (passo 2.4): su PC trascinandolo nell'agenda,
