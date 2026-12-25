@@ -91,7 +91,7 @@ delle consegne (sotto).
      `20261225160000_acquisti.sql`, `20261225170000_soldi_cliente.sql`,
      `20261225180000_materiale_intervento.sql`, `20261225190000_pagamenti.sql`. Senza, l'app di questo ramo non si apre. La parte cloud dello smoke per gli acquisti è scritta e mai
      eseguita. Il ramo non è revisionato.
-   - Da decidere nel 4.6: margine con o senza IVA (ora il costo degli acquisti nel lavoro è
+   - **Deciso dall'utente il 25 dicembre 2026 per il 4.6:** margine «senza iva» (ora il costo degli acquisti nel lavoro è
      IVA compresa, il materiale usato no).
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
