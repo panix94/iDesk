@@ -35,10 +35,10 @@ const ROAD_TYPES = ['via', 'viale', 'vico', 'vicolo', 'corso', 'piazza', 'piazza
    domanda e si rimettono dopo l'indirizzo scelto. Scala, piano, palazzina e
    lotto possono essere il nome della via ("Via Bartolomeo Scala 5"): si tolgono
    solo se resta un altro numero, che è il civico. */
-const EXTRA_VALUE = String.raw`\b\.?\s*(?:n\.?\s*)?(?:\d+(?:[.,]\d+)?[a-z]?\b|(?:terra|rialzato)\b|[a-z]\b(?!['’]))`;
-const EXTRAS = new RegExp(String.raw`[\s,\/-]*\b(?:(interno|int|appartamento|app|km)` + EXTRA_VALUE +
-  String.raw`|(snc)\b|(?:scala|sc|piano|palazzina|lotto)` + EXTRA_VALUE +
-  String.raw`|\d{1,2}\s?[°º^]?\s?piano\b(?!\s*(?:\d|terra|rialzato)))`, 'gi');
+const EXTRA_VALUE = String.raw`\b\.?\s*(?:n\.?\s*)?(?:\d+(?:[.,+\/][a-z0-9]{1,4})?[a-z]?\b|(?:terra|rialzato)\b|[a-z]\b(?!['’]))`;
+const EXTRAS = new RegExp(String.raw`[\s,\/-]*\b(?:(interno|int|appartamento|app|apt|km)` + EXTRA_VALUE +
+  String.raw`|(snc)\b|(?:scala|sc|piano|palazzina|pal|lotto)` + EXTRA_VALUE +
+  String.raw`|\d{1,2}\s?[°º^]?\s?piano\b(?!\s*(?:\d|terra|rialzato|di\s)))`, 'gi');
 
 function splitExtras(text) {
   const whole = String(text || '');
@@ -65,20 +65,21 @@ function typedNumbers(query, road) {
   const found = [];
   let lost = false;
   /* Lettera staccata ("12 B"): non la "a" o la "e" minuscola di "12 a Milano" */
-  const pattern = /(^|[^\da-z])((\d{1,4})(?!\d)([°º^])?((?:\s?\/\s?[a-z0-9]{1,4}|\s?(?:bis|ter|quater|rosso)|[a-z]|\s?-\s?(?:[a-z]|\d{1,4})|\s[a-z](?=\s*(?:,|$)|\s+[a-z]{3}))(?![a-z0-9]))?)/gi;
+  const pattern = /(^|[^\da-z]|\bnr?)((\d{1,4})(?!\d)([°º^])?((?:\s?\/\s?[a-z0-9]{1,4}|\s?(?:bis|ter|quater|rosso)|[a-z]|\s?-\s?(?:[a-z]|\d{1,4})|\s[a-z](?!['’]))(?![a-z0-9]))?)/gi;
   for (const m of text.matchAll(pattern)) {
     const at = m.index + m[1].length;
     let raw = m[2];
-    if (/\s[ae]$/.test(raw) && /^\s+[a-z]/i.test(text.slice(at + raw.length))) raw = raw.slice(0, -2);
+    if (/\s[ae]$/.test(raw) && /^\s+[a-z]/i.test(text.slice(at + raw.length))) { raw = raw.slice(0, -2); lost = true; }
     const before = text.slice(0, at);
     const rest = text.slice(at + raw.length);
+    if (/^[a-z\d]/i.test(rest)) lost = true;
     const nextWord = plainText((rest.match(/^\s+([a-zà-ù]{3,})/i) || [])[1]);
     const wordBefore = plainText((before.match(/([a-zà-ù]+)\.?\s*$/i) || [])[1]);
     /* "Località 7 Fratelli" sì, "Via San Donato 5 San Donato Milanese" no: lì
        prima del numero c'è già il nome della via */
     const insideName = at > 0 && roadWords.includes(nextWord) && !wordsOf(before).length;
     if (m[4] || AFTER_ROAD_NUMBER.test(rest) || ROAD_WORDS.test(before) || insideName) use(m[3]);
-    else if (/^(scala|sc|piano|palazzina|lotto)$/.test(wordBefore) && !roadWords.includes(wordBefore)) lost = true;
+    else if (/^(scala|sc|piano|palazzina|pal|lotto)$/.test(wordBefore) && !roadWords.includes(wordBefore)) lost = true;
     else found.push({ digits: m[3], raw, at });
   }
   const free = found.filter((f) => !use(f.digits));
@@ -88,8 +89,24 @@ function typedNumbers(query, road) {
     number: last ? last.raw.replace(/\s?([\/-])\s?/, '$1') : '',
     at: last ? last.at : -1,
     length: last ? last.raw.length : 0,
-    lost: lost || free.length > 1
+    /* Meno liberi che trovati: un numero uguale a quello nel nome della via
+       ("Via IV Novembre 4") può essere il civico */
+    lost: lost || free.length > 1 || free.length < found.length
   };
+}
+
+/* Controllo finale: ogni numero scritto si ritrova nell'indirizzo proposto, e
+   non c'è una precisazione che la mappa non conosce. I CAP e le date delle vie
+   ("25 Aprile", sulla mappa "Venticinque Aprile") non contano. */
+const PRECISION = /\b(?:barrato|nero|edificio|dx|sx|destra|sinistra|scala|piano|palazzina|pal|lotto|km|snc|sn|s\.\s?n|senza numero)\b/gi;
+
+function allFound(text, address) {
+  const left = address.match(/\d+/g) || [];
+  const numbers = String(text).replace(/\d{5,}/g, ' ')
+    .replace(/(\d{1,2})\s?[°º^]?(\s+[a-z]+)/gi, (whole, day, word) => (AFTER_ROAD_NUMBER.test(word) && !left.includes(day) ? word : whole)).match(/\d+/g) || [];
+  const road = plainText(address);
+  return numbers.every((n) => { const i = left.indexOf(n); if (i >= 0) left.splice(i, 1); return i >= 0; }) &&
+    (plainText(text).match(PRECISION) || []).every((word) => !/^(km|sn|s\.|senza)/.test(word) && road.includes(word));
 }
 
 /* Un risultato di Photon nella forma dei nostri appartamenti */
@@ -173,7 +190,8 @@ async function fetchAddresses(text, city) {
   const seen = new Set();
   return found
     .sort((a, b) => a.missing - b.missing || a.other - b.other || a.far - b.far || Number(b.hit.sameNumber) - Number(a.hit.sameNumber))
-    .map(({ hit }) => ({ ...hit, address: [hit.address, extras].filter(Boolean).join(', '), exact: hit.exact && !/\b(km|snc)\b/i.test(extras) }))
+    .map(({ hit }) => ({ ...hit, address: [hit.address, extras].filter(Boolean).join(', ') }))
+    .map((hit) => ({ ...hit, exact: hit.exact && allFound(text, hit.address) }))
     .filter((hit) => {
       const key = [hit.address, hit.city, hit.postal_code].join('|').toLowerCase();
       if (seen.has(key)) return false;

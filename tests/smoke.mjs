@@ -3419,8 +3419,22 @@ async function run() {
       return parts.extras !== extras || typedNumbers(parts.query, road).number !== number;
     }).length === 0;
     /* Mai verificato se un numero scritto non torna */
-    const exact = (text, known) => photonToAddress(feature({ street: 'Via Roma', housenumber: known, city: 'Lodi' }), text).exact;
-    out.exact = exact('via roma 12', '12') && exact('via roma', '') && !exact('via roma 12/3', '12') && !exact('via roma 12/3', '123') && exact('via roma 12 B', '12/b') && !exact('via roma 12', '14') && !exact('via roma scala 2', '') && !exact('via roma 7 bosco 12', '12');
+    const wrong = [];
+    const verified = async (want, text, road, known) => {
+      answer = [feature({ street: road, housenumber: known, city: 'Milano', postcode: '20121' })];
+      const hit = (await fetchAddresses(text, ''))[0];
+      if (hit.exact !== want) wrong.push(text + ' -> ' + hit.address);
+    };
+    for (const [text, road, known] of [['via roma 12 milano', 'Via Roma', '12'], ['via roma', 'Via Roma', ''], ['via roma 12 B', 'Via Roma', '12/b'], ['via roma 12 b 20121 milano', 'Via Roma', '12/b'], ['via roma n12 milano', 'Via Roma', '12'],
+      ['via roma, 12, 20121 milano', 'Via Roma', '12'], ['via 25 aprile 10', 'Via Venticinque Aprile', '10'], ['via 25 aprile 10', 'Via 25 Aprile', '10'], ['via 1° maggio 3', 'Via Primo Maggio', '3'], ['via roma 12 int 3', 'Via Roma', '12'],
+      ['via bartolomeo scala 5', 'Via Bartolommeo Scala', '5'], ['via roma 12 bis', 'Via Roma', '12 bis'], ['via roma 5 piano di sorrento', 'Via Roma', '5']]) await verified(text === 'via roma 5 piano di sorrento' ? false : true, text, road, known);
+    for (const [text, road, known] of [['via roma 12/3', 'Via Roma', '12'], ['via roma 12/3', 'Via Roma', '123'], ['via roma 12', 'Via Roma', '14'], ['via roma scala 2', 'Via Roma', ''], ['via roma 7 bosco 12', 'Via Roma', '12'],
+      ['via roma n12 milano', 'Via Roma', ''], ['via roma nr12', 'Via Roma', ''], ['via roma12', 'Via Roma', ''], ['via roma km12', 'Via Roma', ''], ['via roma 12 b 20121 milano', 'Via Roma', '12'], ['via roma 12 a milano', 'Via Roma', '12'],
+      ['via roma 12 b - milano', 'Via Roma', '12'], ['via roma 12 b. milano', 'Via Roma', '12'], ['via roma 12 b (MI)', 'Via Roma', '12'], ["via roma 12 b l'aquila", 'Via Roma', '12'], ['via roma 12a3', 'Via Roma', '12'],
+      ['via XXV aprile 25 milano', 'Via 25 Aprile', ''], ['via iv novembre 4', 'Via 4 Novembre', ''], ['via primo maggio 1', 'Via 1 Maggio', ''], ['via xx settembre 20', 'Via 20 Settembre', ''], ['ss16 16', 'SS16', ''], ['via fratelli cervi 7', 'Via 7 Fratelli Cervi', ''],
+      ['via 12 roma milano', 'Via Roma', ''], ['via roma 12° milano', 'Via Roma', ''], ['via roma snc', 'Via Roma', ''], ['via roma s.n.c.', 'Via Roma', ''], ['via roma s.n.', 'Via Roma', ''], ['via roma senza numero', 'Via Roma', ''],
+      ['via roma 12 barrato', 'Via Roma', '12'], ['via roma 12 nero', 'Via Roma', '12'], ['via roma 12 edificio b', 'Via Roma', '12'], ['via roma 12 dx', 'Via Roma', '12'], ['via roma km 12+500', 'Via Roma', '']]) await verified(false, text, road, known);
+    out.exact = wrong.length ? wrong.join(' | ') : true;
     answer = [feature({ street: 'Via Roma', housenumber: '12', city: 'Pavia di Udine', county: 'Udine' }), feature({ street: 'Via Roma', housenumber: '12', city: 'Siziano', county: 'Pavia' }),
       feature({ name: 'Via Roma', city: 'Pavia', county: 'Pavia' })];
     q('#apt-city').value = '';
@@ -3486,7 +3500,7 @@ async function run() {
     return out;
   })()`);
   check('Indirizzi: ricerca automatica, civico tenuto, risposte vecchie scartate, senza rete si scrive a mano',
-    Object.values(addressSearch).every(Boolean), JSON.stringify(addressSearch));
+    Object.values(addressSearch).every((v) => v === true), JSON.stringify(addressSearch));
 
   // Un indirizzo vero di Genova, scritto a metà e senza città
   const photonApplied = await evaluate(`(async () => {
