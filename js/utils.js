@@ -453,6 +453,17 @@ function apartmentText(apartment) {
     .join(' ');
 }
 
+/* "piano 3, interno 5": facoltativi, e senza ripetere la parola se c'è già */
+function apartmentInside(apartment) {
+  if (!apartment) return '';
+  const floor = String(apartment.floor || '').trim();
+  const unit = String(apartment.unit || '').trim();
+  return [
+    floor && (/piano/i.test(floor) ? floor : 'piano ' + floor),
+    unit && (/^int/i.test(unit) ? unit : 'interno ' + unit)
+  ].filter(Boolean).join(', ');
+}
+
 function apartmentName(id) {
   const apartment = apartmentById(id);
   if (!apartment) return '';
@@ -473,7 +484,8 @@ function fillApartmentSelect(selectEl, clientId, selectedId) {
   list.forEach((a) => {
     const label = (a.label || '').trim() || a.address || 'Appartamento';
     const extra = a.label && a.address ? ' — ' + a.address : '';
-    html += '<option value="' + esc(a.id) + '">' + esc(label + extra) + '</option>';
+    const inside = apartmentInside(a);
+    html += '<option value="' + esc(a.id) + '">' + esc(label + extra + (inside ? ', ' + inside : '')) + '</option>';
   });
   selectEl.innerHTML = html;
 
@@ -800,7 +812,7 @@ function calendarFile(list) {
     return rows.join('\r\n');
   };
   const events = list.flatMap((i) => {
-    const { job, address } = interventionPlace(i);
+    const { job, address, inside } = interventionPlace(i);
     const day = String(i.date).slice(0, 10);
     const start = interventionStart(i);
     const next = new Date(day + 'T00:00:00');
@@ -808,7 +820,7 @@ function calendarFile(list) {
     const from = new Date(day + 'T' + (start || '00:00') + ':00');
     const end = hourText(i.end_time);
     const to = end ? new Date(day + 'T' + end + ':00') : new Date(from.getTime() + 3600000);
-    const notes = [job && job.title !== i.title ? 'Lavoro: ' + job.title : '', i.assigned_to ? 'Assegnato a ' + i.assigned_to : '', i.notes].filter(Boolean).join('\n');
+    const notes = [job && job.title !== i.title ? 'Lavoro: ' + job.title : '', inside, i.assigned_to ? 'Assegnato a ' + i.assigned_to : '', i.notes].filter(Boolean).join('\n');
     return ['BEGIN:VEVENT', 'UID:' + i.id + '@idesk', 'DTSTAMP:' + utc(new Date()),
       ...(start && !i.all_day ? ['DTSTART:' + utc(from), 'DTEND:' + utc(to)]
         : ['DTSTART;VALUE=DATE:' + day.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + isoFromDate(next).replace(/-/g, '')]),

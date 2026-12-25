@@ -79,10 +79,10 @@ for i, c in enumerate(clients):
 
 # ---------- immobili ----------
 apartments = [
-    dict(id="a1", client_id="c1", label="Casa (appartamento 3° piano)", address="Via Washington 18", city="Milano", postal_code="20146", notes="Citofono Conti-Riva. Ascensore stretto: pannelli max 2,40 m."),
+    dict(id="a1", client_id="c1", label="Casa", floor="3", unit="7", address="Via Washington 18", city="Milano", postal_code="20146", notes="Citofono Conti-Riva. Ascensore stretto: pannelli max 2,40 m."),
     dict(id="a2", client_id="c1", label="Casa al lago", address="Via Lungolago 4", city="Menaggio", postal_code="22017", notes="Chiavi dal vicino, Sig. Tosi."),
     dict(id="a3", client_id="c2", label="Locale bar", address="Corso Garibaldi 45", city="Monza", postal_code="20900", notes="Carico/scarico dal retro, Via Carlo Alberto."),
-    dict(id="a4", client_id="c3", label="Studio (1° piano)", address="Via Manzoni 10", city="Lecco", postal_code="23900", notes="Parcheggio riservato pazienti: chiedere il permesso."),
+    dict(id="a4", client_id="c3", label="Studio", floor="1", address="Via Manzoni 10", city="Lecco", postal_code="23900", notes="Parcheggio riservato pazienti: chiedere il permesso."),
     dict(id="a5", client_id="c4", label="Corpo principale (32 camere)", address="Via Lungolago 22", city="Menaggio", postal_code="22017", notes="Montacarichi sul retro."),
     dict(id="a6", client_id="c4", label="Dependance Villa Glicine", address="Via Lungolago 24", city="Menaggio", postal_code="22017", notes="8 camere, piano terra e primo."),
     dict(id="a7", client_id="c5", label="Appartamento", address="Via Dante 3", city="Bergamo", postal_code="24122", notes="ZTL: permesso da chiedere al cliente."),

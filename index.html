@@ -680,6 +680,16 @@
         <div class="field" id="client-home-field">
           <label class="check-row" for="client-home"><input id="client-home" type="checkbox"> Salva l’indirizzo anche come suo appartamento</label>
         </div>
+        <div class="form-grid" id="client-home-inside" hidden>
+          <div class="field">
+            <label for="client-floor">Piano</label>
+            <input id="client-floor" type="text" maxlength="20" placeholder="Es. 3 o terra" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="client-unit">Interno</label>
+            <input id="client-unit" type="text" maxlength="20" placeholder="Es. 5 o B" autocomplete="off">
+          </div>
+        </div>
         <div class="field">
           <label for="client-notes">Note</label>
           <textarea id="client-notes" rows="3" placeholder="Es. preferisce essere chiamato la sera"></textarea>
@@ -1252,13 +1262,23 @@
             <input id="apt-postal" type="text" inputmode="numeric" placeholder="Es. 20121">
           </div>
         </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="apt-floor">Piano</label>
+            <input id="apt-floor" type="text" maxlength="20" placeholder="Es. 3 o terra" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="apt-unit">Interno</label>
+            <input id="apt-unit" type="text" maxlength="20" placeholder="Es. 5 o B" autocomplete="off">
+          </div>
+        </div>
         <div class="field">
           <label for="apt-label">Etichetta appartamento</label>
           <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
         </div>
         <div class="field">
           <label for="apt-notes">Note</label>
-          <textarea id="apt-notes" rows="3" placeholder="Es. secondo piano, citofono Rossi, chiave dal portinaio…"></textarea>
+          <textarea id="apt-notes" rows="3" placeholder="Es. citofono Rossi, chiave dal portinaio…"></textarea>
         </div>
         <button type="button" class="btn ghost danger modal-delete" data-action="delete-apartment" hidden><span data-icon="trash"></span> Elimina appartamento</button>
         <div class="modal-actions">

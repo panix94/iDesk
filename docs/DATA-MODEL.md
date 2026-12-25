@@ -56,6 +56,7 @@ il 15 dicembre 2026 (migrazione
 | `address` | `text` | NOT NULL, default `''` | Via e numero civico |
 | `city` | `text` | default `''` | Città |
 | `postal_code` | `text` | default `''` | CAP |
+| `floor` / `unit` | `text` | NOT NULL, default `''`, al massimo 20 caratteri | Piano e interno, facoltativi. Non vanno nel link della mappa |
 | `lat` / `lng` | `numeric(10,7)` | NULL | Coordinate se trovato online |
 | `verified` | `boolean` | NOT NULL, default `false` | True se scelto dai risultati online |
 | `source` | `text` | default `''` | `online` oppure `manual` |

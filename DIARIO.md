@@ -3148,6 +3148,21 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Piano e interno nell'indirizzo
+
+**Obiettivo:** richiesta dell'utente: «indirizzo deve avere campi opzionali di interno, piano, note». Le note c'erano già.
+
+**Modifiche:**
+- `20261225110000_interno_piano.sql` - colonne `floor` e `unit` su `apartments`, vuote se non scritte, al massimo 20 caratteri. Solo aggiunte.
+- `index.html`, `js/modals.js` - due campi nella finestra dell'appartamento, e nel cliente nuovo quando si salva anche l'appartamento.
+- Si leggono nella scheda del cliente e del lavoro, in Oggi, in Agenda, nel file per il calendario e sul preventivo stampato. **Non** vanno nel link della mappa, che altrimenti non troverebbe il posto.
+
+**Test:** smoke locale 200/200 controlli superati, «Parte cloud saltata» in locale; quattro prove della migrazione in PGlite. Schermate guardate a 360 e 1366 px, solo Metro. Il codice degli indirizzi in questo ramo è quello di `d0d5424`, senza l'ultima correzione. Non revisionato.
+
+**Pubblicazione:** prima la migrazione, poi il codice (PUB-3). Aspetta revisione e sì dell'utente.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

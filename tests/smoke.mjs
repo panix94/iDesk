@@ -3533,6 +3533,61 @@ async function run() {
       savedApartment.source === 'online'
   );
 
+  // Piano e interno facoltativi (25 dicembre 2026)
+  const insideFields = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const id = state.apartments[0].id;
+    const row = () => state.apartments.find((a) => a.id === id);
+    const save = async (floor, unit) => {
+      openApartmentModal(row());
+      q('#apt-floor').value = floor;
+      q('#apt-unit').value = unit;
+      q('#apartment-form').requestSubmit();
+      await wait(500);
+    };
+    const out = { empty: row().floor === '' && row().unit === '' && apartmentInside(row()) === '' };
+    await save(' 3 ', '5 <b>');
+    await Store.loadAll();
+    out.saved = row().floor === '3' && row().unit === '5 <b>' && row().verified === true;
+    openApartmentModal(row());
+    out.again = q('#apt-floor').value === '3' && q('#apt-unit').value === '5 <b>';
+    closeModal(q('#apartment-modal'));
+    out.words = apartmentInside({ floor: 'piano terra', unit: 'int. B' }) === 'piano terra, int. B' && apartmentInside({ floor: 'terra' }) === 'piano terra';
+    out.client = q('#view-client-detail').textContent.includes('piano 3, interno 5 <b>') && !q('#view-client-detail .apt-row b');
+    const jobs = state.jobs;
+    state.jobs = [{ id: 'jx', title: 'L', client_id: row().client_id, apartment_id: id, status: 'Da iniziare' }];
+    const place = interventionPlace({ job_id: 'jx' });
+    out.map = place.where.includes('piano 3, interno 5') && !mapHref(place.address).includes('interno');
+    openJobModal(state.jobs[0]);
+    out.job = q('#job-modal').textContent.includes('piano 3, interno 5');
+    closeModal(q('#job-modal'));
+    state.jobs = jobs;
+    out.file = ROW_BUILDERS.apartments({ client_id: 'c', address: 'x' }).floor === '' && ROW_BUILDERS.apartments({ floor: 'y'.repeat(30) }).floor.length === 20;
+    await save('', '');
+    out.cleared = row().unit === '';
+    /* Cliente nuovo: i due campi compaiono solo se si salva anche l'appartamento */
+    openClientModal(null);
+    out.hidden = q('#client-home-inside').hidden;
+    q('#client-home').click();
+    out.shown = !q('#client-home-inside').hidden;
+    const real = [Store.saveClient, Store.saveApartment];
+    let home = null;
+    Store.saveClient = async () => ({ id: 'nuovo' });
+    Store.saveApartment = async (a) => { home = a; return a; };
+    q('#client-name').value = 'Con interno';
+    q('#client-address').value = 'Via Uno 1';
+    q('#client-floor').value = '2';
+    q('#client-unit').value = '7';
+    q('#client-form').requestSubmit();
+    await wait(300);
+    [Store.saveClient, Store.saveApartment] = real;
+    out.home = !!home && home.floor === '2' && home.unit === '7' && home.client_id === 'nuovo';
+    return out;
+  })()`);
+  check('Piano e interno: facoltativi, salvati, visibili e fuori dal link della mappa',
+    Object.values(insideFields).every((v) => v === true), JSON.stringify(insideFields));
+
   // Scheda del lavoro, elenco lavori, rubrica e menu laterale (24 dicembre 2026)
   const jobCard = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));

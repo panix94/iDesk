@@ -157,6 +157,7 @@ function openClientModal(client) {
   $('#client-address').value = client ? (client.address || '') : '';
   $('#client-notes').value = client ? (client.notes || '') : '';
   $('#client-home-field').hidden = !!client;
+  $('#client-home-inside').hidden = true;
   $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
   openModal('client-modal');
 }
@@ -204,7 +205,8 @@ async function handleClientSubmit(event) {
   btn.disabled = true;
 
   try {
-    const home = !client.id && client.address && $('#client-home').checked ? clientHome(client.address) : null;
+    const home = !client.id && client.address && $('#client-home').checked
+      ? { ...clientHome(client.address), floor: $('#client-floor').value, unit: $('#client-unit').value } : null;
     const saved = await Store.saveClient({ ...client, fromWindow: true });
     closeModal($('#client-modal'));
     if (home) {
@@ -221,6 +223,8 @@ async function handleClientSubmit(event) {
         }
         openApartmentModal(null, saved.id);
         $('#apt-address').value = home.address;
+        $('#apt-floor').value = home.floor;
+        $('#apt-unit').value = home.unit;
         if (home.city) fillApartmentAddress(home);
         toast('Cliente aggiunto, ma l’appartamento no: controlla e premi Salva.', 'error');
         return;
@@ -1431,6 +1435,8 @@ function openApartmentModal(apartment, presetClientId) {
   $('#apt-address').value = apartment ? (apartment.address || '') : '';
   $('#apt-city').value = apartment ? (apartment.city || '') : '';
   $('#apt-postal').value = apartment ? (apartment.postal_code || '') : '';
+  $('#apt-floor').value = apartment ? (apartment.floor || '') : '';
+  $('#apt-unit').value = apartment ? (apartment.unit || '') : '';
   $('#apt-notes').value = apartment ? (apartment.notes || '') : '';
   $('#apt-lat').value = apartment && apartment.lat != null ? String(apartment.lat) : '';
   $('#apt-lng').value = apartment && apartment.lng != null ? String(apartment.lng) : '';
@@ -1475,6 +1481,8 @@ async function handleApartmentSubmit(event) {
     address: $('#apt-address').value,
     city: $('#apt-city').value,
     postal_code: $('#apt-postal').value,
+    floor: $('#apt-floor').value,
+    unit: $('#apt-unit').value,
     lat: $('#apt-lat').value,
     lng: $('#apt-lng').value,
     verified: $('#apt-verified').value === '1',
