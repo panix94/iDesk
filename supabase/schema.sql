@@ -32,6 +32,8 @@ create table if not exists public.apartments (
   address text not null default '',
   city text default '',
   postal_code text default '',
+  floor text not null default '',
+  unit text not null default '',
   lat numeric(10,7),
   lng numeric(10,7),
   verified boolean not null default false,
@@ -39,7 +41,8 @@ create table if not exists public.apartments (
   notes text default '',
   is_sample boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint apartments_floor_unit_check check (char_length(floor) <= 20 and char_length(unit) <= 20)
 );
 
 -- ------------------------------------------------------------
