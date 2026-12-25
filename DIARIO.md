@@ -3320,6 +3320,20 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 
 ---
 
+## 25 dicembre 2026 - Più preventivi per lavoro (1.4)
+
+**Obiettivo:** passo 1.4 del piano e decisione 3 del 23 dicembre.
+
+**Fatto:** il collegamento sta nel preventivo (`quotes.job_id`, migrazione `20261225140000`, non ancora applicata); quelli di prima si conservano. «Trasforma in lavoro» passa da una funzione del database: lavoro e collegamento insieme o niente, e una volta sola anche da due dispositivi. Nella scheda del lavoro si vedono tutti i preventivi e c'è «Nuovo preventivo»; nel preventivo di un lavoro «Duplica» diventa «Variante». Uno solo accettato: lo dice l'app e lo rifiuta il database. Con un lavoro, il cliente del preventivo non si cambia più.
+
+**Scelte:** la vecchia colonna `jobs.quote_id` resta, non usata, e si toglie dopo la pubblicazione. Nei soldi del lavoro conta il preventivo accettato, altrimenti l'ultimo non rifiutato. Lo stato di partenza è «Da iniziare», come chiesto il 24 dicembre, non «Da programmare».
+
+**Controlli cambiati:** quelli che leggevano `job.quote_id` leggono il collegamento nuovo; la versione del backup attesa è 3.
+
+**Test:** smoke locale (numero nel commit), parte cloud saltata; migrazione e funzione provate su un PostgreSQL locale con due artigiani. Scheda del lavoro guardata a 360 px.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

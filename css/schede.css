@@ -14,6 +14,7 @@
 .view-actions .btn { min-height: 48px; }
 .view-actions .btn.primary { flex: 1 1 0; }
 .view-card [data-action="quote-back"] { margin-top: 12px; }
+.step-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Tre pulsanti sul telefono: quello principale sotto, a tutta larghezza */
 @media (max-width: 480px) {
   .view-actions:has(> :nth-child(3)) { flex-wrap: wrap; }

@@ -772,7 +772,7 @@ function clientLinkParts(clientId, withState, withJob = quotesWithJob()) {
 }
 
 function quotesWithJob() {
-  return new Set(state.jobs.map((j) => j.quote_id).filter(Boolean));
+  return new Set(state.quotes.filter((q) => q.job_id).map((q) => q.id));
 }
 
 /* Una riga della rubrica: toccandola si apre (o richiude) il riquadro
@@ -1149,7 +1149,7 @@ function renderJobs() {
   }
 
   list.innerHTML = filtered.map((j) => {
-    const linkedQuote = j.quote_id ? state.quotes.find((q) => q.id === j.quote_id) : null;
+    const linkedQuote = jobQuote(j.id);
     const matCost = jobMaterialCost(j.id);
     const linkedExp = jobLinkedEntries(j.id, 'spesa');
     const moneyLine = [

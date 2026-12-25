@@ -333,6 +333,8 @@ function fillQuoteModal(quote) {
   form.reset();
 
   $('#quote-id').value = quote ? quote.id : '';
+  $('#quote-job-id').value = quote ? (quote.job_id || '') : '';
+  $('#quote-client').disabled = !!(quote && quote.job_id);
   $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
   $('#quote-date').value = quote ? (quote.date || todayISO()) : todayISO();
   $('#quote-notes').value = quote ? (quote.notes || '') : '';
@@ -355,7 +357,7 @@ function fillQuoteModal(quote) {
     { action: 'print-quote', icon: 'print', label: 'Stampa' },
     waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Rimanda' } : null,
     accepted ? { action: 'new-payment', icon: 'euro', label: 'Pagamenti' } : null,
-    { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
+    { action: 'duplicate-quote', icon: 'copy', label: quote && quote.job_id ? 'Variante' : 'Duplica' }
   ]);
   openAsCard('quote-modal', quote && quote.id ? quote : null);
 }
@@ -390,6 +392,7 @@ async function handleQuoteSubmit(event) {
   const quote = {
     id: $('#quote-id').value || null,
     client_id: clientId,
+    job_id: $('#quote-job-id').value || null,
     apartment_id: getSelectedApartmentId(clientId, '#quote-apartment'),
     number: $('#quote-number').value.trim() || nextQuoteNumber(),
     date: $('#quote-date').value || todayISO(),
@@ -538,7 +541,7 @@ function fillJobModal(job) {
   renderJobInterventions(job ? job.id : '');
 
   $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
-  const linkedQuote = job && job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
+  const linkedQuote = job ? jobQuote(job.id) : null;
   const address = job ? interventionAddress(job) : '';
   setModalTools('job-modal', job ? job.id : '', [
     address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
@@ -605,7 +608,6 @@ async function handleJobSubmit(event) {
     title: $('#job-title').value.trim(),
     status: existingJob ? existingJob.status : 'Da iniziare',
     notes: $('#job-notes').value.trim(),
-    quote_id: existingJob ? (existingJob.quote_id || null) : ($('#job-quote-id').value || null),
     work_date: existingJob ? (existingJob.work_date || null) : null
   };
 
@@ -622,7 +624,8 @@ async function handleJobSubmit(event) {
     toast(clientApartments(job.client_id).length ? 'Scegli l’appartamento del lavoro.' : 'Aggiungi l’appartamento del cliente, poi salva il lavoro.', 'error');
     return;
   }
-  if (!existingJob && jobFromQuote(job.quote_id)) {
+  const fromQuote = existingJob ? '' : $('#job-quote-id').value;
+  if (jobFromQuote(fromQuote)) {
     toast('Questo preventivo ha già il suo lavoro.', 'error');
     return;
   }
@@ -630,7 +633,8 @@ async function handleJobSubmit(event) {
   btn.disabled = true;
 
   try {
-    await Store.saveJob({ ...job, fromWindow: true });
+    if (fromQuote) await Store.createJobFromQuote(fromQuote, job);
+    else await Store.saveJob({ ...job, fromWindow: true });
     closeModal($('#job-modal'));
     renderCurrentView();
     toast(job.id ? 'Lavoro aggiornato.' : 'Lavoro aggiunto.', 'success');

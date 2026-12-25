@@ -30,8 +30,8 @@ const TABLE_STATE = {
 const DELETE_EFFECTS = {
   clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id']] },
   apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
-  quotes: { remove: [], clear: [['jobs', 'quote_id'], ['entries', 'quote_id']] },
-  jobs: { remove: [['interventions', 'job_id']], clear: [['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
+  quotes: { remove: [], clear: [['entries', 'quote_id']] },
+  jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id']] },
   materials: { remove: [['material_movements', 'material_id']], clear: [] }
 };
@@ -122,6 +122,7 @@ const ROW_BUILDERS = {
   quotes(quote) {
     return {
       client_id: quote.client_id || null,
+      job_id: quote.job_id || null,
       apartment_id: quote.apartment_id || null,
       number: quote.number,
       date: quote.date,
@@ -139,7 +140,6 @@ const ROW_BUILDERS = {
     return {
       client_id: job.client_id || null,
       apartment_id: job.apartment_id || null,
-      quote_id: job.quote_id || null,
       work_date: job.work_date || null,
       title: job.title.trim(),
       status: job.status,
@@ -210,7 +210,7 @@ const ROW_BUILDERS = {
 
 /* Collegamenti fissi (decisione del 23 dicembre 2026): si scelgono alla
    creazione, una modifica non li manda mai al database. */
-const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id' };
+const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id', quotes: 'job_id' };
 
 /* Righe per richiesta nell'importazione: poche per i lavori, che possono
    contenere le foto (DT-9). */
@@ -337,6 +337,18 @@ const Store = {
   async deleteQuote(id) { await this.deleteRow('quotes', id); },
 
   async saveJob(job) { await this.saveRow('jobs', job); },
+
+  /* Lavoro e collegamento al preventivo insieme, oppure niente. Se il lavoro
+     c'è già il database restituisce quello. */
+  async createJobFromQuote(quoteId, job) {
+    const { data, error } = await state.supa.rpc('create_job_from_quote', {
+      p_quote: quoteId, p_apartment: job.apartment_id, p_title: job.title, p_notes: job.notes || ''
+    });
+    if (error) throw error;
+    putRows('jobs', [data.job]);
+    putRows('quotes', [data.quote]);
+    return data.job;
+  },
 
   async updateJobStatus(id, status) {
     const { data, error } = await this.writeRow('jobs', { id }, { status });
@@ -574,17 +586,17 @@ const Store = {
         ...base('apartments', a),
         client_id: mapId('clients', a.client_id)
       }))],
+      ['jobs', data.jobs.map((j) => ({
+        ...base('jobs', j),
+        client_id: mapId('clients', j.client_id),
+        apartment_id: mapId('apartments', j.apartment_id)
+      }))],
       ['quotes', data.quotes.map((q) => ({
         ...base('quotes', q),
         client_id: mapId('clients', q.client_id),
         apartment_id: mapId('apartments', q.apartment_id),
+        job_id: mapId('jobs', q.job_id),
         payments: (q.payments || []).map((p) => ({ ...p }))
-      }))],
-      ['jobs', data.jobs.map((j) => ({
-        ...base('jobs', j),
-        client_id: mapId('clients', j.client_id),
-        apartment_id: mapId('apartments', j.apartment_id),
-        quote_id: mapId('quotes', j.quote_id)
       }))],
       ['interventions', data.interventions.map((i) => ({
         ...base('interventions', i),
@@ -643,10 +655,12 @@ const Store = {
         ...idsOf(realRows('jobs'), 'apartment_id')
       ]),
       quotes: new Set([
-        ...idsOf(realRows('jobs'), 'quote_id'),
+        /* Il preventivo di esempio di un lavoro vero */
+        ...state.quotes.filter((q) => q.job_id && realRows('jobs').some((j) => j.id === q.job_id)).map((q) => q.id),
         ...idsOf(realRows('entries'), 'quote_id')
       ]),
       jobs: new Set([
+        ...idsOf(realRows('quotes'), 'job_id'),
         ...idsOf(realRows('interventions'), 'job_id'),
         ...idsOf(realRows('materialMovements'), 'job_id'),
         ...idsOf(realRows('entries'), 'job_id'),

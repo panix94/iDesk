@@ -118,6 +118,17 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'new-quote-for-job') {
+    const job = jobById(id);
+    if (!job) return;
+    openQuoteModal(null);
+    $('#quote-job-id').value = job.id;
+    $('#quote-client').value = job.client_id;
+    $('#quote-client').disabled = true;
+    fillApartmentSelect($('#quote-apartment'), job.client_id, job.apartment_id);
+    return;
+  }
+
   if (action === 'new-job-for-client') {
     openJobModal(null);
     const sel = $('#job-client');
@@ -231,6 +242,7 @@ async function handleAction(action, id) {
     const copy = {
       id: null,
       client_id: source.client_id || null,
+      job_id: source.job_id || null,
       apartment_id: source.apartment_id || null,
       number,
       date: todayISO(),
@@ -263,6 +275,11 @@ async function handleAction(action, id) {
     const [from, to] = { 'quote-send': ['Bozza', 'Inviato'], 'quote-accept': ['Inviato', 'Accettato'], 'quote-refuse': ['Inviato', 'Rifiutato'] }[action] ||
       [quote.status, QUOTE_BACK[quote.status]];
     if (quote.status !== from || !to) return;
+    const other = action === 'quote-accept' && quote.job_id && jobQuotes(quote.job_id).find((q) => q.status === 'Accettato');
+    if (other) {
+      toast('Il lavoro ha già il preventivo n. ' + (other.number || '—') + ' accettato: prima riportalo a “Inviato”.', 'error');
+      return;
+    }
     state.savingQuotes = state.savingQuotes || new Set();
     if (state.savingQuotes.has(id)) return;
     state.savingQuotes.add(id);
@@ -373,7 +390,7 @@ async function handleAction(action, id) {
   if (action === 'job-payment') {
     const job = jobById(id);
     if (!job) return;
-    const quote = job.quote_id && state.quotes.find((q) => q.id === job.quote_id);
+    const quote = jobQuote(job.id);
     if (quote) openPaymentModal(quote);
     else openEntryModal(null, 'entrata', job);
     return;
@@ -434,20 +451,15 @@ async function handleAction(action, id) {
     state.creatingJobFor.add(quote.id);
 
     const job = {
-      id: null,
-      client_id: quote.client_id || null,
       apartment_id: apartmentId,
-      quote_id: quote.id,
       title: title || 'Lavoro da preventivo',
-      status: 'Da iniziare',
       notes: quote.notes || ''
     };
     try {
-      await Store.saveJob(job);
+      const saved = await Store.createJobFromQuote(quote.id, job);
       renderCurrentView();
       toast('Lavoro creato dal preventivo.', 'success');
-      const saved = jobFromQuote(quote.id);
-      if (saved) openJobModal(saved);
+      openJobModal(saved);
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

@@ -50,7 +50,7 @@ const QUOTE_BACK = { Inviato: 'Bozza', Accettato: 'Inviato', Rifiutato: 'Inviato
 function fillQuoteCard(quote) {
   const lines = Array.isArray(quote.lines) ? quote.lines : [];
   const apartment = apartmentName(quote.apartment_id);
-  const job = quote.status === 'Accettato' ? jobFromQuote(quote.id) : null;
+  const job = jobFromQuote(quote.id);
   const top = viewCard('', '<div class="view-total-head"><span>Totale con IVA</span>' + statusBadge(quote.status) + '</div>' +
     '<p class="view-total">' + esc(fmtMoney(quote.total)) + '</p>' + quotePaidLine(quote) +
     (QUOTE_BACK[quote.status] ? viewButton('quote-back', quote.id, 'arrowLeft', 'Torna a “' + QUOTE_BACK[quote.status] + '”', 'small ghost') : ''));
@@ -61,6 +61,7 @@ function fillQuoteCard(quote) {
       fmtMoney(round2(net + round2(net * vat / 100))));
   }).join('')) +
     (apartment ? viewCard('Dove', '<p class="view-text">' + esc(apartment) + '</p>') : '') +
+    (job && quote.status !== 'Accettato' ? viewCard('Lavoro', viewButton('edit-job', job.id, 'briefcase', job.title, 'small ghost')) : '') +
     (quote.notes ? viewCard('Note per il cliente', '<p class="view-text">' + esc(quote.notes) + '</p>') : '');
   const main = quote.status === 'Bozza' ? viewButton('quote-send', quote.id, 'chat', 'Invia', 'primary')
     : quote.status === 'Inviato' ? viewButton('quote-refuse', quote.id, 'x', 'Rifiutato', 'ghost') + viewButton('quote-accept', quote.id, 'check', 'Accettato', 'primary')
@@ -72,14 +73,14 @@ function fillQuoteCard(quote) {
 }
 
 /* ---------- Lavoro ---------- */
-function jobStep(cls, title, when, id) {
+function jobStep(cls, title, when, id, action = 'edit-intervention') {
   return '<li class="' + cls + '"><span class="step-dot">' + (cls === 'done' ? ICONS.check : '') + '</span>' +
-    (id ? '<button type="button" class="step-open" data-action="edit-intervention" data-id="' + esc(id) + '">' : '<span class="step-open">') +
+    (id ? '<button type="button" class="step-open" data-action="' + action + '" data-id="' + esc(id) + '">' : '<span class="step-open">') +
     '<span class="view-name">' + esc(title) + '</span> <span class="row-sub">' + esc(when) + '</span>' + (id ? '</button>' : '</span>') + '</li>';
 }
 
-function jobStepsHtml(job, quote, next) {
-  const steps = quote ? [jobStep(quote.status === 'Accettato' ? 'done' : '', 'Preventivo n. ' + (quote.number || '—'), quote.status.toLowerCase())] : [];
+function jobStepsHtml(job, next) {
+  const steps = jobQuotes(job.id).map((q) => jobStep(q.status === 'Accettato' ? 'done' : '', 'Preventivo n. ' + (q.number || '—'), fmtMoney(q.total) + ', ' + q.status.toLowerCase(), q.id, 'edit-quote'));
   interventionsForJob(job.id).forEach((i) => {
     const cls = i.status === 'Completato' ? 'done' : (next && next.id === i.id ? 'now' : '');
     const when = (interventionDiffDays(i.date) === 0 ? 'oggi' : fmtDate(i.date)) + (interventionHours(i) ? ', ' + interventionHours(i).replace('Tutto', 'tutto') : '') +
@@ -87,7 +88,8 @@ function jobStepsHtml(job, quote, next) {
     steps.push(jobStep(cls, i.title || 'Intervento', i.status === 'Annullato' ? 'da programmare' : when, i.id));
   });
   return (steps.length ? '<ol class="view-steps">' + steps.join('') + '</ol>' : '<p class="view-text">Nessun intervento programmato.</p>') +
-    viewButton('new-intervention', job.id, 'plus', 'Nuovo intervento', 'small ghost');
+    '<div class="step-tools">' + viewButton('new-intervention', job.id, 'plus', 'Nuovo intervento', 'small ghost') +
+    viewButton('new-quote-for-job', job.id, 'file', 'Nuovo preventivo', 'small ghost') + '</div>';
 }
 
 /* Il cliente del lavoro: nome e, se ha un telefono, Chiama e WhatsApp */
@@ -113,7 +115,7 @@ function currentIntervention(jobId) {
 }
 
 function fillJobCard(job) {
-  const quote = job.quote_id ? state.quotes.find((q) => q.id === job.quote_id) : null;
+  const quote = jobQuote(job.id);
   const next = currentIntervention(job.id);
   const materials = jobMaterialCost(job.id);
   const expenses = jobLinkedEntries(job.id, 'spesa');
@@ -125,7 +127,7 @@ function fillJobCard(job) {
     (quote && quote.status !== 'Accettato' && quotePaidTotal(quote) ? viewRow('Pagato sul preventivo', quote.status, fmtMoney(quotePaidTotal(quote))) : '') +
     (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
     (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
-  const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, quote, next)) +
+  const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +
     (apartment && apartment.notes ? viewCard('Come si entra', '<p class="view-text">' + esc(apartment.notes) + '</p>') : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +

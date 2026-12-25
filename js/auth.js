@@ -331,7 +331,7 @@ function buildBackupJson(profile, data) {
   const asArray = (value) => (Array.isArray(value) ? value : []);
   return {
     app: 'iDesk',
-    version: 2,
+    version: 3,
     exported_at: new Date().toISOString(),
     profile: profile || emptyBusinessProfile(),
     clients: asArray(data && data.clients),
@@ -515,29 +515,6 @@ async function importBackupData(data) {
   counts.apartments = await insertAll('apartments', apartments.filter((a) => clientMap.has(a.client_id)),
     (a) => ({ ...a, client_id: clientMap.get(a.client_id) }), apartmentMap);
 
-  counts.quotes = await insertAll('quotes', quotes, (q) => {
-    const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
-      description: String(l.description || '').trim(),
-      qty: Math.max(0, Number(l.qty) || 0),
-      price: Math.max(0, Number(l.price) || 0),
-      vat: Math.min(100, Math.max(0, Number(l.vat) || 0))
-    })).filter((l) => l.description || l.qty > 0 || l.price > 0);
-    const totals = calculateTotals(lines);
-    return {
-      client_id: clientMap.get(q.client_id) || null,
-      apartment_id: apartmentMap.get(q.apartment_id) || null,
-      number: String(q.number || '').trim(),
-      date: String(q.date || '').slice(0, 10) || todayISO(),
-      status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
-      lines,
-      subtotal: totals.subtotal,
-      vat_total: totals.vatTotal,
-      total: totals.total,
-      payments: q.payments,
-      notes: String(q.notes || '').trim()
-    };
-  }, quoteMap);
-
   /* Un lavoro ha sempre cliente e appartamento: nei backup vecchi potevano
      mancare, e se ne crea uno «Da completare» per cliente */
   const homes = new Map();
@@ -552,12 +529,46 @@ async function importBackupData(data) {
 
   counts.jobs = await insertAll('jobs', jobs, (j) => ({
     apartment_id: apartmentMap.get(j.apartment_id) || homes.get(homeKey(j)),
-    quote_id: quoteMap.get(j.quote_id) || null,
     work_date: String(j.work_date || '').slice(0, 10) || null,
     title: String(j.title || '').trim() || 'Lavoro importato',
     status: ['Da iniziare', 'In corso', 'Completato'].includes(j.status) ? j.status : 'Da iniziare',
     notes: String(j.notes || '')
   }), jobMap);
+
+  /* Dalla versione 3 il lavoro è scritto nel preventivo, prima era il contrario.
+     Cliente uguale a quello del lavoro, un solo accettato per lavoro. */
+  const oldLinks = new Map();
+  jobs.forEach((j) => { if (j.quote_id && !oldLinks.has(j.quote_id)) oldLinks.set(j.quote_id, j.id); });
+  const jobOwner = new Map(state.jobs.map((j) => [j.id, j.client_id]));
+  const accepted = new Set();
+  counts.quotes = await insertAll('quotes', quotes, (q) => {
+    const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
+      description: String(l.description || '').trim(),
+      qty: Math.max(0, Number(l.qty) || 0),
+      price: Math.max(0, Number(l.price) || 0),
+      vat: Math.min(100, Math.max(0, Number(l.vat) || 0))
+    })).filter((l) => l.description || l.qty > 0 || l.price > 0);
+    const totals = calculateTotals(lines);
+    let jobId = jobMap.get(q.job_id) || jobMap.get(oldLinks.get(q.id)) || null;
+    if (jobId && q.status === 'Accettato') {
+      if (accepted.has(jobId)) jobId = null;
+      else accepted.add(jobId);
+    }
+    return {
+      job_id: jobId,
+      client_id: jobOwner.get(jobId) || clientMap.get(q.client_id) || null,
+      apartment_id: apartmentMap.get(q.apartment_id) || null,
+      number: String(q.number || '').trim(),
+      date: String(q.date || '').slice(0, 10) || todayISO(),
+      status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
+      lines,
+      subtotal: totals.subtotal,
+      vat_total: totals.vatTotal,
+      total: totals.total,
+      payments: q.payments,
+      notes: String(q.notes || '').trim()
+    };
+  }, quoteMap);
 
   counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
     (i) => ({ ...i, job_id: jobMap.get(i.job_id) }), interventionMap);

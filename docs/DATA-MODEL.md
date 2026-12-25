@@ -88,6 +88,7 @@ lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 | `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
 | `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
 | `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
+| `job_id` | `uuid` | FK `jobs(id)` on delete set null | Lavoro del preventivo, vuoto se è da solo. Stesso cliente del lavoro, non si cambia; un solo `Accettato` per lavoro. Lo crea `create_job_from_quote()` |
 | `number` | `text` | NOT NULL, default `''` | Numero preventivo |
 | `date` | `date` | NOT NULL, default `current_date` | Formato `YYYY-MM-DD` |
 | `status` | `text` | NOT NULL, default `'Bozza'`, check | Vedi stati sotto |
@@ -152,7 +153,7 @@ a ogni lettura. Se in futuro cambia la formula, serve una migrazione dei dati.
 | `user_id` | `uuid` | NOT NULL, FK `auth.users(id)` on delete cascade | Proprietario |
 | `client_id` | `uuid` | NOT NULL, FK `clients(id)` on delete no action | Sempre il cliente dell'appartamento: lo scrive il trigger `jobs_set_client` e non cambia più |
 | `apartment_id` | `uuid` | NOT NULL, FK `apartments(id)` on delete no action | Obbligatorio; si cambia solo con un altro dello stesso cliente |
-| `quote_id` | `uuid` | FK `quotes(id)` on delete set null | Preventivo di origine (facoltativo; l'app crea un solo lavoro per preventivo) |
+| `quote_id` | `uuid` | FK `quotes(id)` on delete set null | **Non più usata** (passo 1.4): il collegamento sta in `quotes.job_id`. Si toglie dopo la pubblicazione |
 | `title` | `text` | NOT NULL | Titolo del lavoro |
 | `status` | `text` | NOT NULL, default `'Da iniziare'`, check | Vedi stati sotto |
 | `photos` | `jsonb` | NOT NULL, default `'[]'` | **Non più usata** dall'app (Fase 3): le foto stanno in `media`. La colonna si toglie con una migrazione dopo la pubblicazione |

@@ -339,6 +339,7 @@ function conflictError() {
 
 function friendlyError(err) {
   if (err && err.code === CONFLICT_CODE) return err.message;
+  if (err && err.code === '23505' && String(err.message).includes('quotes_one_accepted')) return 'In questo lavoro c’è già un preventivo accettato.';
   if (err && err.code === '23503') return 'Ci sono dati collegati, forse aggiunti da un altro dispositivo: premi “Aggiorna i dati” e riprova.';
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
   if (msg.includes('relation') && msg.includes('does not exist')) {
@@ -541,8 +542,20 @@ function normalizePhotos(list) {
 }
 
 function jobFromQuote(quoteId) {
-  if (!quoteId) return null;
-  return state.jobs.find((j) => j.quote_id === quoteId) || null;
+  const quote = quoteId && state.quotes.find((q) => q.id === quoteId);
+  return (quote && quote.job_id && state.jobs.find((j) => j.id === quote.job_id)) || null;
+}
+
+/* I preventivi di un lavoro, dal più vecchio */
+function jobQuotes(jobId) {
+  return state.quotes.filter((q) => q.job_id === jobId)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.number).localeCompare(String(b.number), 'it', { numeric: true }));
+}
+
+/* Quello che conta: l'accettato, altrimenti l'ultimo non rifiutato */
+function jobQuote(jobId) {
+  const quotes = jobQuotes(jobId);
+  return quotes.find((q) => q.status === 'Accettato') || quotes.filter((q) => q.status !== 'Rifiutato').pop() || quotes.pop() || null;
 }
 
 /* ---------- Soldi (entrate/spese) e magazzino: aiuti condivisi ---------- */
