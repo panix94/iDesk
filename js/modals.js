@@ -458,7 +458,8 @@ function renderPaymentList(quote) {
 
   const payments = normalizePayments(quote.payments);
   if (summary) {
-    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + ' · Mancano ' + fmtMoney(quoteRemaining(quote)) + '.';
+    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + (quotePaidElsewhere(quote) ? ' · ' + fmtMoney(quotePaidElsewhere(quote)) + ' su altri preventivi del lavoro' : '') +
+      ' · Mancano ' + fmtMoney(quoteDue(quote)) + '.';
   }
   if (!payments.length) {
     box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
@@ -503,7 +504,7 @@ async function handlePaymentSubmit(event) {
   if (!quote) return;
 
   const amount = round2(numVal($('#payment-amount').value));
-  const remaining = quoteRemaining(quote);
+  const remaining = quoteDue(quote);
   if (!(amount > 0)) {
     errorEl.textContent = 'Scrivi un importo maggiore di zero.';
     errorEl.hidden = false;

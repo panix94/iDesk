@@ -4231,6 +4231,17 @@ async function run() {
     out.today = round2(numVal(q('#today-missing').textContent.replace(/[^0-9,]/g, '')) - before) === 500;
     await handleAction('job-payment', job.id);
     out.payAccepted = !q('#payment-modal').hidden && paymentQuoteId === good.id;
+    /* La finestra Pagamenti dice la stessa cifra e non lascia incassare di più */
+    const shown = q('#payment-modal').textContent.replace(/\\s/g, ' ');
+    out.payShown = shown.includes('500,00 € su altri preventivi del lavoro') && shown.includes('Mancano 500,00 €');
+    q('#payment-amount').value = '501';
+    q('#payment-form').requestSubmit();
+    await wait(100);
+    out.payMax = !q('#payment-error').hidden && q('#payment-error').textContent.includes('500,00') && quotePaidTotal(state.quotes.find((x) => x.id === good.id)) === 0;
+    q('#payment-amount').value = '500';
+    q('#payment-form').requestSubmit();
+    await wait(200);
+    out.payAll = quoteDue(state.quotes.find((x) => x.id === good.id)) === 0 && quotePaidTotal(state.quotes.find((x) => x.id === good.id)) === 500;
     closeModal(q('#payment-modal'));
     /* Bozza o rifiutato: il pagamento resta del lavoro */
     for (const x of fresh('quotes')) await Store.deleteQuote(x.id);

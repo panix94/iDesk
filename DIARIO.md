@@ -3370,6 +3370,7 @@ Il ramo non era riparabile (GitHub controlla ogni commit): si è ripartiti da `m
 - Un lavoro vecchio senza cliente o appartamento li prende dal suo preventivo, nella migrazione nuova `20261225125000` (da applicare prima della 130000) e nell'importazione dei backup. Prima finivano tutti sotto «Cliente da completare», preventivi compresi.
 - Se lavoro e preventivo vecchi hanno due clienti diversi, il preventivo resta da solo: il suo cliente non si cambia più di nascosto. Fra due lavori sullo stesso preventivo vale il più vecchio, anche importando.
 - «Quanto manca» toglie i pagamenti fatti su altri preventivi dello stesso lavoro: scheda del lavoro, preventivo, elenco e Oggi.
+- Anche la finestra Pagamenti usa quella cifra, come riepilogo e come massimo (secondo giro del revisore, su `031b1be`).
 - «Pagamento» dal lavoro va sul preventivo solo se accettato o inviato; altrimenti resta un pagamento del lavoro.
 - Rete lenta: il salvataggio di un preventivo non chiude e non numera il modulo aperto dopo. Un doppio tocco su «Duplica» fa una copia sola.
 
