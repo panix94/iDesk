@@ -3382,6 +3382,21 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Galleria foto e Fase 1 online
+
+**Obiettivo:** pubblicare i due blocchi pronti. L'utente: «sì, autorizzo tutto, procedi».
+
+**Pubblicazione, in quest'ordine:**
+- Galleria foto, richiesta 42 (`9182fd3`), sito in `idesk-v122`.
+- Database della Fase 1, richiesta 43 (`ec0d8ab`): cinque migrazioni applicate prima sul database di prova e poi sul vero, senza errori.
+- Fase 1, richiesta 44 (`0897148`), sito in `idesk-v130`.
+
+**Test:** in locale 217/217 dopo l'unione con `main`; su GitHub 240/240 con la parte cloud sul database aggiornato. Quattro file del sito confrontati con il progetto: uguali.
+
+**Prossimo:** Fase 4, ramo `feat/4-acquisti`.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

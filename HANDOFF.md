@@ -8,13 +8,13 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 25 dicembre 2026 |
-| **Sito online** | `idesk-v115`: fino a «piano e interno», 25 dicembre 2026 |
+| **Sito online** | `idesk-v130`: galleria foto e Fase 1, 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
-| **Fase attuale** | **Fine Fase 1, struttura**, ramo `feat/1-struttura` (contiene anche la galleria e 0.7b). Vedi §2 |
-| **Pronti ma non online** | Galleria foto (`feat/3-galleria-foto`) e Fase 1 (`feat/1-struttura`) |
+| **Fase attuale** | **Fase 4**, acquisti e soldi del lavoro, ramo `feat/4-acquisti` partito da `main`. Vedi §2 |
+| **Pronti ma non online** | Niente |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: Fase 1, smoke locale al 100% a ogni passo (numeri nel diario); parte cloud verde su GitHub solo per la galleria |
-| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne Fase 3 e Fase 1 (vedi §2) |
+| **Ultimi test** | 25 dicembre 2026, richiesta 44 su GitHub: 240/240 controlli superati, parte cloud compresa |
+| **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
 ---
@@ -68,26 +68,16 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 lavoro, regole più leggere (sotto).
 
 **Da dove riprendere:** in quest'ordine.
-1. **Pubblicare la galleria**, richiesta 42, ramo `feat/3-galleria-foto`. Il revisore ha
-   dato via libera su `7355ba0`. Il 25 dicembre il controllo automatico dei permessi di
-   Claude Code ha fermato il commit con la riga `Revisionato:` e la pubblicazione: serve
-   che l'utente le autorizzi in chat. La riga **non** è stata scritta. Non aggirare.
-   La richiesta 39 (0.7b) è contenuta qui e poi si chiude.
-2. **Fase 1**, ramo `feat/1-struttura`: passi 1.1-1.6 scritti e provati in locale. Mancano:
-   (il revisore, agente distinto, ha dato via libera su `7c7dd9e` dopo tre giri)
-   le cinque migrazioni
-   `20261225120000`, `125000`, `130000`, `140000`, `150000`, prima sul database di prova e poi sul
-   vero; la parte cloud dello smoke; la pubblicazione. **Prima le migrazioni, poi il
-   codice**, uno dopo l'altro: con la 130000 l'app vecchia non salva più un lavoro senza
-   appartamento, con la 140000 non vede i collegamenti nuovi fra preventivo e lavoro.
-3. **Dopo**, una migrazione sola che toglie le colonne non più usate `jobs.photos` (3.5)
-   e `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`), con `supabase/schema.sql` e `docs/DATA-MODEL.md`.
-4. Poi **Fase 4** (piano §8).
+1. **Fase 4** (piano §8), ramo `feat/4-acquisti`: un commit per passo, una revisione e una
+   pubblicazione sola a fine blocco; prima le migrazioni, poi il codice.
+2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
+   `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`), con
+   `supabase/schema.sql` e `docs/DATA-MODEL.md`.
 
 **In sospeso:**
 - **Piano e interno**: online il 25 dicembre 2026, prima il database e poi le caselle.
 
-**Scaletta data all'utente:** foto e Fase 1 (fatte, da pubblicare) · Fase 4 (acquisti,
+**Scaletta data all'utente:** foto e Fase 1 (online) · Fase 4 (acquisti,
 pagamenti a parte, guadagno del lavoro, registro Soldi) · rifiniture e velocità ·
 2.1c · prima della vendita: dati del titolare, Privacy/Termini, prezzo, dominio,
 piano Supabase a pagamento.
@@ -155,9 +145,9 @@ quelli sopra: si correggono, si revisionano e si pubblicano **in quest'ordine**.
 | `feat/2-6-calendario-telefono` | `1fa811a` | v105 | **Online** il 25 dicembre 2026 |
 | `feat/interventi-senza-inizia` | `0af4c04` | v112 | **Online** il 25 dicembre 2026 |
 | `feat/interno-e-piano` | `b4bb607`, via libera | v115 | **Online** il 25 dicembre 2026 |
-| `feat/0-7b-archivio-foto` | `65feda3` | v116 | Richiesta 39, via libera; esce con la Fase 3 |
-| `feat/3-galleria-foto` | `7355ba0`, via libera | v122 | Richiesta 42: aspetta la pubblicazione |
-| `feat/1-struttura` | ultimo commit | v130 | Via libera su `7c7dd9e`, non online |
+| `feat/0-7b-archivio-foto` | `65feda3` | v116 | **Online** il 25 dicembre 2026, con la galleria |
+| `feat/3-galleria-foto` | `7355ba0`, via libera | v122 | **Online** il 25 dicembre 2026 |
+| `feat/1-struttura` | `7c7dd9e`, via libera | v130 | **Online** il 25 dicembre 2026 |
 
 2.1a, 2.1b e 0.8d sono online dopo il via libera di un agente distinto da chi
 ha scritto; via libera anche per 2.2, 2.4 e 2.6 sui commit indicati. L'utente ha
@@ -247,7 +237,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261225110000_interno_piano.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261225150000_numeri_preventivi.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
 | Cache PWA | versione in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
