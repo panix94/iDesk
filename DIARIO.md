@@ -3771,6 +3771,30 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Note, versioni e Oggi online; rubrica a card e card compatte
+
+**Obiettivo:** riprendere le pubblicazioni di HANDOFF §2; poi, parole dell'utente: «rendi migliore la rubrica, con card e solo pulsanti chiama e whatsapp sempre fissi sulla destra» e «se lo spazio orizzontale lo permette, si può utilizzare anche lo spazio sulla destra dei titoli».
+
+**Fatto:**
+- Tabelle delle note (richiesta 56) e delle versioni (57) nel database vero, migrazioni verdi. App (58) online, sito controllato: `idesk-v166`.
+- **Rubrica** (`clientBookItem` in `js/render.js`): una card per cliente, Chiama e WhatsApp a destra, spenti senza telefono; toccando la card si apre la scheda. Tolti `toggle-client` e `openClientId`. I conteggi della rubrica contano solo la versione del preventivo in elenco.
+- **Card compatte** (fine di `css/schede.css`): solo stile.
+
+**Revisioni:** `a7b8c25` e `c572bc3` da una sessione diversa da chi ha scritto, stesso modello; la sicurezza di Claude Code aveva fermato la pubblicazione, ripresa dopo il sì esplicito dell'utente. `53e59af` (rubrica e card) da un agente distinto: via libera.
+
+**Test in locale:** `247/247` su `c572bc3`; `248/248 controlli superati` su `53e59af`. Versioni provate con PostgreSQL locale, da schema vecchio e da zero. Foto a 360, 390 e 1366, solo Metro.
+
+**Controlli cambiati perché il comportamento è cambiato, con il sì dell'utente:** i due della rubrica che si apriva al tocco.
+
+**Difetto trovato dai test e corretto:** sul telefono la freccia delle card compatte copriva il tocco.
+
+**Annotati, non corretti:**
+- `quote_versions` nel database: con migliaia di preventivi appena caricati e statistiche non ancora aggiornate può essere lentissima (164 secondi con 5000 preventivi e 30 versioni); con le statistiche 8 ms.
+- Manca un controllo sul conteggio delle versioni in rubrica; a 360 px la data del preventivo può andare a capo; una parola di 30 lettere nel titolo di un lavoro allarga la scheda cliente (c'era già); commenti vecchi in `tests/smoke.mjs` e `css/style.css`.
+- Stampa da iPhone non provata: l'utente non ha un iPhone. Le foto si caricano, confermato dall'utente.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
