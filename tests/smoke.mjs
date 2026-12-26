@@ -6597,6 +6597,8 @@ async function run() {
   await evaluate(`document.querySelector('#quick-open').click()`);
   await sleep(150);
   const quickClosed = await evaluate(`document.querySelector('#quick-menu').hidden`);
+  const quickNames = await evaluate(`[...document.querySelectorAll('#quick-menu .qa-item')].map((b) => b.textContent.trim()).join(', ')`);
+  check('Tasto +: voci brevi, senza «Nuovo» ripetuto', quickNames === 'Preventivo, Lavoro, Intervento, Cliente, Entrata, Spesa, Acquisto, Materiale', quickNames);
   await evaluate(`document.querySelector('#quick-open').click()`);
   await sleep(150);
   await evaluate(`document.querySelector('#quick-menu [data-action="new-entry"][data-id="spesa"]').click()`);

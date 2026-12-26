@@ -7,6 +7,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- Tasto «+» del telefono: voci brevi (Preventivo, Lavoro, Cliente…), senza «Nuovo» ripetuto.
 - Un prezzo o una quantità con più di due decimali, in acquisti e movimenti, si rifiuta con un messaggio invece di arrotondarsi di nascosto.
 - Un doppio tocco su «Avanti» non salva e non salta passaggi; se cade la rete, riprovando non nasce una seconda entrata o spesa.
 - **Registro Soldi** diviso per mese, con entrate, spese e netto di ognuno; 50 righe alla volta.
