@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Card più compatte:** se c’è posto, stato, importi e dati brevi stanno a destra del titolo; quelli lunghi vanno sotto.
+- **Rubrica a card:** Chiama e WhatsApp sempre a destra di ogni cliente, spenti se manca il telefono; toccando la card si apre la scheda.
 - **Versioni del preventivo:** «Il cliente chiede modifiche» crea la versione dopo, già compilata. In elenco si vede l'ultima, quella prima si apre dalla scheda; l'acconto già pagato conta anche sulla nuova.
 - **Ogni passaggio del preventivo chiede conferma**, anche Invia. Nuovi «Annulla preventivo» e «Riapri»; tolti «Torna a…» e «Variante». «Duplica» fa un preventivo indipendente.
 - **Intervento da leggere**, come il lavoro, con «Modifica» in fondo. In modifica, su lavoro e intervento, i pulsanti in alto spariscono.

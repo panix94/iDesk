@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 26 dicembre 2026 |
-| **Sito online** | `idesk-v160`, con le misure degli appartamenti. Controllato il 26 dicembre 2026 |
+| **Sito online** | `idesk-v166` controllato il 26 dicembre 2026 (note, versioni dei preventivi, Oggi ordinata). Rubrica a card e card compatte escono con `idesk-v168`: vedi §2 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
-| **Pronti ma non online** | Vedi §2 punti 5-7: tabella note, note e card, scheda intervento, versioni dei preventivi, Oggi ordinata |
+| **Pronti ma non online** | Niente, se il sito mostra `idesk-v168`; altrimenti il ramo `feat/rubrica-a-card` |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 26 dicembre 2026 in locale: tutto insieme `247/247 controlli superati` (contenuto di `a93a522`) |
+| **Ultimi test** | 26 dicembre 2026 in locale: `248/248 controlli superati` su `53e59af` |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -74,10 +74,14 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 **Risposte del 26 dicembre 2026, chiuse:** nell'app si scrive «appartamento»; indirizzi col servizio gratuito, niente Google Maps.
 
 **Da dove riprendere:** in quest'ordine.
-1. **Foto**: chiedere all'utente se adesso si caricano. La causa era il logo dentro i dati dell'accesso: oltre 16 KB
-   l'archivio risponde 400. Si sposta da solo al primo ingresso. **Mai** rimettere file o testi grandi in `user_metadata`.
-   Da fare, non urgente: un limite di tempo in `saveBusinessProfile` se la scrittura del logo non risponde, e fermarsi
-   se nell'attesa è cambiato l'account (diario, note del revisore).
+1. **Rubrica a card e card compatte** (`feat/rubrica-a-card`, via libera su `53e59af`): controllare che il sito mostri `idesk-v168`; se no,
+   `sh tests/pubblica.sh` da quel ramo. Regola nuova dell'utente per tutte le card: se c'è posto, i dati brevi stanno a destra del titolo.
+   Le foto si caricano (confermato dall'utente). **Mai** rimettere file o testi grandi in `user_metadata`. Non urgente: un limite di tempo in
+   `saveBusinessProfile` se la scrittura del logo non risponde, e fermarsi se nell'attesa è cambiato l'account.
+   **Chiesti dall'utente il 26 dicembre 2026, non iniziati, da fare per primi:**
+   - Card «Da sollecitare» in Oggi: «il pulsante whatsapp sotto la cifra è brutto» (`renderQuoteReminders` in `js/home.js`, `.reminder-row` in `css/style.css`).
+   - «Le note devono avere titolo obbligatorio e testo aggiuntivo facoltativo»: oggi `notes` ha solo `body`. Prima la migrazione, che sistema
+     anche le note già scritte, poi l'app con backup ed Excel.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
@@ -85,19 +89,9 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
    aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
 3. **Fase 5**: 5.3, resta l'apertura con molti dati (37 MB in 146 richieste con le quantità di STANDARD §0): serve una copia dei
    dati sul dispositivo e scaricare solo le novità, lavoro a parte. Poi 5.4 (difetti noti).
-5. **Tabella delle note** (`feat/note-database`, richiesta n. 56): **revisionata** (`f071707`), pubblicazione lanciata a fine sessione con
-   l'ultimo controllo di GitHub ancora in corso. Se la richiesta è ancora aperta: `sh tests/pubblica.sh` da quel ramo (sta in una cartella di
-   `git worktree list` che finisce in `pubnote`). Poi controllare che «Migrazioni Supabase» sia verde.
-6. **Tabella delle versioni** (`feat/versioni-database`): **da revisionare `a7b8c25`** da chi non l'ha scritta (`git diff feat/note-database a7b8c25`).
-   Provata con PostgreSQL locale, da schema vecchio e da zero. Dopo la revisione: unire `main`, riga `Revisionato:`, pubblicare, migrazione verde.
-7. **App** (`feat/oggi-ordinata`, contiene tutti gli altri rami e la 6): smoke `247/247` prima dell'unione. **Da revisionare `c572bc3`**
-   (`git diff df5229f c572bc3 -- js css index.html aiuto.html service-worker.js tests/smoke.mjs`; fino a `df5229f` c'era già il via libera).
-   Si pubblica **solo dopo** che 5 e 6 sono nel database vero. Poi controllare che il sito mostri `idesk-v166`.
-   - Le due revisioni erano state affidate ad agenti distinti e **fermate a metà** perché l'utente ha chiesto l'handoff: nessun esito, si rifanno.
-   - Autorizzazione dell'utente, 26 dicembre 2026: «sì al test aggiornato, fai la revisione e pubblica».
-   - Se `main` porta file delicati nuovi dopo il commit revisionato, `tests/revisione.mjs` non accetta la revisione: unire prima, revisionare dopo.
-   - Scelte tecniche: colonna `quotes.replaces_id`; stati con `set_quote_status()`; una versione accettata vale finché il cliente non accetta la
-     nuova (detto all'utente); non si elimina una versione che ne ha una dopo; «Duplica» non resta nel lavoro.
+5. **Versioni dei preventivi**, online. Scelte chiuse: colonna `quotes.replaces_id`; stati con `set_quote_status()`; una versione accettata vale
+   finché il cliente non accetta la nuova; non si elimina una versione che ne ha una dopo; «Duplica» non resta nel lavoro. Alla prossima
+   migrazione conviene riscrivere `quote_versions` in due passaggi, prima e dopo (diario, ultima voce).
 4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Con la
    `idesk-v154` hanno anche acquisti e foto. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
 
@@ -265,7 +259,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226130000_logo_attivita.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226170000_versioni_preventivi.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
 | Cache PWA | versione in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |

@@ -129,7 +129,6 @@ Gli script sono caricati in quest'ordine:
 
 | Azione | Effetto |
 |---|---|
-| `toggle-client` | Apre/chiude una riga della rubrica (`openClientId`): Chiama, WhatsApp, Apri la scheda |
 | `new-client` / `edit-client` | Gestione cliente (modifica dalla scheda) |
 | `open-client` | Apre la scheda cliente |
 | `delete-client` | Elimina dalla scheda cliente se non ci sono preventivi/lavori collegati, poi torna alla rubrica |

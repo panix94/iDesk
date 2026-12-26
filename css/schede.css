@@ -305,7 +305,6 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .sub-head { margin-bottom: 12px; }
 #price-items-list, #payment-list { margin-top: 12px; }
 .mini-row:last-child, .reminder-row:last-child, .apt-row:last-child, .payment-row:not(.cal-day-row):last-child { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.c-item { overflow: hidden; }
 /* Oggi: l'ultima card non lascia spazio doppio in fondo al riquadro */
 #today-todo > :last-child > .reminder-row:last-child { margin-bottom: 0; }
 .letter, .letter:first-child { padding: 12px 4px 8px; background: none; border: 0; border-radius: 0; }
@@ -320,3 +319,59 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .today-notes { margin-bottom: 16px; }
 .today-notes .note-card:last-child { margin-bottom: 0; }
 .note-card .btn { min-height: 44px; }
+
+/* ---------- Card compatte (richiesta del 26 dicembre 2026) ----------
+   Se c'è posto, i dati stanno a destra del titolo; se non ci stanno, sotto. */
+.view-card:has(> .view-text, > .view-status, > .step-tools > [data-action="new-measure"]) {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px;
+}
+.view-card:has(> .view-text, > .view-status, > .step-tools > [data-action="new-measure"]) > h3 { margin: 0; }
+.view-card > .view-status { margin: 0; }
+.view-card > .view-steps, .view-card:has(> .view-status) > .step-tools, .view-card:has(> .view-status) > .view-text, .view-card > .search-hit { flex: 1 0 100%; }
+.view-card:has(> .step-tools > [data-action="new-measure"]) > .search-hit { order: 1; margin: 6px 0 0; }
+.view-card:has(> .step-tools > [data-action="new-measure"]) > .step-tools { margin: 0; }
+.view-card > .search-hit { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 14px; }
+.outcome:has(> .btn:only-of-type) { align-items: center; }
+.outcome:has(> .btn:only-of-type) > p { flex: 0 1 auto; }
+.agenda .row-title:has(.badge) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.agenda .row-title:has(.badge) .other-sub { order: 1; flex: 1 0 100%; }
+.agenda li.row-open .row-title .badge { margin: 0; }
+.apt-row > div { flex: 1; min-width: 0; }
+@media (min-width: 960px) {
+  .apt-row > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
+}
+@media (max-width: 600px) {
+  .job-card.row-open, .money-row.row-open { padding-right: 38px; }
+  .job-card > .row-go, .quote-card > .row-go, .money-row > .row-go { position: absolute; grid-area: auto; pointer-events: none; right: 12px; top: calc(50% - 10px); }
+  /* Lavori: lo stato accanto al titolo */
+  .job-card { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .job-card .row-main, .quote-card .row-main, .quote-card .row-money, .mini-row:has(> .mini-amount) .mini-main { display: contents; }
+  .job-card .row-main > *, .job-card .row-when { grid-column: 1 / 3; grid-row: auto; }
+  .job-card .row-main > .row-title { grid-column: 1; grid-row: 1; }
+  .job-card .row-status { grid-column: 2; grid-row: 1; }
+  .job-card .row-when .row-sub { display: inline; }
+  /* Preventivi: cliente e totale, dettagli su tutta la larghezza, stato e quanto manca */
+  .quote-card.row-open { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; padding-right: 38px; }
+  .quote-card .row-main > .row-title { grid-column: 1 / 3; grid-row: 1; }
+  .quote-card .row-main > .row-sub { grid-column: 1 / 4; grid-row: 2; }
+  .quote-card .quote-total { grid-column: 3; grid-row: 1; }
+  .quote-card .row-status { grid-row: 3; }
+  .quote-card .row-date { grid-row: 3; }
+  .quote-card .row-money > .row-sub { grid-column: 3; grid-row: 3; }
+  /* Soldi e movimenti: titolo e cifra insieme, dettagli su tutta la larghezza */
+  .payment-row:not(.cal-day-row):has(> .m-amt):not(:has(> .card-tools)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; }
+  .payment-row:not(.cal-day-row):has(> .m-amt):not(:has(> .card-tools)) > .m-main { display: contents; }
+  .payment-row:not(.cal-day-row):has(> .m-amt):not(:has(> .card-tools)) .m-meta { grid-column: 1 / 3; grid-row: 2; }
+  /* Preventivi nella scheda del cliente: numero e importo, poi data e stato */
+  .mini-row:has(> .mini-amount) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .mini-row > .mini-amount { grid-area: 1 / 2; }
+  .mini-row:has(> .mini-amount) > .badge { grid-area: 2 / 2; justify-self: end; }
+  .mini-row:has(> .mini-amount) .mini-sub { grid-area: 2 / 1; }
+  /* Scheda del cliente: iniziale accanto al nome, pulsanti accanto al numero */
+  .detail-head-name { flex-wrap: nowrap; align-items: flex-start; }
+  .detail-head-name > div { min-width: 0; }
+  .detail-head-name .avatar { flex: none; }
+  .detail-phone-row { flex-wrap: nowrap; }
+  .detail-phone-actions { flex: none; flex-wrap: nowrap; }
+  .detail-phone-actions .btn { width: 46px; min-height: 46px; padding: 0; gap: 0; font-size: 0; }
+}
