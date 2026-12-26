@@ -3666,6 +3666,18 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Pubblicazione v154 e handoff
+
+**Fatto:** l'utente: «ok» a tabella e pubblicazione, poi «dopo aver pubblicato, fai handoff». Applicata `20261226130000` al database di prova e poi a quello vero; controllato che la tabella esista e sia chiusa a chi non ha fatto l'accesso. Poi pubblicato `feat/foto-ed-esempi` (commit 022a0af), sito in `idesk-v154`.
+
+**Test:** in locale 237/237; su GitHub con la parte cloud 263/263. La prova cloud ricrea il caso vero: con un logo grande la foto è rifiutata, spostato il logo si carica.
+
+**Da confermare:** che le foto si carichino anche nell'account dell'utente.
+
+**Prossimo:** HANDOFF §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
