@@ -245,7 +245,7 @@ const ROW_BUILDERS = {
   notes(note) {
     const body = String(note.body || '').trim().slice(0, 4000);
     if (!body) throw new Error('Scrivi la nota.');
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(note.remind_date || '') ? note.remind_date : null;
+    const day = validNoteDay(note.remind_date) ? note.remind_date : null;
     return { body, remind_date: day, remind_time: day && /^([01]\d|2[0-3]):[0-5]\d$/.test(note.remind_time || '') ? note.remind_time : '', done: note.done === true };
   },
 
@@ -301,6 +301,11 @@ const IMPORT_BATCH_DEFAULT = 200;
 /* Archivio privato: ognuno vede solo la sua cartella (passo 0.7a) */
 const MEDIA_BUCKET = 'idesk-files';
 const MEDIA_ENDINGS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
+/* Un giorno che esiste davvero, in questo secolo: il database rifiuta il 2026-13-45 */
+function validNoteDay(day) {
+  return /^20\d{2}-\d{2}-\d{2}$/.test(day || '') && isoFromDate(new Date(day + 'T00:00:00')) === day;
+}
 
 /* Righe di una misura: il modulo si ferma prima di superarle */
 const MEASURE_LINES = 100;

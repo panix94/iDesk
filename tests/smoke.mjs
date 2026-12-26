@@ -8163,6 +8163,12 @@ async function run() {
       q('#note-time').value = '09:30';
       form.requestSubmit();
       out.senzaGiorno = q('#note-error').textContent.includes('anche il giorno') && !state.notes.length;
+      q('#note-date').value = '12026-12-30';
+      if (!q('#note-date').value) q('#note-date').value = '1026-12-30';
+      form.requestSubmit();
+      out.anno = q('#note-error').textContent.includes('anno') && !state.notes.length;
+      out.giornoRotto = ROW_BUILDERS.notes({ body: 'x', remind_date: '2026-13-45', remind_time: '09:00' }).remind_date === null &&
+        ROW_BUILDERS.notes({ body: 'x', remind_date: '2028-02-29' }).remind_date === '2028-02-29';
       q('#note-date').value = day;
       window.__fakeFail = { op: 'insert', table: 'notes', after: true };
       form.requestSubmit();
@@ -8182,8 +8188,12 @@ async function run() {
       nowMoment = () => day + ' 09:30';
       refreshPhases();
       out.arriva = !q('#today-notes').hidden && q('#today-notes').textContent.includes('marmista');
+      window.__fakeCalls = [];
+      q('#today-notes [data-action="done-note"]').click();
       q('#today-notes [data-action="done-note"]').click();
       out.fatta = await until(() => q('#today-notes').hidden) && state.notes[0].done === true;
+      await wait(100);
+      out.unaVolta = window.__fakeCalls.filter((c) => c === 'update notes').length === 1;
       /* Con un avviso nuovo torna da fare */
       openNoteModal(state.notes[0]);
       q('#note-time').value = '09:10';
@@ -8191,7 +8201,7 @@ async function run() {
       await until(() => q('#note-modal').hidden);
       out.riparte = state.notes[0].done === false && !q('#today-notes').hidden;
       const backup = buildBackupJson(emptyBusinessProfile(), { ...state, media: [] });
-      const counts = await importBackupData({ notes: backup.notes });
+      const counts = await importBackupData({ notes: [null].concat(backup.notes) });
       const copy = state.notes.find((n) => n.id !== note.id);
       out.backup = counts.notes === 1 && copy.body === note.body && copy.remind_date === day && copy.remind_time === '09:10';
       let asked = 0;
@@ -8213,7 +8223,7 @@ async function run() {
     return out;
   })()`);
   check('Note: menu, avviso che compare in Oggi all’ora giusta, fatto, backup ed eliminazione',
-    !noted.errore && Object.keys(noted).length === 16 && Object.values(noted).every((value) => value === true), JSON.stringify(noted));
+    !noted.errore && Object.keys(noted).length === 19 && Object.values(noted).every((value) => value === true), JSON.stringify(noted));
 
   // Elenchi a card (richiesta del 26 dicembre 2026): ogni riga ha il suo bordo e uno spazio dopo
   const rowCards = await evaluate(`(() => {

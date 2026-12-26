@@ -300,6 +300,7 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .quote-card + .quote-card, .job-card + .job-card, .c-item + .c-item { border-top: 1px solid var(--line); }
 .mini-row, .other-row, .reminder-row, .search-hit, .view-row, .apt-row, .agenda li.row-open, .payment-row:not(.cal-day-row) { padding: 12px 14px; }
 .sub-head { margin-bottom: 12px; }
+#price-items-list, #payment-list { margin-top: 12px; }
 .mini-row:last-child, .reminder-row:last-child, .apt-row:last-child, .payment-row:not(.cal-day-row):last-child { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .c-item { overflow: hidden; }
 /* Sul telefono la card del sollecito resta bassa: due righe, non quattro */

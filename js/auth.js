@@ -677,7 +677,7 @@ async function importBackupData(data) {
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
 
-  counts.notes = await insertAll('notes', asArray(data.notes).filter((n) => String(n.body || '').trim()), (n) => n);
+  counts.notes = await insertAll('notes', asArray(data.notes).filter((n) => n && String(n.body || '').trim()), (n) => n);
 
   counts.measures = await insertAll('measures', asArray(data.measures).filter((m) => apartmentMap.has(m.apartment_id)),
     (m) => ({ ...m, name: String(m.name || '').trim() || 'Misura importata', apartment_id: apartmentMap.get(m.apartment_id) }), measureMap);

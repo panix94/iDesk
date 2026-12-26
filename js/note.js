@@ -10,6 +10,7 @@
 
 /* newId = scelto aprendo il modulo: riprovando non nasce un doppione */
 let noteForm = { id: null, newId: '' };
+const savingNotes = new Set(); // un doppio tocco su «Fatto» conta una volta
 
 function noteMoment(note) { return note.remind_date ? note.remind_date + ' ' + (note.remind_time || '00:00') : ''; }
 
@@ -73,6 +74,7 @@ function renderTodayNotes() {
 function noteStepError(step) {
   if (step === 1) return $('#note-body').value.trim() ? '' : 'Scrivi la nota.';
   if ($('#note-date').validity.badInput || $('#note-time').validity.badInput) return 'Data o ora non complete: correggile o cancellale.';
+  if ($('#note-date').value && !validNoteDay($('#note-date').value)) return 'Controlla l’anno dell’avviso.';
   return $('#note-time').value && !$('#note-date').value ? 'Per l’avviso serve anche il giorno.' : '';
 }
 
@@ -143,6 +145,8 @@ async function handleNoteAction(action, id) {
   const modal = $('#note-modal');
   const isOpen = !modal.hidden && noteForm.id === id;
   if (action !== 'delete-note') {
+    if (savingNotes.has(id)) return;
+    savingNotes.add(id);
     try {
       await Store.saveNote({ ...note, done: action === 'done-note' });
       if (isOpen) closeModal(modal);
@@ -151,6 +155,8 @@ async function handleNoteAction(action, id) {
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
+    } finally {
+      savingNotes.delete(id);
     }
     return;
   }
