@@ -3658,6 +3658,10 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 **Test cambiati perché è cambiato il comportamento:** righe di esempio 134 invece di 120; il backup di prova aspetta le foto; il database finto segna come esempio le righe aggiunte a un acquisto di esempio, come quello vero.
 
+**Via libera** del revisore su 9eb30a9 e 50f1095 (cambiano solo le prove). Note che possono aspettare: un salvataggio dell'attività resta fermo se una scrittura del logo non risponde mai (serve un limite di tempo con errore); cambio di account con un salvataggio ancora in attesa.
+
+**Test in locale:** 237/237 su cacf2a1. Prima 236/237: la prova del logo lasciava fra gli errori i due guasti che simula; ora li controlla.
+
 **Ordine di pubblicazione:** prima la migrazione, poi l'app. L'utente: «ok» alla tabella nei due database e alla pubblicazione.
 
 ---
