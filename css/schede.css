@@ -15,7 +15,8 @@
 .reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
 .view-actions .btn { min-height: 48px; }
 .view-actions .btn.primary { flex: 1 1 0; }
-.view-card [data-action="quote-back"] { margin-top: 12px; }
+.quote-tools { margin-top: 12px; }
+.quote-tools .btn { flex: 1 1 auto; }
 .step-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Tre pulsanti sul telefono: quello principale sotto, a tutta larghezza */
 @media (max-width: 480px) {
@@ -305,13 +306,8 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 #price-items-list, #payment-list { margin-top: 12px; }
 .mini-row:last-child, .reminder-row:last-child, .apt-row:last-child, .payment-row:not(.cal-day-row):last-child { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .c-item { overflow: hidden; }
-/* Sul telefono la card del sollecito resta bassa: due righe, non quattro */
-@media (max-width: 600px) {
-  #today-todo { padding: 12px; }
-  .reminder-row, .reminder-row:last-child { padding: 8px; }
-  .reminder-row .reminder-actions { gap: 4px; }
-  .reminder-row .reminder-actions .link-btn { padding: 7px 6px; }
-}
+/* Oggi: l'ultima card non lascia spazio doppio in fondo al riquadro */
+#today-todo > :last-child > .reminder-row:last-child { margin-bottom: 0; }
 .letter, .letter:first-child { padding: 12px 4px 8px; background: none; border: 0; border-radius: 0; }
 .money-month { padding-bottom: 12px; border-bottom: 0; }
 .other-title { margin-bottom: 8px; }

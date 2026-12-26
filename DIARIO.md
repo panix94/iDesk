@@ -3740,6 +3740,23 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Misure online, intervento da leggere, versioni dei preventivi, Oggi ordinata
+
+**Obiettivo:** riprendere da HANDOFF §2 e quattro richieste dell'utente: intervento da leggere con «Modifica» in fondo e niente pulsanti in alto in modifica (anche nel lavoro); via «Apri» dai preventivi in Oggi e righe più ordinate sul telefono; un'icona colorata per ogni blocco di Oggi e «Lavori aperti» non più grigio; in agenda tutta la giornata e poi domani.
+
+**Fatto:**
+- **Misure** pubblicate, sito controllato: `idesk-v160`.
+- **Versioni dei preventivi**: database (`feat/versioni-database`) e app. Dettagli in `HANDOFF.md` §2.
+- Le quattro richieste, sul ramo `feat/oggi-ordinata` (cache v166).
+
+**Test in locale:** note e card `244/244 controlli superati`; scheda intervento `245/245 controlli superati`; tutto insieme `247/247 controlli superati`. Migrazione delle versioni provata con PostgreSQL locale, da schema vecchio e da zero. Foto guardate a 360 e 1366, solo Metro.
+
+**Controlli cambiati perché il comportamento è cambiato:** passaggi del preventivo con conferma (il controllo ha un nome nuovo); «Annulla» vietato nelle schede, tranne «Annulla preventivo»; gli interventi di oggi da confermare ora stanno anche in agenda; il preventivo del promemoria viene inviato davvero invece che solo in memoria; il controllo su testo sicuro nei prossimi giorni ora usa domani.
+
+**Non online:** la tabella delle note è ferma in attesa di revisione (richiesta n. 56); versioni e app aspettano dopo di lei. Il controllo automatico delle consegne ferma il commit di `tests/smoke.mjs` per il nome cambiato: serve un sì dell'utente.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

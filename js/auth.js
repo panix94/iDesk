@@ -620,7 +620,16 @@ async function importBackupData(data) {
     numbers.add(free);
     return free;
   };
-  counts.quotes = await insertAll('quotes', quotes, (q) => {
+  /* Le versioni prima vanno inserite prima: gli id nuovi si scelgono qui */
+  const quoteById = new Map(quotes.map((q) => [q.id, q]));
+  const versionDepth = (q) => {
+    const seen = new Set([q]);
+    for (let row = quoteById.get(q.replaces_id); row && !seen.has(row); row = quoteById.get(row.replaces_id)) seen.add(row);
+    return seen.size;
+  };
+  const inserted = new Map();
+  const ordered = quotes.map((q) => ({ q, depth: versionDepth(q) })).sort((a, b) => a.depth - b.depth).map((x) => x.q);
+  counts.quotes = await insertAll('quotes', ordered, (q) => {
     const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
       description: String(l.description || '').trim(),
       qty: Math.max(0, Number(l.qty) || 0),
@@ -634,13 +643,21 @@ async function importBackupData(data) {
       if (accepted.has(jobId)) jobId = null;
       else accepted.add(jobId);
     }
+    const newId = uid();
+    const clientId = jobOwner.get(jobId) || clientMap.get(q.client_id) || null;
+    const before = inserted.get(q.replaces_id);
+    const follows = !!before && before.clientId === clientId && !before.followed;
+    if (follows) before.followed = true;
+    inserted.set(q.id, { newId, clientId, followed: false });
     return {
+      newId,
       job_id: jobId,
-      client_id: jobOwner.get(jobId) || clientMap.get(q.client_id) || null,
+      replaces_id: follows ? before.newId : null,
+      client_id: clientId,
       apartment_id: apartmentMap.get(q.apartment_id) || null,
       number: freeNumber(q),
       date: String(q.date || '').slice(0, 10) || todayISO(),
-      status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
+      status: QUOTE_STATUSES.includes(q.status) ? q.status : 'Bozza',
       lines,
       subtotal: totals.subtotal,
       vat_total: totals.vatTotal,

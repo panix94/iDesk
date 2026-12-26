@@ -37,7 +37,7 @@ const DELETE_EFFECTS = {
   entries: { remove: [], clear: [['media', 'entry_id']] },
   apartments: { remove: [['measures', 'apartment_id']], clear: [['quotes', 'apartment_id']] },
   measures: { remove: [], clear: [['media', 'measure_id']] },
-  quotes: { remove: [['payments', 'quote_id']], clear: [['entries', 'quote_id']] },
+  quotes: { remove: [['payments', 'quote_id']], clear: [['entries', 'quote_id'], ['quotes', 'replaces_id']] },
   jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['payments', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id'], ['material_movements', 'intervention_id']] },
   materials: { remove: [['material_movements', 'material_id']], clear: [['purchase_lines', 'material_id']] },
@@ -143,6 +143,7 @@ const ROW_BUILDERS = {
     return {
       client_id: quote.client_id || null,
       job_id: quote.job_id || null,
+      replaces_id: quote.replaces_id || null,
       apartment_id: quote.apartment_id || null,
       number: quote.number,
       date: quote.date,
@@ -290,7 +291,7 @@ const ROW_BUILDERS = {
 
 /* Collegamenti fissi (decisione del 23 dicembre 2026): si scelgono alla
    creazione, una modifica non li manda mai al database. */
-const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id', quotes: 'job_id', measures: 'apartment_id' };
+const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id', quotes: ['job_id', 'replaces_id'], measures: 'apartment_id' };
 
 /* Righe per richiesta nell'importazione: poche per i lavori, che possono
    contenere le foto (DT-9). */
@@ -404,7 +405,7 @@ const Store = {
 
   async saveRow(table, record) {
     const payload = ROW_BUILDERS[table](record);
-    if (record.id && FIXED_LINKS[table]) delete payload[FIXED_LINKS[table]];
+    if (record.id) [].concat(FIXED_LINKS[table] || []).forEach((column) => { delete payload[column]; });
     const { data, error } = await this.writeRow(table, record, payload);
     if (error) throw error;
     putRows(table, [data]);
@@ -425,7 +426,7 @@ const Store = {
   async insertRecords(table, records) {
     const rows = records.map((record) => ({
       ...ROW_BUILDERS[table](record),
-      id: uid(),
+      id: record.newId || uid(),
       is_sample: record.is_sample === true,
       user_id: state.user.id
     }));
@@ -446,12 +447,17 @@ const Store = {
 
   async deleteApartment(id) { await this.deleteRow('apartments', id); },
 
-  async saveQuote(quote) { await this.saveRow('quotes', quote); },
+  async saveQuote(quote) { return this.saveRow('quotes', quote); },
 
+  /* Il database cambia insieme anche le versioni prima e restituisce tutte */
   async updateQuoteStatus(id, status) {
-    const { data, error } = await this.writeRow('quotes', { id }, { status });
+    const known = rowById('quotes', id);
+    if (!known) throw conflictError();
+    const { data, error } = await state.supa.rpc('set_quote_status', { p_quote: id, p_status: status, p_version: known.updated_at });
+    if (error && error.code === 'ID409') throw conflictError();
     if (error) throw error;
-    putRows('quotes', [data]);
+    data.forEach((row) => advanceOpened(row, (rowById('quotes', row.id) || {}).updated_at));
+    putRows('quotes', data);
   },
 
   async deleteQuote(id) { await this.deleteRow('quotes', id); },
@@ -488,7 +494,7 @@ const Store = {
     });
     if (error) throw error;
     putRows('jobs', [data.job]);
-    putRows('quotes', [data.quote]);
+    putRows('quotes', data.quotes);
     return data.job;
   },
 

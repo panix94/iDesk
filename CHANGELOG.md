@@ -7,6 +7,10 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Versioni del preventivo:** «Il cliente chiede modifiche» crea la versione dopo, già compilata. In elenco si vede l'ultima, quella prima si apre dalla scheda; l'acconto già pagato conta anche sulla nuova.
+- **Ogni passaggio del preventivo chiede conferma**, anche Invia. Nuovi «Annulla preventivo» e «Riapri»; tolti «Torna a…» e «Variante». «Duplica» fa un preventivo indipendente.
+- **Intervento da leggere**, come il lavoro, con «Modifica» in fondo. In modifica, su lavoro e intervento, i pulsanti in alto spariscono.
+- **Oggi più ordinata:** tutte le righe hanno titolo, sotto quando e chi, e si aprono toccandole. Nei preventivi da sollecitare resta solo «Sollecita». Ogni blocco ha un'icona colorata accanto al titolo. «In agenda» mostra tutta la giornata di oggi e poi quella di domani.
 - **Note** nel menu, con giorno e ora di avviso facoltativi: da quel momento compaiono in Oggi, finché non tocchi «Fatto».
 - **Tutti gli elenchi sono a card**: clienti, preventivi, lavori, soldi, magazzino, listino, Oggi e schede.
 - **Misure di un appartamento**: muri, mobili e vani con larghezza, altezza e profondità in centimetri, nota e foto. Si vedono e si aggiungono anche dai lavori di quell’appartamento; entrano nel backup e nel file per Excel.

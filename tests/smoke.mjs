@@ -952,7 +952,7 @@ function fakeSupabaseBootstrap() {
     clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['entries', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
     apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block'], ['measures', 'apartment_id', 'cascade']],
     measures: [['media', 'measure_id', 'null']],
-    quotes: [['entries', 'quote_id', 'null'], ['payments', 'quote_id', 'cascade']],
+    quotes: [['quotes', 'replaces_id', 'null'], ['entries', 'quote_id', 'null'], ['payments', 'quote_id', 'cascade']],
     entries: [['media', 'entry_id', 'null']],
     jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null'], ['purchase_lines', 'job_id', 'null']],
     interventions: [['media', 'intervention_id', 'null'], ['material_movements', 'intervention_id', 'null']],
@@ -981,6 +981,10 @@ function fakeSupabaseBootstrap() {
       if (!db.tables.jobs.some((j) => j.id === row.job_id && j.client_id === row.client_id && j.user_id === row.user_id)) return { code: '23514', message: 'Il lavoro del preventivo non c\'è o ha un altro cliente' };
       if (row.status === 'Accettato' && db.tables.quotes.some((q) => q.id !== row.id && q.job_id === row.job_id && q.status === 'Accettato')) return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_one_accepted_idx"' };
     }
+    if (table === 'quotes' && row.replaces_id && !old) {
+      if (!db.tables.quotes.some((q) => q.id === row.replaces_id && q.client_id === row.client_id && q.user_id === row.user_id)) return { code: '23514', message: 'Le versioni di un preventivo hanno lo stesso cliente' };
+      if (db.tables.quotes.some((q) => q.id !== row.id && q.replaces_id === row.replaces_id)) return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_one_next_idx"' };
+    }
     if (table === 'quotes' && row.number && !row.is_sample && db.tables.quotes.some((q) => q.id !== row.id && q.user_id === row.user_id && !q.is_sample && q.number === row.number)) {
       return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_number_idx"' };
     }
@@ -988,6 +992,15 @@ function fakeSupabaseBootstrap() {
     const fixed = { apartments: 'client_id', interventions: 'job_id', measures: 'apartment_id' }[table];
     if (table === 'measures' && !db.tables.apartments.some((a) => a.id === row.apartment_id && a.user_id === row.user_id)) return { code: '42501', message: 'new row violates row-level security policy' };
     return old && fixed && row[fixed] !== old[fixed] ? { code: '23514', message: 'Questo collegamento non si cambia' } : null;
+  };
+
+  /* Come quote_versions: tutte le versioni di un preventivo */
+  const versionsOf = (db, quote) => {
+    const list = [quote];
+    for (let i = 0; i < list.length; i += 1) {
+      db.tables.quotes.filter((q) => (q.id === list[i].replaces_id || q.replaces_id === list[i].id) && !list.includes(q)).forEach((q) => list.push(q));
+    }
+    return list;
   };
 
   const publicUser = (user) => (user
@@ -1106,8 +1119,8 @@ function fakeSupabaseBootstrap() {
         let row = db.tables.payments.find((p) => p.id === d.id);
         if (!row) {
           const paid = (test) => db.tables.payments.filter((p) => test(db.tables.quotes.find((q) => q.id === p.quote_id))).reduce((sum, p) => sum + Number(p.amount), 0);
-          let due = Math.max(0, Number(quote.total) - paid((q) => q.id === quote.id));
-          if (quote.status === 'Accettato' && quote.job_id) due = Math.max(0, due - paid((q) => q.job_id === quote.job_id && q.id !== quote.id));
+          const family = versionsOf(db, quote);
+          const due = Math.max(0, Number(quote.total) - paid((q) => family.includes(q) || (quote.status === 'Accettato' && !!quote.job_id && q.job_id === quote.job_id)));
           if (d.amount > due + 0.001) return { data: null, error: { code: 'ID422', message: 'Più di quanto manca' } };
           row = { ...d, user_id: user.id, job_id: quote.job_id || null, is_sample: quote.is_sample === true, created_at: new Date().toISOString(), updated_at: stamp(db) };
           db.tables.payments.push(row);
@@ -1144,11 +1157,32 @@ function fakeSupabaseBootstrap() {
           const wrong = badLink(db, 'jobs', job, null);
           if (wrong || job.client_id !== quote.client_id) return { data: null, error: wrong || { code: '23514', message: 'altro cliente' } };
           db.tables.jobs.push(job);
-          quote.job_id = job.id;
-          quote.updated_at = stamp(db);
+          versionsOf(db, quote).filter((q) => !q.job_id).forEach((q) => { q.job_id = job.id; q.updated_at = stamp(db); });
           save(db);
         }
-        return { data: JSON.parse(JSON.stringify({ job, quote })), error: null };
+        return { data: JSON.parse(JSON.stringify({ job, quote, quotes: versionsOf(db, quote) })), error: null };
+      }
+      /* Come set_quote_status: lo stato e quello delle versioni prima, insieme */
+      if (name === 'set_quote_status') {
+        (window.__fakeCalls = window.__fakeCalls || []).push('rpc ' + name);
+        const fail = window.__fakeFail;
+        if (fail && fail.op === 'rpc') return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+        const quote = db.tables.quotes.find((q) => q.id === args.p_quote && q.user_id === user.id);
+        if (!quote || quote.updated_at !== args.p_version) return { data: null, error: { code: 'ID409', message: 'Il preventivo è cambiato' } };
+        const from = { Inviato: ['Bozza', 'Rifiutato', 'Annullato', 'Sostituito'], Accettato: ['Inviato'], Rifiutato: ['Inviato'], Annullato: ['Inviato', 'Accettato'] }[args.p_status] || [];
+        if (!from.includes(quote.status)) return { data: null, error: { code: '23514', message: 'Passaggio non possibile' } };
+        if (args.p_status === 'Inviato' && quote.status !== 'Bozza' && db.tables.quotes.some((q) => q.replaces_id === quote.id)) return { data: null, error: { code: 'ID409', message: 'C\'è una versione più nuova' } };
+        const family = versionsOf(db, quote);
+        const older = [];
+        for (let row = quote; row; row = db.tables.quotes.find((q) => q.id === row.replaces_id)) if (row !== quote) older.push(row);
+        const replaced = older.filter((q) => (q.status === 'Inviato' && ['Inviato', 'Accettato'].includes(args.p_status)) || (q.status === 'Accettato' && args.p_status === 'Accettato'));
+        const wrong = badLink(db, 'quotes', { ...quote, status: args.p_status, job_id: replaced.some((q) => q.status === 'Accettato') ? null : quote.job_id, replaces_id: null }, null);
+        if (wrong) return { data: null, error: wrong };
+        replaced.forEach((q) => { q.status = 'Sostituito'; q.updated_at = stamp(db); });
+        quote.status = args.p_status;
+        quote.updated_at = stamp(db);
+        save(db);
+        return { data: JSON.parse(JSON.stringify(family)), error: null };
       }
       /* Come save_movement, save_purchase e delete_purchase: si scrive solo alla
          fine, quindi un errore non lascia niente a metà */
@@ -3685,6 +3719,18 @@ async function run() {
     percent: document.querySelector('#today-percent').textContent.trim()
   })`);
 
+  const blocks = await evaluate(`(() => {
+    const clear = (el) => ['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el).backgroundColor);
+    const titles = [...document.querySelectorAll('#view-dashboard .panel:not([hidden]) .block-title')];
+    const surface = getComputedStyle(document.querySelector('#today-money')).backgroundColor;
+    return {
+      icons: titles.length >= 2 && titles.every((t) => t.firstElementChild.matches('.block-icon') && t.querySelector('svg') && !clear(t.firstElementChild)),
+      all: document.querySelectorAll('#view-dashboard .panel-top h3:not(.block-title)').length === 0,
+      jobs: [...document.querySelectorAll('#today-jobs .job')].every((j) => getComputedStyle(j).backgroundColor === surface)
+    };
+  })()`);
+  check('Home Oggi: ogni blocco ha la sua icona colorata e i lavori hanno lo stesso colore delle altre card',
+    blocks.icons && blocks.all && blocks.jobs, JSON.stringify(blocks));
   check(
     'Home Oggi: data di oggi e saluto',
     dashboard1.date.length > 5 && dashboard1.summary.length > 5,
@@ -3706,15 +3752,16 @@ async function run() {
     await evaluate(`document.querySelector('#quote-reminders').hidden`)
   );
 
-  // Promemoria: preventivo inviato da 14 giorni (data vecchia, solo in memoria)
+  // Promemoria: preventivo inviato da 14 giorni (inviato davvero, data vecchia solo in memoria)
   await evaluate(`(() => {
     const d = new Date();
     d.setDate(d.getDate() - 14);
     const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    state.quotes[0].date = iso;
-    state.quotes[0].status = 'Inviato';
-    renderDashboard();
-    return iso;
+    return Store.updateQuoteStatus(state.quotes[0].id, 'Inviato').then(() => {
+      state.quotes[0].date = iso;
+      renderDashboard();
+      return iso;
+    });
   })()`);
   await sleep(300);
 
@@ -3746,11 +3793,9 @@ async function run() {
     const amt = row && row.querySelector('.m-amt');
     const acts = row && row.querySelector('.reminder-actions');
     const btn = row && row.querySelector('a.btn.wa');
-    const apri = row && row.querySelector('.link-btn');
-    if (!row || !name || !meta || !amt || !acts || !btn || !apri) return { ok: false };
+    if (!row || !name || !meta || !amt || !acts || !btn) return { ok: false };
     const b = box.getBoundingClientRect();
     const r = btn.getBoundingClientRect();
-    const a = apri.getBoundingClientRect();
     const n = name.getBoundingClientRect();
     const m = meta.getBoundingClientRect();
     const t = amt.getBoundingClientRect();
@@ -3764,7 +3809,8 @@ async function run() {
       inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1,
       metaInside: m.left >= b.left - 1 && m.right <= b.right + 1,
       full: btn.scrollWidth <= btn.clientWidth + 1,
-      apriInside: a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1,
+      noApri: !/Apri/.test(row.textContent),
+      opens: !!row.querySelector('button.row-title[data-action="edit-quote"]') && btn.closest('[data-action]') === null,
       btnH: Math.round(r.height),
       boxH: Math.round(b.height),
       rowH: Math.round(row.getBoundingClientRect().height),
@@ -3777,7 +3823,7 @@ async function run() {
     'Promemoria: nome e importo sopra, numero e pulsanti sotto, riga leggibile a 360',
     reminderLayout.separate && /^Mario Rossi\s/.test(reminderLayout.text) && !/RossiN\./.test(reminderLayout.text) &&
       reminderLayout.topRow && reminderLayout.bottomRow &&
-      reminderLayout.inside && reminderLayout.metaInside && reminderLayout.full && reminderLayout.apriInside &&
+      reminderLayout.inside && reminderLayout.metaInside && reminderLayout.full && reminderLayout.noApri && reminderLayout.opens &&
       reminderLayout.btnH >= 44 && reminderLayout.noOverflow,
     JSON.stringify(reminderLayout)
   );
@@ -3841,6 +3887,7 @@ async function run() {
   );
   await evaluate(`(() => {
     document.querySelector('#quote-modal [data-action="quote-accept"]').click();
+    document.querySelector('#confirm-ok').click();
     return true;
   })()`);
   await sleep(900);
@@ -4705,17 +4752,22 @@ async function run() {
     q('#quote-modal [data-action="quote-send"]').click();
     q('#quote-modal [data-action="quote-send"]').click();
     await wait(250);
-    out.sent = status(first) === 'Inviato' && calls === 1 && opened.length === 1 && opened[0].startsWith('https://wa.me/39') && asked.length === 0 && buttons() === 'quote-back,quote-refuse,quote-accept';
+    out.sent = status(first) === 'Inviato' && calls === 1 && opened.length === 1 && opened[0].startsWith('https://wa.me/39') && asked.join() === 'Inviare il preventivo?' && buttons() === 'quote-revise,quote-cancel,quote-refuse,quote-accept';
     Store.updateQuoteStatus = real[2];
     await press('quote-refuse');
-    out.refused = status(first) === 'Rifiutato' && buttons() === 'quote-back';
+    out.refused = status(first) === 'Rifiutato' && buttons() === 'quote-reopen';
+    asked = [];
     answer = false;
-    await press('quote-back');
-    out.stay = status(first) === 'Rifiutato' && asked.join() === 'Tornare indietro?';
+    await press('quote-reopen');
+    out.stay = status(first) === 'Rifiutato' && asked.join() === 'Riaprire il preventivo?';
     answer = true;
-    await press('quote-back');
+    await press('quote-reopen');
+    await press('quote-cancel');
+    out.cancelled = status(first) === 'Annullato' && buttons() === 'quote-reopen';
+    await press('quote-reopen');
+    asked = [];
     await press('quote-accept');
-    out.accepted = status(first) === 'Accettato' && buttons() === 'quote-back' && !!q('#quote-modal [data-action="create-job-from-quote"]');
+    out.accepted = asked.join() === 'Il cliente ha accettato?' && status(first) === 'Accettato' && buttons() === 'quote-revise,quote-cancel' && !!q('#quote-modal [data-action="create-job-from-quote"]');
     editCard('quote-modal');
     q('#quote-notes').value = 'Nota';
     __save('#quote-form');
@@ -4733,8 +4785,127 @@ async function run() {
     for (const row of [client, mute]) await Store.deleteClient(row.id);
     return out;
   })()`);
-  check('Preventivo: Invia, Accettato, Rifiutato e Torna indietro, senza elenco degli stati',
+  check('Preventivo: ogni passaggio con conferma, Annulla e Riapri, senza elenco degli stati',
     Object.values(quoteSteps).every((v) => v === true), JSON.stringify(quoteSteps));
+
+  // Versioni del preventivo (disegno approvato il 26 dicembre 2026)
+  const versions = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const real = [window.open, askConfirm, console.error];
+    const startView = state.view;
+    let asked = [];
+    window.open = () => {};
+    console.error = () => {};
+    askConfirm = async (o) => { asked.push(o.title + ' ' + o.message); return true; };
+    const known = new Set(state.quotes.map((x) => x.id));
+    const mine = () => state.quotes.filter((x) => !known.has(x.id));
+    const now = (r) => state.quotes.find((x) => x.id === r.id);
+    const statuses = (...list) => list.map((r) => now(r).status).join();
+    const client = await Store.saveRow('clients', { name: 'Versioni <b>x</b>', phones: ['333 444 5555'] });
+    const other = await Store.saveRow('clients', { name: 'Altro', phones: [] });
+    const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Versioni 1' });
+    const v1 = await Store.saveRow('quotes', { client_id: client.id, apartment_id: home.id, number: 'VE-1', date: '2026-01-10', status: 'Inviato', lines: [{ description: 'Anta', qty: 1, price: 100, vat: 0 }], subtotal: 100, vat_total: 0, total: 100, notes: 'N' });
+    try {
+      await Store.savePayment({ id: uid(), quote_id: v1.id, amount: 30, date: todayISO(), method: 'Contanti', notes: '' });
+      const stale = () => staleQuotes().some((x) => x.q.id === v1.id);
+      out.prima = stale();
+      openQuoteModal(v1);
+      q('#quote-modal [data-action="quote-revise"]').click();
+      q('#quote-modal [data-action="quote-revise"]').click();
+      await wait(250);
+      const v2 = mine().find((x) => x.replaces_id === v1.id);
+      out.nasce = mine().length === 2 && v2.status === 'Bozza' && v2.client_id === client.id && v2.lines[0].description === 'Anta' && v2.notes === 'N' && statuses(v1) === 'Inviato';
+      out.modulo = !q('#quote-modal').hidden && !q('#quote-form').classList.contains('reading') && q('#quote-id').value === v2.id && q('#quote-client').disabled;
+      out.nonSollecita = !stale();
+      await Store.saveQuote({ ...now(v2), total: 200, subtotal: 200, lines: [{ description: 'Anta', qty: 2, price: 100, vat: 0 }] });
+      renderCurrentView();
+      /* In elenco solo l'ultima, con scritto «versione 2» */
+      showView('quotes');
+      const list = q('#quotes-list').textContent;
+      out.elenco = list.includes(v2.number + ' · versione 2') && !list.includes('VE-1');
+      openQuoteModal(now(v2));
+      const card = q('#quote-modal .view-top').textContent;
+      out.scheda = q('#quote-modal h2').textContent.includes('versione 2') && card.includes('Versione 1, n. VE-1') && !card.includes('Versione 2');
+      asked = [];
+      q('#quote-modal [data-action="quote-send"]').click();
+      await wait(120);
+      out.inviata = statuses(v1, v2) === 'Sostituito,Inviato' && asked[0].includes('La versione prima diventa');
+      /* L'acconto sulla prima conta sulla seconda, anche senza lavoro */
+      out.acconto = quoteDue(now(v2)) === 170;
+      let refused = '';
+      try { await Store.savePayment({ id: uid(), quote_id: v2.id, amount: 171, date: todayISO(), method: 'Contanti', notes: '' }); } catch (err) { refused = err.message; }
+      out.troppo = refused.includes('controlla quanto manca');
+      /* Dalla scheda si apre quella prima: non si accetta, non si sollecita, non si elimina */
+      q('#quote-modal .search-hit[data-id="' + v1.id + '"]').click();
+      await wait(100);
+      out.vecchia = q('#quote-id').value === v1.id && !q('#quote-modal .view-actions [data-action^="quote-"], #quote-modal .modal-tools a') && readyForTool(q('#quote-modal .modal-tools button'));
+      await handleAction('quote-accept', v1.id);
+      await handleAction('quote-reopen', v1.id);
+      await handleAction('delete-quote', v1.id);
+      out.ferma = statuses(v1) === 'Sostituito' && q('#toasts').textContent.includes('prima elimina quella');
+      let twice = '';
+      try { await Store.saveQuote({ ...now(v1), id: null, number: 'VE-X', status: 'Bozza', replaces_id: v1.id }); } catch (err) { twice = friendlyError(err); }
+      out.unaSola = twice.includes('versione più nuova');
+      await handleAction('quote-accept', v2.id);
+      /* Una terza su quella accettata: la seconda vale finché non si accetta la terza */
+      await handleAction('quote-revise', v2.id);
+      const v3 = mine().find((x) => x.replaces_id === v2.id);
+      closeModal(q('#quote-modal'));
+      asked = [];
+      await handleAction('quote-send', v3.id);
+      out.terza = statuses(v1, v2, v3) === 'Sostituito,Accettato,Inviato' && asked[0].includes('resta valida finché');
+      await handleAction('quote-refuse', v3.id);
+      showView('quotes'); renderQuotes();
+      out.torna = quoteListed(now(v2)) && quoteListed(now(v3)) && !quoteListed(now(v1));
+      const job = await Store.createJobFromQuote(v2.id, { apartment_id: home.id, title: 'Lavoro versioni' });
+      out.lavoro = [v1, v2, v3].every((r) => now(r).job_id === job.id) && allJobAccounts().get(job.id).paid === 30;
+      await handleAction('quote-reopen', v3.id);
+      await handleAction('quote-accept', v3.id);
+      out.accettata = statuses(v1, v2, v3) === 'Sostituito,Sostituito,Accettato' && jobQuote(job.id).id === v3.id && quoteDue(now(v3)) === 170;
+      /* Duplica è indipendente: niente versioni e niente lavoro */
+      await handleAction('duplicate-quote', v3.id);
+      const copy = mine().find((x) => !x.replaces_id && x.id !== v1.id);
+      out.duplica = !!copy && copy.job_id === null && quoteVersions(copy).length === 1 && !q('#quote-client').disabled;
+      closeModal(q('#quote-modal'));
+      await Store.deleteQuote(copy.id);
+      /* Backup: la catena torna uguale, anche con le righe in ordine rovesciato */
+      const data = buildBackupJson(null, { clients: [client], apartments: [home], jobs: [now(v1) && job], quotes: [now(v3), now(v2), now(v1)], payments: state.payments.filter((p) => p.quote_id === v1.id) });
+      const before = new Set(state.quotes.map((x) => x.id));
+      await importBackupData(JSON.parse(JSON.stringify(data)));
+      const last = state.quotes.find((x) => !before.has(x.id) && x.status === 'Accettato');
+      out.backup = quoteVersions(last).map((x) => x.status).join() === 'Sostituito,Sostituito,Accettato' && quoteDue(last) === 170;
+      /* Rete assente: non cambia niente */
+      window.__fakeFail = { op: 'rpc' };
+      await handleAction('quote-cancel', v3.id);
+      window.__fakeFail = null;
+      out.rete = statuses(v2, v3) === 'Sostituito,Accettato';
+      /* Un altro dispositivo ha già cambiato: conflitto, niente a metà */
+      const stolen = now(v3).updated_at;
+      await Store.updateQuoteStatus(v3.id, 'Annullato');
+      state.quotes = state.quotes.map((x) => (x.id === v3.id ? { ...x, status: 'Accettato', updated_at: stolen } : x));
+      let conflict = '';
+      try { await Store.updateQuoteStatus(v3.id, 'Annullato'); } catch (err) { conflict = err.code; }
+      out.conflitto = conflict === CONFLICT_CODE;
+      await Store.loadAll();
+      /* Eliminata la nuova, quella prima si può riaprire */
+      await Store.deleteQuote(v3.id);
+      await handleAction('quote-reopen', v2.id);
+      out.riapre = statuses(v2) === 'Inviato';
+      out.testo = !q('#view-quotes b') || !q('#quotes-list b');
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.__fakeFail = null;
+    [window.open, askConfirm, console.error] = real;
+    closeModal(q('#quote-modal'));
+    for (const x of mine().sort((a, b) => quotesBefore(b).length - quotesBefore(a).length)) await Store.deleteQuote(x.id);
+    for (const j of state.jobs.filter((x) => x.title === 'Lavoro versioni')) await Store.deleteJob(j.id);
+    for (const c of state.clients.filter((x) => x.name === client.name || x.id === other.id)) await Store.deleteClient(c.id);
+    showView(startView);
+    return out;
+  })()`);
+  check('Preventivi: versioni, sostituito, acconto che resta, lavoro, backup, conflitto e rete assente',
+    !versions.errore && Object.values(versions).every((v) => v === true), JSON.stringify(versions));
 
   // Passo 1.4: preventivo che diventa lavoro, più preventivi per lavoro
   const jobFromQuotes = await evaluate(`(async () => {
@@ -4780,14 +4951,19 @@ async function run() {
     let refused = '';
     try { await Store.updateQuoteStatus(second.id, 'Accettato'); } catch (err) { refused = friendlyError(err); }
     out.one = row(second.id).status === 'Inviato' && q('#toasts').textContent.includes('ha già il preventivo n. Q-1') && refused.includes('già un preventivo accettato');
-    /* La variante nasce nello stesso lavoro */
-    await handleAction('duplicate-quote', second.id);
+    /* La nuova versione nasce nello stesso lavoro */
+    const realAsk = askConfirm;
+    askConfirm = async () => true;
+    await handleAction('quote-revise', second.id);
+    askConfirm = realAsk;
     out.variant = jobQuotes(job.id).length === 3;
     closeModal(q('#quote-modal'));
     /* Backup nuovo e vecchio: collegamenti conservati */
     const text = JSON.stringify(buildBackupJson(null, { clients: [client], apartments: [home], jobs: [job], quotes: jobQuotes(job.id) }));
     await importBackupData(JSON.parse(text));
     const copy = fresh('jobs').find((j) => j.id !== job.id);
+    const copied = jobQuotes(copy.id).find((x) => x.replaces_id);
+    out.versions = !!copied && row(copied.replaces_id).number === 'Q-2 (2)' && row(copied.replaces_id).job_id === copy.id;
     out.backup = jobQuotes(copy.id).length === 3 && jobQuote(copy.id).number === 'Q-1 (2)';
     await importBackupData({ clients: [{ id: 'c', name: 'Vecchio' }], quotes: [{ id: 'v', client_id: 'c', number: 'V-1', status: 'Accettato', lines: [] }], jobs: [{ id: 'l', title: 'Vecchio lavoro', client_id: 'c', quote_id: 'v' }] });
     const old = fresh('jobs').find((j) => j.title === 'Vecchio lavoro');
@@ -5450,7 +5626,7 @@ async function run() {
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const mk = (id, n, status) => ({ id, job_id: state.jobs[0].id, title: 'T-' + id, date: day(n), time: '08:00', status, notes: '' });
     state.interventions = saved.concat([mk('ieri', -1, 'Programmato'), mk('fatto', -2, 'Completato'),
-      mk('domani', 1, 'Programmato'), mk('annullato', 2, 'Annullato'), mk('xss', 3, 'Programmato')]);
+      mk('domani', 1, 'Programmato'), mk('annullato', 1, 'Annullato'), mk('dopo', 3, 'Programmato'), mk('xss', 1, 'Programmato')]);
     state.interventions[state.interventions.length - 1].title = '<img src=x>';
     renderDashboard();
     const q = (s) => document.querySelector(s);
@@ -5466,6 +5642,7 @@ async function run() {
     'Home Oggi: interventi in ritardo e prossimi visibili, conclusi e annullati no',
     otherDays.late.includes('T-ieri') && !otherDays.late.includes('T-fatto') &&
       otherDays.next.includes('Domani') && otherDays.next.includes('T-domani') && !otherDays.next.includes('T-annullato') &&
+      otherDays.next.includes('<img src=x>') && !otherDays.next.includes('T-dopo') && otherDays.next.includes('Un altro nei giorni dopo') &&
       !otherDays.today.includes('T-ieri') && !otherDays.img && otherDays.hidden &&
       otherDays.summary.includes('1 intervento da confermare'),
     JSON.stringify(otherDays)
@@ -7735,7 +7912,7 @@ async function run() {
             readSeen,
             scrolls: box.scrollTop > 0 || box.scrollHeight <= box.clientHeight + 1,
             closeSeen: seen(box.querySelector('[data-close]')), saveSeen: seen(box.querySelector('[type="submit"]')),
-            cancel: /Annulla/.test(box.textContent), remove: !box.querySelector('.modal-delete').hidden,
+            cancel: /Annulla(?! preventivo)/.test(box.textContent), remove: !box.querySelector('.modal-delete').hidden,
             tools,
             wide: box.scrollWidth > box.clientWidth + 1, x: x.left + x.width / 2, y: x.top + x.height / 2
           };
@@ -7791,7 +7968,7 @@ async function run() {
     showView('dashboard');
     say(t('#today-agenda').includes('Adesso, dalle 09:00') && t('#today-agenda').includes('Att b') && t('#today-agenda').includes('Com’è andata?'), 'adesso: ' + t('#today-agenda'));
     say(t('#today-later').includes('Att a') && t('#today-later').includes('Att c') && !t('#today-later').includes('Att b'), 'dopo: ' + t('#today-later'));
-    say(t('#today-late').includes('Att p') && !t('#today-later').includes('Att p'), 'da confermare: ' + t('#today-late'));
+    say(t('#today-late').includes('Att p') && t('#today-later').startsWith('Oggi') && t('#today-later').includes('Att p') && t('#today-later').includes('Da confermare'), 'da confermare: ' + t('#today-late') + t('#today-later'));
     hourNow = () => 8.5; refreshPhases();
     say(t('#today-agenda').includes('Prossimo di oggi, ore 09:00') && !t('#today-agenda').includes('Com’è'), 'prima dell’ora: ' + t('#today-agenda'));
     hourNow = () => 9; refreshPhases();
