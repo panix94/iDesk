@@ -142,7 +142,7 @@ async function enterCloud() {
 
   /* Se il logo non si legge si entra lo stesso: riprova al prossimo accesso */
   let entered = false;
-  const logo = moveLogo(meta).catch((err) => console.error(err)).then(() => {
+  const logo = startLogoMove(meta).then(() => {
     if (entered && state.user) { updateModeUI(); renderLogoPreview(); }
   });
   try {
@@ -170,6 +170,9 @@ let logoInAccess = false;
 /* Aumenta a ogni salvataggio dell'attività: uno spostamento lento non deve
    rimettere i dati di prima */
 let profileSaves = 0;
+/* Lo spostamento in corso e le sue sole scritture: chi salva aspetta queste */
+let logoMove = null;
+let logoWrites = Promise.resolve();
 const LOGO_WAIT_MS = 2000;
 const HEAVY_ACCESS = 8000;
 
@@ -182,6 +185,21 @@ async function renewHeavyAccess() {
     const { error } = await state.supa.auth.refreshSession();
     if (error) console.error(error);
   } catch (err) { console.error(err); /* si riprova alla prossima foto o al prossimo ingresso */ }
+}
+
+function startLogoMove(meta) {
+  const run = moveLogo(meta).catch((err) => console.error(err)).then(() => { if (logoMove === run) logoMove = null; });
+  logoMove = run;
+  return run;
+}
+
+/* Prima di una foto. Se all'ingresso il logo non si è spostato si riprova qui,
+   altrimenti anche l'accesso rinnovato sarebbe pesante */
+async function lightenAccess() {
+  if (logoInAccess) {
+    await Promise.race([logoMove || startLogoMove(state.user.user_metadata || {}), new Promise((resolve) => setTimeout(resolve, 10000))]);
+  }
+  await renewHeavyAccess();
 }
 
 function keepLogoOnDevice() {
@@ -206,10 +224,14 @@ async function moveLogo(meta) {
     if (late()) return;
     const fresh = data.user.user_metadata || {};
     if (fresh.business_profile && fresh.business_profile.logo) {
-      await Store.saveLogo(safeLogoSrc(fresh.business_profile.logo));
-      if (late()) return;
-      const moved = await auth.updateUser({ data: { business_profile: { ...fresh.business_profile, logo: '' } } });
-      if (moved.error) throw moved.error;
+      const writes = (async () => {
+        await Store.saveLogo(safeLogoSrc(fresh.business_profile.logo));
+        if (late()) return;
+        const moved = await auth.updateUser({ data: { business_profile: { ...fresh.business_profile, logo: '' } } });
+        if (moved.error) throw moved.error;
+      })();
+      logoWrites = writes.catch(() => 0);
+      await writes;
       if (late()) return;
     }
     logoInAccess = false;
@@ -357,6 +379,7 @@ async function saveBusinessProfile(profile) {
     const newLogo = storedLogo !== null ? state.profile.logo !== storedLogo
       : logoInAccess || state.profile.logo !== safeLogoSrc((before || {}).logo);
     const { error } = await countWrite(async () => {
+      await logoWrites; // altrimenti potrebbe vincere la scrittura vecchia
       if (newLogo) {
         await Store.saveLogo(state.profile.logo);
         storedLogo = state.profile.logo;
@@ -374,7 +397,7 @@ async function saveBusinessProfile(profile) {
       if (!saved.error) {
         logoInAccess = false;
         keepLogoOnDevice();
-        await renewHeavyAccess();
+        renewHeavyAccess(); // senza aspettare: prima di una foto si controlla di nuovo
       }
       return saved;
     }).catch((err) => ({ error: err }));

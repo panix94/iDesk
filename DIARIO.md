@@ -3654,7 +3654,7 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 - dati di esempio: 5 acquisti con 9 righe e 8 foto disegnate; se le foto non si caricano il resto resta;
 - «Elimina esempi» non toglie più acquisti e spese di esempio in cui l'utente ha messo un suo lavoro, materiale, cliente o preventivo: prima cambiavano i conti veri.
 
-**Revisione indipendente:** due giri «da correggere» (acquisti misti; accesso che restava pesante, ingresso rallentato, logo che spariva se non letto, eliminazione lenta con molti dati). Tutti corretti con prove nuove, tranne la velocità, corretta senza una prova sua.
+**Revisione indipendente:** tre giri «da correggere» (acquisti misti; accesso che restava pesante, ingresso rallentato, logo che spariva se non letto, eliminazione lenta con molti dati; con rete lenta, dati vecchi che vincevano su un salvataggio e logo scritto su un altro account). Tutti corretti con prove nuove, tranne la velocità, corretta senza una prova sua.
 
 **Test cambiati perché è cambiato il comportamento:** righe di esempio 134 invece di 120; il backup di prova aspetta le foto; il database finto segna come esempio le righe aggiunte a un acquisto di esempio, come quello vero.
 

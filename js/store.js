@@ -309,11 +309,13 @@ const Store = {
     return data.length ? data[0].logo : '';
   },
   async saveLogo(logo) {
+    /* L'account di adesso, anche se durante l'attesa ne entra un altro */
+    const user = state.user.id;
     const table = () => state.supa.from('business_logos');
-    const { data, error } = await table().update({ logo }).eq('user_id', state.user.id).select('user_id');
+    const { data, error } = await table().update({ logo }).eq('user_id', user).select('user_id');
     if (error) throw error;
     if (data.length) return;
-    const added = await table().insert({ user_id: state.user.id, logo });
+    const added = await table().insert({ user_id: user, logo });
     if (added.error) throw added.error;
   },
   async loadAll() {
@@ -597,7 +599,7 @@ const Store = {
      Percorso: {utente}/{tabella}/{id}/{nome}. Prima i file, poi la riga: se il
      caricamento si interrompe non resta una riga senza foto. */
   async addMedia(ready, info) {
-    await renewHeavyAccess();
+    await lightenAccess();
     const box = state.supa.storage.from(MEDIA_BUCKET);
     const id = uid();
     const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : (info.entry_id ? 'entries/' + info.entry_id : 'media/' + id)));
@@ -902,7 +904,7 @@ async function countWrite(write) {
   writesInProgress += 1;
   try { return await write(); } finally { writesInProgress -= 1; }
 }
-Object.keys(Store).filter((name) => name !== 'loadAll').forEach((name) => {
+Object.keys(Store).filter((name) => name !== 'loadAll' && name !== 'loadLogo').forEach((name) => {
   const write = Store[name];
   Store[name] = function (...args) { return countWrite(() => write.apply(this, args)); };
 });

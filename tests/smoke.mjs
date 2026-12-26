@@ -4133,7 +4133,7 @@ async function run() {
       /* Accesso ancora pesante: si rinnova all'ingresso, dopo un salvataggio e prima di una foto */
       const session = auth.getSession;
       auth.getSession = async () => ({ data: { session: { access_token: 'x'.repeat(40000) } }, error: null });
-      const count = async (fn) => { const from = window.__fakeRefresh || 0; await fn(); return (window.__fakeRefresh || 0) - from; };
+      const count = async (fn) => { const from = window.__fakeRefresh || 0; await fn(); await new Promise((r) => setTimeout(r, 50)); return (window.__fakeRefresh || 0) - from; };
       const now = (await auth.getUser()).data.user.user_metadata;
       out.siRinnova = await count(() => moveLogo(now)) === 1 && await count(() => saveBusinessProfile({ ...state.profile })) === 1 &&
         await count(() => Store.addMedia({}, {}).catch(() => 0)) === 1;
@@ -4153,6 +4153,44 @@ async function run() {
       out.lentoNonVince = state.profile.phone === '02 777' && state.profile.logo === logo;
       Store.loadLogo = load;
       out.intatto = await Store.loadLogo() === logo;
+      const reading = Store.loadLogo();
+      out.leggereNonEScrivere = !Store.isWriting();
+      await reading;
+      /* Salvo mentre lo spostamento sta scrivendo: vince quello che ho salvato io */
+      const write = auth.updateUser;
+      await auth.updateUser({ data: { business_profile: { ...state.profile, phone: '02 111', logo: other } } });
+      let go = null;
+      let first = true;
+      auth.updateUser = async (values) => {
+        if (first) { first = false; await new Promise((resolve) => { go = resolve; }); }
+        return write(values);
+      };
+      const moving = moveLogo((await auth.getUser()).data.user.user_metadata);
+      for (let i = 0; i < 40 && !go; i += 1) await new Promise((r) => setTimeout(r, 25));
+      const mine = saveBusinessProfile({ ...state.profile, phone: '02 999', logo });
+      await new Promise((r) => setTimeout(r, 100));
+      go();
+      await Promise.all([moving, mine]);
+      auth.updateUser = write;
+      out.vinceIlMio = (await inMeta()).phone === '02 999' && await Store.loadLogo() === logo && state.profile.phone === '02 999';
+      /* Cambia account mentre si scrive: il logo resta del primo */
+      const me = state.user;
+      await state.supa.from('business_logos').delete().eq('user_id', me.id);
+      const saving = Store.saveLogo(logo);
+      state.user = { ...me, id: 'un-altro' };
+      await saving;
+      state.user = me;
+      out.nonFinisceAdAltri = await Store.loadLogo() === logo && !JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.business_logos.some((r) => r.user_id === 'un-altro');
+      /* Spostamento fallito all'ingresso: la foto lo riprova */
+      await auth.updateUser({ data: { business_profile: { ...state.profile, logo } } });
+      state.user = (await auth.getUser()).data.user;
+      window.__fakeFail = { table: 'business_logos', op: 'update' };
+      await enterCloud();
+      window.__fakeFail = null;
+      const stuck = (await inMeta()).logo === logo;
+      await Store.addMedia({}, {}).catch(() => 0);
+      out.laFotoRiprova = stuck && (await inMeta()).logo === '';
+      state.user = (await auth.getUser()).data.user;
       /* Su un altro account il logo del dispositivo non si vede */
       Store.loadLogo = async () => { throw new Error('Failed to fetch'); };
       localStorage.setItem(LS.logoOwner, 'altro');
