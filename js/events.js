@@ -618,9 +618,15 @@ function bindEvents() {
     }
   });
 
+  $('#client-kinds').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-client-kind]');
+    if (button) setClientKind(button.dataset.clientKind);
+  });
+  fillExportTables();
   $$('[data-export]').forEach((btn) => {
     btn.addEventListener('click', () => exportData(btn.getAttribute('data-export')));
   });
+  $('#btn-export-table').addEventListener('click', () => exportCsv($('#export-table').value));
 
   const forgotBtn = $('#btn-forgot');
   if (forgotBtn) {

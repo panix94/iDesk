@@ -1633,6 +1633,130 @@ async function run() {
     JSON.stringify(sampleExports)
   );
 
+  // Passo 5.2: un file per Excel per ogni archivio, numeri con la virgola, niente formule
+  const csvAll = await evaluate(`(() => {
+    const out = {};
+    const saved = [];
+    const previous = downloadFile;
+    downloadFile = (name, content) => { saved.push([String(name), String(content)]); };
+    const cells = (line) => line.slice(1, -1).split('";"');
+    try {
+      const wrong = [];
+      Object.entries(CSV_TABLES).forEach(([key, table]) => {
+        const before = saved.length;
+        exportData(key);
+        const rows = table.rows();
+        if (!rows.length) { if (saved.length !== before) wrong.push(key + ' vuoto'); return; }
+        const text = saved[saved.length - 1][1];
+        const head = cells(text.slice(1).split('\\r\\n')[0]);
+        if (saved.length !== before + 1 || /undefined|NaN|object Object/.test(text) || head[head.length - 1] !== 'Di esempio' || text.split('\\r\\n').length < rows.length + 1) wrong.push(key);
+      });
+      out.tutti = !wrong.length || wrong.join();
+      const pay = saved.find(([name]) => name.startsWith('idesk-pagamenti-'))[1].split('\\r\\n')[1];
+      out.collegati = cells(pay)[1].length > 0 && cells(pay)[2].length > 0;
+    } catch (err) { out.errore = String(err && err.stack || err); } finally { downloadFile = previous; }
+    out.numeri = csvCell(1234.5) === '"1234,5"' && csvCell(-2) === '"-2"' && csvCell(0) === '"0"';
+    out.formule = csvCell('=1+1') === '"' + "'" + '=1+1"' && csvCell('@x') === '"' + "'" + '@x"' && csvCell('-2+cmd|x') === '"' + "'" + '-2+cmd|x"';
+    out.telefoni = csvCell('+39 333 12-34') === '"+39 333 12-34"' && csvCell('dice "ciao"') === '"dice ""ciao"""';
+    return out;
+  })()`);
+  check('File per Excel: tutti gli archivi, nomi al posto dei codici, virgola nei numeri, niente formule',
+    Object.values(csvAll).every((v) => v === true), JSON.stringify(csvAll));
+
+  // Scelta del cliente con la ricerca (richiesta del 26 dicembre 2026)
+  const picks = await evaluate(`(async () => {
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const kept = [state.clients, state.apartments];
+    const hits = (name) => [...document.querySelectorAll('#' + name + '-client-pick [data-pick-client]')].map((b) => b.dataset.pickClient).join();
+    const type = (name, text) => { const input = q('#' + name + '-client-search'); input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); return hits(name); };
+    const mode = (name, value) => q('#' + name + '-client-pick .pick-modes [data-pick-mode="' + value + '"]');
+    const step = (name) => Number(q('#' + name + '-form').dataset.step);
+    const next = (name) => q('#' + name + '-form [data-step-next]').click();
+    const shut = (name) => closeModal(q('#' + name + '-modal'));
+    try {
+      state.clients = [
+        { id: 'k1', name: 'Mario Rossi', phones: ['333 12 34 567'], phone: '333 12 34 567', email: '', address: 'Via Po 1' },
+        { id: 'k2', name: 'Rosa Niccolò', phones: [], phone: '', email: 'rosa@example.com', address: '' },
+        { id: 'k3', name: 'Studio Mariotti <b>', phones: [], phone: '', email: '', address: '' }
+      ].concat(Array.from({ length: 9 }, (_, i) => ({ id: 'z' + i, name: 'Zeta ' + i, phones: [], phone: '', email: '', address: '' })));
+      state.apartments = [{ id: 'h1', client_id: 'k2', label: 'Mare', address: 'Corso Italia 9', city: 'Rimini' }];
+      const open = { quote: () => openQuoteModal(null), job: () => openJobModal(null), income: () => openEntryModal(null, 'entrata'), expense: () => openEntryModal(null, 'spesa'),
+        movement: () => openMovementModal('uso', ''), intervention: () => openInterventionModal(null, {}) };
+      /* In tutti e sei: si cerca, si sceglie, si cambia, il valore arriva al modulo */
+      const wrong = [];
+      Object.keys(open).forEach((name) => {
+        open[name]();
+        if (mode(name, 'client')) mode(name, 'client').click();
+        const select = q('#' + name + '-client');
+        if (getComputedStyle(select).display !== 'none' || hits(name).split(',').length !== 6) wrong.push(name + ' elenco');
+        const found = ['mario', 'ROSSI mar', 'niccolo', 'rimini', '3331234', 'boh'].map((text) => type(name, text)).join('|');
+        if (found !== 'k1,k3|k1|k2|k2|k1|') wrong.push(name + ' ricerca ' + found);
+        let changes = 0;
+        select.addEventListener('change', () => { changes += 1; }, { once: true });
+        type(name, 'rosa nic');
+        q('#' + name + '-client-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        if (select.value !== 'k2' || changes !== 1 || !q('#' + name + '-client-pick .pick-chosen').textContent.includes('Rosa Niccolò')) wrong.push(name + ' scelta');
+        q('#' + name + '-client-pick .pick-chosen button').click();
+        if (select.value !== 'k2' || !q('#' + name + '-client-search')) wrong.push(name + ' cambia');
+        shut(name);
+      });
+      out.tutti = !wrong.length || wrong.join();
+      /* Entrata: o un cliente o nessuno, ma va detto; spesa: parte dalla propria attività */
+      open.income();
+      next('income');
+      out.vaDetto = step('income') === 1 && q('#income-error').textContent.includes('Nessun cliente');
+      mode('income', 'none').click();
+      out.nessuno = q('#income-error').hidden && !q('#income-client-search') && mode('income', 'none').getAttribute('aria-pressed') === 'true';
+      next('income');
+      out.avanti = step('income') === 3;
+      shut('income');
+      open.expense();
+      out.attivita = mode('expense', 'none').getAttribute('aria-pressed') === 'true';
+      mode('expense', 'client').click();
+      type('expense', 'studio');
+      out.testo = !q('#expense-client-pick b');
+      out.cercareNonSporca = !hasUnsaved(q('#expense-modal'));
+      q('#expense-client-pick [data-pick-client]').click();
+      out.scegliereSi = hasUnsaved(q('#expense-modal'));
+      mode('expense', 'none').click();
+      out.ripensato = q('#expense-client').value === '';
+      shut('expense');
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    [state.clients, state.apartments] = kept;
+    return out;
+  })()`);
+  check('Scelta del cliente: ricerca in tutti i moduli, «nessun cliente» è una scelta a parte',
+    Object.values(picks).every((v) => v === true), JSON.stringify(picks));
+
+  // Cliente privato oppure no (richiesta del 26 dicembre 2026)
+  const kinds = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const wait = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return test(); };
+    try {
+      openClientModal(null);
+      out.parte = q('#client-kind').value === 'privato' && q('[data-client-kind="privato"]').getAttribute('aria-pressed') === 'true' && !hasUnsaved(q('#client-modal'));
+      q('[data-client-kind="azienda"]').click();
+      out.parole = q('#client-name-label').textContent.includes('ragione sociale') && q('#client-where').textContent === 'Dove si trova?' && hasUnsaved(q('#client-modal'));
+      q('#client-name').value = 'Condominio Prova Tipo';
+      __save('#client-form');
+      const saved = () => state.clients.find((c) => c.name === 'Condominio Prova Tipo');
+      out.salvata = !!(await wait(() => saved() && q('#client-modal').hidden)) && saved().kind === 'azienda';
+      state.selectedClientId = saved().id;
+      showView('client-detail');
+      out.scheda = q('#client-detail-content').textContent.includes('Azienda o altro');
+      openClientModal(saved());
+      out.riapre = q('#client-kind').value === 'azienda' && !hasUnsaved(q('#client-modal'));
+      closeModal(q('#client-modal'));
+      out.vecchi = ROW_BUILDERS.clients({ name: 'X' }).kind === 'privato' && ROW_BUILDERS.clients({ name: 'X', kind: 'boh' }).kind === 'privato';
+      await Store.deleteClient(saved().id);
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    return out;
+  })()`);
+  check('Cliente privato oppure azienda: si sceglie, si salva e si vede nella scheda',
+    Object.values(kinds).every((v) => v === true), JSON.stringify(kinds));
+
   const linkedSafety = await evaluate(`(async () => {
     const sampleClient = state.clients.find((c) => c.name === 'Giulia Conti' && c.is_sample === true);
     await Store.saveApartment({ client_id: sampleClient.id, label: 'Immobile vero', address: 'Via Vera 1', city: 'Milano', postal_code: '20100', lat: null, lng: null, verified: false, source: '', notes: '' });
@@ -3599,13 +3723,15 @@ async function run() {
     vat: state.profile && state.profile.vatNumber,
     defaultVat: state.profile && state.profile.defaultVat,
     stored: (localStorage.getItem('idesk_business_profile') || '').includes('12345678901'),
-    exports: document.querySelectorAll('[data-export]').length
+    exports: document.querySelectorAll('[data-export]').length,
+    tables: document.querySelectorAll('#export-table option').length
   })`);
 
   check('Dati attività salvati', profile.name === 'Falegnameria Rossi' && profile.vat === '12345678901');
   check('IVA predefinita salvata', profile.defaultVat === 10, String(profile.defaultVat));
   check('Profilo salvato nel dispositivo', profile.stored);
   check('Pulsanti di esportazione presenti (4)', profile.exports === 4, String(profile.exports));
+  check('Altri 8 archivi da scaricare per Excel', profile.tables === 8, String(profile.tables));
 
   // Nuovo preventivo: IVA predefinita e prefisso numero
   await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
@@ -5201,6 +5327,7 @@ async function run() {
   await sleep(900);
   await evaluate(`(() => {
     document.querySelector('[data-action="new-entry"][data-id="entrata"]').click();
+    document.querySelector('#income-client-pick [data-pick-mode="none"]').click();
     document.querySelector('#income-form [data-step-next]').click();
     document.querySelector('#income-amount').value = '20';
     document.querySelector('#income-description').value = 'Rimborso spese';
@@ -6375,7 +6502,7 @@ async function run() {
       hasBusiness: html.includes('Falegnameria Rossi'),
       hasVatNumber: html.includes('12345678901'),
       hasLogo: html.includes('print-logo') && html.includes('data:image/png'),
-      hasApartment: html.includes('Immobile:') && html.includes('Casa Via Roma')
+      hasApartment: html.includes('Appartamento:') && html.includes('Casa Via Roma')
     };
   })()`);
 
@@ -7118,9 +7245,9 @@ async function run() {
     document.querySelector('#btn-logout-settings').focus(); // il pulsante da cui si apre la finestra
     openJobModal(null);
     await wait(120); // la finestra appena aperta sposta il cursore da sola
-    document.querySelector('#job-client').focus();
+    document.querySelector('#job-client-search').focus();
     await wait(600);
-    const cursor = document.activeElement === document.querySelector('#job-client');
+    const cursor = document.activeElement === document.querySelector('#job-client-search');
     closeModal(document.querySelector('#job-modal'));
     state.quotes = [{ id: 'terza', number: 'terza', client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }];
     openQuoteModal(state.quotes[0]);

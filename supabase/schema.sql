@@ -15,6 +15,7 @@ create table if not exists public.clients (
   phones jsonb not null default '[]'::jsonb,
   email text default '',
   address text default '',
+  kind text not null default 'privato' constraint clients_kind_check check (kind in ('privato', 'azienda')),
   notes text default '',
   is_sample boolean not null default false,
   created_at timestamptz not null default now(),

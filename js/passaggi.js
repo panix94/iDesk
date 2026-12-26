@@ -25,6 +25,7 @@ function showStep(form, step, free) {
   form.dataset.step = step;
   steps.forEach((box, i) => { box.hidden = i !== step - 1; });
   form.querySelector('.step-count').textContent = 'Passo ' + step + ' di ' + steps.length + (about ? ' · ' + about : '');
+  refreshClientPicks(form);
   form.querySelector('[data-step-back]').hidden = step === 1;
   const next = form.querySelector('[data-step-next]');
   next.hidden = step === steps.length;
@@ -41,7 +42,7 @@ function showField(selector) {
   const field = $(selector);
   const form = field.closest('form');
   showStep(form, [...form.querySelectorAll('.step')].indexOf(field.closest('.step')) + 1);
-  field.focus();
+  (field.matches('.pick-source') ? pickBox(field).querySelector('input, button') || field : field).focus();
 }
 
 /* Cliente o altro già scelti da dove si è partiti: non sono modifiche */
@@ -57,7 +58,7 @@ function moveStep(form, by) {
   const rules = STEP_FORMS[form.id] || {};
   const errorEl = form.querySelector('.form-error');
   errorEl.hidden = true;
-  const wrong = by > 0 && rules.check ? rules.check(formStep(form)) : '';
+  const wrong = by > 0 ? clientPickError(form.querySelectorAll('.step')[formStep(form) - 1]) || (rules.check ? rules.check(formStep(form)) : '') : '';
   if (wrong) {
     errorEl.textContent = wrong;
     errorEl.hidden = false;

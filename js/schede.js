@@ -144,7 +144,9 @@ function fillJobCard(job) {
     (apartment ? viewCard(apartment.notes ? 'Come si entra' : 'Dove', (apartment.notes ? '<p class="view-text">' + esc(apartment.notes) + '</p>' : '') +
       viewButton('edit-apartment', apartment.id, 'briefcase', 'Lavori in questo appartamento', 'small ghost')) : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
-    viewCard('Foto', '<div id="job-gallery"></div>');
+    viewCard('Foto', '<div id="job-gallery"></div>') +
+    viewCard('Rapporto da stampare o in PDF', '<div class="step-tools">' + viewButton('print-job', job.id, 'print', 'Per il cliente, senza costi', 'small ghost') +
+      viewButton('print-job-costs', job.id, 'print', 'Per te, con i costi', 'small ghost') + '</div>');
   fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address, apartmentInside(apartment)].filter(Boolean).join(', ') || 'Senza appartamento',
     viewCard('', jobClientLine(job) + siteContactLine(apartment)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')

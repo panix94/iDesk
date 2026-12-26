@@ -314,19 +314,6 @@ function downloadFile(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function csvCell(value) {
-  const text = value === null || value === undefined ? '' : String(value);
-  return '"' + text.replace(/"/g, '""') + '"';
-}
-
-function toCsv(rows, headers) {
-  const lines = [headers.map((h) => csvCell(h.label)).join(';')];
-  rows.forEach((row) => {
-    lines.push(headers.map((h) => csvCell(row[h.key])).join(';'));
-  });
-  return '\ufeff' + lines.join('\r\n');
-}
-
 function buildBackupJson(profile, data) {
   const asArray = (value) => (Array.isArray(value) ? value : []);
   /* I vecchi dati di prova hanno ancora i pagamenti dentro il preventivo */
@@ -408,74 +395,8 @@ async function exportData(kind) {
     return;
   }
 
-  if (kind === 'clients') {
-    const rows = state.clients.map((c) => ({
-      ...c,
-      telefoni: clientPhones(c).join(' | '),
-      di_esempio: c.is_sample === true ? 'Sì' : 'No'
-    }));
-    const csv = toCsv(rows, [
-      { key: 'name', label: 'Nome' },
-      { key: 'phone', label: 'Telefono' },
-      { key: 'telefoni', label: 'Telefoni (tutti)' },
-      { key: 'email', label: 'Email' },
-      { key: 'address', label: 'Indirizzo' },
-      { key: 'notes', label: 'Note' },
-      { key: 'created_at', label: 'Creato il' },
-      { key: 'di_esempio', label: 'Di esempio' }
-    ]);
-    downloadFile('idesk-clienti-' + today + '.csv', csv, 'text/csv;charset=utf-8');
-    toast('File clienti scaricato.', 'success');
-    return;
-  }
-
-  if (kind === 'quotes') {
-    const rows = state.quotes.map((q) => ({
-      ...q,
-      cliente: clientName(q.client_id),
-      righe: (Array.isArray(q.lines) ? q.lines : [])
-        .map((l) => [l.description || '', l.qty, l.price, l.vat].join(' x '))
-        .join(' | '),
-      di_esempio: q.is_sample === true ? 'Sì' : 'No'
-    }));
-    const csv = toCsv(rows, [
-      { key: 'number', label: 'Numero' },
-      { key: 'date', label: 'Data' },
-      { key: 'cliente', label: 'Cliente' },
-      { key: 'status', label: 'Stato' },
-      { key: 'subtotal', label: 'Subtotale' },
-      { key: 'vat_total', label: 'IVA' },
-      { key: 'total', label: 'Totale' },
-      { key: 'notes', label: 'Note' },
-      { key: 'righe', label: 'Righe' },
-      { key: 'di_esempio', label: 'Di esempio' }
-    ]);
-    downloadFile('idesk-preventivi-' + today + '.csv', csv, 'text/csv;charset=utf-8');
-    toast('File preventivi scaricato.', 'success');
-    return;
-  }
-
-  if (kind === 'jobs') {
-    const rows = state.jobs.map((j) => ({
-      ...j,
-      status: jobStatus(j),
-      cliente: clientName(j.client_id),
-      di_esempio: j.is_sample === true ? 'Sì' : 'No'
-    }));
-    const csv = toCsv(rows, [
-      { key: 'title', label: 'Titolo' },
-      { key: 'cliente', label: 'Cliente' },
-      { key: 'status', label: 'Stato' },
-      { key: 'notes', label: 'Note' },
-      { key: 'created_at', label: 'Creato il' },
-      { key: 'updated_at', label: 'Aggiornato il' },
-      { key: 'di_esempio', label: 'Di esempio' }
-    ]);
-    downloadFile('idesk-lavori-' + today + '.csv', csv, 'text/csv;charset=utf-8');
-    toast('File lavori scaricato.', 'success');
-  }
+  exportCsv(kind);
 }
-
 
 /* ---------- Importazione di un backup (ripristino) ---------- */
 async function importBackupData(data) {

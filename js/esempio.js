@@ -52,6 +52,7 @@ function buildSampleData(baseDate) {
   ];
   clients.forEach((c, i) => {
     c.phone = c.phones[0];
+    c.kind = ['c2', 'c3', 'c4', 'c7', 'c8'].includes(c.id) ? 'azienda' : 'privato';
     c.created_at = ts(-80 + i * 3);
     c.is_sample = true;
   });

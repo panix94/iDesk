@@ -833,7 +833,7 @@ function clientBookItem(client, index, withJob) {
   const isOpen = state.openClientId === client.id;
   const phones = clientPhones(client);
   const phone = phones[0] || '';
-  const sub = phone || String(client.address || '').trim() || String(client.email || '').trim() || 'Nessun recapito';
+  const sub = (client.kind === 'azienda' ? CLIENT_KINDS.azienda + ' · ' : '') + (phone || String(client.address || '').trim() || String(client.email || '').trim() || 'Nessun recapito');
   const links = clientLinkParts(client.id, false, withJob);
   const initial = (client.name || '?').trim().charAt(0).toUpperCase() || '?';
   const actsId = 'client-acts-' + index;
@@ -1026,6 +1026,7 @@ function renderClientDetail() {
         '<div>' +
           '<h3 style="margin:0">' + esc(client.name) + '</h3>' +
           '<p class="muted" style="margin:2px 0 0">' +
+            (CLIENT_KINDS[client.kind] || CLIENT_KINDS.privato) + ' · ' +
             quotes.length + (quotes.length === 1 ? ' preventivo' : ' preventivi') +
             ' · accettati ' + esc(fmtMoney(acceptedTotal)) +
             ' · ' + openingJobs + (openingJobs === 1 ? ' lavoro aperto' : ' lavori aperti') +
@@ -1296,7 +1297,7 @@ function renderSampleDataPanel() {
 
   if (status) {
     status.textContent = hasSamples
-      ? 'Dati di esempio presenti: ' + summary.clients + ' clienti, ' + summary.apartments + ' immobili, ' +
+      ? 'Dati di esempio presenti: ' + summary.clients + ' clienti, ' + summary.apartments + ' appartamenti, ' +
         summary.quotes + ' preventivi, ' + summary.jobs + ' lavori e altro ancora.'
       : 'Nessun dato di esempio nell’account.';
     status.classList.toggle('has-data', hasSamples);

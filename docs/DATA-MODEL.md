@@ -36,6 +36,7 @@ auth.users (Supabase)
 | `name` | `text` | NOT NULL | Nome e cognome / ragione sociale |
 | `phone` | `text` | default `''` | Telefono |
 | `address` | `text` | default `''` | Indirizzo |
+| `kind` | `text` | NOT NULL, default `'privato'`, check | `privato` oppure `azienda` (anche condominio, negozio, studio) |
 | `notes` | `text` | default `''` | Note libere |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |

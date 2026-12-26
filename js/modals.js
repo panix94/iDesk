@@ -24,7 +24,9 @@ function openModal(id) {
   modal.hidden = false;
   document.body.classList.add('modal-open');
   setTimeout(() => {
-    const first = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
+    /* Sulla ricerca del cliente si aprirebbe subito la tastiera: si parte dal titolo */
+    const pick = modal.querySelector('form:not(.reading) .step:not([hidden]) .client-pick');
+    const first = pick ? pick.closest('.step').querySelector('h3') : modal.querySelector('input:not([type="hidden"]), select, textarea, button');
     if (first) first.focus();
   }, 60);
 }
@@ -76,7 +78,7 @@ function closeModal(modal) {
 const modalOpenedWith = new Map();
 
 function modalValues(modal) {
-  const fields = modal.querySelectorAll('form input:not([type="file"]), form select:not(#quote-price-item), form textarea');
+  const fields = modal.querySelectorAll('form input:not([type="file"]):not([type="search"]), form select:not(#quote-price-item), form textarea');
   return JSON.stringify([...fields].map((el) => (el.type === 'checkbox' ? el.checked : el.value)));
 }
 
@@ -116,7 +118,7 @@ function readyForTool(tool) {
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment', 'job-expense', 'job-payment', 'use-material', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'print-job', 'print-job-costs', 'new-payment', 'job-expense', 'job-payment', 'use-material', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -186,12 +188,24 @@ function readClientPhones() {
   ).filter(Boolean);
 }
 
+/* Privato o no: cambiano solo le parole del modulo */
+function setClientKind(kind) {
+  const company = kind === 'azienda';
+  $('#client-kind').value = company ? 'azienda' : 'privato';
+  $$('#client-kinds button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.clientKind === $('#client-kind').value)));
+  $('#client-name-label').textContent = company ? 'Nome o ragione sociale *' : 'Nome e cognome *';
+  $('#client-name').placeholder = company ? 'Es. Condominio Le Querce' : 'Es. Mario Rossi';
+  $('#client-name').autocomplete = company ? 'organization' : 'name';
+  $('#client-where').textContent = company ? 'Dove si trova?' : 'Dove abita?';
+}
+
 function openClientModal(client) {
   rememberOpened(client);
   stopAddressSearch();
   const form = $('#client-form');
   form.reset();
   $('#client-id').value = client ? client.id : '';
+  setClientKind(client ? client.kind : 'privato');
   $('#client-name').value = client ? client.name : '';
   renderClientPhoneRows(client ? clientPhones(client) : []);
   $('#client-email').value = client ? (client.email || '') : '';
@@ -214,6 +228,7 @@ async function handleClientSubmit(event) {
   const opened = clientById($('#client-id').value);
   const client = {
     id: $('#client-id').value || null,
+    kind: $('#client-kind').value,
     name: $('#client-name').value.trim(),
     phone: phones[0] || '',
     phones,
@@ -283,7 +298,8 @@ async function handleClientSubmit(event) {
 }
 
 /* ---------- Preventivo ---------- */
-function fillClientSelect(select, selectedId, placeholder) {
+/* none = si parte da «nessun cliente», dove si può (js/scegli-cliente.js) */
+function fillClientSelect(select, selectedId, placeholder, none) {
   if (!select) return;
   const text = placeholder || 'Scegli un cliente…';
   const options = ['<option value="">' + esc(text) + '</option>'];
@@ -293,6 +309,8 @@ function fillClientSelect(select, selectedId, placeholder) {
   });
 
   select.innerHTML = options.join('');
+  select.dataset.pick = select.value ? 'client' : (none ? 'none' : 'search');
+  renderClientPick(select);
 }
 
 function lineTemplate(line) {
@@ -1022,7 +1040,7 @@ function openMovementModal(kind, materialId, link) {
   $('#movement-form .step h3').textContent = link ? 'Che cosa hai usato?' : 'Che cosa è successo?';
   $('#movement-kind').value = (kind === 'uso' || kind === 'rettifica') ? kind : 'acquisto';
   fillMaterialSelect($('#movement-material'), materialId || '');
-  fillClientSelect($('#movement-client'), link ? link.job.client_id : '', 'Nessuno in particolare');
+  fillClientSelect($('#movement-client'), link ? link.job.client_id : '', 'Nessuno in particolare', !link);
   fillJobsOf('movement', link ? link.job.id : '', 'Nessun lavoro collegato');
   $('#movement-quantity').value = '';
   $('#movement-cost').value = '';

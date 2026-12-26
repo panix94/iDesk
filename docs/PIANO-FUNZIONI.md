@@ -87,7 +87,11 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 2.6 | Aggiungi al calendario del telefono (file `.ics`) | fatto (24 dicembre 2026) |
 | **3** | Foto e galleria | in corso: 3.1-3.4 online dal 25 dicembre 2026; resta 3.5, togliere la colonna `jobs.photos` |
 | **4** | Acquisti, ricevute, magazzino e soldi del lavoro | 4.1-4.7 scritti il 25 e 26 dicembre 2026, non online: da revisionare |
-| **5** | Rifiniture | da fare |
+| **5** | Rifiniture | in corso |
+| 5.1 | Rapporto del lavoro stampabile, con o senza costi, con le foto | da fare |
+| 5.2 | File per Excel di ogni archivio | fatto (26 dicembre 2026) |
+| 5.3 | Tempi con i dati di riferimento (STANDARD §0) | da fare |
+| 5.4 | Difetti noti rimasti (STANDARD §10) | da fare |
 
 Un passo = un commit verificato (smoke test al 100% con un controllo
 nuovo, foto nei tre temi se si vede). Si pubblica a fine di ogni passo

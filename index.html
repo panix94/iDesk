@@ -471,12 +471,17 @@
 
             <section class="panel">
               <h3>I tuoi dati</h3>
-              <p class="muted small">Scarica una copia dei tuoi dati. Il backup JSON contiene tutto; i file CSV si aprono con Excel.</p>
+              <p class="muted small">Scarica una copia dei tuoi dati. Il backup JSON contiene tutto e serve per ripristinare; i file per Excel (CSV) si leggono e basta.</p>
               <div class="btn-row">
                 <button type="button" class="btn ghost" data-export="json">Backup completo (JSON)</button>
                 <button type="button" class="btn ghost" data-export="clients">Clienti (CSV)</button>
                 <button type="button" class="btn ghost" data-export="quotes">Preventivi (CSV)</button>
                 <button type="button" class="btn ghost" data-export="jobs">Lavori (CSV)</button>
+              </div>
+              <div class="export-row">
+                <label for="export-table">Altri archivi, per Excel</label>
+                <select id="export-table"></select>
+                <button type="button" class="btn ghost" id="btn-export-table">Scarica</button>
               </div>
               <div class="btn-row">
                 <button type="button" class="btn ghost" id="btn-refresh-data" data-action="refresh-data">Aggiorna i dati</button>
@@ -661,7 +666,14 @@
         <section class="step">
           <h3 tabindex="-1">Chi è il cliente?</h3>
           <div class="field">
-            <label for="client-name">Nome e cognome *</label>
+            <input type="hidden" id="client-kind" value="privato">
+            <div class="pick-modes" id="client-kinds" role="group" aria-label="Tipo di cliente">
+              <button type="button" data-client-kind="privato">Privato</button>
+              <button type="button" data-client-kind="azienda">Azienda o altro</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="client-name" id="client-name-label">Nome e cognome *</label>
             <input id="client-name" type="text" placeholder="Es. Mario Rossi" autocomplete="name" required>
           </div>
           <div class="field">
@@ -673,7 +685,7 @@
           </div>
         </section>
         <section class="step">
-          <h3 tabindex="-1">Dove abita?</h3>
+          <h3 tabindex="-1" id="client-where">Dove abita?</h3>
           <div class="field">
             <label for="client-address">Via</label>
             <input id="client-address" type="text" maxlength="160" placeholder="Es. Via Roma Milano" autocomplete="off">
@@ -932,7 +944,7 @@
           <div class="field">
             <label for="income-client">Cliente</label>
             <select id="income-client"></select>
-            <p class="muted small">Se non è un tuo cliente, lascia «Nessun cliente»: il nome lo scrivi dopo.</p>
+            <p class="muted small">Se non è un tuo cliente, tocca «Nessun cliente»: il nome lo scrivi dopo.</p>
           </div>
         </section>
         <section class="step">
@@ -1001,11 +1013,11 @@
       <form id="expense-form" class="step-form" novalidate>
         <p class="step-count" aria-live="polite"></p>
         <section class="step">
-          <h3 tabindex="-1">Per quale cliente è la spesa?</h3>
+          <h3 tabindex="-1">Per chi è la spesa?</h3>
           <div class="field">
             <label for="expense-client">Cliente</label>
             <select id="expense-client"></select>
-            <p class="muted small">Benzina, attrezzi, affitto e simili: lascia «spesa dell’attività».</p>
+            <p class="muted small">Benzina, attrezzi, affitto e simili: tocca «La mia attività».</p>
           </div>
         </section>
         <section class="step">
@@ -1654,12 +1666,15 @@
   <script src="js/schede.js"></script>
   <script src="js/indirizzi.js"></script>
   <script src="js/galleria.js"></script>
+  <script src="js/scegli-cliente.js"></script>
   <script src="js/passaggi.js"></script>
   <script src="js/soldi.js"></script>
   <script src="js/acquisti.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>
+  <script src="js/rapporto.js"></script>
+  <script src="js/esporta.js"></script>
   <script src="js/events.js"></script>
 </body>
 </html>

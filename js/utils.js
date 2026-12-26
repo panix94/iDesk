@@ -472,6 +472,8 @@ function apartmentInside(apartment) {
   ].filter(Boolean).join(', ');
 }
 
+/* Un cliente è una persona oppure no: azienda, condominio, negozio */
+const CLIENT_KINDS = { privato: 'Privato', azienda: 'Azienda o altro' };
 const APARTMENT_KINDS = { appartamento: 'Appartamento', negozio: 'Negozio', ufficio: 'Ufficio', struttura: 'Struttura', altro: 'Altro' };
 
 function apartmentName(id) {

@@ -330,6 +330,7 @@ async function handleAction(action, id) {
   }
 
   if (action === 'print-quote') { printQuote(id); return; }
+  if (action === 'print-job' || action === 'print-job-costs') { await printJob(id, action === 'print-job-costs'); return; }
 
   if (action === 'delete-quote') {
     const quote = state.quotes.find((q) => q.id === id);
