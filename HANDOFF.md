@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 26 dicembre 2026 |
-| **Sito online** | `idesk-v130`: galleria foto e Fase 1, 25 dicembre 2026 |
+| **Sito online** | `idesk-v141`: Fase 4 (acquisti, pagamenti, conti del lavoro, registro Soldi), 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
-| **Fase attuale** | **Fase 4**, acquisti e soldi del lavoro, ramo `feat/4-acquisti` partito da `main`. Vedi §2 |
-| **Pronti ma non online** | Fase 4 intera (4.1-4.7), ramo `feat/4-acquisti`, revisionata |
+| **Fase attuale** | Fase 4 **online**, l’utente la prova. Poi pulizia delle colonne vecchie e **Fase 5**. Vedi §2 |
+| **Pronti ma non online** | «Ti restano» nei lavori senza preventivo accettato, ramo `feat/ti-restano`, da revisionare |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: online 240/240 con la parte cloud (`idesk-v130`). 26 dicembre 2026, ramo `feat/4-acquisti`: smoke locale 227/227; parte cloud dopo le migrazioni. |
+| **Ultimi test** | 26 dicembre 2026: 251/251 su GitHub con la parte cloud (`idesk-v141`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -70,29 +70,18 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 - «se chiudo un form con dei dati non ancora salvati, mi deve chiedere conferma».
 - «le impostazioni nel menu le voglio in alto a destra del nome iDesk».
 
-**Domande messe da parte per l'utente:** margine di un lavoro senza preventivo accettato (ora non si mostra), parola «appartamento» o «immobile» nell'app, Google Maps, regole più leggere e controllo
-delle consegne (sotto).
+**Domande messe da parte per l'utente:** regole più leggere e controllo delle consegne (sotto).
+**Risposte del 26 dicembre 2026, chiuse:** nell'app si scrive «appartamento»; indirizzi col servizio gratuito, niente Google Maps.
 
 **Da dove riprendere:** in quest'ordine.
-1. **Fase 4** (piano §8), ramo `feat/4-acquisti`: un commit per passo, una revisione e una
-   pubblicazione sola a fine blocco; prima le migrazioni, poi il codice.
-   - **Fatto, non online:** acquisti con righe e ricevuta, magazzino contato dal database
-     (4.1-4.4); ingranaggio Impostazioni accanto al nome iDesk; conferma se si chiude un
-     modulo non salvato; entrata e spesa in due moduli a card con allegati.
-     Tutti gli altri moduli a card; materiale usato da un lavoro o da un intervento (4.4);
-     pagamenti in tabella propria (4.5), dettagli in `docs/DATA-MODEL.md` §5.
-     Conti del lavoro (4.6) e registro Soldi con i totali per mese (4.7).
-   - **Revisionata il 26 dicembre 2026** da due agenti che non l'hanno scritta (diario). Resta:
-     migrazioni, prima prova e poi vero; poi pubblicazione.
-   - **Migrazioni non applicate**, in quest'ordine, prova e poi vero:
-     `20261225160000_acquisti.sql`, `20261225170000_soldi_cliente.sql`,
-     `20261225180000_materiale_intervento.sql`, `20261225190000_pagamenti.sql`,
-     `20261226100000_pagamenti_vecchi_chiusi.sql`. Senza, l'app di questo ramo non si apre. La parte cloud dello smoke per gli acquisti è scritta e mai
-     eseguita.
+1. **«Ti restano»**, ramo `feat/ti-restano`: chiesto dall'utente («sì, aggiungi «Ti restano» anche
+   senza preventivo»), incassato meno speso. Da revisionare e pubblicare insieme al prossimo blocco.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
-   la copia: tornerebbero i pagamenti eliminati), con
-   `supabase/schema.sql` e `docs/DATA-MODEL.md`.
+   la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
+   `supabase/schema.sql` e `docs/DATA-MODEL.md`. Solo dopo che l'utente ha provato la Fase 4 e
+   aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
+3. **Fase 5**, rifiniture (piano §9).
 
 **In sospeso:**
 - **Controllo «Consegne rispettate» rosso su `main`** dopo le richieste 42 e 44: non è
@@ -114,9 +103,6 @@ diario; 2) `docs/STANDARD.md` e piano solo nelle sezioni del compito;
 3) spostare le voci vecchie del diario in un archivio, senza toglierne nessuna.
 
 **Domande dell'utente, già risposte; aspettano una sua decisione:**
-- Google Maps: si può, ma serve un account Google con carta e può costare.
-  Consigliato il servizio gratuito (solo Photon mentre si scrive: Nominatim
-  vieta la ricerca automatica).
 - Pagamento in preventivo o lavoro: consigliati tutti e due, ma è lo **stesso**
   pagamento e si conta una volta.
 - Pagamento sul cliente senza dire il lavoro: ha senso, «da assegnare» e poi
@@ -261,7 +247,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261225150000_numeri_preventivi.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226100000_pagamenti_vecchi_chiusi.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
 | Cache PWA | versione in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
