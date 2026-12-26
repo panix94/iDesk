@@ -302,6 +302,13 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .sub-head { margin-bottom: 12px; }
 .mini-row:last-child, .reminder-row:last-child, .apt-row:last-child, .payment-row:not(.cal-day-row):last-child { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .c-item { overflow: hidden; }
+/* Sul telefono la card del sollecito resta bassa: due righe, non quattro */
+@media (max-width: 600px) {
+  #today-todo { padding: 12px; }
+  .reminder-row, .reminder-row:last-child { padding: 8px; }
+  .reminder-row .reminder-actions { gap: 4px; }
+  .reminder-row .reminder-actions .link-btn { padding: 7px 6px; }
+}
 .letter, .letter:first-child { padding: 12px 4px 8px; background: none; border: 0; border-radius: 0; }
 .money-month { padding-bottom: 12px; border-bottom: 0; }
 .other-title { margin-bottom: 8px; }

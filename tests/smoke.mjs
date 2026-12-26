@@ -6750,8 +6750,10 @@ async function run() {
       state.materialMovements = make(50000, (i) => ({ id: 'mm' + i, material_id: 'm' + i % 200, job_id: 'j' + i % 5000, kind: i % 2 ? 'uso' : 'acquisto', quantity: 1, unit_cost: 2, date: day(i) }));
       state.entries = make(20000, (i) => ({ id: 'e' + i, kind: i % 2 ? 'entrata' : 'spesa', amount: 5, date: day(i), category: 'Varie', job_id: null }));
 
+      state.notes = make(2000, (i) => ({ id: 'n' + i, body: 'Nota ' + i, remind_date: null, remind_time: '', done: false, created_at: day(i) }));
+
       const slow = [];
-      ['dashboard', 'clients', 'quotes', 'jobs', 'money', 'warehouse', 'calendar'].forEach((name) => {
+      ['dashboard', 'clients', 'quotes', 'jobs', 'money', 'warehouse', 'calendar', 'notes'].forEach((name) => {
         const start = performance.now();
         showView(name, true);
         const time = Math.round(performance.now() - start);
