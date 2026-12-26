@@ -8421,6 +8421,45 @@ async function run() {
   })()`);
   check('Elenchi: ogni riga è una card, con bordo e spazio', rowCards.length === 0, rowCards.join());
 
+  // Card compatte (richiesta del 26 dicembre 2026): il dato breve sta accanto al titolo, quello lungo sotto
+  const compact = await evaluate(`(() => {
+    const box = document.createElement('div');
+    box.style.width = '320px';
+    document.querySelector('.main').append(box);
+    const beside = (title, value) => {
+      const a = box.querySelector(title).getBoundingClientRect();
+      const b = box.querySelector(value).getBoundingClientRect();
+      return b.left >= a.right && b.top < a.bottom && b.right <= box.getBoundingClientRect().right;
+    };
+    const text = (value) => { box.innerHTML = viewCard('Quando', '<p class="view-text">' + value + '</p>'); return beside('h3', 'p'); };
+    const out = { breve: text('18 nov 2026'), lungo: !text('Via Washington 18, Milano, 20146, piano 3, interno 7, scala B') && box.scrollWidth <= 320 };
+    box.innerHTML = viewCard('Lavori', openRow('edit-job', 'x', 'Cucina', 'In corso'));
+    out.riga = beside('.view-name', '.row-sub');
+    box.innerHTML = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge('In corso') + '</p><ol class="view-steps"><li>uno</li></ol>');
+    out.stato = beside('h3', '.badge') && box.querySelector('ol').getBoundingClientRect().top >= box.querySelector('h3').getBoundingClientRect().bottom;
+    box.remove();
+    return out;
+  })()`);
+  /* Sul telefono anche la freccia apre la card: niente deve coprire il tocco */
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+  Object.assign(compact, await evaluate(`(() => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position: fixed; inset: 0; z-index: 9999; background: #fff';
+    document.body.append(box);
+    const out = {};
+    ['quote-card', 'job-card', 'payment-row money-row'].forEach((name) => {
+      box.innerHTML = '<div class="' + name + ' row-open">' + rowTitle('Titolo', 'x', 'x') + ROW_GO + '</div>';
+      const r = box.querySelector('.row-go').getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      out[name] = !!hit && hit.classList.contains('row-title');
+    });
+    box.remove();
+    return out;
+  })()`));
+  await send('Emulation.clearDeviceMetricsOverride');
+  check('Card compatte: il dato breve sta accanto al titolo, quello lungo va sotto senza uscire',
+    Object.values(compact).every((value) => value === true), JSON.stringify(compact));
+
   // Misure (richiesta del 26 dicembre 2026): stanno nell'appartamento e si vedono dal lavoro
   const measured = await evaluate(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
