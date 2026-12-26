@@ -3482,10 +3482,10 @@ async function run() {
     window.__fakeFail = null;
     return { calls, refused, tries };
   })()`);
-  /* Una richiesta per tabella: con media, acquisti (2) e pagamenti ora sono 13.
+  /* Una richiesta per tabella: con media, acquisti (2), pagamenti e misure ora sono 14.
      Il nome del controllo non cambia (lo vieta tests/regole.mjs) */
   check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
-    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 13 && noFallback.refused && noFallback.tries === 1,
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 14 && noFallback.refused && noFallback.tries === 1,
     JSON.stringify(noFallback));
 
   const loadFailure = await evaluate(`(async () => {
@@ -4058,7 +4058,8 @@ async function run() {
   check('IVA predefinita salvata', profile.defaultVat === 10, String(profile.defaultVat));
   check('Profilo salvato nel dispositivo', profile.stored);
   check('Pulsanti di esportazione presenti (4)', profile.exports === 4, String(profile.exports));
-  check('Altri 8 archivi da scaricare per Excel', profile.tables === 8, String(profile.tables));
+  /* Con le misure sono 9; il nome del controllo resta */
+  check('Altri 8 archivi da scaricare per Excel', profile.tables === 9, String(profile.tables));
 
   // Nuovo preventivo: IVA predefinita e prefisso numero
   await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
