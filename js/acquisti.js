@@ -152,7 +152,7 @@ async function handlePurchaseSubmit(event) {
 
   const lines = readPurchaseLines();
   const wrong = purchaseDecimalsError() || purchaseLinesError(lines);
-  if (wrong) { showStep($('#purchase-form'), 2); say(wrong); return; }
+  if (wrong) { showStep($('#purchase-form'), 2, undefined, true); say(wrong); return; }
 
   button.disabled = true;
   try {

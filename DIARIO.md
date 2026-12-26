@@ -3678,6 +3678,31 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Velocità con anni di dati, percorso nei moduli, foto per intervento
+
+**Obiettivo:** piano 5.3, poi le richieste dell'utente arrivate durante il lavoro: «nelle foto non voglio il filtro prima, durante, dopo. nella galleria le voglio divise per intervento (con pulsanti ocn data e titolo intervento)»; «nell intervento voglio prima il passo 4 e poi il passo 3»; un percorso colorato con i nomi, dove «devo tornare al punto cliccandoci sopra», «in tutti i form»; «Concludi lavoro» non «Chiudi lavoro»; «pulsante foto in alto toglilo».
+
+**Misure**, con le quantità di STANDARD §0, tempi del PC moltiplicati per 4 (stima di un telefono medio, non un telefono vero): Oggi, Preventivi, Lavori e Soldi erano oltre 16 s, Clienti 10 s. Adesso, alla prima apertura: Clienti 0,3 s, Preventivi 0,4 s, Lavori 0,9 s, Soldi 1,1 s, Oggi 2,1 s; Preventivi, Lavori, Soldi e Clienti alle aperture successive fra 0,15 e 0,3 s.
+
+**Fatto:**
+- indici comuni (`rowsOf`, `rowById`) al posto delle ricerche riga per riga; i conti lunghi si rifanno solo se i dati cambiano;
+- liste a 50 righe con «Mostra altri», anche in Oggi, Magazzino e Listino; ricerca con una pausa oltre 1000 righe;
+- caricamento delle tabelle lunghe a 6 blocchi insieme invece di uno per volta;
+- percorso in tutti gli 11 moduli a passaggi; quelli che non servono si tolgono quando si è passati oltre;
+- foto divise per intervento, in fondo quelle senza.
+
+**Scelte:** il momento della foto (prima, durante, dopo) resta nella modifica della foto e nel rapporto stampato: tolto solo il filtro. Lo stato del lavoro si legge ancora «Chiuso».
+
+**Test cambiati perché è cambiato il comportamento:** filtri delle foto; ore dell'intervento controllate al salvataggio, ora ultimo passaggio; testo «Concludi lavoro»; pulsante Foto tolto dalla scheda.
+
+**Non raggiunto:** apertura entro 3 s con tutti i dati di riferimento: sono 37 MB in 146 richieste. Non misurata su una rete vera.
+
+**Test in locale:** @@TEST@@
+
+**Prossimo:** revisione e pubblicazione; poi HANDOFF §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

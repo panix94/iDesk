@@ -46,9 +46,9 @@
 .photo-tile[aria-pressed="true"] { outline: 3px solid var(--primary); outline-offset: -3px; }
 .photo-tile[aria-pressed="true"] img { opacity: .75; }
 .photo-tile[aria-pressed="true"] .photo-tick { background: var(--primary); color: #fff; }
-.photo-filters, #photo-visit { margin-bottom: 12px; }
-.photo-filters { gap: 5px; }
-.photo-filters .chip { min-height: 44px; padding: 7px 8px; }
+.photo-visits { gap: 8px; margin-bottom: 12px; }
+.photo-visits .chip { min-height: 44px; max-width: 100%; padding: 7px 12px; text-align: left; overflow-wrap: anywhere; white-space: normal; }
+.photo-group { margin: 14px 0 8px; font-size: 1rem; overflow-wrap: anywhere; }
 .photo-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .photo-tools .btn { flex: 1 1 130px; min-height: 48px; }
 /* La fotocamera ha senso solo dove si tocca lo schermo */
@@ -233,7 +233,16 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .receipt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 
 /* Moduli a card: un passaggio alla volta */
+.step-path { display: flex; margin: 0 0 4px; }
+.step-path button { position: relative; flex: 1 1 0; min-width: 0; min-height: 52px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .8rem; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+.step-path button:disabled { cursor: default; }
+/* La linea fra un punto e quello prima, colorata fin dove si è arrivati */
+.step-path button + button::before { content: ""; position: absolute; top: 14px; right: calc(50% + 12px); width: calc(100% - 24px); height: 4px; background: var(--line-strong); }
+.step-path button.done::before, .step-path button.now::before { background: var(--primary); }
+.step-path .done { color: var(--ink); }
+.step-path .now { color: var(--ink); font-weight: 700; }
 .step-count { margin: 0; font-size: .85rem; color: var(--muted); }
+.step-count:empty { display: none; }
 .step { display: grid; gap: 14px; }
 .step[hidden], .step-actions [hidden] { display: none; }
 .step h3 { margin: 0; font-size: 1.15rem; outline: none; }

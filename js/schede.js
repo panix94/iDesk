@@ -150,7 +150,7 @@ function fillJobCard(job) {
   fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address, apartmentInside(apartment)].filter(Boolean).join(', ') || 'Senza appartamento',
     viewCard('', jobClientLine(job) + siteContactLine(apartment)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')
-      : viewButton('close-job', job.id, 'check', 'Chiudi lavoro', 'ghost')));
+      : viewButton('close-job', job.id, 'check', 'Concludi lavoro', 'ghost')));
   openGallery(job.id);
 }
 

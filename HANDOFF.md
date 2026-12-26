@@ -11,7 +11,7 @@
 | **Sito online** | `idesk-v154`: le foto si caricano anche con un logo grande (logo in `business_logos`), dati di esempio con 5 acquisti e 8 foto; prima, nella v148: ricerca del cliente, privato o azienda, rapporto del lavoro, file per Excel, Soldi a colori. 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
-| **Pronti ma non online** | Niente |
+| **Pronti ma non online** | `feat/5-3-tempi` (`idesk-v156`): velocità, percorso nei moduli, foto per intervento. In attesa di revisione |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 26 dicembre 2026: 263/263 su GitHub con la parte cloud, 237/237 in locale (`idesk-v154`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
@@ -83,7 +83,12 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
    la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
    `supabase/schema.sql` e `docs/DATA-MODEL.md`. Solo dopo che l'utente ha provato la Fase 4 e
    aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
-3. **Fase 5**: 5.3 (tempi) e 5.4 (difetti noti).
+3. **Fase 5**: 5.3, resta l'apertura con molti dati (37 MB in 146 richieste con le quantità di STANDARD §0): serve una copia dei
+   dati sul dispositivo e scaricare solo le novità, lavoro a parte. Poi 5.4 (difetti noti).
+5. **Misure** (richiesta del 26 dicembre 2026: «una funzione che serve a prendere le misure (tipo mobili, muri, ecc) che sia
+   collegato a lavoro o appartamento»). **Non iniziata**: proposta fatta, aspetta la scelta dell'utente. Consigliato: le misure
+   stanno nell'appartamento e si vedono da ogni suo lavoro; ogni scheda ha un nome («Cucina, parete finestra»), righe con
+   larghezza, altezza e profondità in centimetri, nota e foto. Tabella nuova con RLS nella stessa migrazione.
 4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Con la
    `idesk-v154` hanno anche acquisti e foto. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
 

@@ -111,8 +111,6 @@ function closeDeletedCard(modalId, id) {
    portano altrove chiudono la finestra di partenza. */
 function readyForTool(tool) {
   const modal = tool.closest('.modal-backdrop');
-  /* Aggiungere una foto non usa i dati salvati: si può fare anche a metà modifica */
-  if (tool.getAttribute('data-action') === 'job-photo') return true;
   if (modalOpenedWith.get(modal.id) !== modalValues(modal)) {
     toast('Ci sono modifiche non salvate: tocca Salva, poi riapri e riprova.', 'error');
     return false;
@@ -708,7 +706,6 @@ function fillJobModal(job) {
     { action: 'job-expense', icon: 'package', label: 'Spesa' },
     { action: 'job-payment', icon: 'euro', label: 'Pagamento' },
     { action: 'use-material', id: job ? job.id : '', icon: 'wrench', label: 'Materiale' },
-    { action: 'job-photo', icon: 'camera', label: 'Foto' },
     linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Preventivo' } : null,
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
   ]);
@@ -1136,7 +1133,7 @@ STEP_FORMS['intervention-form'] = {
     if (step === 2 && !$('#intervention-job').value) {
       return $('#intervention-job').options.length > 1 ? 'Scegli il lavoro a cui collegare l’intervento.' : 'Questo cliente non ha ancora un lavoro: crea prima il lavoro.';
     }
-    return step === 3 ? interventionWhenError() : '';
+    return '';
   }
 };
 

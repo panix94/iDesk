@@ -89,8 +89,6 @@ async function handleAction(action, id) {
 
   if (action === 'open-search') { openSearch(); return; }
   if (action === 'edit-card') { editCard(id); return; }
-  if (action === 'job-photo') { $('#job-photo-file').click(); return; }
-
   if (action === 'new-client') { openClientModal(null); return; }
 
   if (action === 'toggle-client') {
@@ -437,9 +435,9 @@ async function handleAction(action, id) {
     const closing = action === 'close-job';
     const open = interventionsForJob(id).filter((i) => i.status === 'Programmato' || i.status === 'In corso').length;
     if (closing && !await askConfirm({
-      title: 'Chiudere il lavoro?',
+      title: 'Concludere il lavoro?',
       message: '“' + job.title + '” risulterà chiuso.' + (open ? ' Ha ancora ' + (open === 1 ? 'un intervento non completato' : open + ' interventi non completati') + '.' : '') + ' Se serve lo potrai riaprire.',
-      confirmLabel: 'Chiudi lavoro'
+      confirmLabel: 'Concludi lavoro'
     })) return;
     /* Doppio tocco: il secondo sembrerebbe una modifica da un altro dispositivo */
     state.savingJobs = state.savingJobs || new Set();
@@ -448,7 +446,7 @@ async function handleAction(action, id) {
     try {
       await Store.updateJobStatus(id, closing ? 'Completato' : 'In corso');
       renderCurrentView();
-      toast(closing ? 'Lavoro chiuso.' : 'Lavoro riaperto.', 'success');
+      toast(closing ? 'Lavoro concluso.' : 'Lavoro riaperto.', 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

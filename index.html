@@ -662,8 +662,9 @@
       </div>
       <form id="client-form" class="step-form" novalidate>
         <input type="hidden" id="client-id">
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Chi è il cliente?</h3>
           <div class="field">
             <input type="hidden" id="client-kind" value="privato">
@@ -694,7 +695,7 @@
             </div>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Indirizzo">
           <h3 tabindex="-1" id="client-where">Dove abita?</h3>
           <div class="field">
             <label for="client-address">Via</label>
@@ -730,7 +731,7 @@
             </div>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Note">
           <h3 tabindex="-1">Altro da ricordare?</h3>
           <div class="field">
             <label for="client-email">Email</label>
@@ -765,22 +766,23 @@
         <div class="modal-actions view-actions"></div>
         <input type="hidden" id="quote-id">
         <input type="hidden" id="quote-job-id">
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Per chi è il preventivo?</h3>
           <div class="field">
             <label for="quote-client">Cliente *</label>
             <select id="quote-client" required></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Appartamento">
           <h3 tabindex="-1">Per quale appartamento?</h3>
           <div class="field">
             <label for="quote-apartment">Appartamento (se serve)</label>
             <select id="quote-apartment"></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Voci">
           <h3 tabindex="-1">Che cosa comprende?</h3>
           <div class="lines-box">
             <div class="lines-head">
@@ -801,7 +803,7 @@
             <div class="totals-row grand"><span>Totale</span><span id="quote-total">0,00 €</span></div>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Dettagli">
           <h3 tabindex="-1">Numero, data e note</h3>
           <div class="form-grid">
             <div class="field">
@@ -843,8 +845,9 @@
         <div class="modal-actions view-actions"></div>
         <input type="hidden" id="job-id">
         <input type="hidden" id="job-quote-id">
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Per chi è il lavoro?</h3>
           <div class="field" id="job-client-field">
             <label for="job-client">Cliente *</label>
@@ -852,7 +855,7 @@
           </div>
           <div id="job-client-line" hidden></div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Appartamento">
           <h3 tabindex="-1">In quale appartamento?</h3>
           <div class="field" id="job-apartment-field">
             <label for="job-apartment">Appartamento *</label>
@@ -861,7 +864,7 @@
             <button type="button" class="btn ghost" id="job-apartment-new" data-action="new-apartment-for-client">Aggiungi appartamento</button>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Lavoro">
           <h3 tabindex="-1">Che lavoro è?</h3>
           <div class="field">
             <label for="job-title">Titolo del lavoro *</label>
@@ -900,8 +903,9 @@
       </div>
       <form id="price-item-form" class="step-form" novalidate>
         <input type="hidden" id="price-item-id">
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Lavorazione">
           <h3 tabindex="-1">Che lavorazione è?</h3>
           <div class="field">
             <label for="price-item-description">Descrizione *</label>
@@ -912,7 +916,7 @@
             <input id="price-item-notes" type="text" placeholder="Es. maniglia standard inclusa">
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Prezzo">
           <h3 tabindex="-1">Quanto costa?</h3>
           <div class="field">
             <label for="price-item-price">Prezzo (€)</label>
@@ -948,8 +952,9 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="income-form" class="step-form" novalidate>
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Chi ti ha pagato?</h3>
           <div class="field">
             <label for="income-client">Cliente</label>
@@ -957,14 +962,14 @@
             <p class="muted small">Se non è un tuo cliente, tocca «Nessun cliente»: il nome lo scrivi dopo.</p>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Lavoro">
           <h3 tabindex="-1">Per quale lavoro?</h3>
           <div class="field">
             <label for="income-job">Lavoro (se serve)</label>
             <select id="income-job"></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Importo">
           <h3 tabindex="-1" id="income-about"></h3>
           <div class="field">
             <label for="income-amount">Importo ricevuto (€) *</label>
@@ -1021,8 +1026,9 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="expense-form" class="step-form" novalidate>
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Per chi è la spesa?</h3>
           <div class="field">
             <label for="expense-client">Cliente</label>
@@ -1030,14 +1036,14 @@
             <p class="muted small">Benzina, attrezzi, affitto e simili: tocca «La mia attività».</p>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Lavoro">
           <h3 tabindex="-1">Per quale lavoro?</h3>
           <div class="field">
             <label for="expense-job">Lavoro (se serve)</label>
             <select id="expense-job"></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Importo">
           <h3 tabindex="-1" id="expense-about"></h3>
           <div class="field">
             <label for="expense-amount">Quanto hai speso (€) *</label>
@@ -1107,8 +1113,9 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="purchase-form" class="step-form" novalidate>
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Fornitore">
         <h3 tabindex="-1">Dove hai comprato?</h3>
         <div class="field">
           <label for="purchase-supplier">Fornitore</label>
@@ -1134,7 +1141,7 @@
           </select>
         </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Articoli">
         <div class="lines-box">
           <div class="lines-head">
             <h3 tabindex="-1">Che cosa hai comprato?</h3>
@@ -1148,7 +1155,7 @@
           <div class="totals-row grand"><span>Totale</span><span id="purchase-total">0,00 €</span></div>
         </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Ricevuta">
         <h3 tabindex="-1">Hai la ricevuta?</h3>
           <div class="field attachments" data-attach="purchase_id">
             <label>Ricevuta: foto o PDF, anche più pagine
@@ -1182,8 +1189,9 @@
       <form id="material-form" class="step-form" novalidate>
         <div class="modal-tools" hidden></div>
         <input type="hidden" id="material-id">
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Materiale">
           <h3 tabindex="-1">Che materiale è?</h3>
           <div class="field">
             <label for="material-name">Nome materiale *</label>
@@ -1205,7 +1213,7 @@
             <input id="material-supplier" type="text" placeholder="Es. Ferramenta Rossi">
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Quantità">
           <h3 tabindex="-1">Quanto ne hai?</h3>
           <div class="field">
             <label for="material-quantity">Quantità in magazzino</label>
@@ -1243,8 +1251,9 @@
         <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
       </div>
       <form id="movement-form" class="step-form" novalidate>
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Movimento">
           <h3 tabindex="-1">Che cosa è successo?</h3>
           <div class="field" id="movement-kind-field">
             <label for="movement-kind">Tipo di movimento</label>
@@ -1259,21 +1268,21 @@
             <select id="movement-material" required></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Per quale cliente?</h3>
           <div class="field">
             <label for="movement-client">Cliente</label>
             <select id="movement-client"></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Lavoro">
           <h3 tabindex="-1">Per quale lavoro?</h3>
           <div class="field">
             <label for="movement-job">Lavoro collegato</label>
             <select id="movement-job"></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Quantità">
           <h3 tabindex="-1">Quanto?</h3>
           <div class="field">
             <label for="movement-quantity">Quantità *</label>
@@ -1318,15 +1327,16 @@
         <div id="intervention-outcome" class="outcome" hidden></div>
         <div class="modal-tools" hidden></div>
         <p id="intervention-materials" class="view-text" hidden></p>
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Cliente">
           <h3 tabindex="-1">Per quale cliente?</h3>
           <div class="field">
             <label for="intervention-client">Cliente</label>
             <select id="intervention-client"></select>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Lavoro">
           <h3 tabindex="-1">Per quale lavoro?</h3>
           <div class="field">
             <label for="intervention-job">Lavoro *</label>
@@ -1334,7 +1344,22 @@
             <p id="intervention-job-fixed" class="muted small" hidden>Il lavoro di un intervento non si cambia. Se è sbagliato, elimina l’intervento e rifallo.</p>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Titolo">
+          <h3 tabindex="-1">Che cosa c’è da fare?</h3>
+          <div class="field">
+            <label for="intervention-title">Titolo dell’intervento</label>
+            <input id="intervention-title" type="text" placeholder="Es. Primo sopralluogo, consegna, secondo passaggio…">
+          </div>
+          <div class="field">
+            <label for="intervention-assigned">Assegnato a (facoltativo)</label>
+            <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
+          </div>
+          <div class="field">
+            <label for="intervention-notes">Nota (facoltativa)</label>
+            <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
+          </div>
+        </section>
+        <section class="step" data-name="Orario">
           <h3 tabindex="-1">Quando?</h3>
           <div class="field">
             <label for="intervention-date">Data *</label>
@@ -1352,21 +1377,6 @@
             </div>
           </div>
           <p class="overlap-note" id="intervention-overlap" role="status" hidden></p>
-        </section>
-        <section class="step">
-          <h3 tabindex="-1">Che cosa c’è da fare?</h3>
-          <div class="field">
-            <label for="intervention-title">Titolo dell’intervento</label>
-            <input id="intervention-title" type="text" placeholder="Es. Primo sopralluogo, consegna, secondo passaggio…">
-          </div>
-          <div class="field">
-            <label for="intervention-assigned">Assegnato a (facoltativo)</label>
-            <input id="intervention-assigned" type="text" maxlength="80" placeholder="Es. Luca, squadra 2…">
-          </div>
-          <div class="field">
-            <label for="intervention-notes">Nota (facoltativa)</label>
-            <input id="intervention-notes" type="text" placeholder="Es. portare le viti, richiamare prima…">
-          </div>
           <button type="button" class="btn ghost danger modal-delete" data-action="delete-intervention" hidden><span data-icon="trash"></span> Elimina intervento</button>
         </section>
         <p id="intervention-error" class="form-error" hidden></p>
@@ -1524,8 +1534,9 @@
         <div class="modal-tools" hidden></div>
         <div class="modal-view view-body"></div>
         <div class="modal-actions view-actions"></div>
+        <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
-        <section class="step">
+        <section class="step" data-name="Indirizzo">
           <h3 tabindex="-1">Dove si trova?</h3>
           <div class="field">
             <label for="apt-address">Via *</label>
@@ -1548,7 +1559,7 @@
             </div>
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Dettagli">
           <h3 tabindex="-1">Com’è fatto?</h3>
           <div class="form-grid">
             <div class="field">
@@ -1575,7 +1586,7 @@
             <input id="apt-label" type="text" maxlength="120" placeholder="Es. Casa al mare, ufficio…">
           </div>
         </section>
-        <section class="step">
+        <section class="step" data-name="Accesso">
           <h3 tabindex="-1">Come si entra?</h3>
           <div class="form-grid">
             <div class="field">
