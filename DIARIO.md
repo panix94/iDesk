@@ -3703,6 +3703,23 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Revisione, stampe senza iDesk, misure e note in arrivo
+
+**Obiettivo:** pubblicare velocità, percorso nei moduli e foto per intervento dopo la revisione. Parole dell'utente: «ok a tutto prosegui», «ok prosegui e pubblica quando è tutto verde».
+
+**Revisione** (agente distinto da chi ha scritto): un difetto da correggere su `8b9a8d9`, via libera su `e73f47d`. Il difetto: cambiando cliente e toccando «Importo» nel percorso si saltava la scelta del lavoro senza dirlo, e il pagamento restava scollegato dal preventivo. Ora i passaggi dopo si rifanno (`stepChoiceChanged` in `js/passaggi.js`), con un controllo nuovo.
+
+**Modifiche:**
+- Richiesta: «dai rapporti di lavoro e dai preventivi togli riferimenti a idesk e sito internet». Tolte le scritte; margini di `@page` a zero perché l'indirizzo lo scrive il browser; lo spazio lo danno le righe ripetute di `.print-sheet`; il PDF prende il nome del documento.
+
+**Test:** smoke completo in locale su `e73f47d`: `241/241 controlli superati`. Guardati due PDF di 3 pagine; il revisore ne ha provati due di 5.
+
+**Problemi annotati, non corretti:** qualsiasi tendina, non solo il cliente, fa rifare i passaggi dopo; `readTable` fa 5 richieste in più fra 1000 e 1999 righe; stampe non provate su iPhone e Firefox (lì i margini dalla seconda pagina potrebbero mancare).
+
+**Prossimo:** tabella delle misure (`feat/misure-database`), poi l'app con le misure (`feat/misure`), poi note con avviso ed elenchi a card (`feat/note-e-card`).
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
