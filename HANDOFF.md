@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 26 dicembre 2026 |
-| **Sito online** | `idesk-v141`: Fase 4 (acquisti, pagamenti, conti del lavoro, registro Soldi), 26 dicembre 2026 |
+| **Sito online** | `idesk-v142`: voci brevi nel tasto «+», Fase 4 (acquisti, pagamenti, conti del lavoro, registro Soldi), 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | Fase 4 **online**, l’utente la prova. Poi pulizia delle colonne vecchie e **Fase 5**. Vedi §2 |
 | **Pronti ma non online** | «Ti restano» nei lavori senza preventivo accettato, ramo `feat/ti-restano`, da revisionare |
