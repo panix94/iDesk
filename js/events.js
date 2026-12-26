@@ -800,6 +800,7 @@ function bindEvents() {
   bindAttachments();
   bindEntries();
   bindPurchases();
+  bindMeasures();
 
   const search = $('#client-search');
   if (search) {

@@ -1389,6 +1389,56 @@
     </div>
   </div>
 
+  <!-- ================= MISURA ================= -->
+  <div class="modal-backdrop" id="measure-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="measure-modal-title">
+      <div class="modal-head">
+        <h2 id="measure-modal-title">Nuova misura</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <form id="measure-form" class="step-form" novalidate>
+        <nav class="step-path" aria-label="Passaggi"></nav>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step" data-name="Nome">
+          <h3 tabindex="-1">Che cosa misuri?</h3>
+          <div class="field">
+            <label for="measure-name">Nome *</label>
+            <input id="measure-name" type="text" maxlength="120" placeholder="Es. Cucina, parete finestra">
+          </div>
+        </section>
+        <section class="step" data-name="Misure">
+        <div class="lines-box">
+          <div class="lines-head">
+            <h3 tabindex="-1">Misure in centimetri</h3>
+            <button type="button" class="btn small ghost" id="measure-add-line"><span data-icon="plus"></span> Aggiungi riga</button>
+          </div>
+          <div id="measure-lines"></div>
+        </div>
+        </section>
+        <section class="step" data-name="Foto">
+          <h3 tabindex="-1">Foto e note</h3>
+          <div class="field attachments" data-attach="measure_id">
+            <label>Allegati: foto o PDF
+              <input type="file" accept="image/*,application/pdf" multiple>
+            </label>
+            <div class="attachment-list"></div>
+          </div>
+          <div class="field">
+            <label for="measure-notes">Nota (facoltativa)</label>
+            <textarea id="measure-notes" rows="3" maxlength="1000" placeholder="Es. muro fuori squadra di 2 cm a destra"></textarea>
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-measure" hidden><span data-icon="trash"></span> Elimina misura</button>
+        </section>
+        <p id="measure-error" class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
+          <button type="submit" class="btn primary" id="measure-submit">Salva misura</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= INTERVENTO SALTATO ================= -->
   <div class="modal-backdrop" id="skip-modal" hidden>
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="skip-title">
@@ -1692,6 +1742,7 @@
   <script src="js/passaggi.js"></script>
   <script src="js/soldi.js"></script>
   <script src="js/acquisti.js"></script>
+  <script src="js/misure.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>

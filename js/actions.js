@@ -87,6 +87,7 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (['new-measure', 'edit-measure', 'delete-measure'].includes(action)) { await handleMeasureAction(action, id); return; }
   if (action === 'open-search') { openSearch(); return; }
   if (action === 'edit-card') { editCard(id); return; }
   if (action === 'new-client') { openClientModal(null); return; }
@@ -172,16 +173,18 @@ async function handleAction(action, id) {
     }
     const ok = await askConfirm({
       title: 'Eliminare l’appartamento?',
-      message: 'Vuoi eliminare “' + (apartment.label || apartment.address || 'Appartamento') + '”? L’operazione non si può annullare.',
+      message: 'Vuoi eliminare “' + (apartment.label || apartment.address || 'Appartamento') + '”?' + measuresWarning([apartment]) + ' L’operazione non si può annullare.',
       confirmLabel: 'Elimina',
       danger: true
     });
     if (!ok) return;
+    const files = measurePhotosOf([apartment]);
     try {
       await Store.deleteApartment(id);
+      const left = await deletePhotosOf(files);
       closeDeletedCard('apartment-modal', id);
       renderCurrentView();
-      toast('Appartamento eliminato.', 'success');
+      toast(left ? 'Appartamento eliminato, ma una foto delle misure è rimasta nell’archivio.' : 'Appartamento eliminato.', left ? 'error' : 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
@@ -209,11 +212,12 @@ async function handleAction(action, id) {
 
     const ok = await askConfirm({
       title: 'Eliminare il cliente?',
-      message: 'Vuoi eliminare “' + client.name + '”?',
+      message: 'Vuoi eliminare “' + client.name + '”?' + measuresWarning(clientApartments(id)),
       confirmLabel: 'Elimina',
       danger: true
     });
     if (!ok) return;
+    const files = measurePhotosOf(clientApartments(id));
     try {
       const fromDetail = state.view === 'client-detail';
       if (fromDetail) {
@@ -221,11 +225,12 @@ async function handleAction(action, id) {
         if (last && last.view === 'clients') state.navHistory.pop();
       }
       await Store.deleteClient(id);
+      const left = await deletePhotosOf(files);
       if (state.selectedClientId === id) state.selectedClientId = null;
       if (state.openClientId === id) state.openClientId = null;
       renderCurrentView();
       if (fromDetail) showView('clients', true);
-      toast('Cliente eliminato.', 'success');
+      toast(left ? 'Cliente eliminato, ma una foto delle misure è rimasta nell’archivio.' : 'Cliente eliminato.', left ? 'error' : 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

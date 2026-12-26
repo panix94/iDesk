@@ -144,6 +144,7 @@ function fillJobCard(job) {
     (apartment ? viewCard(apartment.notes ? 'Come si entra' : 'Dove', (apartment.notes ? '<p class="view-text">' + esc(apartment.notes) + '</p>' : '') +
       viewButton('edit-apartment', apartment.id, 'briefcase', 'Lavori in questo appartamento', 'small ghost')) : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
+    (apartment ? measuresCard(apartment.id) : '') +
     viewCard('Foto', '<div id="job-gallery"></div>') +
     viewCard('Rapporto da stampare o in PDF', '<div class="step-tools">' + viewButton('print-job', job.id, 'print', 'Per il cliente, senza costi', 'small ghost') +
       viewButton('print-job-costs', job.id, 'print', 'Per te, con i costi', 'small ghost') + '</div>');
@@ -166,6 +167,7 @@ function fillApartmentCard(apartment) {
   const name = apartmentName(apartment.id);
   const body = (apartment.notes ? viewCard('Come si entra', '<p class="view-text">' + esc(apartment.notes) + '</p>') : '') +
     viewCard('Lavori', jobs.map((j) => openRow('edit-job', j.id, j.title || 'Lavoro', jobStatus(j))).join('') || '<p class="view-text">Nessun lavoro qui.</p>') +
+    measuresCard(apartment.id) +
     (quotes.length ? viewCard('Preventivi senza lavoro', quotes.map((q) => openRow('edit-quote', q.id, 'N. ' + (q.number || '—'), fmtMoney(q.total) + ', ' + q.status.toLowerCase())).join('')) : '');
   fillCard($('#apartment-modal'), name, [apartment.kind === 'appartamento' ? '' : APARTMENT_KINDS[apartment.kind],
     name === apartment.address ? '' : apartment.address, apartment.city, apartment.postal_code, apartmentInside(apartment)].filter(Boolean).join(', '),

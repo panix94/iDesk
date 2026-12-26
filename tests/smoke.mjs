@@ -907,7 +907,7 @@ let fakeSupabaseScriptId = null;
 function fakeSupabaseBootstrap() {
   'use strict';
   const KEY = 'idesk_fake_supabase_v1';
-  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments', 'business_logos'];
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments', 'business_logos', 'measures'];
 
   const emptyDb = () => {
     const tables = {};
@@ -950,7 +950,8 @@ function fakeSupabaseBootstrap() {
   /* Come i collegamenti di supabase/schema.sql: [tabella, colonna, effetto] */
   const LINKS = {
     clients: [['apartments', 'client_id', 'cascade'], ['quotes', 'client_id', 'null'], ['entries', 'client_id', 'null'], ['jobs', 'client_id', 'block']],
-    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block']],
+    apartments: [['quotes', 'apartment_id', 'null'], ['jobs', 'apartment_id', 'block'], ['measures', 'apartment_id', 'cascade']],
+    measures: [['media', 'measure_id', 'null']],
     quotes: [['entries', 'quote_id', 'null'], ['payments', 'quote_id', 'cascade']],
     entries: [['media', 'entry_id', 'null']],
     jobs: [['interventions', 'job_id', 'cascade'], ['quotes', 'job_id', 'null'], ['material_movements', 'job_id', 'null'], ['entries', 'job_id', 'null'], ['media', 'job_id', 'null'], ['purchase_lines', 'job_id', 'null']],
@@ -984,7 +985,8 @@ function fakeSupabaseBootstrap() {
       return { code: '23505', message: 'duplicate key value violates unique constraint "quotes_number_idx"' };
     }
     if (old && table === 'quotes' && old.job_id && row.job_id !== old.job_id) return { code: '23514', message: 'Il lavoro di un preventivo non si cambia' };
-    const fixed = { apartments: 'client_id', interventions: 'job_id' }[table];
+    const fixed = { apartments: 'client_id', interventions: 'job_id', measures: 'apartment_id' }[table];
+    if (table === 'measures' && !db.tables.apartments.some((a) => a.id === row.apartment_id && a.user_id === row.user_id)) return { code: '42501', message: 'new row violates row-level security policy' };
     return old && fixed && row[fixed] !== old[fixed] ? { code: '23514', message: 'Questo collegamento non si cambia' } : null;
   };
 
@@ -3480,10 +3482,10 @@ async function run() {
     window.__fakeFail = null;
     return { calls, refused, tries };
   })()`);
-  /* Una richiesta per tabella: con media, acquisti (2) e pagamenti ora sono 13.
+  /* Una richiesta per tabella: con media, acquisti (2), pagamenti e misure ora sono 14.
      Il nome del controllo non cambia (lo vieta tests/regole.mjs) */
   check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
-    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 13 && noFallback.refused && noFallback.tries === 1,
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 14 && noFallback.refused && noFallback.tries === 1,
     JSON.stringify(noFallback));
 
   const loadFailure = await evaluate(`(async () => {
@@ -4056,7 +4058,8 @@ async function run() {
   check('IVA predefinita salvata', profile.defaultVat === 10, String(profile.defaultVat));
   check('Profilo salvato nel dispositivo', profile.stored);
   check('Pulsanti di esportazione presenti (4)', profile.exports === 4, String(profile.exports));
-  check('Altri 8 archivi da scaricare per Excel', profile.tables === 8, String(profile.tables));
+  /* Con le misure sono 9; il nome del controllo resta */
+  check('Altri 8 archivi da scaricare per Excel', profile.tables === 9, String(profile.tables));
 
   // Nuovo preventivo: IVA predefinita e prefisso numero
   await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
@@ -8129,6 +8132,123 @@ async function run() {
     galleryOk('picked', 'cancelled', 'again', 'shared', 'download'), galleryBad);
   check('Galleria: foto dei vecchi backup recuperate, lavoro eliminato con le sue foto',
     galleryOk('oldBackup', 'jobGone', 'clean'), galleryBad);
+
+  // Misure (richiesta del 26 dicembre 2026): stanno nell'appartamento e si vedono dal lavoro
+  const measured = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await wait(50); return !!test(); };
+    const q = (s) => document.querySelector(s);
+    const text = (s) => (q(s) || { textContent: '' }).textContent;
+    const out = {};
+    const mediaBefore = state.media.length;
+    const consoleError = console.error;
+    console.error = () => {};
+    try {
+      const client = await Store.saveClient({ name: 'Cliente misure' });
+      const home = await Store.saveApartment({ client_id: client.id, label: 'Casa misure', address: 'Via Prova 1', city: 'Milano' });
+      const job = await Store.saveRow('jobs', { title: 'Armadio', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      openJobModal(job);
+      q('#job-modal [data-action="new-measure"]').click();
+      await wait(50);
+      const form = q('#measure-form');
+      const next = () => form.querySelector('[data-step-next]').click();
+      const set = (row, side, value) => { q('#measure-lines .measure-row:nth-child(' + row + ') [data-side="' + side + '"]').value = value; };
+      out.tappe = [...form.querySelectorAll('.step-path button')].map((b) => b.textContent).join() === 'Nome,Misure,Foto';
+      next();
+      out.nome = formStep(form) === 1 && text('#measure-error').includes('Scrivi che cosa');
+      q('#measure-name').value = 'Cucina <b>parete</b>';
+      next();
+      set(1, 'w', '240.55');
+      next();
+      out.decimali = formStep(form) === 2 && text('#measure-error').includes('un decimale');
+      set(1, 'w', '240.5'); set(1, 'h', '270');
+      q('#measure-add-line').click();
+      q('#measure-lines .measure-row:nth-child(2) .measure-label').value = 'Vano';
+      next();
+      out.vuota = formStep(form) === 2 && text('#measure-error').includes('Vano');
+      set(2, 'd', '60');
+      next();
+      out.foto = formStep(form) === 3;
+      const typed = readMeasureLines();
+      q('#measure-lines').insertAdjacentHTML('beforeend', measureRowHtml({ w: 1 }).repeat(99));
+      form.requestSubmit();
+      out.troppe = formStep(form) === 2 && text('#measure-error').includes('Al massimo 100') && state.measures.length === 0;
+      q('#measure-lines').innerHTML = typed.map(measureRowHtml).join('');
+      next();
+      q('#measure-notes').value = 'fuori squadra';
+      const c = document.createElement('canvas');
+      c.width = 40; c.height = 30;
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      attachmentsOf('measure-modal').files.push(new File([blob], 'muro.png', { type: 'image/png' }));
+      /* La riga è scritta ma la risposta si perde: riprovando resta una sola */
+      window.__fakeFail = { op: 'insert', table: 'measures', after: true };
+      form.requestSubmit();
+      await until(() => !q('#measure-error').hidden && !q('#measure-submit').disabled);
+      out.persa = !q('#measure-modal').hidden && state.measures.length === 0;
+      window.__fakeFail = null;
+      form.requestSubmit();
+      out.salvata = await until(() => q('#measure-modal').hidden) && state.measures.length === 1;
+      const measure = state.measures[0];
+      out.dati = JSON.stringify(measure.lines) === JSON.stringify([{ label: '', w: 240.5, h: 270, d: 0 }, { label: 'Vano', w: 0, h: 0, d: 60 }]) && measure.apartment_id === home.id;
+      const card = '#job-modal .view-body';
+      out.lavoro = text(card).includes('Cucina <b>parete</b>') && text(card).includes('L 240,5 × H 270 cm · Vano: P 60 cm · fuori squadra · 1 allegato') && !q(card + ' .search-hit b');
+      out.galleria = jobPhotos(job.id).length === 0 && state.media.some((m) => m.measure_id === measure.id);
+      closeModal(q('#job-modal'));
+      openApartmentModal(home);
+      out.appartamento = text('#apartment-modal .view-body').includes('Cucina <b>parete</b>');
+      q('#apartment-modal [data-action="edit-measure"]').click();
+      await wait(50);
+      out.modifica = formStep(form) === 2 && !q('#measure-submit').hidden && q('#measure-lines [data-side="w"]').value === '240.5';
+      set(1, 'w', '241');
+      form.requestSubmit();
+      await until(() => q('#measure-modal').hidden);
+      out.aggiornata = state.measures.length === 1 && state.measures[0].lines[0].w === 241 && text('#apartment-modal .view-body').includes('L 241');
+      closeModal(q('#apartment-modal'));
+      /* Backup e ritorno, file per Excel */
+      const backup = buildBackupJson(emptyBusinessProfile(), { ...state, media: [] });
+      const only = { clients: backup.clients.filter((x) => x.id === client.id), apartments: backup.apartments.filter((x) => x.id === home.id), measures: backup.measures };
+      const counts = await importBackupData(only);
+      const copy = state.measures.find((m) => m.id !== measure.id);
+      out.backup = counts.measures === 1 && copy.apartment_id !== home.id && JSON.stringify(copy.lines) === JSON.stringify(state.measures.find((m) => m.id === measure.id).lines);
+      const table = CSV_TABLES.measures;
+      const csv = toCsv(table.rows(), table.columns(csvNames()));
+      out.excel = table.rows().length === 4 && csv.includes('Vano') && csv.includes('241');
+      /* Eliminando il cliente importato la misura se ne va con lui, e lo dice */
+      const realConfirm = askConfirm;
+      let asked = '';
+      askConfirm = async (o) => { asked = o.message; return true; };
+      await handleAction('delete-client', apartmentById(copy.apartment_id).client_id);
+      out.cliente = asked.includes('Anche la misura') && state.measures.length === 1;
+      await handleAction('delete-job', job.id);
+      /* L'archivio non risponde: l'appartamento va via, ma la foto rimasta si dice */
+      window.__fakeFail = { op: 'remove', table: 'storage' };
+      await handleAction('delete-apartment', home.id);
+      window.__fakeFail = null;
+      const orphans = state.media.filter((m) => String(m.storage_path).includes('/measures/'));
+      out.avvisa = orphans.length === 1 && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('foto delle misure è rimasta'));
+      await deletePhotosOf(orphans);
+      out.elimina = asked.includes('Anche la misura') && !state.measures.length && state.media.length === mediaBefore &&
+        ![...window.__fakeFiles.keys()].some((p) => p.includes('/measures/'));
+      await handleAction('delete-client', client.id);
+      askConfirm = realConfirm;
+      /* Una misura vera su un appartamento di esempio non sparisce con gli esempi */
+      const sample = await Store.saveRow('clients', { name: 'Esempio misure', is_sample: true });
+      const place = await Store.saveRow('apartments', { client_id: sample.id, address: 'Via Esempio 1', is_sample: true });
+      await Store.saveMeasure({ apartment_id: place.id, name: 'Vera', lines: [{ w: 1 }] });
+      await Store.deleteSampleData();
+      out.esempi = state.measures.some((m) => m.name === 'Vera') && !!apartmentById(place.id) && !!clientById(sample.id);
+      await Store.deleteClient(sample.id);
+      out.pulito = !state.measures.length;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    console.error = consoleError;
+    window.__fakeFail = null;
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    return out;
+  })()`);
+  check('Misure: dal lavoro e dall’appartamento, foto, backup, Excel, eliminazioni',
+    !measured.errore && Object.keys(measured).length === 21 && Object.values(measured).every((value) => value === true), JSON.stringify(measured));
 
   // Passo 2.1b: inizio, fine, tutto il giorno e assegnato
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });
