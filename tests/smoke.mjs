@@ -1172,12 +1172,12 @@ function fakeSupabaseBootstrap() {
         for (const [i, l] of d.lines.entries()) {
           if (l.destination === 'magazzino' && !mine('materials', l.material_id)) return no('23503', 'Il materiale di una riga non c\'è più');
           if (l.destination === 'lavoro' && !mine('jobs', l.job_id)) return no('23503', 'Il lavoro di una riga non c\'è più');
-          t.purchase_lines.push(row({ ...l, purchase_id: pid, position: i + 1 }));
+          t.purchase_lines.push(row({ ...l, purchase_id: pid, position: i + 1, is_sample: !!(old && old.is_sample) }));
           if (l.destination === 'magazzino') {
             touched.add(l.material_id);
             add(mine('materials', l.material_id), l.quantity);
             mine('materials', l.material_id).unit_cost = l.unit_cost;
-            t.material_movements.push(row({ material_id: l.material_id, job_id: null, kind: 'acquisto', quantity: l.quantity, unit_cost: l.unit_cost, date: d.date, supplier: d.supplier, notes: '', purchase_id: pid }));
+            t.material_movements.push(row({ is_sample: !!(old && old.is_sample), material_id: l.material_id, job_id: null, kind: 'acquisto', quantity: l.quantity, unit_cost: l.unit_cost, date: d.date, supplier: d.supplier, notes: '', purchase_id: pid }));
           }
           const part = money(l.quantity * l.unit_cost);
           net = money(net + part);
@@ -2152,6 +2152,33 @@ async function run() {
       out.file = !samples().length && !(await Store.signMedia(paths, 60)).size && (await Store.signMedia([receipt.storage_path], 60)).size === 1;
       await Store.deleteMedia(receipt.id);
       out.eliminaTutto = await Store.deleteSampleData() === 0 && !db().purchases.length && !db().purchase_lines.length;
+      /* Un lavoro e un materiale veri dentro un acquisto e una spesa di esempio: i conti veri non cambiano */
+      await Store.loadSampleData();
+      const client = await Store.saveRow('clients', { name: 'Vero esempi', phones: [] });
+      const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Vera 1' });
+      const job = await Store.saveRow('jobs', { title: 'Lavoro vero', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      const stuff = await Store.saveRow('materials', { name: 'Materiale vero', quantity: 0, unit_cost: 1 });
+      const mixed = state.purchases.find((p) => p.doc_number === '1190');
+      const clean = (l) => ({ description: l.description, destination: l.destination, material_id: l.material_id, job_id: l.job_id, quantity: l.quantity, unit_cost: l.unit_cost, vat: l.vat });
+      openedRows.set(mixed.id, mixed.updated_at);
+      await Store.savePurchase({ id: mixed.id, supplier: mixed.supplier, date: mixed.date, doc_number: mixed.doc_number, method: mixed.method, notes: '', lines: purchaseLinesOf(mixed.id).map(clean).concat(
+        { description: 'Mio', destination: 'lavoro', material_id: null, job_id: job.id, quantity: 1, unit_cost: 50, vat: 22 },
+        { description: 'Mio', destination: 'magazzino', material_id: stuff.id, job_id: null, quantity: 7, unit_cost: 3, vat: 22 }) });
+      const spent = state.entries.find((e) => e.amount === 86.5);
+      openedRows.set(spent.id, spent.updated_at);
+      await Store.saveEntry({ ...spent, job_id: job.id, client_id: client.id });
+      const cost = () => allJobAccounts().get(job.id).spent;
+      const costBefore = cost();
+      out.eranoEsempi = purchaseLinesOf(mixed.id).every((l) => l.is_sample) && state.entries.find((e) => e.id === spent.id).is_sample === true && costBefore === 136.5;
+      const rest = await Store.deleteSampleData();
+      out.contiVeri = rest > 0 && cost() === costBefore && Number(state.materials.find((m) => m.id === stuff.id).quantity) === 7 &&
+        state.materialMovements.some((mv) => mv.material_id === stuff.id && Number(mv.quantity) === 7);
+      await Store.deletePurchase(mixed.id);
+      await Store.deleteEntry(spent.id);
+      await Store.deleteJob(job.id);
+      await Store.deleteMaterial(stuff.id);
+      await Store.deleteClient(client.id);
+      out.ripulito = await Store.deleteSampleData() === 0;
       out.mie = state.media.map((m) => m.id).join() === mine;
     } catch (err) { out.errore = String(err && err.stack || err); }
     window.__fakeFail = null;
