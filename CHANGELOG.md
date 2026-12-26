@@ -7,6 +7,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Misure di un appartamento**: muri, mobili e vani con larghezza, altezza e profondità in centimetri, nota e foto. Si vedono e si aggiungono anche dai lavori di quell’appartamento; entrano nel backup e nel file per Excel.
 - **Percorso in alto in tutti i moduli a passaggi**: Cliente, Lavoro, Titolo, Orario… al posto di «Passo 1 di 4». Si vede a che punto si è e, toccando un punto già fatto, ci si torna.
 - **Foto del lavoro divise per intervento**, con pulsanti che portano data e titolo. Tolto il filtro prima, durante, dopo.
 - Nuovo intervento: prima il titolo, poi l’orario.

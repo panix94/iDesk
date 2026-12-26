@@ -230,6 +230,7 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .buy-row .line-fields { display: grid; grid-template-columns: 1fr 1.4fr 1fr auto; }
 .buy-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .buy-row .field { min-width: 0; margin: 0; }
+.search-hit + .step-tools { margin-top: 12px; }
 .measure-fields { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
 .measure-row input { margin-top: 6px; }
 .receipt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
