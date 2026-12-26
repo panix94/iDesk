@@ -446,7 +446,21 @@ const Store = {
 
   async deleteJob(id) { await this.deleteRow('jobs', id); },
 
-  async saveEntry(entry) { return this.saveRow('entries', entry); },
+  /* newId = id scelto aprendo il modulo: se la risposta si perde, riprovando
+     non nasce un doppione e valgono gli ultimi dati scritti */
+  async saveEntry(entry) {
+    if (entry.id || !entry.newId) return this.saveRow('entries', entry);
+    const { data, error } = await this.writeRow('entries', entry, { ...ROW_BUILDERS.entries(entry), id: entry.newId });
+    if (!error) {
+      putRows('entries', [data]);
+      return data;
+    }
+    if (error.code !== '23505') throw error;
+    const saved = await state.supa.from('entries').select('*').eq('id', entry.newId).single();
+    if (saved.error) throw saved.error;
+    putRows('entries', [saved.data]);
+    return this.saveRow('entries', { ...entry, id: entry.newId, fromWindow: false });
+  },
 
   async deleteEntry(id) { await this.deleteRow('entries', id); },
 

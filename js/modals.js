@@ -536,7 +536,8 @@ function renderPaymentList(quote) {
 /* Riprovando dopo un errore di rete il pagamento resta lo stesso */
 let paymentId = '';
 
-function openPaymentModal(quote) {
+/* draft = quello già scritto nel modulo delle entrate */
+function openPaymentModal(quote, draft) {
   if (!quote) return;
   paymentQuoteId = quote.id;
   paymentId = uid();
@@ -555,6 +556,11 @@ function openPaymentModal(quote) {
   if (submit) submit.disabled = false;
 
   openModal('payment-modal');
+  if (!draft) return;
+  $('#payment-amount').value = draft.amount;
+  $('#payment-date').value = draft.date || todayISO();
+  $('#payment-method').value = draft.method;
+  $('#payment-notes').value = draft.notes;
 }
 
 async function handlePaymentSubmit(event) {
@@ -575,6 +581,13 @@ async function handlePaymentSubmit(event) {
   }
   if (amount > remaining) {
     errorEl.textContent = 'Puoi registrare al massimo ' + fmtMoney(remaining) + ': è quello che manca al totale.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  /* Il database taglierebbe il resto senza dirlo */
+  if ($('#payment-notes').value.trim().length > 120) {
+    errorEl.textContent = 'La nota è troppo lunga: al massimo 120 caratteri.';
     errorEl.hidden = false;
     return;
   }
@@ -600,6 +613,8 @@ async function handlePaymentSubmit(event) {
     renderPaymentList(quote);
     $('#payment-amount').value = '';
     $('#payment-notes').value = '';
+    /* È salvato: chiudendo non c'è più niente da perdere */
+    modalOpenedWith.set('payment-modal', modalValues($('#payment-modal')));
   } catch (err) {
     console.error(err);
     if (paymentId !== payment.id) { toast(saveErrorText(err), 'error'); return; }

@@ -119,3 +119,6 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261225150000_numeri_preventivi.sql`](20261225150000_numeri_preventivi.sql) | Tabella `quote_counters`, funzione `next_quote_number()` e numeri unici per artigiano |
 | [`20261225160000_acquisti.sql`](20261225160000_acquisti.sql) | Tabelle `purchases` e `purchase_lines`, ricevute in `media`, funzioni `save_purchase()`, `delete_purchase()` e `save_movement()` |
 | [`20261225170000_soldi_cliente.sql`](20261225170000_soldi_cliente.sql) | `entries.client_id`: entrate e spese di un cliente, con o senza lavoro; `media.entry_id`: i loro allegati |
+| [`20261225180000_materiale_intervento.sql`](20261225180000_materiale_intervento.sql) | `material_movements.intervention_id`: materiale usato da un intervento |
+| [`20261225190000_pagamenti.sql`](20261225190000_pagamenti.sql) | Tabella `payments`, copia da `quotes.payments`, funzione `save_payment()`. Non rilanciarla da sola a mano: tornerebbero i pagamenti eliminati |
+| [`20261226100000_pagamenti_vecchi_chiusi.sql`](20261226100000_pagamenti_vecchi_chiusi.sql) | `quotes.payments` non si scrive più: la vecchia app riceve un errore invece di perdere un pagamento |

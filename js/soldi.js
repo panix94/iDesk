@@ -9,7 +9,7 @@
 'use strict';
 
 /* La registrazione nella finestra aperta */
-let entryForm = { kind: 'entrata', id: null };
+let entryForm = { kind: 'entrata', id: null, newId: '' };
 
 function entryPrefix(kind) { return kind === 'spesa' ? 'expense' : 'income'; }
 
@@ -28,7 +28,8 @@ function showEntryChoice(prefix) {
   const job = jobById($('#' + prefix + '-job').value);
   $('#' + prefix + '-about').textContent = client ? client.name + (job ? ' · ' + (job.title || 'Lavoro') : '')
     : (prefix === 'expense' ? 'Spesa dell’attività' : 'Senza cliente');
-  if (prefix === 'income') $('#income-payer-field').hidden = !!client;
+  /* Se ha pagato un altro (per esempio l'amministratore) il nome si vede e resta */
+  if (prefix === 'income') $('#income-payer-field').hidden = !!client && !$('#income-contact').value.trim();
 }
 
 /* Con un preventivo mandato il pagamento è lo stesso che si vede lì: si
@@ -37,8 +38,18 @@ function incomeGoesToQuote() {
   if (entryForm.id) return false;
   const quote = jobQuote($('#income-job').value);
   if (!quote || !['Accettato', 'Inviato'].includes(quote.status)) return false;
-  closeModal($('#income-modal'));
-  openPaymentModal(quote);
+  const go = () => {
+    const text = (name) => $('#income-' + name).value.trim();
+    const payer = text('contact');
+    const draft = { amount: text('amount'), date: text('date'), method: text('method'),
+      notes: [text('description'), payer ? 'Da ' + payer : '', text('notes')].filter(Boolean).join(' · ') };
+    closeModal($('#income-modal'));
+    openPaymentModal(quote, draft);
+  };
+  if (attachmentsOf('income-modal').files.length) {
+    askConfirm({ title: 'Lasciare gli allegati?', message: 'Questo lavoro ha un preventivo: il pagamento si registra lì, senza allegati. Importo e note restano, i file scelti no.', confirmLabel: 'Continua senza allegati', cancelLabel: 'Resta qui' })
+      .then((ok) => { if (ok) go(); });
+  } else go();
   return true;
 }
 
@@ -61,7 +72,7 @@ function openEntryModal(entry, presetKind, job) {
   const kind = known ? known.kind : (presetKind === 'spesa' ? 'spesa' : 'entrata');
   const prefix = entryPrefix(kind);
   const field = (name) => $('#' + prefix + '-' + name);
-  entryForm = { kind, id: entry ? entry.id : null };
+  entryForm = { kind, id: entry ? entry.id : null, newId: uid() };
   field('form').reset();
 
   const from = job || (known && jobById(known.job_id));
@@ -73,6 +84,8 @@ function openEntryModal(entry, presetKind, job) {
   field('description').value = known ? known.description : '';
   field('notes').value = known ? known.notes : '';
   field('contact').value = known ? known.contact_name : '';
+  /* Il nome del cliente è già nella prima card: «Da chi» serve se è un altro */
+  if (kind === 'entrata' && known && known.contact_name === (clientById(field('client').value) || {}).name) field('contact').value = '';
   if (kind === 'spesa') field('category').value = known ? known.category : '';
 
   field('modal-title').textContent = known ? (kind === 'spesa' ? 'Modifica spesa' : 'Modifica entrata')
@@ -114,12 +127,13 @@ async function handleEntrySubmit(event) {
   try {
     const saved = await Store.saveEntry({
       id: form.id,
+      newId: form.newId,
       kind: form.kind,
       amount,
       date: field('date').value || todayISO(),
       category: form.kind === 'spesa' ? field('category').value.trim() || 'Varie' : (existing && existing.category) || (client ? 'Pagamenti' : 'Varie'),
       description: field('description').value.trim(),
-      contact_name: form.kind === 'entrata' && client ? client.name : contact,
+      contact_name: contact || (form.kind === 'entrata' && client ? client.name : ''),
       method: field('method').value,
       client_id: client ? client.id : null,
       job_id: field('job').value || null,

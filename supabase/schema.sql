@@ -1194,3 +1194,24 @@ end;
 $$;
 revoke all on function public.save_payment(jsonb) from public, anon;
 grant execute on function public.save_payment(jsonb) to authenticated;
+
+-- La vecchia colonna quotes.payments è chiusa: una versione vecchia dell'app
+-- ancora aperta ci scriverebbe un pagamento che quella nuova non vede. Con
+-- l'errore l'artigiano sa che non è registrato.
+create or replace function public.quotes_payments_closed()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.payments = '[]'::jsonb then return new; end if;
+  elsif new.payments is not distinct from old.payments then
+    return new;
+  end if;
+  raise exception 'Questa versione di iDesk è vecchia: tocca Aggiorna, poi registra di nuovo il pagamento.' using errcode = 'ID426';
+end;
+$$;
+drop trigger if exists quotes_payments_closed on public.quotes;
+create trigger quotes_payments_closed before insert or update of payments on public.quotes
+  for each row execute function public.quotes_payments_closed();

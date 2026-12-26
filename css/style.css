@@ -168,6 +168,7 @@ svg { display: block; }
 
 .btn.small { min-height: 38px; padding: 7px 12px; font-size: .82rem; border-radius: var(--radius-sm); }
 .btn.small svg { width: 16px; height: 16px; }
+@media (max-width: 959px) { .btn, .btn.small { min-height: 44px; } }
 .btn-block { width: 100%; }
 
 .btn:disabled { opacity: .6; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
@@ -265,7 +266,7 @@ select {
 }
 input[type="file"] { font-size: .88rem; color: var(--muted); max-width: 100%; }
 input[type="file"]::file-selector-button {
-  min-height: 42px; margin-right: 12px; padding: 8px 14px; font: inherit; font-weight: 600; color: var(--ink);
+  min-height: 44px; margin-right: 12px; padding: 8px 14px; font: inherit; font-weight: 600; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer;
 }
 

@@ -15,23 +15,33 @@ const PURCHASE_TARGETS = { generale: 'Attività', magazzino: 'Magazzino', lavoro
    però era arrivato */
 let purchaseForm = { id: '', isNew: true, retry: false };
 
-STEP_FORMS['purchase-form'] = { check: (step) => (step === 2 ? purchaseLinesError(readPurchaseLines()) : '') };
+STEP_FORMS['purchase-form'] = { check: (step) => (step === 2 ? purchaseDecimalsError() || purchaseLinesError(readPurchaseLines()) : '') };
 
 function purchaseLineTotals(line) {
-  const net = round2(Number(line.quantity || 0) * Number(line.unit_cost || 0));
-  const vat = round2(net * Number(line.vat || 0) / 100);
-  return { net, vat, total: round2(net + vat) };
+  /* In centesimi interi, come il database: con i decimali 18,90 × 76,75
+     perderebbe un centesimo */
+  const net = Math.round(Math.round(Number(line.quantity || 0) * 100) * Math.round(Number(line.unit_cost || 0) * 100) / 100);
+  const vat = Math.round(net * Number(line.vat || 0) / 100);
+  return { net: net / 100, vat: vat / 100, total: (net + vat) / 100 };
 }
 
-function purchaseLineHtml(line) {
+/* Gli elenchi delle righe, uguali per tutte: si preparano una volta sola */
+function purchaseLists() {
+  const names = new Map(state.clients.map((c) => [c.id, c.name]));
+  return {
+    materials: state.materials.map((m) => [m.id, m.name + ' (' + (m.unit || 'pz') + ')']),
+    jobs: state.jobs.map((j) => [j.id, (j.title || 'Lavoro') + ' — ' + (names.get(j.client_id) || clientName(j.client_id))])
+  };
+}
+
+function purchaseLineHtml(line, lists) {
   const l = line || {};
   const options = (list, selected) => list.map(([value, text]) =>
     '<option value="' + esc(value) + '"' + (String(value) === String(selected) ? ' selected' : '') + '>' + esc(text) + '</option>').join('');
   const target = PURCHASE_TARGETS[l.destination] ? l.destination : 'generale';
   const vat = l.vat === undefined ? 22 : Number(l.vat);
   const vats = PURCHASE_VATS.includes(vat) ? PURCHASE_VATS : PURCHASE_VATS.concat(vat);
-  const materials = state.materials.map((m) => [m.id, m.name + ' (' + (m.unit || 'pz') + ')']);
-  const jobs = state.jobs.map((j) => [j.id, (j.title || 'Lavoro') + ' — ' + clientName(j.client_id)]);
+  const { materials, jobs } = lists;
   return '<div class="buy-row">' +
     '<div class="field"><label>Che cosa</label><input type="text" class="buy-desc" maxlength="500" placeholder="Es. Tubo rame 22 mm" value="' + esc(l.description || '') + '"></div>' +
     '<div class="line-fields">' +
@@ -80,6 +90,14 @@ function refreshPurchaseTotals() {
   $('#purchase-total').textContent = fmtMoney(round2(net + vat));
 }
 
+/* Un costo di 0,035 diventerebbe 0,04 senza dirlo: si contano i centesimi */
+function purchaseDecimalsError() {
+  const rows = $$('#purchase-lines .buy-row');
+  const wrong = rows.findIndex((row) => ['.buy-qty', '.buy-cost'].some((sel) => round2(numVal(row.querySelector(sel).value)) !== numVal(row.querySelector(sel).value)));
+  if (wrong < 0) return '';
+  return (rows.length > 1 ? 'Riga ' + (wrong + 1) + ': q' : 'Q') + 'uantità e costo possono avere al massimo due decimali. Per prezzi più piccoli conta le confezioni invece dei pezzi.';
+}
+
 /* Che cosa non va nelle righe, detto con il numero della riga */
 function purchaseLinesError(lines) {
   if (!lines.length) return 'Aggiungi almeno una riga.';
@@ -107,7 +125,8 @@ function openPurchaseModal(purchase) {
   $('#purchase-suppliers').innerHTML = [...new Set(state.purchases.map((p) => p.supplier).concat(state.materials.map((m) => m.supplier)).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'it')).map((name) => '<option value="' + esc(name) + '"></option>').join('');
   const lines = purchase ? purchaseLinesOf(purchase.id) : [];
-  $('#purchase-lines').innerHTML = (lines.length ? lines : [{}]).map(purchaseLineHtml).join('');
+  const lists = purchaseLists();
+  $('#purchase-lines').innerHTML = (lines.length ? lines : [{}]).map((line) => purchaseLineHtml(line, lists)).join('');
   $('#purchase-error').hidden = true;
   $('#purchase-submit').disabled = false;
   refreshPurchaseTotals();
@@ -132,7 +151,7 @@ async function handlePurchaseSubmit(event) {
   errorEl.hidden = true;
 
   const lines = readPurchaseLines();
-  const wrong = purchaseLinesError(lines);
+  const wrong = purchaseDecimalsError() || purchaseLinesError(lines);
   if (wrong) { showStep($('#purchase-form'), 2); say(wrong); return; }
 
   button.disabled = true;
@@ -216,7 +235,7 @@ function bindPurchases() {
   $('#purchase-form').addEventListener('input', refreshPurchaseTotals);
   $('#purchase-form').addEventListener('change', refreshPurchaseTotals);
   $('#purchase-add-line').addEventListener('click', () => {
-    $('#purchase-lines').insertAdjacentHTML('beforeend', purchaseLineHtml());
+    $('#purchase-lines').insertAdjacentHTML('beforeend', purchaseLineHtml(null, purchaseLists()));
     refreshPurchaseTotals();
     $('#purchase-lines .buy-row:last-child .buy-desc').focus();
   });

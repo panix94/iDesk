@@ -51,6 +51,8 @@ function startSteps(form, step, free) {
   modalOpenedWith.set(modal.id, modalValues(modal));
 }
 
+let stepShownAt = 0; // quando è cambiata l'ultima card
+
 function moveStep(form, by) {
   const rules = STEP_FORMS[form.id] || {};
   const errorEl = form.querySelector('.form-error');
@@ -65,11 +67,20 @@ function moveStep(form, by) {
   while (rules.skip && rules.skip(step)) step += by;
   if (rules.enter && rules.enter(step, by)) return;
   showStep(form, step);
+  stepShownAt = Date.now();
   /* Il cursore sul titolo: su un campo si aprirebbe subito la tastiera */
   form.querySelectorAll('.step')[step - 1].querySelector('h3').focus();
 }
 
 function bindSteps() {
+  /* Secondo tocco di un doppio tocco su Avanti: sotto il dito ora c'è Salva, o
+     l'Avanti della card dopo. detail è 0 da tastiera: lì non serve */
+  document.addEventListener('click', (event) => {
+    if (!event.detail || Date.now() - stepShownAt > 400) return;
+    if (!event.target.closest('.step-form [data-step-back], .step-form [data-step-next], .step-form [type="submit"]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-step-back], [data-step-next]');
     if (button) moveStep(button.closest('form'), button.hasAttribute('data-step-next') ? 1 : -1);

@@ -642,8 +642,19 @@ function manualEntriesTotal(kind) {
     .reduce((sum, e) => sum + e.amount, 0));
 }
 
+/* Come quotePayments: l'indice si rifà solo quando l'elenco cambia (PRE-4) */
+let purchaseLineIndex = { rows: null, byPurchase: new Map() };
+
 function purchaseLinesOf(purchaseId) {
-  return state.purchaseLines.filter((l) => l.purchase_id === purchaseId).sort((a, b) => a.position - b.position);
+  if (purchaseLineIndex.rows !== state.purchaseLines) {
+    const byPurchase = new Map();
+    state.purchaseLines.slice().sort((a, b) => a.position - b.position).forEach((l) => {
+      if (!byPurchase.has(l.purchase_id)) byPurchase.set(l.purchase_id, []);
+      byPurchase.get(l.purchase_id).push(l);
+    });
+    purchaseLineIndex = { rows: state.purchaseLines, byPurchase };
+  }
+  return purchaseLineIndex.byPurchase.get(purchaseId) || [];
 }
 
 /* I conti di tutti i lavori in una passata sola (PRE-4), per id del lavoro.

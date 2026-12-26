@@ -1251,6 +1251,7 @@ function fakeSupabaseBootstrap() {
           payload.forEach((raw) => {
             const row = Object.assign({}, raw);
             if (!row.id) row.id = nextId(db);
+            if (rows.some((r) => r.id === row.id)) refused = { code: '23505', message: 'duplicate key value violates unique constraint' };
             if (!row.user_id) row.user_id = user.id;
             if (!row.created_at) row.created_at = now;
             if (!row.updated_at && !NO_STAMP.includes(table)) row.updated_at = stamp(db);
@@ -5966,6 +5967,140 @@ async function run() {
   })()`);
   check('Registro Soldi: totali di ogni mese sui filtri scelti, 50 righe alla volta',
     !register.errore && Object.keys(register).length === 6 && Object.values(register).every((value) => value === true), JSON.stringify(register));
+
+  // Difetti trovati dalla revisione della Fase 4 (26 dicembre 2026)
+  const reviewed = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const q = (s) => document.querySelector(s);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const db = () => JSON.parse(localStorage.getItem(KEY)).tables;
+    const set = (sel, value) => { q(sel).value = value; q(sel).dispatchEvent(new Event('change', { bubbles: true })); };
+    const out = {};
+    const realError = console.error;
+    try {
+      const client = await Store.saveRow('clients', { name: 'Revisione Rossi', phones: [] });
+      const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Revisione 1' });
+      const plain = await Store.saveRow('jobs', { title: 'Senza preventivo', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      const priced = await Store.saveRow('jobs', { title: 'Con preventivo', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      const quote = await Store.saveRow('quotes', { client_id: client.id, job_id: priced.id, number: 'RV-1', date: '2026-12-01', status: 'Accettato',
+        lines: [{ description: 'V', qty: 1, price: 1000, vat: 0 }], subtotal: 1000, vat_total: 0, total: 1000 });
+
+      /* 1: modificando una nota il nome di chi ha pagato resta e si vede */
+      const paid = await Store.saveEntry({ kind: 'entrata', amount: 10, date: todayISO(), client_id: client.id, contact_name: 'Sig.ra Pozzi' });
+      openEntryModal(state.entries.find((e) => e.id === paid.id));
+      out.pagatoreVisibile = !q('#income-payer-field').hidden && q('#income-contact').value === 'Sig.ra Pozzi';
+      q('#income-notes').value = 'cambiata';
+      q('#income-form').requestSubmit();
+      await wait(150);
+      const kept = state.entries.find((e) => e.id === paid.id);
+      out.pagatoreResta = kept.contact_name === 'Sig.ra Pozzi' && kept.notes === 'cambiata';
+      const own = await Store.saveEntry({ kind: 'entrata', amount: 10, date: todayISO(), client_id: client.id, contact_name: client.name });
+      openEntryModal(state.entries.find((e) => e.id === own.id));
+      out.clienteNonRipetuto = q('#income-payer-field').hidden && !hasUnsaved(q('#income-modal'));
+      closeModal(q('#income-modal'));
+
+      /* 2: passando a un lavoro con preventivo quello che è scritto resta */
+      const income = async (file) => {
+        openEntryModal(null, 'entrata');
+        set('#income-client', client.id);
+        moveStep(q('#income-form'), 1);
+        set('#income-job', plain.id);
+        moveStep(q('#income-form'), 1);
+        q('#income-amount').value = '300';
+        q('#income-method').value = 'Contanti';
+        q('#income-notes').value = 'acconto';
+        if (file) attachmentsOf('income-modal').files.push(new File(['x'], 'x.pdf', { type: 'application/pdf' }));
+        moveStep(q('#income-form'), -1);
+        set('#income-job', priced.id);
+        moveStep(q('#income-form'), 1);
+        await wait(20);
+      };
+      await income(false);
+      out.bozzaResta = !q('#payment-modal').hidden && q('#payment-amount').value === '300' && q('#payment-method').value === 'Contanti' &&
+        q('#payment-notes').value === 'acconto' && hasUnsaved(q('#payment-modal'));
+      q('#payment-notes').value = 'n'.repeat(121);
+      q('#payment-form').requestSubmit();
+      out.notaLunga = q('#payment-error').textContent.includes('120 caratteri') && quotePaidTotal(quote) === 0;
+      q('#payment-notes').value = 'acconto';
+      /* 3: dopo il salvataggio chiudere non chiede niente */
+      q('#payment-form').requestSubmit();
+      await wait(150);
+      out.pagatoSenzaDomanda = quotePaidTotal(quote) === 300 && q('#payment-method').value === 'Contanti' && !hasUnsaved(q('#payment-modal'));
+      closeModal(q('#payment-modal'));
+      await income(true);
+      out.allegatiChiede = !q('#confirm-modal').hidden && !q('#income-modal').hidden;
+      q('#confirm-cancel').click();
+      await wait(20);
+      out.allegatiResta = !q('#income-modal').hidden && q('#payment-modal').hidden && attachmentsOf('income-modal').files.length === 1 && q('#income-amount').value === '300';
+      closeModal(q('#income-modal'));
+
+      /* 4: risposta persa, si corregge e si riprova: una sola, con gli ultimi dati */
+      console.error = () => {};
+      openEntryModal(null, 'spesa');
+      showStep(q('#expense-form'), 3);
+      q('#expense-amount').value = '50';
+      q('#expense-description').value = 'Risposta persa';
+      window.__fakeFail = { table: 'entries', op: 'insert', after: true };
+      q('#expense-form').requestSubmit();
+      await wait(150);
+      window.__fakeFail = null;
+      out.persaAperta = !q('#expense-modal').hidden && !q('#expense-error').hidden;
+      q('#expense-amount').value = '55';
+      q('#expense-form').requestSubmit();
+      await wait(200);
+      console.error = realError;
+      const twice = (list) => list.filter((e) => e.description === 'Risposta persa');
+      out.unaSola = q('#expense-modal').hidden && twice(db().entries).length === 1 && twice(state.entries).length === 1 && Number(twice(db().entries)[0].amount) === 55;
+
+      /* 5: il secondo tocco di un doppio tocco non salva; quello dopo sì */
+      const tap = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      const count = state.purchases.length;
+      await wait(450);
+      openPurchaseModal(null);
+      showStep(q('#purchase-form'), 2);
+      q('.buy-desc').value = 'Viti';
+      q('.buy-qty').value = '1000';
+      q('.buy-cost').value = '0.035';
+      /* 6: tre decimali si rifiutano, non si arrotondano di nascosto */
+      tap(q('#purchase-form [data-step-next]'));
+      out.decimali = formStep(q('#purchase-form')) === 2 && q('#purchase-error').textContent.includes('due decimali');
+      q('.buy-cost').value = '0.29';
+      tap(q('#purchase-form [data-step-next]'));
+      tap(q('#purchase-submit'));
+      await wait(150);
+      out.doppioTocco = formStep(q('#purchase-form')) === 3 && !q('#purchase-modal').hidden && state.purchases.length === count;
+      await wait(350);
+      tap(q('#purchase-submit'));
+      await wait(200);
+      out.poiSalva = q('#purchase-modal').hidden && state.purchases.length === count + 1;
+
+      out.centesimo = purchaseLineTotals({ quantity: 18.9, unit_cost: 76.75, vat: 0 }).total === 1450.58;
+
+      /* 7: molti acquisti, le righe si cercano con l'indice */
+      const purchases = state.purchases;
+      const lines = state.purchaseLines;
+      state.purchases = Array.from({ length: 2000 }, (_, i) => ({ id: 'p' + i, total: 1, date: '2026-01-01', supplier: '', doc_number: '', notes: '', method: 'Carta' }));
+      state.purchaseLines = Array.from({ length: 6000 }, (_, i) => ({ id: 'l' + i, purchase_id: 'p' + (i % 2000), position: 3 - Math.floor(i / 2000), description: 'r', job_id: null }));
+      const start = performance.now();
+      buildMoneyRows();
+      const time = performance.now() - start;
+      out.indice = purchaseLinesOf('p7').map((l) => l.position).join() === '1,2,3' && time < 150 || time;
+      state.purchases = purchases;
+      state.purchaseLines = lines;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    console.error = realError;
+    window.__fakeFail = null;
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Revisione Fase 4: pagatore, bozza, risposta persa, doppio tocco, decimali e tanti acquisti',
+    !reviewed.errore && Object.keys(reviewed).length === 15 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
 
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
