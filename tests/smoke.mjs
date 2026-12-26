@@ -5889,7 +5889,17 @@ async function run() {
       out.senzaAccettato = get().margin === null && get().quoted === 0 && get().received === 100;
       openJobModal(jobById(job.id));
       out.senzaMargine = !text(q('#job-modal .view-body')).includes('Margine') && text(q('#job-modal .view-body')).includes('IncassatoCon IVA100,00 €');
+      /* Senza preventivo accettato: quanto resta di quello incassato */
+      const spesa = await Store.saveRow('entries', { kind: 'spesa', amount: 40.1, date: todayISO(), category: 'Varie', method: 'Carta', job_id: job.id, client_id: client.id });
+      openJobModal(jobById(job.id));
+      state.jobSearch = 'conti prova';
+      state.jobFilter = 'all';
+      renderJobs();
+      out.restano = get().left === 59.9 && text(q('#job-modal .view-body')).includes('Ti restanoIncassato meno speso59,90 €') &&
+        text(q('#jobs-list')).includes('Incassato 100,00 € · Ti restano 59,90 €');
+      await Store.deleteEntry(spesa.id);
       const good = await quote('CT-2', 'Accettato', 1000);
+      out.restanoSoloSenza = get().left === null && allJobAccounts().get(other.id).left === null;
       await Store.insertRecords('payments', [{ quote_id: good.id, date: '2026-12-02', amount: 300.1 }]);
       const line = (job_id, unit_cost, quantity) => ({ description: 'x', destination: 'lavoro', quantity, unit_cost, vat: 22, material_id: null, job_id });
       await Store.savePurchase({ id: uid(), isNew: true, supplier: 'Conti', date: todayISO(), method: 'Carta', doc_number: '', notes: '',
@@ -5923,7 +5933,7 @@ async function run() {
     return out;
   })()`);
   check('Conti del lavoro: preventivato, speso, incassato e margine senza IVA, in scheda e in elenco',
-    !accounts.errore && Object.keys(accounts).length === 6 && Object.values(accounts).every((value) => value === true), JSON.stringify(accounts));
+    !accounts.errore && Object.keys(accounts).length === 8 && Object.values(accounts).every((value) => value === true), JSON.stringify(accounts));
 
   // Passo 4.7: registro Soldi con i totali di ogni mese, 50 righe alla volta
   const register = await evaluate(`(async () => {

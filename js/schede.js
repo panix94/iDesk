@@ -129,6 +129,7 @@ function jobMoneyRows(job) {
     (a.spent || a.quote ? viewRow('Speso', spent.charAt(0).toUpperCase() + spent.slice(1), fmtMoney(a.spent)) : '') +
     (a.quote ? viewRow('Margine', 'Preventivato meno speso', fmtMoney(a.margin)) : '') +
     (a.received || a.quote ? viewRow('Incassato', !a.paid ? '' : a.income ? 'Dai preventivi ' + fmtMoney(a.paid) + ' con IVA, altro ' + fmtMoney(a.income) : 'Con IVA', fmtMoney(a.received)) : '') +
+    (a.left !== null ? viewRow('Ti restano', 'Incassato meno speso', fmtMoney(a.left)) : '') +
     (quotePaidElsewhere(a.quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(a.quote))) : '') +
     (a.quote ? viewRow('Ancora da incassare', 'su ' + fmtMoney(a.quote.total), fmtMoney(quoteDue(a.quote))) : '');
 }

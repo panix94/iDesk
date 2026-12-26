@@ -684,6 +684,8 @@ function allJobAccounts() {
     a.received = round2(a.paid + a.income);
     /* Senza un preventivo accettato non c'è un prezzo da cui partire */
     a.margin = a.quote ? round2(a.quoted - a.spent) : null;
+    /* Allora si dice quanto resta di quello incassato (richiesta del 26 dicembre 2026) */
+    a.left = !a.quote && a.received ? round2(a.received - a.spent) : null;
   });
   return accounts;
 }

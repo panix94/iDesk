@@ -1208,7 +1208,8 @@ function renderJobs() {
       account.quote ? 'Preventivato ' + fmtMoney(account.quoted) + ' senza IVA' : '',
       account.spent ? 'Speso ' + fmtMoney(account.spent) : '',
       account.received ? 'Incassato ' + fmtMoney(account.received) : '',
-      account.quote ? 'Margine ' + fmtMoney(account.margin) : ''
+      account.quote ? 'Margine ' + fmtMoney(account.margin) : '',
+      account.left !== null ? 'Ti restano ' + fmtMoney(account.left) : ''
     ].filter(Boolean).join(' · ');
     const allIntervs = interventionsForJob(j.id);
     const doneIntervs = allIntervs.filter((i) => i.status === 'Completato').length;
