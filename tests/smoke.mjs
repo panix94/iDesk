@@ -4109,6 +4109,10 @@ async function run() {
     const inMeta = async () => (await auth.getUser()).data.user.user_metadata.business_profile;
     const logo = state.profile.logo;
     const other = 'data:image/png;base64,QUJD';
+    /* I guasti simulati qui sotto si annotano: devono essere solo quei due */
+    const realError = console.error;
+    const noted = [];
+    console.error = (err) => { noted.push(String(err && err.message)); };
     const name = state.profile.name;
     try {
       out.fuori = logo.startsWith('data:image/') && (await inMeta()).logo === '' && await Store.loadLogo() === logo;
@@ -4201,8 +4205,10 @@ async function run() {
       Store.loadLogo = load;
       await enterCloud();
       out.torna = state.profile.logo === logo;
+      out.soloIGuasti = noted.join() === 'Failed to fetch,Failed to fetch';
     } catch (err) { out.errore = String(err && err.stack || err); }
     window.__fakeFail = null;
+    console.error = realError;
     showView('settings');
     return out;
   })()`);
