@@ -283,6 +283,16 @@ segnalata, per non toccare nulla di vero. I dati vengono da
 foto disegnate), con date relative a oggi. Backup JSON, importazione e CSV
 (clienti, preventivi, lavori) riportano il segno di esempio.
 
+### Misure (`measures`)
+
+Migrazione `20261226140000_misure.sql`, non ancora applicata.
+
+- `apartment_id` (obbligatorio, fisso, `on delete cascade`), `name`, `notes` e
+  `lines`: elenco di `{ label, w, h, d }`, larghezza, altezza e profondità in
+  centimetri con un decimale; 0 vuol dire non misurata.
+- Non c'è un collegamento al lavoro: il lavoro mostra le misure del suo appartamento.
+- `media.measure_id` collega le foto; l'app le elimina con la misura.
+
 ## 5b. Archivio privato (`media` e bucket `idesk-files`)
 
 Foto e documenti stanno nell'archivio file di Supabase, in un bucket **non
@@ -304,7 +314,7 @@ Eliminando un lavoro la riga resta senza collegamento: l'app deve togliere
 prima i file, poi le righe. Vale anche per l'eliminazione dell'account: il
 database toglie le righe, **non** i file (da fare nel passo 0.7b).
 `purchase_id` collega la ricevuta al suo acquisto (passo 4.1), `entry_id`
-l'allegato alla sua entrata o spesa.
+l'allegato alla sua entrata o spesa, `measure_id` la foto alla sua misura.
 
 ## 6. Indici
 
