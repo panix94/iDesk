@@ -57,6 +57,7 @@
 .photo-progress p { flex: 1 0 100%; margin: 0; }
 .photo-progress progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .photo-progress.failed p { color: var(--red); }
+.photo-progress.failed .photo-why { color: var(--ink-soft); font-weight: 400; overflow-wrap: anywhere; }
 .photo-progress .btn { min-height: 48px; }
 
 /* Foto a schermo intero, sempre su fondo scuro */

@@ -165,6 +165,7 @@ async function runPhotoQueue() {
       } catch (err) {
         console.error(err);
         item.failed = true;
+        item.why = photoErrorText(err);
       }
     }
   } finally {
@@ -178,6 +179,15 @@ async function runPhotoQueue() {
   }
 }
 
+/* Perché l'archivio non ha preso la foto: senza il motivo «Riprova» non aiuta */
+function photoErrorText(err) {
+  const text = String((err && err.message) || err || '').trim();
+  const code = String((err && (err.statusCode || err.status || err.code)) || '');
+  if (/fetch|network|timeout/i.test(text)) return 'la rete è caduta o è troppo lenta.';
+  if (code === '401' || /jwt|token/i.test(text)) return 'l’accesso è scaduto: esci, rientra e riprova.';
+  return 'l’archivio ha risposto «' + (text.slice(0, 160) || 'errore senza spiegazione') + '»' + (code ? ' (codice ' + code + ')' : '') + '.';
+}
+
 function photoProgressHtml(jobId) {
   const mine = photoQueue.filter((p) => p.jobId === jobId);
   if (!mine.length) return '';
@@ -188,6 +198,7 @@ function photoProgressHtml(jobId) {
       (known ? '<progress max="' + photoBatch.total + '" value="' + photoBatch.done + '"></progress>' : '') + '</div>';
   }
   return '<div class="photo-progress failed" role="alert"><p>' + (mine.length === 1 ? 'Una foto non è stata caricata.' : mine.length + ' foto non sono state caricate.') + '</p>' +
+    (mine[0].why ? '<p class="photo-why">Motivo: ' + esc(mine[0].why) + '</p>' : '') +
     '<button type="button" class="btn primary" data-action="photo-retry">Riprova</button>' +
     '<button type="button" class="btn ghost" data-action="photo-drop">Lascia perdere</button></div>';
 }

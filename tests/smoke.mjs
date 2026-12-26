@@ -817,6 +817,34 @@ async function cloudPart() {
       return out;
     })()`);
     check("Parte cloud: foto caricata, mostrata, scaricata ed eliminata dall'app", Object.values(appFiles).every(Boolean), JSON.stringify(appFiles));
+
+    // Foto dentro un lavoro e un intervento, dal pulsante della scheda (segnalazione del 26 dicembre 2026)
+    const jobPhoto = await evaluate(`(async () => {
+      const out = {};
+      try {
+        const client = await Store.saveRow('clients', { name: 'Foto Cloud', phones: [] });
+        const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Foto 1' });
+        const job = await Store.saveRow('jobs', { title: 'Foto cloud', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+        const visit = await Store.saveRow('interventions', { job_id: job.id, title: 'Visita', date: todayISO() });
+        openJobModal(jobById(job.id));
+        const c = document.createElement('canvas');
+        c.width = 3000; c.height = 2000;
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+        const pick = new DataTransfer();
+        pick.items.add(new File([blob], 'IMG 01.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+        const input = document.querySelector('#job-photo-file');
+        input.files = pick.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        for (let i = 0; i < 100 && (photoQueueRunning || !jobPhotos(job.id).length) && !photoQueue.some((p) => p.failed); i += 1) await new Promise((r) => setTimeout(r, 200));
+        out.motivo = photoQueue.map((p) => p.why).join() || true;
+        const row = jobPhotos(job.id)[0];
+        out.salvata = !!row && row.intervention_id === visit.id && row.width === 1600;
+        out.pulito = await Store.deleteAllFiles() === 2;
+        closeModal(document.querySelector('#job-modal'));
+      } catch (err) { out.errore = String(err && err.message || err); }
+      return out;
+    })()`);
+    check('Parte cloud: foto aggiunta dalla scheda del lavoro', !jobPhoto.errore && jobPhoto.motivo === true && jobPhoto.salvata && jobPhoto.pulito, JSON.stringify(jobPhoto));
   } catch (err) {
     check('Parte cloud: esecuzione senza errori', false, redact(err && err.message ? err.message : String(err)));
   } finally {
@@ -7361,7 +7389,7 @@ async function run() {
     window.dispatchEvent(stop);
     out.warned = stop.defaultPrevented;
     openJobModal(job);
-    out.failed = q('#job-gallery .photo-progress.failed').textContent.includes('Una foto non è stata caricata');
+    out.failed = q('#job-gallery .photo-progress.failed').textContent.includes('Una foto non è stata caricata') && /Motivo: \\S/.test(q('#job-gallery .photo-progress.failed').textContent);
     await handleAction('photo-retry', '');
     out.retry = tiles().length === 3 && photoQueue.length === 0 && !q('#job-gallery .photo-progress');
     /* Ordine dello scatto, intervento di oggi collegato da solo */
