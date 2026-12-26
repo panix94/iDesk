@@ -7123,6 +7123,36 @@ async function run() {
     JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyUnblocked, quoteOnlyCleaned })
   );
 
+  // Richiesta del 26 dicembre 2026: sui documenti niente iDesk né indirizzo del sito
+  const plain = await evaluate(`(async () => {
+    const out = {};
+    const print = window.print;
+    const title = document.title;
+    const area = document.querySelector('#print-area');
+    let name = '';
+    window.print = () => { name = document.title; };
+    const clean = () => !/idesk|https?:|github|www[.]/i.test(area.innerHTML.replace(/ src="[^"]*"/g, '')) && !/idesk/i.test(name);
+    const done = () => { window.dispatchEvent(new Event('afterprint')); return document.title === title; };
+    try {
+      const quote = state.quotes[0];
+      printQuote(quote.id);
+      await new Promise((r) => setTimeout(r, 200));
+      out.preventivo = clean() && name.startsWith('Preventivo ' + quote.number) && done();
+      for (const costs of [false, true]) {
+        name = '';
+        await printJob(state.jobs[0].id, costs);
+        out['rapporto' + costs] = clean() && name === 'Rapporto ' + state.jobs[0].title && done();
+      }
+      out.margini = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (err) { return []; } })
+        .flatMap((r) => (r.media && r.media.mediaText === 'print' ? [...r.cssRules] : [])).some((r) => /^@page/.test(r.cssText) && /margin: 0/.test(r.cssText));
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.print = print;
+    area.innerHTML = '';
+    return out;
+  })()`);
+  check('Stampe: niente iDesk e niente indirizzo del sito in preventivi e rapporti',
+    Object.keys(plain).length === 4 && Object.values(plain).every((v) => v === true), JSON.stringify(plain));
+
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
     window.print = () => {};

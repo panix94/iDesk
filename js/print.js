@@ -12,6 +12,25 @@
    STAMPA DEL PREVENTIVO (stampa o salva in PDF)
    ============================================================ */
 
+/* Sui documenti niente iDesk né indirizzo del sito (richiesta del 26 dicembre 2026).
+   Data, titolo e indirizzo li scrive il browser nei margini del foglio: i margini
+   sono a zero e lo spazio lo danno le righe vuote in testa e in coda, che si
+   ripetono a ogni pagina. */
+function fillPrint(html) {
+  $('#print-area').innerHTML = '<table class="print-sheet"><thead><tr><td></td></tr></thead>' +
+    '<tbody><tr><td><div class="print-doc">' + html + '</div></td></tr></tbody>' +
+    '<tfoot><tr><td></td></tr></tfoot></table>';
+}
+
+/* Il titolo della pagina diventa il nome proposto per il PDF */
+const APP_TITLE = document.title;
+window.addEventListener('afterprint', () => { document.title = APP_TITLE; });
+
+function printNow(name) {
+  document.title = name;
+  window.print();
+}
+
 /* Intestazione comune: la tua attività a sinistra, il documento a destra */
 function printHeadHtml(title, meta) {
   const profile = state.profile || emptyBusinessProfile();
@@ -34,7 +53,6 @@ function printHeadHtml(title, meta) {
         logoHtml +
         '<div class="print-business">' + esc(business) + '</div>' +
         contactsHtml +
-        '<div class="print-meta">Documento generato con iDesk</div>' +
       '</div>' +
       '<div class="print-title">' +
         '<h1>' + esc(title) + '</h1>' +
@@ -86,8 +104,7 @@ function printQuote(id) {
     : '<strong>Cliente eliminato</strong>' +
       (apartmentBlock ? '\n' + esc(apartmentBlock) : '');
 
-  $('#print-area').innerHTML =
-    '<div class="print-doc">' +
+  fillPrint(
       printHeadHtml('Preventivo', ['N. ' + (quote.number || '—'), fmtDate(quote.date)]) +
       '<div class="print-parties">' +
         '<div class="print-block"><h4>Cliente</h4><p>' + clientBlock + '</p></div>' +
@@ -104,14 +121,13 @@ function printQuote(id) {
         '<div class="row"><span>IVA</span><span>' + esc(fmtMoney(quote.vat_total)) + '</span></div>' +
         '<div class="row grand"><span>Totale</span><span>' + esc(fmtMoney(quote.total)) + '</span></div>' +
       '</div>' +
-      (quote.notes ? '<div class="print-notes"><strong>Note:</strong>\n' + esc(quote.notes) + '</div>' : '') +
-      '<div class="print-foot">Preventivo generato con iDesk · ' + esc(new Date().toLocaleDateString('it-IT')) + '</div>' +
-    '</div>';
+      (quote.notes ? '<div class="print-notes"><strong>Note:</strong>\n' + esc(quote.notes) + '</div>' : '')
+  );
 
   try { localStorage.setItem(LS.printed, '1'); } catch (e) { /* niente */ }
   renderOnboarding();
 
   reportTurn += 1; // un rapporto che aspetta le foto non stampa sopra questo
-  setTimeout(() => window.print(), 80);
+  setTimeout(() => printNow(['Preventivo', quote.number, client && client.name].filter(Boolean).join(' ')), 80);
 }
 
