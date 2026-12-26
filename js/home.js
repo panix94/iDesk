@@ -92,10 +92,10 @@ let phasesShown = '';
 
 function refreshPhases() {
   if (document.hidden || document.querySelector('.modal-backdrop:not([hidden]), .dragging')) return;
-  const phases = todayISO() + state.interventions.map((i) => i.id + interventionPhase(i)).join();
+  const phases = todayISO() + state.interventions.map((i) => i.id + interventionPhase(i)).join() + dueNotes().map((n) => n.id).join();
   if (phases === phasesShown) return;
   phasesShown = phases;
-  if (['dashboard', 'calendar', 'jobs'].includes(state.view)) renderCurrentView();
+  if (['dashboard', 'calendar', 'jobs', 'notes'].includes(state.view)) renderCurrentView();
   else state.dataMutatedAt = Date.now();
 }
 
@@ -274,6 +274,7 @@ function renderDashboard() {
   const helloSub = $('#hello-sub');
   if (helloSub) helloSub.textContent = todaySummary(todayList.filter((i) => interventionPhase(i) !== 'Da confermare').length, stale.length, late.length, unplanned.length);
 
+  renderTodayNotes();
   renderTodayMoney();
   renderTodayJobs();
   renderOnboarding();

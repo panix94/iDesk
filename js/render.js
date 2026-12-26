@@ -20,6 +20,7 @@ const VIEW_TITLES = {
   jobs: 'Lavori',
   money: 'Soldi',
   warehouse: 'Magazzino',
+  notes: 'Note',
   calendar: 'Agenda',
   settings: 'Impostazioni'
 };
@@ -80,6 +81,7 @@ function drawView(name) {
   if (name === 'jobs') renderJobs();
   if (name === 'money') renderMoney();
   if (name === 'warehouse') renderMaterials();
+  if (name === 'notes') renderNotes();
   if (name === 'calendar') renderCalendar();
   if (name === 'settings') { renderPriceItems(); renderSettingsInfo(); }
 }
@@ -148,6 +150,7 @@ function renderAll() {
   renderJobs();
   renderMoney();
   renderMaterials();
+  renderNotes();
   renderCalendar();
   renderPriceItems();
   renderSettingsInfo();
@@ -744,6 +747,7 @@ const LONG_LISTS = {
   jobs: { draw: () => renderJobs(), row: '#jobs-list .job-card' },
   unplanned: { draw: () => renderDashboard(), row: '#today-unplanned .other-row' },
   materials: { draw: () => renderMaterials(), row: '#materials-list .payment-row' },
+  notes: { draw: () => renderNotes(), row: '#notes-list .note-card' },
   prices: { draw: () => renderPriceItems(), row: '#price-items-list .payment-row' },
   reminders: { draw: () => renderQuoteReminders(), row: '#quote-reminders .reminder-row' }
 };

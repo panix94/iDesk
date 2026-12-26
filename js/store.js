@@ -25,7 +25,8 @@ const TABLE_STATE = {
   payments: { key: 'payments', order: 'date', asc: true },
   purchases: { key: 'purchases', order: 'date', asc: false },
   purchase_lines: { key: 'purchaseLines', order: 'created_at', asc: true },
-  measures: { key: 'measures', order: 'created_at', asc: true }
+  measures: { key: 'measures', order: 'created_at', asc: true },
+  notes: { key: 'notes', order: 'created_at', asc: false }
 };
 
 /* Cosa fa il database quando si elimina una riga (supabase/schema.sql):
@@ -239,6 +240,13 @@ const ROW_BUILDERS = {
     const payload = normalizePriceItem(item);
     if (!payload.description) throw new Error('Scrivi la descrizione della voce di listino.');
     return payload;
+  },
+
+  notes(note) {
+    const body = String(note.body || '').trim().slice(0, 4000);
+    if (!body) throw new Error('Scrivi la nota.');
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(note.remind_date || '') ? note.remind_date : null;
+    return { body, remind_date: day, remind_time: day && /^([01]\d|2[0-3]):[0-5]\d$/.test(note.remind_time || '') ? note.remind_time : '', done: note.done === true };
   },
 
   measures(measure) {
@@ -520,6 +528,10 @@ const Store = {
   async saveEntry(entry) { return this.saveNewOnce('entries', entry); },
 
   async saveMeasure(measure) { return this.saveNewOnce('measures', measure); },
+
+  async saveNote(note) { return this.saveNewOnce('notes', note); },
+
+  async deleteNote(id) { await this.deleteRow('notes', id); },
 
   async deleteMeasure(id) { await this.deleteRow('measures', id); },
 

@@ -907,7 +907,7 @@ let fakeSupabaseScriptId = null;
 function fakeSupabaseBootstrap() {
   'use strict';
   const KEY = 'idesk_fake_supabase_v1';
-  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments', 'business_logos', 'measures'];
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments', 'business_logos', 'measures', 'notes'];
 
   const emptyDb = () => {
     const tables = {};
@@ -3482,10 +3482,10 @@ async function run() {
     window.__fakeFail = null;
     return { calls, refused, tries };
   })()`);
-  /* Una richiesta per tabella: con media, acquisti (2), pagamenti e misure ora sono 14.
+  /* Una richiesta per tabella: con media, acquisti (2), pagamenti, misure e note ora sono 15.
      Il nome del controllo non cambia (lo vieta tests/regole.mjs) */
   check('Nessun codice di ripiego: caricamento in 9 richieste, un solo tentativo per salvataggio',
-    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 14 && noFallback.refused && noFallback.tries === 1,
+    !/Unavailable\b|isMissing\w*Error/.test(appSources) && noFallback.calls === 15 && noFallback.refused && noFallback.tries === 1,
     JSON.stringify(noFallback));
 
   const loadFailure = await evaluate(`(async () => {
@@ -4058,8 +4058,8 @@ async function run() {
   check('IVA predefinita salvata', profile.defaultVat === 10, String(profile.defaultVat));
   check('Profilo salvato nel dispositivo', profile.stored);
   check('Pulsanti di esportazione presenti (4)', profile.exports === 4, String(profile.exports));
-  /* Con le misure sono 9; il nome del controllo resta */
-  check('Altri 8 archivi da scaricare per Excel', profile.tables === 9, String(profile.tables));
+  /* Con misure e note sono 10; il nome del controllo resta */
+  check('Altri 8 archivi da scaricare per Excel', profile.tables === 10, String(profile.tables));
 
   // Nuovo preventivo: IVA predefinita e prefisso numero
   await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
@@ -7401,7 +7401,7 @@ async function run() {
   await sleep(150);
   const quickClosed = await evaluate(`document.querySelector('#quick-menu').hidden`);
   const quickNames = await evaluate(`[...document.querySelectorAll('#quick-menu .qa-item')].map((b) => b.textContent.trim()).join(', ')`);
-  check('Tasto +: voci brevi, senza «Nuovo» ripetuto', quickNames === 'Preventivo, Lavoro, Intervento, Cliente, Entrata, Spesa, Acquisto, Materiale', quickNames);
+  check('Tasto +: voci brevi, senza «Nuovo» ripetuto', quickNames === 'Preventivo, Lavoro, Intervento, Cliente, Entrata, Spesa, Acquisto, Materiale, Nota', quickNames);
   await evaluate(`document.querySelector('#quick-open').click()`);
   await sleep(150);
   await evaluate(`document.querySelector('#quick-menu [data-action="new-entry"][data-id="spesa"]').click()`);
@@ -8132,6 +8132,103 @@ async function run() {
     galleryOk('picked', 'cancelled', 'again', 'shared', 'download'), galleryBad);
   check('Galleria: foto dei vecchi backup recuperate, lavoro eliminato con le sue foto',
     galleryOk('oldBackup', 'jobGone', 'clean'), galleryBad);
+
+  // Note con avviso (richiesta del 26 dicembre 2026): alla data e ora compaiono in Oggi
+  const noted = await evaluate(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await wait(50); return !!test(); };
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const view = state.view;
+    const realNow = nowMoment;
+    const realConfirm = askConfirm;
+    const consoleError = console.error;
+    console.error = () => {};
+    const day = shiftCalendarDate(todayISO(), 'day', 1);
+    try {
+      out.menu = !!q('.side-nav [data-nav="notes"]') && !!q('#more-sheet-items [data-nav="notes"]') && !!q('#quick-menu [data-action="new-note"]');
+      showView('notes');
+      out.vuota = q('#notes-list').textContent.includes('Nessuna nota ancora');
+      q('#view-notes [data-action="new-note"]').click();
+      await wait(50);
+      const form = q('#note-form');
+      const next = () => form.querySelector('[data-step-next]').click();
+      out.tappe = [...form.querySelectorAll('.step-path button')].map((b) => b.textContent).join() === 'Nota,Avviso';
+      next();
+      out.obbligatoria = formStep(form) === 1 && !q('#note-error').hidden;
+      q('#note-body').value = 'Chiamare <b>marmista</b>\\nper il top';
+      next();
+      q('#note-time').value = '09:30';
+      form.requestSubmit();
+      out.senzaGiorno = q('#note-error').textContent.includes('anche il giorno') && !state.notes.length;
+      q('#note-date').value = day;
+      window.__fakeFail = { op: 'insert', table: 'notes', after: true };
+      form.requestSubmit();
+      await until(() => !q('#note-error').hidden && !q('#note-submit').disabled);
+      out.persa = !q('#note-modal').hidden && !state.notes.length;
+      window.__fakeFail = null;
+      form.requestSubmit();
+      out.salvata = await until(() => q('#note-modal').hidden) && state.notes.length === 1;
+      const note = state.notes[0];
+      out.dati = note.remind_date === day && note.remind_time === '09:30' && note.done === false;
+      out.elenco = q('#notes-list').textContent.includes('Chiamare <b>marmista</b>') && !q('#notes-list b');
+      /* Un minuto prima non c'è, all'ora giusta arriva da sola */
+      showView('dashboard');
+      nowMoment = () => day + ' 09:29';
+      refreshPhases();
+      out.prima = q('#today-notes').hidden;
+      nowMoment = () => day + ' 09:30';
+      refreshPhases();
+      out.arriva = !q('#today-notes').hidden && q('#today-notes').textContent.includes('marmista');
+      q('#today-notes [data-action="done-note"]').click();
+      out.fatta = await until(() => q('#today-notes').hidden) && state.notes[0].done === true;
+      /* Con un avviso nuovo torna da fare */
+      openNoteModal(state.notes[0]);
+      q('#note-time').value = '09:10';
+      form.requestSubmit();
+      await until(() => q('#note-modal').hidden);
+      out.riparte = state.notes[0].done === false && !q('#today-notes').hidden;
+      const backup = buildBackupJson(emptyBusinessProfile(), { ...state, media: [] });
+      const counts = await importBackupData({ notes: backup.notes });
+      const copy = state.notes.find((n) => n.id !== note.id);
+      out.backup = counts.notes === 1 && copy.body === note.body && copy.remind_date === day && copy.remind_time === '09:10';
+      let asked = 0;
+      askConfirm = async () => { asked += 1; return asked > 1; };
+      await handleAction('delete-note', copy.id);
+      out.annulla = state.notes.length === 2;
+      await handleAction('delete-note', copy.id);
+      await handleAction('delete-note', note.id);
+      out.elimina = asked === 3 && !state.notes.length && q('#today-notes').hidden;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    nowMoment = realNow;
+    askConfirm = realConfirm;
+    console.error = consoleError;
+    window.__fakeFail = null;
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    showView(view, true);
+    return out;
+  })()`);
+  check('Note: menu, avviso che compare in Oggi all’ora giusta, fatto, backup ed eliminazione',
+    !noted.errore && Object.keys(noted).length === 16 && Object.values(noted).every((value) => value === true), JSON.stringify(noted));
+
+  // Elenchi a card (richiesta del 26 dicembre 2026): ogni riga ha il suo bordo e uno spazio dopo
+  const rowCards = await evaluate(`(() => {
+    const box = document.createElement('div');
+    document.querySelector('.main').append(box);
+    const names = ['quote-card', 'job-card', 'c-item', 'note-card', 'mini-row', 'other-row', 'reminder-row', 'search-hit', 'view-row', 'apt-row', 'payment-row'];
+    const bad = names.filter((name) => {
+      box.innerHTML = ('<div class="' + name + '">riga</div>').repeat(2);
+      return [...box.children].some((row) => {
+        const s = getComputedStyle(row);
+        return ['Top', 'Right', 'Bottom', 'Left'].some((side) => s['border' + side + 'Width'] !== '1px') || parseFloat(s.marginBottom) < 8;
+      });
+    });
+    box.remove();
+    return bad;
+  })()`);
+  check('Elenchi: ogni riga è una card, con bordo e spazio', rowCards.length === 0, rowCards.join());
 
   // Misure (richiesta del 26 dicembre 2026): stanno nell'appartamento e si vedono dal lavoro
   const measured = await evaluate(`(async () => {

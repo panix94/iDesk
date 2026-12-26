@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Note** nel menu, con giorno e ora di avviso facoltativi: da quel momento compaiono in Oggi, finché non tocchi «Fatto».
+- **Tutti gli elenchi sono a card**: clienti, preventivi, lavori, soldi, magazzino, listino, Oggi e schede.
 - **Misure di un appartamento**: muri, mobili e vani con larghezza, altezza e profondità in centimetri, nota e foto. Si vedono e si aggiungono anche dai lavori di quell’appartamento; entrano nel backup e nel file per Excel.
 - **Preventivi e rapporti senza riferimenti a iDesk** e senza l'indirizzo del sito; il PDF prende il nome del preventivo o del lavoro.
 - **Percorso in alto in tutti i moduli a passaggi**: Cliente, Lavoro, Titolo, Orario… al posto di «Passo 1 di 4». Si vede a che punto si è e, toccando un punto già fatto, ci si torna.

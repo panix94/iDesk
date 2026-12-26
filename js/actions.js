@@ -87,6 +87,7 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (['new-note', 'edit-note', 'done-note', 'undo-note', 'delete-note'].includes(action)) { await handleNoteAction(action, id); return; }
   if (['new-measure', 'edit-measure', 'delete-measure'].includes(action)) { await handleMeasureAction(action, id); return; }
   if (action === 'open-search') { openSearch(); return; }
   if (action === 'edit-card') { editCard(id); return; }

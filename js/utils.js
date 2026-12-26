@@ -72,6 +72,7 @@ const ICONS = {
   x: svgWrap('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   arrowLeft: svgWrap('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
   download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
+  note: svgWrap('<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"/><path d="M15 3v6h6"/><path d="M7 13h8"/><path d="M7 17h5"/>'),
   check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
   clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
   euro: svgWrap('<path d="M4.5 10h9"/><path d="M4.5 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>'),
@@ -114,6 +115,7 @@ const MENU_ITEMS = [
   { name: 'clients', label: 'Clienti', icon: 'users' },
   { name: 'money', label: 'Soldi', icon: 'euro' },
   { name: 'warehouse', label: 'Magazzino', icon: 'package' },
+  { name: 'notes', label: 'Note', icon: 'note' },
   { name: 'settings', label: 'Impostazioni', icon: 'settings' }
 ];
 
@@ -132,6 +134,7 @@ const state = {
   payments: [],
   priceItems: [],
   measures: [],
+  notes: [],
   interventions: [],
   media: [],
   purchases: [],
