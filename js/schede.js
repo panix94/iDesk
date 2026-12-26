@@ -174,12 +174,29 @@ function fillApartmentCard(apartment) {
     viewCard('', jobClientLine(apartment) + siteContactLine(apartment)), body, viewButton('edit-card', 'apartment-modal', 'pencil', 'Modifica', 'primary'));
 }
 
+/* ---------- Intervento ---------- */
+function fillInterventionCard(intervention) {
+  const i = normalizeIntervention(intervention);
+  const job = jobById(intervention.job_id);
+  const apartment = job && apartmentById(job.apartment_id);
+  const address = [interventionAddress(job), apartmentInside(apartment)].filter(Boolean).join(', ');
+  const when = i.status === 'Annullato' ? 'Senza data' : [fmtDate(i.date), interventionHours(i)].filter(Boolean).join(', ');
+  const body = viewCard('Quando', '<p class="view-text">' + esc(when) + '</p>' +
+      (i.assigned_to ? '<p class="view-text">Assegnato a ' + esc(i.assigned_to) + '</p>' : '')) +
+    (address ? viewCard('Dove', '<p class="view-text">' + esc(address) + '</p>') : '') +
+    (i.notes ? viewCard('Nota', '<p class="view-text">' + esc(i.notes) + '</p>') : '');
+  fillCard($('#intervention-modal'), i.title || 'Intervento', job ? job.title || 'Lavoro' : 'Senza lavoro',
+    job ? viewCard('', jobClientLine(job) + siteContactLine(apartment)) : '', body,
+    viewButton('edit-card', 'intervention-modal', 'pencil', 'Modifica', 'primary'));
+}
+
 /* ---------- Passaggio fra scheda e modulo ---------- */
 function openAsCard(modalId, record) {
   $('#' + modalId + ' form').classList.toggle('reading', !!record);
   if (!record) return;
   if (modalId === 'quote-modal') fillQuoteCard(record);
   else if (modalId === 'apartment-modal') fillApartmentCard(record);
+  else if (modalId === 'intervention-modal') fillInterventionCard(record);
   else fillJobCard(record);
 }
 
@@ -187,7 +204,7 @@ function editCard(modalId) {
   const modal = document.getElementById(modalId);
   modal.querySelector('form').classList.remove('reading');
   modal.querySelector('.modal-head h2').textContent = modalId === 'quote-modal'
-    ? 'Preventivo n. ' + ($('#quote-number').value || '—') : (modalId === 'job-modal' ? 'Modifica lavoro' : 'Modifica appartamento');
+    ? 'Preventivo n. ' + ($('#quote-number').value || '—') : { 'job-modal': 'Modifica lavoro', 'intervention-modal': 'Modifica intervento' }[modalId] || 'Modifica appartamento';
   modal.querySelector('.modal').scrollTop = 0;
 }
 
@@ -197,7 +214,7 @@ function editCard(modalId) {
    modulo già in modifica non si tocca. */
 function refreshOpenCards() {
   [['quote-modal', '#quote-id', state.quotes, fillQuoteModal], ['job-modal', '#job-id', state.jobs, fillJobModal],
-    ['apartment-modal', '#apartment-id', state.apartments, fillApartmentModal]]
+    ['apartment-modal', '#apartment-id', state.apartments, fillApartmentModal], ['intervention-modal', '#intervention-id', state.interventions, fillInterventionModal]]
     .forEach(([modalId, idField, rows, fill]) => {
       const modal = document.getElementById(modalId);
       if (modal.hidden) return;

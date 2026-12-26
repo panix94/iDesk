@@ -1177,6 +1177,12 @@ function renderJobInterventions(jobId) {
 }
 
 function openInterventionModal(intervention, preset) {
+  fillInterventionModal(intervention, preset);
+  openModal('intervention-modal');
+}
+
+/* Come per il lavoro: la usa anche refreshOpenCards */
+function fillInterventionModal(intervention, preset) {
   rememberOpened(intervention);
   interventionEditingId = intervention ? intervention.id : null;
   const normalized = intervention ? normalizeIntervention(intervention) : null;
@@ -1215,8 +1221,8 @@ function openInterventionModal(intervention, preset) {
     intervention && jobById(intervention.job_id) ? { action: 'use-material', icon: 'wrench', label: 'Materiale' } : null,
     intervention && intervention.status !== 'Annullato' ? { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' } : null
   ]);
+  openAsCard('intervention-modal', intervention && intervention.id ? intervention : null);
   showStep($('#intervention-form'), presetJob ? 3 : 1, !!intervention);
-  openModal('intervention-modal');
 }
 
 /* Il materiale preso dal magazzino per questo intervento */

@@ -5605,6 +5605,21 @@ async function run() {
     const press = async (box, action) => { q(box + ' [data-action="' + action + '"]').click(); await wait(600); };
     const status = () => state.interventions[0].status;
     const open = () => openInterventionModal(state.interventions[0]);
+    /* Si apre da leggere; in modifica restano solo i campi (richiesta del 26 dicembre 2026) */
+    const shown = (sel) => !!q(sel) && q(sel).getClientRects().length > 0;
+    const box = '#intervention-modal ';
+    open();
+    window.__visitCard = [
+      !shown('#intervention-title'), !shown('#intervention-submit'), shown('#intervention-outcome .btn'), shown(box + '.modal-tools .btn'),
+      q(box + '.view-body').textContent.includes('Quando'), shown(box + '.view-actions [data-action="edit-card"]')];
+    q(box + '.view-actions [data-action="edit-card"]').click();
+    window.__visitCard.push(shown('#intervention-title'), shown('#intervention-submit'), !shown('#intervention-outcome'), !shown(box + '.modal-tools'), !shown(box + '.view-actions'));
+    closeModal(q('#intervention-modal'));
+    openJobModal(state.jobs[0]);
+    window.__visitCard.push(shown('#job-modal .modal-tools .btn'));
+    q('#job-modal .view-actions [data-action="edit-card"]').click();
+    window.__visitCard.push(shown('#job-title'), !shown('#job-modal .modal-tools'));
+    closeModal(q('#job-modal'));
     open(); await press('#intervention-outcome', 'complete-intervention'); seen.push(status());
     open(); await press('#intervention-outcome', 'undo-intervention'); q('#confirm-ok').click(); await wait(600); seen.push(status());
     open(); await press('#intervention-outcome', 'skip-intervention'); seen.push(!q('#skip-modal').hidden);
@@ -5619,6 +5634,9 @@ async function run() {
     showView('calendar');
     return seen.join(',');
   })()`);
+  const visitCard = await evaluate(`window.__visitCard`);
+  check('Intervento da leggere con Modifica in fondo; in modifica niente pulsanti in alto, anche nel lavoro',
+    visitCard.length === 14 && visitCard.every((value) => value === true), JSON.stringify(visitCard));
   const told = outcome.split(',');
   check('Intervento completato dalla scheda e Torna indietro', told.slice(0, 2).join() === 'Completato,Programmato', outcome);
   check('Intervento saltato e annullato: resta in Oggi da programmare', told.slice(2, 7).join() === 'true,Annullato,true,true,false', outcome);

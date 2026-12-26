@@ -8,7 +8,9 @@
 .modal form:not(.reading) > .modal-view, .modal form:not(.reading) > .view-actions { display: none; }
 .modal form.reading > :not(.modal-view, .modal-tools, .view-actions) { display: none; }
 .modal-view { display: grid; gap: 14px; }
-.modal-view:empty { display: none; }
+.modal-view:empty, .modal-view[hidden] { display: none; }
+/* In modifica restano solo i campi (richiesta del 26 dicembre 2026) */
+#job-form:not(.reading) > .modal-tools, #intervention-form:not(.reading) > .modal-tools { display: none; }
 .reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); border-bottom: 0; padding-bottom: 0; }
 .reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
 .view-actions .btn { min-height: 48px; }
