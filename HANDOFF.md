@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 26 dicembre 2026 |
-| **Sito online** | `idesk-v142`: voci brevi nel tasto «+», Fase 4 (acquisti, pagamenti, conti del lavoro, registro Soldi), 26 dicembre 2026 |
+| **Sito online** | `idesk-v148`: ricerca del cliente in tutti i moduli, privato o azienda con Partita IVA e persona di riferimento, rapporto del lavoro, file per Excel, «Ti restano», Soldi con righe verdi e rosse, motivo delle foto non caricate, 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
-| **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 scritti. Fase 4 online, l’utente la prova. Vedi §2 |
-| **Pronti ma non online** | Ramo `feat/cliente-azienda` (`idesk-v148`), **in attesa di revisione**: ricerca del cliente, cliente privato o azienda, rapporto del lavoro, file per Excel, «Ti restano», motivo delle foto non caricate |
+| **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
+| **Pronti ma non online** | Ramo `feat/esempi-acquisti-foto` (`idesk-v149`): 5 acquisti e 8 foto disegnate nei dati di esempio. Da finire di provare, poi revisione (tocca caricamento ed eliminazione dei dati) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 26 dicembre 2026: 251/251 su GitHub con la parte cloud (`idesk-v141`) |
+| **Ultimi test** | 26 dicembre 2026: 260/260 su GitHub con la parte cloud (`idesk-v148`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -74,16 +74,17 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 **Risposte del 26 dicembre 2026, chiuse:** nell'app si scrive «appartamento»; indirizzi col servizio gratuito, niente Google Maps.
 
 **Da dove riprendere:** in quest'ordine.
-1. **Pubblicare `feat/cliente-azienda`** (contiene `feat/5-rifiniture`): revisione, poi **prima** le migrazioni `20261226110000` e `20261226120000`
-   (Actions → Migrazioni Supabase sul ramo), poi `sh tests/pubblica.sh`. L'app nuova scrive `clients.kind`, `vat_number`, `contact_name`:
-   senza le colonne non si salvano i clienti. Contiene già `feat/ti-restano` e `fix/foto-motivo` (richiesta 48, da chiudere).
-   Poi **foto che non si caricano**: l'utente legge il motivo nel riquadro e ce lo dice. Sul database di prova funziona.
+1. **Foto che non si caricano** sul database vero, causa **non trovata**. Dalla v148 il riquadro scrive «Motivo: …»:
+   chiedere all'utente quel testo e se usa iPhone, Android o PC. Già esclusi: migrazioni, archivio `idesk-files`,
+   permessi del browser. Sul database di prova la foto dentro un lavoro si carica (prova cloud nuova).
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
    `supabase/schema.sql` e `docs/DATA-MODEL.md`. Solo dopo che l'utente ha provato la Fase 4 e
    aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
-3. **Fase 5**: 5.3 (tempi) e 5.4 (difetti noti). Negli esempi mancano acquisti e foto: l'utente vuole vedere iDesk pieno di dati inventati.
+3. **Fase 5**: 5.3 (tempi) e 5.4 (difetti noti).
+4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Mancano
+   acquisti e foto negli esempi: scritti sul ramo `feat/esempi-acquisti-foto`, da revisionare e pubblicare. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
 
 **In sospeso:**
 - **Controllo «Consegne rispettate» rosso su `main`** dopo le richieste 42 e 44: non è
@@ -249,7 +250,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226100000_pagamenti_vecchi_chiusi.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226120000_dati_azienda.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
 | Cache PWA | versione in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
