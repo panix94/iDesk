@@ -611,8 +611,8 @@ body:not(.cal-on) .topbar .topbar-left { visibility: hidden; }
 
 .count-pill { margin-left: auto; font-size: .88rem; color: var(--muted); white-space: nowrap; }
 
-/* Rubrica dei clienti: elenco alfabetico con lettere; toccando un nome
-   si aprono Chiama, WhatsApp e Apri la scheda. */
+/* Rubrica dei clienti: card in ordine alfabetico, con Chiama e WhatsApp
+   fissi a destra; toccando la card si apre la scheda. */
 /* Elenchi (clienti, preventivi, lavori): un riquadro solo, righe divise da linee */
 .client-book:has(.c-list),
 .stack:has(.quote-card),
@@ -642,83 +642,35 @@ body:not(.cal-on) .topbar .topbar-left { visibility: hidden; }
   margin: 0;
   padding: 0;
 }
-.c-item + .c-item { border-top: 1px solid var(--line); }
-.c-item.open { background: var(--gray-soft); }
-
-.c-row {
-  width: 100%;
-  min-height: 60px;
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  padding: 9px 16px;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-.c-row:focus-visible { outline-offset: -3px; }
-.c-row:active { background: var(--gray-soft); }
-.c-item.open .c-row:active { background: transparent; }
-@media (hover: hover) {
-  .c-row:hover { background: var(--gray-soft); }
-  .c-item.open .c-row:hover { background: transparent; }
-}
-
+.c-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .c-av {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
   display: grid;
   place-items: center;
-  font-weight: 600;
-  background: var(--gray-soft);
-  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  background: var(--info-soft);
+  color: var(--info);
 }
-.c-item.open .c-av { background: var(--primary-soft); color: var(--primary-ink); }
-
-.c-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.c-name { font-weight: 600; overflow-wrap: anywhere; }
-.c-sub { font-size: .84rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
-.c-addr { display: none; }
+.c-item .c-main { flex: 1; min-width: 0; min-height: 44px; display: grid; gap: 2px; align-content: center; }
+.c-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.c-sub, .c-tag { font-size: .86rem; font-weight: 400; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.c-tag { color: var(--ink-soft); }
+/* Sopra il tocco che apre la scheda */
+.c-quick { flex: none; position: relative; z-index: 1; display: flex; gap: 8px; }
+.c-quick .btn { width: 46px; min-height: 46px; padding: 0; }
+@media (max-width: 480px) {
+  .c-item { gap: 10px; padding: 12px; }
+  .c-av { display: none; }
+}
 @media (min-width: 960px) {
-  .c-row { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 170px; }
-  .c-addr { display: block; font-size: .88rem; color: var(--ink-soft); overflow-wrap: anywhere; }
-  .c-row .c-tag { grid-column: 4; flex-direction: row; justify-content: flex-end; gap: 14px; max-width: none; }
-}
-.c-tag {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  max-width: 110px;
-  font-size: .82rem;
-  line-height: 1.3;
-  color: var(--muted);
-  text-align: right;
-}
-
-.c-open-acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 0 16px 14px;
-}
-.c-open-acts .btn { min-height: 46px; padding: 8px 12px; }
-.c-open-acts .wide { grid-column: 1 / -1; }
-@media (min-width: 960px) {
-  .c-open-acts { grid-template-columns: repeat(3, max-content); padding-left: 64px; }
-  .c-open-acts .wide { grid-column: auto; }
-}
-.c-no-phone {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 2px 0;
-  font-size: .84rem;
-  color: var(--muted);
+  .c-item .c-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; column-gap: 20px; }
+  .c-name, .c-sub { grid-column: 1; }
+  .c-main .c-addr { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .c-tag { grid-area: 1 / 3 / 3 / 4; align-self: center; }
 }
 
 /* ---------- Preventivi ---------- */
@@ -783,9 +735,9 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .row-open .row-title::after { content: ""; position: absolute; inset: 0; }
 .row-open .row-title:focus-visible { outline: none; }
 .row-open .row-title:focus-visible::after { outline: 2px solid var(--primary-ink); outline-offset: -2px; border-radius: var(--radius-sm); }
-.row-open, .c-row, .mini-row { transition: background-color .15s ease; }
+.row-open, .mini-row { transition: background-color .15s ease; }
 /* Tenendo premuto non si seleziona il testo della riga */
-.row-open, .c-row, .mini-row, .cal-ev { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.row-open, .mini-row, .cal-ev { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .row-open:active, .mini-row:active { background-color: var(--gray-soft); }
 .cal-ev:active { filter: brightness(.94); }
 .row-open .card-tools { position: relative; z-index: 1; }

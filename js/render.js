@@ -860,12 +860,13 @@ function renderMoney() {
 /* ---------- Clienti ---------- */
 /* Conteggi di preventivi e lavori collegati, usati dalla rubrica (etichetta)
    e dalla scheda (nota "non eliminabile" e regola di eliminazione). In rubrica
-   (withState false) un preventivo diventato lavoro conta solo come lavoro;
+   (withState false) un preventivo diventato lavoro conta solo come lavoro, e
+   delle sue versioni conta solo quella in elenco;
    per eliminare il cliente contano tutti. withJob sono i preventivi già
    diventati lavoro: la rubrica li prepara una volta per tutti i clienti. */
 function clientLinkParts(clientId, withState, withJob = quotesWithJob()) {
   const jobs = rowsOf('jobs', 'client_id', clientId).length;
-  const quotes = rowsOf('quotes', 'client_id', clientId).filter((q) => withState || !withJob.has(q.id)).length;
+  const quotes = rowsOf('quotes', 'client_id', clientId).filter((q) => withState || (!withJob.has(q.id) && quoteListed(q))).length;
   const parts = [];
   const stateWord = (n) => (withState ? (n === 1 ? ' collegato' : ' collegati') : '');
   if (quotes > 0) parts.push(quotes + (quotes === 1 ? ' preventivo' : ' preventivi') + stateWord(quotes));
@@ -877,38 +878,29 @@ function quotesWithJob() {
   return new Set(state.quotes.filter((q) => q.job_id).map((q) => q.id));
 }
 
-/* Una riga della rubrica: toccandola si apre (o richiude) il riquadro
-   con Chiama, WhatsApp e Apri la scheda. */
-function clientBookItem(client, index, withJob) {
-  const isOpen = state.openClientId === client.id;
-  const phones = clientPhones(client);
-  const phone = phones[0] || '';
-  const sub = (client.kind === 'azienda' ? CLIENT_KINDS.azienda + ' · ' : '') + (phone || String(client.address || '').trim() || String(client.email || '').trim() || 'Nessun recapito');
+/* Una card della rubrica: toccandola si apre la scheda; Chiama e WhatsApp
+   restano sempre a destra, spenti se il cliente non ha un telefono. */
+function clientBookItem(client, withJob) {
+  const phone = clientPhones(client)[0] || '';
+  const address = String(client.address || '').trim();
+  const sub = (phone || address || String(client.email || '').trim() || 'Nessun recapito') + (client.kind === 'azienda' ? ' · ' + CLIENT_KINDS.azienda : '');
   const links = clientLinkParts(client.id, false, withJob);
-  const initial = (client.name || '?').trim().charAt(0).toUpperCase() || '?';
-  const actsId = 'client-acts-' + index;
-  let actions = '';
-  if (isOpen) {
-    const phoneActions = phone
-      ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '">' + ICONS.phone + ' Chiama</a>' +
-        '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener">' + ICONS.chat + ' WhatsApp</a>'
-      : '<p class="c-no-phone">Nessun telefono in scheda. Aggiungilo con Modifica.</p>';
-    actions = '<div class="c-open-acts" id="' + actsId + '">' +
-      phoneActions +
-      '<button type="button" class="btn soft wide" data-action="open-client" data-id="' + esc(client.id) + '">Apri la scheda</button>' +
-    '</div>';
-  }
-  return '<li class="c-item' + (isOpen ? ' open' : '') + '">' +
-    '<button type="button" class="c-row" data-action="toggle-client" data-id="' + esc(client.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '"' + (isOpen ? ' aria-controls="' + actsId + '"' : '') + '>' +
-      '<span class="c-av">' + esc(initial) + '</span>' +
-      '<span class="c-main">' +
-        '<span class="c-name">' + esc(client.name || 'Senza nome') + '</span>' +
-        '<span class="c-sub">' + esc(sub) + '</span>' +
-      '</span>' +
-      (phone && client.address ? '<span class="c-addr">' + esc(client.address) + '</span>' : '') +
-      (links.parts.length ? '<span class="c-tag">' + links.parts.map((part) => '<span>' + esc(part) + '</span>').join('') + '</span>' : '') +
+  const name = client.name || 'Senza nome';
+  const initial = name.trim().charAt(0).toUpperCase() || '?';
+  const quick = phone
+    ? '<a class="btn ghost" href="' + esc(phoneHref(phone)) + '" aria-label="Chiama ' + esc(name) + '">' + ICONS.phone + '</a>' +
+      '<a class="btn wa" href="' + esc(whatsappHref(phone)) + '" target="_blank" rel="noopener" aria-label="WhatsApp a ' + esc(name) + '">' + ICONS.chat + '</a>'
+    : '<button type="button" class="btn ghost" disabled aria-label="Chiama: nessun telefono">' + ICONS.phone + '</button>' +
+      '<button type="button" class="btn wa" disabled aria-label="WhatsApp: nessun telefono">' + ICONS.chat + '</button>';
+  return '<li class="c-item row-open">' +
+    '<span class="c-av" aria-hidden="true">' + esc(initial) + '</span>' +
+    '<button type="button" class="row-title c-main" data-action="open-client" data-id="' + esc(client.id) + '">' +
+      '<span class="c-name">' + esc(name) + '</span> ' +
+      '<span class="c-sub">' + esc(sub) + '</span> ' +
+      (phone && address ? '<span class="c-sub c-addr">' + esc(address) + '</span> ' : '') +
+      (links.parts.length ? '<span class="c-tag">' + links.parts.map(esc).join(' · ') + '</span>' : '') +
     '</button>' +
-    actions +
+    '<span class="c-quick">' + quick + '</span>' +
   '</li>';
 }
 
@@ -972,14 +964,14 @@ function renderClients() {
   let html = '';
   let letter = '';
   const withJob = quotesWithJob();
-  const visible = listPage('clients', query, items, items.findIndex((item) => item.client.id === state.openClientId));
-  visible.forEach((item, index) => {
+  const visible = listPage('clients', query, items, items.findIndex((item) => item.client.id === state.selectedClientId));
+  visible.forEach((item) => {
     if (item.letter !== letter) {
       if (letter) html += '</ul>';
       letter = item.letter;
       html += '<h3 class="letter">' + esc(letter) + '</h3><ul class="c-list">';
     }
-    html += clientBookItem(item.client, index, withJob);
+    html += clientBookItem(item.client, withJob);
   });
   if (letter) html += '</ul>';
   list.innerHTML = html + moreRowsButton('clients', items, visible);

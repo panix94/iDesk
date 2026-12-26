@@ -305,7 +305,6 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .sub-head { margin-bottom: 12px; }
 #price-items-list, #payment-list { margin-top: 12px; }
 .mini-row:last-child, .reminder-row:last-child, .apt-row:last-child, .payment-row:not(.cal-day-row):last-child { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.c-item { overflow: hidden; }
 /* Oggi: l'ultima card non lascia spazio doppio in fondo al riquadro */
 #today-todo > :last-child > .reminder-row:last-child { margin-bottom: 0; }
 .letter, .letter:first-child { padding: 12px 4px 8px; background: none; border: 0; border-radius: 0; }

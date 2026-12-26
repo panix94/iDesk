@@ -4274,54 +4274,51 @@ async function run() {
   // Rubrica clienti: elenco alfabetico; toccando un nome compaiono le azioni
   await evaluate(`showView('clients')`);
   await sleep(300);
-  const bookClosed = await evaluate(`({
-    rows: document.querySelectorAll('#clients-list .c-row').length,
-    openActs: document.querySelectorAll('#clients-list .c-open-acts').length,
-    expanded: document.querySelector('#clients-list .c-row').getAttribute('aria-expanded')
-  })`);
-  await evaluate(`document.querySelector('#clients-list .c-row').click()`);
-  await sleep(250);
-  const bookOpen = await evaluate(`(() => {
-    const li = document.querySelector('#clients-list .c-item.open');
-    const acts = li && li.querySelector('.c-open-acts');
+  const book = await evaluate(`(() => {
+    const items = [...document.querySelectorAll('#clients-list .c-item')];
+    const li = items[0];
+    const box = li.getBoundingClientRect();
+    const quick = [...li.querySelectorAll('.c-quick .btn')];
+    const last = quick[quick.length - 1].getBoundingClientRect();
+    /* Si toccano davvero: niente li copre */
+    const onTop = quick.map((b) => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b.contains(hit) || (hit ? hit.id + '.' + (hit.className.baseVal ?? hit.className) : 'fuori ' + Math.round(r.top) + ' di ' + innerHeight); });
+    const phones = state.clients[0].phones;
+    const oldPhone = state.clients[0].phone;
+    Object.assign(state.clients[0], { phones: [], phone: '' });
+    renderClients();
+    const off = [...document.querySelectorAll('#clients-list .c-quick .btn')].map((b) => b.disabled);
+    Object.assign(state.clients[0], { phones, phone: oldPhone });
+    renderClients();
     return {
-      openRows: document.querySelectorAll('#clients-list .c-item.open').length,
-      expanded: li ? li.querySelector('.c-row').getAttribute('aria-expanded') : '',
-      call: !!(acts && acts.querySelector('a[href^="tel:"]')),
-      wa: !!(acts && acts.querySelector('a[href*="wa.me"]')),
-      acts: acts ? acts.textContent.replace(/\\s+/g, ' ').trim() : '',
-      editInList: !!document.querySelector('#clients-list [data-action="edit-client"], #clients-list [data-action="delete-client"]')
+      rows: items.length,
+      call: (quick[0].getAttribute('href') || '').startsWith('tel:'),
+      wa: (quick[1].getAttribute('href') || '').includes('wa.me'),
+      only: li.querySelectorAll('button, a').length === 3 && quick.length === 2,
+      right: box.right - last.right < 24,
+      onTop,
+      off
     };
   })()`);
-  await evaluate(`document.querySelector('#clients-list .c-row').click()`);
-  await sleep(250);
-  const bookReclosed = await evaluate(`document.querySelectorAll('#clients-list .c-open-acts').length`);
-  await evaluate(`document.querySelector('#clients-list .c-row').click()`);
-  await sleep(250);
   check(
-    'Rubrica clienti: riga chiusa, al tocco compaiono Chiama, WhatsApp e Apri la scheda',
-    bookClosed.rows === 1 && bookClosed.openActs === 0 && bookClosed.expanded === 'false' &&
-      bookOpen.openRows === 1 && bookOpen.expanded === 'true' && bookOpen.call && bookOpen.wa &&
-      bookOpen.acts.includes('Chiama') && bookOpen.acts.includes('WhatsApp') && bookOpen.acts.includes('Apri la scheda') &&
-      !bookOpen.editInList && bookReclosed === 0,
-    JSON.stringify({ bookClosed, bookOpen, bookReclosed })
+    'Rubrica clienti: una card per cliente, solo Chiama e WhatsApp fissi a destra, spenti senza telefono',
+    book.rows === 1 && book.call && book.wa && book.only && book.right && book.onTop.every((x) => x === true) && JSON.stringify(book.off) === '[true,true]',
+    JSON.stringify(book)
   );
 
-  // Scheda cliente: si apre da "Apri la scheda" nella riga aperta
-  await evaluate(`document.querySelector('#clients-list .c-open-acts [data-action="open-client"]').click()`);
+  // Scheda cliente: si apre toccando la card
+  await evaluate(`document.querySelector('#clients-list .c-main').click()`);
   await sleep(400);
 
   const clientDetail = await evaluate(`({
     view: state.view,
     visible: !document.querySelector('#view-client-detail').hidden,
     hasClient: document.querySelector('#client-detail-content').textContent.includes('Mario Rossi'),
-    hasQuotes: document.querySelector('#client-detail-content').textContent.includes('Preventivi'),
-    openRowId: state.openClientId
+    hasQuotes: document.querySelector('#client-detail-content').textContent.includes('Preventivi')
   })`);
 
   check(
     'Scheda cliente con dati e storico',
-    clientDetail.view === 'client-detail' && clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes && !!clientDetail.openRowId
+    clientDetail.view === 'client-detail' && clientDetail.visible && clientDetail.hasClient && clientDetail.hasQuotes
   );
 
   // Appartamento con una via che non è nell'elenco: si salva solo dopo la conferma
@@ -6927,13 +6924,13 @@ async function run() {
     const q = (sel) => document.querySelector(sel);
     const keys = Object.values(TABLE_STATE).map((t) => t.key);
     const kept = Object.fromEntries(keys.map((key) => [key, state[key]]));
-    const filters = { quoteFilter: state.quoteFilter, jobFilter: state.jobFilter, clientSearch: state.clientSearch, quoteSearch: state.quoteSearch, jobSearch: state.jobSearch, moneySearch: state.moneySearch, openClientId: state.openClientId };
+    const filters = { quoteFilter: state.quoteFilter, jobFilter: state.jobFilter, clientSearch: state.clientSearch, quoteSearch: state.quoteSearch, jobSearch: state.jobSearch, moneySearch: state.moneySearch, selectedClientId: state.selectedClientId };
     const view = state.view;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const make = (n, row) => Array.from({ length: n }, (_, i) => row(i));
     const day = (i) => { const d = new Date(); d.setDate(d.getDate() - i % 1500); return isoFromDate(d); };
     try {
-      Object.assign(state, { quoteFilter: 'all', jobFilter: 'all', clientSearch: '', quoteSearch: '', jobSearch: '', moneySearch: '', openClientId: null });
+      Object.assign(state, { quoteFilter: 'all', jobFilter: 'all', clientSearch: '', quoteSearch: '', jobSearch: '', moneySearch: '', selectedClientId: null });
       keys.forEach((key) => { state[key] = []; });
       state.clients = make(2000, (i) => ({ id: 'c' + i, name: 'Cliente ' + String(i).padStart(4, '0'), phones: [], created_at: day(i) }));
       state.apartments = make(3000, (i) => ({ id: 'a' + i, client_id: 'c' + i % 2000, label: 'Casa ' + i, address: 'Via Prova ' + i, kind: 'appartamento' }));
@@ -6967,13 +6964,13 @@ async function run() {
       renderQuotes();
       out.filtroRiparte = rows('quotes') === 50;
       showView('clients', true);
-      state.openClientId = 'c120';
+      state.selectedClientId = 'c120';
       renderClients();
-      out.clienteAperto = !!q('#clients-list .c-item.open') && rows('clients') === 150;
+      out.clienteAperto = !!q('#clients-list [data-id="c120"]') && rows('clients') === 150;
 
       /* Con molti dati la ricerca aspetta una pausa, poi trova */
       const search = q('#client-search');
-      state.openClientId = null;
+      state.selectedClientId = null;
       search.value = 'cliente 1999';
       search.dispatchEvent(new Event('input', { bubbles: true }));
       const atOnce = rows('clients');
@@ -7120,10 +7117,8 @@ async function run() {
     state.clientSearch = '';
     const search = document.querySelector('#client-search');
     if (search) search.value = '';
-    state.openClientId = null;
     showView('clients');
-    document.querySelector('#clients-list .c-row[data-id="' + state.clients[0].id + '"]').click();
-    document.querySelector('#clients-list .c-item.open [data-action="open-client"]').click();
+    document.querySelector('#clients-list .c-main[data-id="' + state.clients[0].id + '"]').click();
     return true;
   })()`);
   await sleep(450);
@@ -7163,7 +7158,6 @@ async function run() {
 
   // Rubrica con più clienti: ordine alfabetico, lettere, un nome aperto alla volta, ricerca
   await evaluate(`(() => {
-    state.openClientId = null;
     state.clientSearch = '';
     const search = document.querySelector('#client-search');
     if (search) search.value = '';
@@ -7175,13 +7169,7 @@ async function run() {
     const letters = [...document.querySelectorAll('#clients-list .letter')].map((x) => x.textContent);
     const names = [...document.querySelectorAll('#clients-list .c-name')].map((x) => x.textContent);
     const tags = [...document.querySelectorAll('#clients-list .c-item')].map((li) => (li.querySelector('.c-tag') || {}).textContent || '');
-    document.querySelectorAll('#clients-list .c-row')[0].click();
-    const firstOpen = [...document.querySelectorAll('#clients-list .c-item.open .c-name')].map((x) => x.textContent);
-    document.querySelectorAll('#clients-list .c-row')[1].click();
-    const secondOpen = [...document.querySelectorAll('#clients-list .c-item.open .c-name')].map((x) => x.textContent);
-    document.querySelectorAll('#clients-list .c-row')[1].click();
-    const closed = document.querySelectorAll('#clients-list .c-item.open').length;
-    return { letters, names, tags, firstOpen, secondOpen, closed };
+    return { letters, names, tags };
   })()`);
   await sleep(200);
   const bookSearch = await evaluate(`(() => {
@@ -7204,12 +7192,10 @@ async function run() {
     return { found, none };
   })()`);
   check(
-    'Rubrica: lettere, ordine alfabetico, un nome aperto alla volta e ricerca',
+    'Rubrica: lettere, ordine alfabetico e ricerca',
     JSON.stringify(bookSorted.letters) === JSON.stringify(['A', 'M']) &&
       JSON.stringify(bookSorted.names) === JSON.stringify(['Anna Verdi', 'Mario Rossi']) &&
       /preventiv/.test(bookSorted.tags[1]) && /lavor/.test(bookSorted.tags[1]) &&
-      JSON.stringify(bookSorted.firstOpen) === JSON.stringify(['Anna Verdi']) &&
-      JSON.stringify(bookSorted.secondOpen) === JSON.stringify(['Mario Rossi']) && bookSorted.closed === 0 &&
       JSON.stringify(bookSearch.found.names) === JSON.stringify(['Anna Verdi']) &&
       JSON.stringify(bookSearch.found.letters) === JSON.stringify(['A']) &&
       bookSearch.found.count.includes('1 di 2 clienti') &&
@@ -7220,8 +7206,7 @@ async function run() {
   // Email + più telefoni con prefisso separato (+41 e +39), poi scheda cliente
   await evaluate(`(() => {
     const c = state.clients.find((x) => x.name === 'Anna Verdi');
-    document.querySelector('#clients-list .c-row[data-id="' + c.id + '"]').click();
-    document.querySelector('#clients-list .c-item.open [data-action="open-client"]').click();
+    document.querySelector('#clients-list .c-main[data-id="' + c.id + '"]').click();
     return true;
   })()`);
   await sleep(350);
@@ -7308,8 +7293,7 @@ async function run() {
     view: state.view,
     clientsVisible: !document.querySelector('#view-clients').hidden,
     detailHidden: document.querySelector('#view-client-detail').hidden,
-    listNames: [...document.querySelectorAll('#clients-list .c-name')].map((x) => x.textContent),
-    openActs: document.querySelectorAll('#clients-list .c-open-acts').length
+    listNames: [...document.querySelectorAll('#clients-list .c-name')].map((x) => x.textContent)
   })`);
   check(
     'Cliente con soli preventivi non eliminabile (dalla scheda), poi eliminabile e si torna alla rubrica',
@@ -7319,7 +7303,7 @@ async function run() {
       quoteOnlyBlocked.toast.includes('preventiv') && quoteOnlyBlocked.stillThere &&
       !quoteOnlyUnblocked.blocked && quoteOnlyCleaned.gone && quoteOnlyCleaned.view === 'clients' &&
       quoteOnlyCleaned.clientsVisible && quoteOnlyCleaned.detailHidden &&
-      JSON.stringify(quoteOnlyCleaned.listNames) === JSON.stringify(['Mario Rossi']) && quoteOnlyCleaned.openActs === 0,
+      JSON.stringify(quoteOnlyCleaned.listNames) === JSON.stringify(['Mario Rossi']),
     JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyUnblocked, quoteOnlyCleaned })
   );
 

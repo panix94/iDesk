@@ -175,20 +175,6 @@ async function handleAction(action, id) {
   if (action === 'edit-card') { editCard(id); return; }
   if (action === 'new-client') { openClientModal(null); return; }
 
-  if (action === 'toggle-client') {
-    if (!state.clients.find((c) => c.id === id)) return;
-    const opening = state.openClientId !== id;
-    state.openClientId = opening ? id : null;
-    renderClients();
-    /* Sul telefono la barra fissa copre il fondo: se il nome è in basso,
-       si scorre quanto basta perché le azioni appena aperte si vedano. */
-    if (opening) {
-      const openItem = document.querySelector('#clients-list .c-item.open');
-      if (openItem) openItem.scrollIntoView({ block: 'nearest' });
-    }
-    return;
-  }
-
   if (action === 'open-client') {
     state.selectedClientId = id;
     showView('client-detail');
@@ -310,7 +296,6 @@ async function handleAction(action, id) {
       await Store.deleteClient(id);
       const left = await deletePhotosOf(files);
       if (state.selectedClientId === id) state.selectedClientId = null;
-      if (state.openClientId === id) state.openClientId = null;
       renderCurrentView();
       if (fromDetail) showView('clients', true);
       toast(left ? 'Cliente eliminato, ma una foto delle misure è rimasta nell’archivio.' : 'Cliente eliminato.', left ? 'error' : 'success');
