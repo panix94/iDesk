@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 26 dicembre 2026 |
-| **Sito online** | `idesk-v148`: ricerca del cliente in tutti i moduli, privato o azienda con Partita IVA e persona di riferimento, rapporto del lavoro, file per Excel, «Ti restano», Soldi con righe verdi e rosse, motivo delle foto non caricate, 26 dicembre 2026 |
+| **Sito online** | `idesk-v154`: le foto si caricano anche con un logo grande (logo in `business_logos`), dati di esempio con 5 acquisti e 8 foto; prima, nella v148: ricerca del cliente, privato o azienda, rapporto del lavoro, file per Excel, Soldi a colori. 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
-| **Pronti ma non online** | Ramo `feat/foto-ed-esempi` (`idesk-v154`): correzione delle foto, acquisti e foto negli esempi. Prima la migrazione `20261226130000`, poi l'app |
+| **Pronti ma non online** | Niente |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 26 dicembre 2026: 260/260 su GitHub con la parte cloud (`idesk-v148`) |
+| **Ultimi test** | 26 dicembre 2026: 263/263 su GitHub con la parte cloud, 237/237 in locale (`idesk-v154`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -74,8 +74,10 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 **Risposte del 26 dicembre 2026, chiuse:** nell'app si scrive «appartamento»; indirizzi col servizio gratuito, niente Google Maps.
 
 **Da dove riprendere:** in quest'ordine.
-1. **Foto che non si caricavano**: causa trovata (il logo nei dati dell'accesso) e corretta nella `idesk-v154`.
-   Chiedere all'utente se adesso si caricano; il logo si sposta da solo al primo ingresso.
+1. **Foto**: chiedere all'utente se adesso si caricano. La causa era il logo dentro i dati dell'accesso: oltre 16 KB
+   l'archivio risponde 400. Si sposta da solo al primo ingresso. **Mai** rimettere file o testi grandi in `user_metadata`.
+   Da fare, non urgente: un limite di tempo in `saveBusinessProfile` se la scrittura del logo non risponde, e fermarsi
+   se nell'attesa è cambiato l'account (diario, note del revisore).
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
@@ -249,7 +251,7 @@ Clienti, "+" centrale per le azioni rapide, Preventivi, Altro) e tendina
 | Pubblicazione | `sh tests/pubblica.sh` → controlli verdi → `main` → GitHub Pages |
 | Protezione di `main` | Attiva su GitHub dal 23 dicembre 2026, anche per l'amministratore: solo richieste con i tre controlli verdi, niente push diretto, forzato o cancellazione |
 | Controlli automatici | sintassi, guardia cache (`css/`, `js/`, `fonts/`, `index.html`, `manifest.json`, `icons/`), smoke test in Chrome con parte cloud sul database di prova e un test alla volta ([`checks.yml`](.github/workflows/checks.yml)) |
-| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226120000_dati_azienda.sql` |
+| Migrazioni | flusso GitHub Actions con Secrets ([`docs/ADMIN-SETUP.md`](docs/ADMIN-SETUP.md)); prima su database di prova, poi sul vero; ultima applicata: `20261226130000_logo_attivita.sql` |
 | Database di prova | Progetto Supabase separato `idesk-test`; indirizzo, chiave e password solo nei Secrets GitHub (`IDESK_TEST_*`); 9 tabelle con RLS attiva |
 | Cache PWA | versione in [`service-worker.js`](service-worker.js): aumentarla a ogni modifica di asset |
 | Dati inventati | [`js/esempio.js`](js/esempio.js) (stessa logica di [`tests/dati-esempio/genera.py`](tests/dati-esempio/genera.py), senza foto) |
