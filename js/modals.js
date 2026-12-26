@@ -1066,6 +1066,13 @@ async function handleMovementSubmit(event) {
 
   const quantity = numVal($('#movement-quantity').value);
   const rawCost = $('#movement-cost').value.trim();
+  /* Come negli acquisti: 0,035 diventerebbe 0,04 senza dirlo */
+  if ([quantity, numVal(rawCost)].some((n) => round2(n) !== n)) {
+    errorEl.textContent = 'Quantità e costo possono avere al massimo due decimali. Per prezzi più piccoli conta le confezioni invece dei pezzi.';
+    errorEl.hidden = false;
+    showField('#movement-quantity');
+    return;
+  }
   const movement = {
     id: movementId,
     material_id: materialId,

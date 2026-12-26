@@ -6075,6 +6075,45 @@ async function run() {
       await wait(200);
       out.poiSalva = q('#purchase-modal').hidden && state.purchases.length === count + 1;
 
+      /* Doppio tocco quando Avanti porta in un'altra finestra: il secondo non registra e non risponde alla domanda */
+      const intoQuote = async (file) => {
+        openEntryModal(null, 'entrata');
+        set('#income-client', client.id);
+        showStep(q('#income-form'), 3);
+        q('#income-amount').value = '20';
+        if (file) attachmentsOf('income-modal').files.push(new File(['x'], 'x.pdf', { type: 'application/pdf' }));
+        showStep(q('#income-form'), 2);
+        set('#income-job', priced.id);
+        await wait(450);
+        tap(q('#income-form [data-step-next]'));
+      };
+      const paidBefore = quotePaidTotal(quote);
+      await intoQuote(false);
+      tap(q('#payment-form [type="submit"]'));
+      await wait(150);
+      out.doppioNonPaga = !q('#payment-modal').hidden && q('#payment-amount').value === '20' && quotePaidTotal(quote) === paidBefore;
+      closeModal(q('#payment-modal'));
+      await intoQuote(true);
+      tap(q('#confirm-ok'));
+      await wait(50);
+      out.doppioNonRisponde = !q('#confirm-modal').hidden && !q('#income-modal').hidden && q('#payment-modal').hidden;
+      q('#confirm-cancel').click();
+      await wait(20);
+      closeModal(q('#income-modal'));
+
+      /* Tre decimali anche nel movimento di magazzino */
+      await Store.saveMaterial({ name: 'Viti revisione', quantity: 5, unit_cost: 1 });
+      const screws = state.materials.find((m) => m.name === 'Viti revisione');
+      const moves = state.materialMovements.length;
+      openMovementModal('acquisto', screws.id);
+      q('#movement-quantity').value = '1000';
+      q('#movement-cost').value = '0.035';
+      showStep(q('#movement-form'), q('#movement-form').querySelectorAll('.step').length);
+      q('#movement-form').requestSubmit();
+      await wait(100);
+      out.decimaliMovimento = !q('#movement-modal').hidden && q('#movement-error').textContent.includes('due decimali') && state.materialMovements.length === moves;
+      closeModal(q('#movement-modal'));
+
       out.centesimo = purchaseLineTotals({ quantity: 18.9, unit_cost: 76.75, vat: 0 }).total === 1450.58;
 
       /* 7: molti acquisti, le righe si cercano con l'indice */
@@ -6100,7 +6139,7 @@ async function run() {
     return out;
   })()`);
   check('Revisione Fase 4: pagatore, bozza, risposta persa, doppio tocco, decimali e tanti acquisti',
-    !reviewed.errore && Object.keys(reviewed).length === 15 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
+    !reviewed.errore && Object.keys(reviewed).length === 18 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
 
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
