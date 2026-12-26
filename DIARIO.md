@@ -3703,6 +3703,43 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Revisione, stampe senza iDesk, misure e note in arrivo
+
+**Obiettivo:** pubblicare velocità, percorso nei moduli e foto per intervento dopo la revisione. Parole dell'utente: «ok a tutto prosegui», «ok prosegui e pubblica quando è tutto verde».
+
+**Revisione** (agente distinto da chi ha scritto): un difetto da correggere su `8b9a8d9`, via libera su `e73f47d`. Il difetto: cambiando cliente e toccando «Importo» nel percorso si saltava la scelta del lavoro senza dirlo, e il pagamento restava scollegato dal preventivo. Ora i passaggi dopo si rifanno (`stepChoiceChanged` in `js/passaggi.js`), con un controllo nuovo.
+
+**Modifiche:**
+- Richiesta: «dai rapporti di lavoro e dai preventivi togli riferimenti a idesk e sito internet». Tolte le scritte; margini di `@page` a zero perché l'indirizzo lo scrive il browser; lo spazio lo danno le righe ripetute di `.print-sheet`; il PDF prende il nome del documento.
+
+**Test:** smoke completo in locale su `e73f47d`: `241/241 controlli superati`. Guardati due PDF di 3 pagine; il revisore ne ha provati due di 5.
+
+**Problemi annotati, non corretti:** qualsiasi tendina, non solo il cliente, fa rifare i passaggi dopo; `readTable` fa 5 richieste in più fra 1000 e 1999 righe; stampe non provate su iPhone e Firefox (lì i margini dalla seconda pagina potrebbero mancare).
+
+**Prossimo:** tabella delle misure (`feat/misure-database`), poi l'app con le misure (`feat/misure`), poi note con avviso ed elenchi a card (`feat/note-e-card`).
+
+---
+
+## 26 dicembre 2026 - Misure, note con avviso, elenchi a card, disegno dei preventivi
+
+**Obiettivo:** misure degli appartamenti, note con avviso ed elenchi a card, chiesti dall'utente nella stessa giornata.
+
+**Fatto:**
+- **Misure** (`js/misure.js`, tabella `measures`, `media.measure_id`): migrazione applicata nel database di prova e in quello vero. Revisione di un agente distinto: via libera su `4f63aed` (tabella) e `d1cf9d2` (app), dopo due correzioni: avviso se una foto resta in archivio, limite dichiarato di 100 righe.
+- **Note** (`js/note.js`, tabella `notes`): voce nel menu, giorno e ora facoltativi, riquadro «Da ricordare» in Oggi finché non si tocca «Fatto». Non manda notifiche al telefono.
+- **Elenchi a card:** solo stile, in fondo a `css/schede.css`. La vista giorno dell'agenda non cambia.
+- Revisione di note e card: via libera su `7ca98e2` (tabella) e `df5229f` (app). Dopo, in `a0e12fb`, corretti: doppio tocco su «Fatto», anno sbagliato, date rotte nei backup, spazi. **`a0e12fb` non è ancora né revisionato né provato con lo smoke completo.**
+
+**Test in locale:** misure `242/242 controlli superati` (`d1cf9d2`); note e card `244/244 controlli superati` (`df5229f`). Migrazioni provate anche con PostgreSQL locale (PGlite), da schema vecchio e da zero.
+
+**Controlli cambiati perché il comportamento è cambiato:** richieste di caricamento 13, poi 14 con le misure e 15 con le note; archivi per Excel 8, poi 9 e 10; «Nota» nel menu +.
+
+**Difetti piccoli annotati, non corretti:** se un altro dispositivo elimina l'appartamento mentre si scrive una misura, il messaggio è in inglese; l'avviso delle foto rimaste dice sempre «una»; «Da ricordare» non ha limite di righe; una parola lunghissima allarga la scheda cliente.
+
+**Deciso con l'utente, non iniziato:** nuovi passaggi e versioni del preventivo, disegno in `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

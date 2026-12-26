@@ -293,6 +293,7 @@ Migrazione `20261226140000_misure.sql`, non ancora applicata.
 - Non c'è un collegamento al lavoro: il lavoro mostra le misure del suo appartamento.
 - `media.measure_id` collega le foto; l'app le elimina con la misura.
 
+<<<<<<< HEAD
 ### Note (`notes`)
 
 Migrazione `20261226150000_note.sql`, non ancora applicata.
@@ -300,6 +301,8 @@ Migrazione `20261226150000_note.sql`, non ancora applicata.
 - `body` (fino a 4000 caratteri), `remind_date` e `remind_time` facoltativi: giorno e
   ora locali, come negli interventi; l'ora solo con il giorno. `done` la toglie da Oggi.
 
+=======
+>>>>>>> origin/main
 ## 5b. Archivio privato (`media` e bucket `idesk-files`)
 
 Foto e documenti stanno nell'archivio file di Supabase, in un bucket **non

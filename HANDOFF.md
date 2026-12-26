@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 26 dicembre 2026 |
-| **Sito online** | `idesk-v154`: le foto si caricano anche con un logo grande (logo in `business_logos`), dati di esempio con 5 acquisti e 8 foto; prima, nella v148: ricerca del cliente, privato o azienda, rapporto del lavoro, file per Excel, Soldi a colori. 26 dicembre 2026 |
+| **Sito online** | `idesk-v160` con le misure (richiesta di `feat/misure` lanciata a fine sessione: controllare; altrimenti è ancora `idesk-v158`). Tabella `measures` già nei due database. 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
-| **Pronti ma non online** | `feat/5-3-tempi` (`idesk-v156`): velocità, percorso nei moduli, foto per intervento. In attesa di revisione |
+| **Pronti ma non online** | `feat/note-database` (`7ca98e2`, via libera) e poi `feat/note-e-card` (via libera su `df5229f`; `a0e12fb` è da provare e revisionare) |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 26 dicembre 2026: 239/239 in locale (`idesk-v156`, ramo `feat/5-3-tempi`); online 263/263 con la parte cloud (`idesk-v154`) |
+| **Ultimi test** | 26 dicembre 2026 in locale: misure 242/242 (`d1cf9d2`), note e card 244/244 (`df5229f`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -85,10 +85,27 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
    aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
 3. **Fase 5**: 5.3, resta l'apertura con molti dati (37 MB in 146 richieste con le quantità di STANDARD §0): serve una copia dei
    dati sul dispositivo e scaricare solo le novità, lavoro a parte. Poi 5.4 (difetti noti).
-5. **Misure** (richiesta del 26 dicembre 2026: «una funzione che serve a prendere le misure (tipo mobili, muri, ecc) che sia
-   collegato a lavoro o appartamento»). **Non iniziata**: proposta fatta, aspetta la scelta dell'utente. Consigliato: le misure
-   stanno nell'appartamento e si vedono da ogni suo lavoro; ogni scheda ha un nome («Cucina, parete finestra»), righe con
-   larghezza, altezza e profondità in centimetri, nota e foto. Tabella nuova con RLS nella stessa migrazione.
+5. **Misure**: controllare che `feat/misure` sia unita e il sito mostri `idesk-v160`. Se no: `sh tests/pubblica.sh` da quel ramo.
+6. **Note con avviso ed elenchi a card**, in quest'ordine:
+   a. smoke completo su `feat/note-e-card` e revisione del solo `git diff df5229f..a0e12fb`;
+   b. pubblicare `feat/note-database` (unire `main`, riga `Revisionato: 7ca98e2`), poi controllare che «Migrazioni Supabase» sia verde;
+   c. solo dopo `feat/note-e-card`: l'app legge la tabella all'apertura, senza non carica niente.
+7. **Preventivi: nuovi passaggi e versioni.** Disegno **approvato** il 26 dicembre 2026 («acetto tutto, voglio messaggio di conferma, per
+   evitare errori al tocco»), non iniziato. Vale più del «Torna indietro» deciso il 23 dicembre.
+   - Via la freccia «Torna a…». Pulsanti: Bozza → Invia; Inviato → Accettato, Rifiutato, «Il cliente chiede modifiche», «Annulla preventivo»;
+     Accettato → Trasforma in lavoro, «Il cliente chiede modifiche», «Annulla preventivo»; Rifiutato o Annullato → Riapri.
+   - **Ogni** passaggio chiede conferma prima, anche Invia. Niente «Annulla» a tempo.
+   - Stati nuovi `Annullato` (lo ritira l'artigiano) e `Sostituito`. «Variante» sparisce; «Duplica» resta e fa un preventivo indipendente.
+   - «Il cliente chiede modifiche» crea una bozza compilata, versione successiva. I preventivi restano tutti e due; in elenco si vede solo
+     l'ultimo con «versione 2», il precedente si apre dalla scheda. Il sostituito non si sollecita e non si accetta.
+   - Idee tecniche, da verificare: colonna `quotes.replaces_id` verso la versione prima (catena in fila, un solo successore); inviando la
+     nuova, quella prima se `Inviato` diventa `Sostituito`; se era `Accettato` lo diventa solo quando si accetta la nuova, altrimenti i conti
+     del lavoro restano senza preventivo (**da dire all'utente**). Farlo nel database, tutto o niente.
+   - **Soldi:** l'acconto sulla versione vecchia conta su quella nuova anche senza lavoro: `quotePaidElsewhere` e `save_payment` devono
+     guardare tutta la catena; `create_job_from_quote` deve collegare al lavoro anche le versioni prima.
+   - Attenzione: `set_updated_at` non cambia l'ora se la modifica parte da un trigger, quindi un altro dispositivo potrebbe accettare la
+     versione vecchia senza conflitto; una policy di `quotes` che legge `quotes` va in ricorsione; `jobQuote`, importazione dei backup
+     (elenco degli stati), `DELETE_EFFECTS`, badge e filtri vanno aggiornati. Database prima, app dopo.
 4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Con la
    `idesk-v154` hanno anche acquisti e foto. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
 
