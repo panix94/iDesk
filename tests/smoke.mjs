@@ -6865,6 +6865,56 @@ async function run() {
     renderAll();
     return out;
   })()`);
+  /* Difetto trovato in revisione: cambiando cliente e toccando «Importo» si saltava
+     il lavoro in silenzio, e il pagamento restava senza lavoro né preventivo */
+  const again = await evaluate(`(async () => {
+    const out = {};
+    const q = (sel) => document.querySelector(sel);
+    const kept = { clients: state.clients, jobs: state.jobs, apartments: state.apartments };
+    const names = (form) => [...form.querySelectorAll('.step-path button')].map((b) => b.textContent + (b.disabled ? '-' : '')).join();
+    const point = (form, name) => [...form.querySelectorAll('.step-path button')].find((b) => b.textContent === name);
+    const pick = (prefix, id) => { const el = q('#' + prefix + '-client'); el.value = id; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    try {
+      state.clients = [{ id: 'senza', name: 'Senza lavori', phones: [] }, { id: 'con', name: 'Con lavoro', phones: [] }, ...kept.clients];
+      state.jobs = [{ id: 'cj', client_id: 'con', apartment_id: 'ca', title: 'Lavoro del cliente', status: 'In corso' }, ...kept.jobs];
+      state.apartments = [{ id: 'ca', client_id: 'con', address: 'Via Uno 1' }, { id: 'cb', client_id: 'con', address: 'Via Due 2' }, ...kept.apartments];
+      for (const [prefix, kind] of [['income', 'entrata'], ['expense', 'spesa']]) {
+        openEntryModal(null, kind);
+        const form = q('#' + prefix + '-form');
+        pick(prefix, 'senza');
+        moveStep(form, 1);
+        out[kind + 'Salta'] = formStep(form) === 3;
+        point(form, 'Cliente').click();
+        pick(prefix, 'con');
+        out[kind + 'Rifare'] = names(form) === 'Cliente,Lavoro-,Importo-';
+        point(form, 'Importo').click();
+        out[kind + 'Fermo'] = formStep(form) === 1;
+        moveStep(form, 1);
+        out[kind + 'Lavoro'] = formStep(form) === 2;
+        closeModal(q('#' + prefix + '-modal'));
+      }
+      openQuoteModal(null);
+      const quote = q('#quote-form');
+      pick('quote', 'senza');
+      moveStep(quote, 1);
+      const beyond = formStep(quote);
+      point(quote, 'Cliente').click();
+      pick('quote', 'con');
+      quote.querySelector('.step-path button:last-child').click();
+      out.preventivo = beyond > 2 && formStep(quote) === 1;
+      moveStep(quote, 1);
+      out.appartamento = formStep(quote) === 2;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    Object.assign(state, kept);
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { m.hidden = true; });
+    renderAll();
+    return out;
+  })()`);
+  check('Moduli: cambiando cliente i passaggi dopo si rifanno, il lavoro non si salta in silenzio',
+    !again.errore && Object.keys(again).length === 10 && Object.values(again).every((value) => value === true), JSON.stringify(again));
+
   check('Moduli: percorso con i nomi, si torna toccando, intervento prima titolo e poi orario',
     !path.errore && Object.keys(path).length === 11 && Object.values(path).every((value) => value === true), JSON.stringify(path));
 
@@ -7075,6 +7125,36 @@ async function run() {
       JSON.stringify(quoteOnlyCleaned.listNames) === JSON.stringify(['Mario Rossi']) && quoteOnlyCleaned.openActs === 0,
     JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyUnblocked, quoteOnlyCleaned })
   );
+
+  // Richiesta del 26 dicembre 2026: sui documenti niente iDesk né indirizzo del sito
+  const plain = await evaluate(`(async () => {
+    const out = {};
+    const print = window.print;
+    const title = document.title;
+    const area = document.querySelector('#print-area');
+    let name = '';
+    window.print = () => { name = document.title; };
+    const clean = () => !/idesk|https?:|github|www[.]/i.test(area.innerHTML.replace(/ src="[^"]*"/g, '')) && !/idesk/i.test(name);
+    const done = () => { window.dispatchEvent(new Event('afterprint')); return document.title === title; };
+    try {
+      const quote = state.quotes[0];
+      printQuote(quote.id);
+      await new Promise((r) => setTimeout(r, 200));
+      out.preventivo = clean() && name.startsWith('Preventivo ' + quote.number) && done();
+      for (const costs of [false, true]) {
+        name = '';
+        await printJob(state.jobs[0].id, costs);
+        out['rapporto' + costs] = clean() && name === 'Rapporto ' + state.jobs[0].title && done();
+      }
+      out.margini = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (err) { return []; } })
+        .flatMap((r) => (r.media && r.media.mediaText === 'print' ? [...r.cssRules] : [])).some((r) => /^@page/.test(r.cssText) && /margin: 0/.test(r.cssText));
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.print = print;
+    area.innerHTML = '';
+    return out;
+  })()`);
+  check('Stampe: niente iDesk e niente indirizzo del sito in preventivi e rapporti',
+    Object.keys(plain).length === 4 && Object.values(plain).every((v) => v === true), JSON.stringify(plain));
 
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
@@ -8156,7 +8236,7 @@ async function run() {
     return out;
   })()`);
   check('Misure: dal lavoro e dall’appartamento, foto, backup, Excel, eliminazioni',
-    !measured.errore && Object.keys(measured).length === 18 && Object.values(measured).every((value) => value === true), JSON.stringify(measured));
+    !measured.errore && Object.keys(measured).length === 19 && Object.values(measured).every((value) => value === true), JSON.stringify(measured));
 
   // Passo 2.1b: inizio, fine, tutto il giorno e assegnato
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });

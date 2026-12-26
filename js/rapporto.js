@@ -87,16 +87,16 @@ async function printJob(id, costs) {
   const apartment = apartmentById(job.apartment_id);
   const place = [interventionAddress(job), apartmentInside(apartment)].filter(Boolean).join(', ');
   const box = $('#print-area');
-  box.innerHTML = '<div class="print-doc">' + printHeadHtml('Rapporto del lavoro', [fmtDate(todayISO())]) +
+  fillPrint(printHeadHtml('Rapporto del lavoro', [fmtDate(todayISO())]) +
     '<h2 class="print-job">' + esc(job.title || 'Lavoro') + '</h2>' +
     '<div class="print-parties"><div class="print-block"><h4>Cliente</h4><p><strong>' + esc(client ? client.name : 'Cliente eliminato') + '</strong>' + (place ? '\n' + esc(place) : '') + '</p></div>' +
       '<div class="print-block"><h4>Stato</h4><p>' + esc(jobStatus(job)) + '</p></div></div>' +
     reportVisits(job, costs) + (costs ? reportCosts(job) : '') +
     (costs && job.notes ? '<div class="print-notes"><strong>Note:</strong>\n' + esc(job.notes) + '</div>' : '') +
     reportPhotos(photos, urls) +
-    '<div class="print-foot">' + (costs ? 'Copia per te, con i costi: non darla al cliente · ' : '') + 'Rapporto generato con iDesk</div></div>';
+    (costs ? '<div class="print-foot">Copia per te, con i costi: non darla al cliente</div>' : ''));
   const missing = photos.length - urls.size + await waitReportPhotos(box);
   if (turn !== reportTurn) return;
   if (missing) toast((missing === 1 ? 'Una foto non è entrata' : missing + ' foto non sono entrate') + ' nel rapporto: controlla la rete e riprova.', 'error');
-  window.print();
+  printNow('Rapporto ' + (job.title || 'Lavoro'));
 }
