@@ -7,13 +7,13 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 25 dicembre 2026 |
+| **Ultimo aggiornamento** | 26 dicembre 2026 |
 | **Sito online** | `idesk-v130`: galleria foto e Fase 1, 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 4**, acquisti e soldi del lavoro, ramo `feat/4-acquisti` partito da `main`. Vedi §2 |
-| **Pronti ma non online** | Prima parte della Fase 4, ramo `feat/4-acquisti`, da revisionare |
+| **Pronti ma non online** | Fase 4 intera (4.1-4.7), ramo `feat/4-acquisti`, da revisionare |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: online 240/240 con la parte cloud (`idesk-v130`); ramo `feat/4-acquisti` smoke locale 223/224, l’ultimo controllo corretto e **da rieseguire** prima del 4.6 |
+| **Ultimi test** | 25 dicembre 2026: online 240/240 con la parte cloud (`idesk-v130`). 26 dicembre 2026, ramo `feat/4-acquisti`: smoke locale 226/226 (due controlli nuovi, 4.6 e 4.7); parte cloud saltata (vuole le quattro migrazioni). |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -70,7 +70,7 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 - «se chiudo un form con dei dati non ancora salvati, mi deve chiedere conferma».
 - «le impostazioni nel menu le voglio in alto a destra del nome iDesk».
 
-**Domande messe da parte per l'utente:** parola «appartamento» o «immobile» nell'app, Google Maps, regole più leggere e controllo
+**Domande messe da parte per l'utente:** margine di un lavoro senza preventivo accettato (ora non si mostra), parola «appartamento» o «immobile» nell'app, Google Maps, regole più leggere e controllo
 delle consegne (sotto).
 
 **Da dove riprendere:** in quest'ordine.
@@ -81,18 +81,13 @@ delle consegne (sotto).
      modulo non salvato; entrata e spesa in due moduli a card con allegati.
      Tutti gli altri moduli a card; materiale usato da un lavoro o da un intervento (4.4);
      pagamenti in tabella propria (4.5), dettagli in `docs/DATA-MODEL.md` §5.
-   - **Da fare, piano:** 4.6 conti del lavoro; 4.7 registro Soldi con totali per mese; poi
-     revisione, migrazioni e pubblicazione del blocco.
-   - **Traccia per il 4.6:** in scheda lavoro e in elenco: preventivato (preventivo accettato),
-     speso (righe acquisto + materiali usati + spese a mano del lavoro), incassato (pagamenti +
-     entrate a mano del lavoro), margine. Da cui partire: `quotePaidTotal`, `quotePaidElsewhere`,
-     `jobMaterialCost` e `purchaseLinesOf` in `js/utils.js`, scheda in `js/schede.js`.
+     Conti del lavoro (4.6) e registro Soldi con i totali per mese (4.7).
+   - **La fase è scritta tutta.** Resta: revisione di un agente che non l'ha scritta, chiesta
+     dall'utente; poi migrazioni, prima prova e poi vero; poi pubblicazione.
    - **Migrazioni non applicate**, in quest'ordine, prova e poi vero:
      `20261225160000_acquisti.sql`, `20261225170000_soldi_cliente.sql`,
      `20261225180000_materiale_intervento.sql`, `20261225190000_pagamenti.sql`. Senza, l'app di questo ramo non si apre. La parte cloud dello smoke per gli acquisti è scritta e mai
      eseguita. Il ramo non è revisionato.
-   - **Deciso dall'utente il 25 dicembre 2026 per il 4.6:** margine «senza iva» (ora il costo degli acquisti nel lavoro è
-     IVA compresa, il materiale usato no).
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati), con
