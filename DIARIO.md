@@ -3623,7 +3623,9 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia con «- » tiene l'apostrofo (è la protezione dalle formule); nel rapporto con i costi è possibile un centesimo di differenza fra righe e totale, solo letto e mai visto.
 
-**Test in locale:** b5c8e37 233/233. Con i dati dell'azienda 233/234, due volte: la prova nuova stampava un preventivo e lasciava segnata la stampa nella guida dei primi passi. Corretta la prova nuova, non il controllo vecchio.
+**Test in locale:** b5c8e37 233/233. Con i dati dell'azienda 233/234, due volte: la prova nuova stampava un preventivo e lasciava segnata la stampa nella guida dei primi passi. Corretta la prova nuova, non il controllo vecchio. Poi 234/234 e, con Soldi, 235/235 su eb2edf2.
+
+**Seconda revisione su eb2edf2: via libera** (stesso agente, distinto da chi ha scritto). Nota: tornando a «Privato» la Partita IVA non si vede più nella scheda ma resta nel file per Excel; voluto, così non si perde niente. L'utente: «sì, aggiorna i database e pubblica tutto».
 
 ---
 
