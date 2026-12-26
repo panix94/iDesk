@@ -59,6 +59,15 @@ function showStep(form, step, free, moving) {
   if (!form.classList.contains('reading')) form.closest('.modal').scrollTop = 0;
 }
 
+/* Un'altra scelta (per esempio il cliente) può far servire un passaggio che prima si
+   saltava: quelli dopo vanno rifatti, altrimenti il lavoro resta vuoto senza dirlo */
+function stepChoiceChanged(form) {
+  const rules = STEP_FORMS[form.id] || {};
+  if (!rules.skip || !formStep(form)) return;
+  stepsReached.set(form, formStep(form));
+  form.querySelector('.step-path').innerHTML = stepPathHtml(form, formStep(form), [...form.querySelectorAll('.step')], rules);
+}
+
 /* Il campo da correggere può stare in un'altra card */
 function showField(selector) {
   const field = $(selector);
@@ -121,6 +130,10 @@ function bindSteps() {
     if (button) moveStep(button.closest('form'), button.hasAttribute('data-step-next') ? 1 : -1);
     const point = event.target.closest('[data-step-go]');
     if (point && Number(point.dataset.stepGo) !== formStep(point.closest('form'))) goToStep(point.closest('form'), Number(point.dataset.stepGo));
+  });
+  /* Per ultimo: prima il modulo riempie gli elenchi che dipendono dalla scelta */
+  document.addEventListener('change', (event) => {
+    if (event.target.matches('.step-form .step select')) stepChoiceChanged(event.target.closest('form'));
   });
   /* Invio in un campo va avanti, non salva un modulo a metà */
   document.addEventListener('submit', (event) => {
