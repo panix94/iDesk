@@ -285,7 +285,7 @@ foto disegnate), con date relative a oggi. Backup JSON, importazione e CSV
 
 ### Misure (`measures`)
 
-Migrazione `20261226140000_misure.sql`, non ancora applicata.
+Migrazione `20261226140000_misure.sql`, applicata il 26 dicembre 2026.
 
 - `apartment_id` (obbligatorio, fisso, `on delete cascade`), `name`, `notes` e
   `lines`: elenco di `{ label, w, h, d }`, larghezza, altezza e profondità in
