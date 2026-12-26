@@ -11,20 +11,42 @@
 
 /* Per ogni modulo: check(passo) = che cosa manca, skip(passo) = passaggio che
    non serve, enter(passo) = da preparare; true vuol dire che si va altrove,
-   about(passo) = che cosa si è già scelto, accanto a «Passo 2 di 4» */
+   about(passo) = che cosa si è già scelto, sotto il percorso */
 const STEP_FORMS = {};
+
+/* Fin dove si è arrivati in ogni modulo: nel percorso si torna solo lì */
+const stepsReached = new WeakMap();
 
 function formStep(form) { return Number(form.dataset.step || 0); }
 
-/* free = si modifica qualcosa che c'è già: Salva in ogni passaggio */
-function showStep(form, step, free) {
+/* Il percorso in alto (richiesta del 26 dicembre 2026): i passaggi hanno un nome
+   e toccandone uno già fatto ci si torna. All'inizio ci sono tutti: quelli che non
+   servono si tolgono quando si è passati oltre. */
+function stepPathHtml(form, step, steps, rules) {
+  const reached = form.classList.contains('step-free') ? steps.length : stepsReached.get(form);
+  return steps.map((box, i) => {
+    const at = i + 1;
+    if (at !== step && at <= reached && rules.skip && rules.skip(at)) return '';
+    const now = at === step;
+    const done = !now && at <= reached;
+    return '<button type="button" data-step-go="' + at + '" class="' + (now ? 'now' : (done ? 'done' : '')) + '"' +
+      (now ? ' aria-current="step"' : '') + (now || done ? '' : ' disabled') + '>' +
+      '<span class="step-dot">' + (done ? ICONS.check : '') + '</span><span>' + esc(box.dataset.name) + '</span></button>';
+  }).join('');
+}
+
+/* free = si modifica qualcosa che c'è già: Salva in ogni passaggio;
+   moving = ci si sposta nel modulo aperto, il percorso fatto resta */
+function showStep(form, step, free, moving) {
   const steps = [...form.querySelectorAll('.step')];
   const rules = STEP_FORMS[form.id] || {};
   if (free !== undefined) form.classList.toggle('step-free', free);
   const about = rules.about ? rules.about(step) : '';
   form.dataset.step = step;
+  stepsReached.set(form, moving ? Math.max(step, stepsReached.get(form) || 0) : step);
+  form.querySelector('.step-path').innerHTML = stepPathHtml(form, step, steps, rules);
   steps.forEach((box, i) => { box.hidden = i !== step - 1; });
-  form.querySelector('.step-count').textContent = 'Passo ' + step + ' di ' + steps.length + (about ? ' · ' + about : '');
+  form.querySelector('.step-count').textContent = about;
   refreshClientPicks(form);
   form.querySelector('[data-step-back]').hidden = step === 1;
   const next = form.querySelector('[data-step-next]');
@@ -37,11 +59,20 @@ function showStep(form, step, free) {
   if (!form.classList.contains('reading')) form.closest('.modal').scrollTop = 0;
 }
 
+/* Un'altra scelta (per esempio il cliente) può far servire un passaggio che prima si
+   saltava: quelli dopo vanno rifatti, altrimenti il lavoro resta vuoto senza dirlo */
+function stepChoiceChanged(form) {
+  const rules = STEP_FORMS[form.id] || {};
+  if (!rules.skip || !formStep(form)) return;
+  stepsReached.set(form, formStep(form));
+  form.querySelector('.step-path').innerHTML = stepPathHtml(form, formStep(form), [...form.querySelectorAll('.step')], rules);
+}
+
 /* Il campo da correggere può stare in un'altra card */
 function showField(selector) {
   const field = $(selector);
   const form = field.closest('form');
-  showStep(form, [...form.querySelectorAll('.step')].indexOf(field.closest('.step')) + 1);
+  showStep(form, [...form.querySelectorAll('.step')].indexOf(field.closest('.step')) + 1, undefined, true);
   (field.matches('.pick-source') ? pickBox(field).querySelector('input, button') || field : field).focus();
 }
 
@@ -56,20 +87,31 @@ let stepShownAt = 0; // quando è cambiata l'ultima card
 
 function moveStep(form, by) {
   const rules = STEP_FORMS[form.id] || {};
+  let step = formStep(form) + by;
+  while (rules.skip && rules.skip(step)) step += by;
+  goToStep(form, step);
+}
+
+/* Andando avanti si controlla ogni passaggio in mezzo: al primo che non va ci si ferma lì */
+function goToStep(form, step) {
+  const rules = STEP_FORMS[form.id] || {};
   const errorEl = form.querySelector('.form-error');
+  const from = formStep(form);
+  const by = Math.sign(step - from);
   errorEl.hidden = true;
-  const wrong = by > 0 ? clientPickError(form.querySelectorAll('.step')[formStep(form) - 1]) || (rules.check ? rules.check(formStep(form)) : '') : '';
-  if (wrong) {
+  for (let at = from; at < step; at += 1) {
+    if (at !== from && rules.skip && rules.skip(at)) continue;
+    const wrong = clientPickError(form.querySelectorAll('.step')[at - 1]) || (rules.check ? rules.check(at) : '');
+    if (!wrong) continue;
+    if (at !== from) showStep(form, at, undefined, true);
     errorEl.textContent = wrong;
     errorEl.hidden = false;
     return;
   }
-  let step = formStep(form) + by;
-  while (rules.skip && rules.skip(step)) step += by;
   /* Prima di enter: può aprire un'altra finestra proprio sotto il dito */
   stepShownAt = Date.now();
   if (rules.enter && rules.enter(step, by)) return;
-  showStep(form, step);
+  showStep(form, step, undefined, true);
   /* Il cursore sul titolo: su un campo si aprirebbe subito la tastiera */
   form.querySelectorAll('.step')[step - 1].querySelector('h3').focus();
 }
@@ -86,6 +128,12 @@ function bindSteps() {
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-step-back], [data-step-next]');
     if (button) moveStep(button.closest('form'), button.hasAttribute('data-step-next') ? 1 : -1);
+    const point = event.target.closest('[data-step-go]');
+    if (point && Number(point.dataset.stepGo) !== formStep(point.closest('form'))) goToStep(point.closest('form'), Number(point.dataset.stepGo));
+  });
+  /* Per ultimo: prima il modulo riempie gli elenchi che dipendono dalla scelta */
+  document.addEventListener('change', (event) => {
+    if (event.target.matches('.step-form .step select')) stepChoiceChanged(event.target.closest('form'));
   });
   /* Invio in un campo va avanti, non salva un modulo a metà */
   document.addEventListener('submit', (event) => {

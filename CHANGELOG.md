@@ -7,6 +7,12 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Preventivi e rapporti senza riferimenti a iDesk** e senza l'indirizzo del sito; il PDF prende il nome del preventivo o del lavoro.
+- **Percorso in alto in tutti i moduli a passaggi**: Cliente, Lavoro, Titolo, Orario… al posto di «Passo 1 di 4». Si vede a che punto si è e, toccando un punto già fatto, ci si torna.
+- **Foto del lavoro divise per intervento**, con pulsanti che portano data e titolo. Tolto il filtro prima, durante, dopo.
+- Nuovo intervento: prima il titolo, poi l’orario.
+- Scheda del lavoro: «Concludi lavoro» al posto di «Chiudi lavoro»; tolto il pulsante Foto in alto, perché le foto sono più in basso.
+- **iDesk resta veloce con anni di dati**: liste a 50 righe alla volta con «Mostra altri», ricerche e conti più rapidi.
 - **Foto che non si caricavano** se l'attività ha un logo: il logo adesso sta in una tabella sua. Si sposta da solo al primo accesso.
 - **Dati di esempio** con 5 acquisti e 8 foto disegnate (6 di lavori, 2 ricevute). Se le foto non si caricano, il resto degli esempi resta e si legge il motivo.
 - **Cliente privato oppure azienda o altro** (condominio, negozio, studio): si sceglie nel modulo e si vede in rubrica, nella scheda e nella ricerca. Quelli già scritti restano privati.

@@ -90,7 +90,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | **5** | Rifiniture | in corso |
 | 5.1 | Rapporto del lavoro stampabile, con o senza costi, con le foto | fatto (26 dicembre 2026) |
 | 5.2 | File per Excel di ogni archivio | fatto (26 dicembre 2026) |
-| 5.3 | Tempi con i dati di riferimento (STANDARD §0) | da fare |
+| 5.3 | Tempi con i dati di riferimento (STANDARD §0) | in corso: schermate e ricerche fatte (26 dicembre 2026); resta l’apertura con molti dati, vedi HANDOFF §2 |
 | 5.4 | Difetti noti rimasti (STANDARD §10) | da fare |
 
 Un passo = un commit verificato (smoke test al 100% con un controllo
@@ -300,7 +300,7 @@ sovrapposizione e spostamento.
 |---|---|
 | 3.1 | **Più foto insieme** dal telefono (anche fotocamera) o dal PC: riduzione automatica, miniatura, barra di avanzamento, "Riprova" se la rete cade |
 | 3.2 | Ogni foto: lavoro (sempre), intervento (facoltativo), momento (`prima`, `durante`, `dopo`), didascalia, data dello scatto |
-| 3.3 | **Galleria del lavoro** a griglia con filtri per momento e intervento; **schermo intero** con scorrimento a dito e frecce della tastiera |
+| 3.3 | **Galleria del lavoro** a griglia divisa per intervento, con pulsanti con data e titolo (dal 26 dicembre 2026 senza filtro per momento); **schermo intero** con scorrimento a dito e frecce della tastiera |
 | 3.4 | **Condividi** una o più foto con la condivisione del telefono (WhatsApp ecc.) |
 | 3.5 | Si toglie `jobs.photos` (le vecchie foto erano di esempio) |
 

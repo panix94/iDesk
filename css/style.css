@@ -1332,7 +1332,7 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .money-month { padding: 34px 0 6px; border-bottom: 1px solid var(--line); }
 .money-month:first-child { padding-top: 0; }
 .money-month h3, .money-month p { margin: 0; }
-#money-list > .btn { width: 100%; min-height: 44px; margin-top: 12px; }
+[data-action^="more-"] { width: 100%; min-height: 44px; margin: 12px 0; }
 
 /* Calendario: titolo, filtri e periodo nella barra in alto; la griglia usa
    tutto lo spazio della pagina e le attività stanno dentro il loro giorno. */
@@ -1454,6 +1454,9 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 
 /* ---------- Stampa del preventivo ---------- */
 #print-area { display: none; }
+.print-sheet { width: 100%; border-collapse: collapse; }
+.print-sheet > thead > tr > td, .print-sheet > tfoot > tr > td { height: 14mm; padding: 0; }
+.print-sheet > tbody > tr > td { padding: 0 14mm; }
 
 .print-doc { color: #111; font-size: 13px; max-width: 800px; margin: 0 auto; }
 .print-head {
@@ -1529,7 +1532,8 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 }
 
 @media print {
-  @page { margin: 14mm; }
+  /* A zero, così il browser non ha dove scrivere l'indirizzo del sito */
+  @page { margin: 0; }
   body { background: #fff; }
   body.modal-open { overflow: visible; } /* si stampa anche dalla scheda aperta */
   #app, #auth-screen, #splash, #load-failed,

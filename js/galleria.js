@@ -12,7 +12,9 @@
 const PHOTO_PHASES = [['prima', 'Prima'], ['durante', 'Durante'], ['dopo', 'Dopo']];
 
 /* ---------- Quali foto ---------- */
-let gallery = { jobId: '', phase: '', visit: '', picking: false, picked: new Set() };
+/* visit: '' = tutte, NO_VISIT = quelle senza intervento, altrimenti l'intervento */
+const NO_VISIT = 'senza';
+let gallery = { jobId: '', visit: '', picking: false, picked: new Set() };
 
 function jobPhotos(jobId) {
   const when = (row) => String(row.taken_at || row.created_at || '');
@@ -20,10 +22,21 @@ function jobPhotos(jobId) {
     .sort((a, b) => when(a).localeCompare(when(b)) || String(a.id).localeCompare(String(b.id)));
 }
 
-function shownPhotos() {
-  return jobPhotos(gallery.jobId).filter((m) => (!gallery.phase || m.phase === gallery.phase) &&
-    (!gallery.visit || m.intervention_id === gallery.visit));
+/* Le foto divise per intervento, dal più vecchio; in fondo quelle senza */
+function photoGroups(jobId) {
+  const all = jobPhotos(jobId);
+  const visits = interventionsForJob(jobId);
+  const known = new Set(visits.map((i) => i.id));
+  return visits.map((i) => ({ id: i.id, label: visitLabel(i), rows: all.filter((m) => m.intervention_id === i.id) }))
+    .concat({ id: NO_VISIT, label: 'Senza intervento', rows: all.filter((m) => !known.has(m.intervention_id)) })
+    .filter((group) => group.rows.length);
 }
+
+function shownGroups() {
+  return photoGroups(gallery.jobId).filter((group) => !gallery.visit || group.id === gallery.visit);
+}
+
+function shownPhotos() { return shownGroups().flatMap((group) => group.rows); }
 
 function visitLabel(visit) {
   return fmtDate(visit.date) + ' · ' + (visit.title || 'Intervento');
@@ -36,7 +49,7 @@ function photoLabel(row) {
 
 /* ---------- Riquadro nella scheda ---------- */
 function openGallery(jobId) {
-  if (gallery.jobId !== jobId) gallery = { jobId, phase: '', visit: '', picking: false, picked: new Set() };
+  if (gallery.jobId !== jobId) gallery = { jobId, visit: '', picking: false, picked: new Set() };
   renderGallery();
 }
 
@@ -44,25 +57,22 @@ function renderGallery() {
   const box = $('#job-gallery');
   if (!box || $('#job-id').value !== gallery.jobId) return;
   const all = jobPhotos(gallery.jobId);
-  const visits = interventionsForJob(gallery.jobId).filter((i) => all.some((m) => m.intervention_id === i.id));
-  if (!visits.some((i) => i.id === gallery.visit)) gallery.visit = '';
+  const groups = photoGroups(gallery.jobId);
+  if (!groups.some((group) => group.id === gallery.visit)) gallery.visit = '';
   if (!all.length) gallery.picking = false;
   gallery.picked = new Set([...gallery.picked].filter((id) => all.some((m) => m.id === id)));
   const rows = shownPhotos();
-  const count = (phase) => all.filter((m) => !phase || m.phase === phase).length;
   const picked = gallery.picked.size;
 
   box.innerHTML = photoProgressHtml(gallery.jobId) +
-    (all.length ? '<div class="chips photo-filters">' + [['', 'Tutte'], ...PHOTO_PHASES].map(([key, label]) =>
-      '<button type="button" class="chip' + (gallery.phase === key ? ' active' : '') + '" aria-pressed="' + (gallery.phase === key) +
-      '" data-action="photo-phase" data-id="' + key + '">' + label + ' ' + count(key) + '</button>').join('') + '</div>' : '') +
-    (visits.length ? '<select id="photo-visit" aria-label="Intervento"><option value="">Tutti gli interventi</option>' + visits.map((i) =>
-      '<option value="' + esc(i.id) + '"' + (i.id === gallery.visit ? ' selected' : '') + '>' + esc(visitLabel(i)) + '</option>').join('') + '</select>' : '') +
-    (rows.length ? '<div class="view-photos">' + rows.map((m) =>
+    (groups.some((group) => group.id !== NO_VISIT) ? '<div class="chips photo-visits">' + [{ id: '', label: 'Tutte', rows: all }, ...groups].map((group) =>
+      '<button type="button" class="chip' + (gallery.visit === group.id ? ' active' : '') + '" aria-pressed="' + (gallery.visit === group.id) +
+      '" data-action="photo-visit" data-id="' + esc(group.id) + '">' + esc(group.label) + ' (' + group.rows.length + ')</button>').join('') + '</div>' : '') +
+    (rows.length ? shownGroups().map((group) => (!gallery.visit && groups.length > 1 ? '<h4 class="photo-group">' + esc(group.label) + '</h4>' : '') + '<div class="view-photos">' + group.rows.map((m) =>
       '<button type="button" class="photo-tile" data-action="photo-open" data-id="' + esc(m.id) + '"' +
       (gallery.picking ? ' aria-pressed="' + gallery.picked.has(m.id) + '"' : '') + ' aria-label="' + esc(photoLabel(m)) + '">' +
-      '<img alt="" decoding="async">' + (gallery.picking ? '<span class="photo-tick">' + ICONS.check + '</span>' : '') + '</button>').join('') + '</div>'
-      : '<p class="muted">' + (all.length ? 'Nessuna foto qui.' : 'Nessuna foto ancora.') + '</p>') +
+      '<img alt="" decoding="async">' + (gallery.picking ? '<span class="photo-tick">' + ICONS.check + '</span>' : '') + '</button>').join('') + '</div>').join('')
+      : '<p class="muted">Nessuna foto ancora.</p>') +
     '<div class="photo-tools">' + (gallery.picking
       ? '<button type="button" class="btn primary" data-action="photo-share-picked"' + (picked ? '' : ' disabled') + '>Condividi' + (picked ? ' (' + picked + ')' : '') + '</button>' +
         '<button type="button" class="btn ghost" data-action="photo-pick">Annulla</button>'
@@ -99,15 +109,15 @@ let photoQueue = [];
 let photoBatch = { jobId: '', done: 0, total: 0 };
 let photoQueueRunning = false;
 
-/* Dove vanno le foto nuove: il filtro scelto, altrimenti il punto in cui è il
-   lavoro e l'intervento di oggi. Si cambiano dalla foto. */
+/* Dove vanno le foto nuove: l'intervento che si sta guardando, altrimenti quello
+   di oggi. Il momento segue lo stato del lavoro. Si cambiano dalla foto. */
 function newPhotoPlace(job) {
-  const own = gallery.jobId === job.id ? gallery : { phase: '', visit: '' };
+  const visit = gallery.jobId === job.id ? gallery.visit : '';
   const status = jobStatus(job);
   const today = interventionsForJob(job.id).filter((i) => i.date === todayISO() && i.status !== 'Annullato');
   return {
-    phase: own.phase || (status === 'Chiuso' ? 'dopo' : (status === 'In corso' ? 'durante' : 'prima')),
-    intervention_id: own.visit || (today.length === 1 ? today[0].id : null)
+    phase: status === 'Chiuso' ? 'dopo' : (status === 'In corso' ? 'durante' : 'prima'),
+    intervention_id: visit === NO_VISIT ? null : visit || (today.length === 1 ? today[0].id : null)
   };
 }
 
@@ -140,7 +150,7 @@ function waitingPhotos() {
 async function runPhotoQueue() {
   if (photoQueueRunning) { renderGallery(); return; }
   photoQueueRunning = true;
-  const added = new Map();
+  let added = 0;
   try {
     for (;;) {
       waitingPhotos();
@@ -161,7 +171,7 @@ async function runPhotoQueue() {
         await Store.addMedia(item.ready, { ...item.place, job_id: item.jobId, kind: 'foto', taken_at: time ? new Date(time).toISOString() : null });
         photoQueue = photoQueue.filter((p) => p !== item);
         if (photoBatch.jobId === item.jobId) photoBatch.done += 1;
-        added.set(item.place.phase, (added.get(item.place.phase) || 0) + 1);
+        added += 1;
       } catch (err) {
         console.error(err);
         item.failed = true;
@@ -174,9 +184,7 @@ async function runPhotoQueue() {
   renderGallery();
   const failed = photoQueue.length;
   if (failed) toast(failed === 1 ? 'Una foto non è stata caricata: apri il lavoro e tocca Riprova.' : failed + ' foto non sono state caricate: apri il lavoro e tocca Riprova.', 'error');
-  else if (added.size) {
-    toast([...added].map(([phase, n]) => n + (n === 1 ? ' foto aggiunta' : ' foto aggiunte') + ' in “' + PHOTO_PHASES.find(([key]) => key === phase)[1] + '”').join(', ') + '.', 'success');
-  }
+  else if (added) toast(added + (added === 1 ? ' foto aggiunta.' : ' foto aggiunte.'), 'success');
 }
 
 /* Perché l'archivio non ha preso la foto: senza il motivo «Riprova» non aiuta */
@@ -373,7 +381,7 @@ async function handlePhotoAction(action, id) {
   if (action === 'photo-shoot') { $('#job-photo-camera').click(); return; }
   if (action === 'photo-retry') { await retryPhotos(gallery.jobId); return; }
   if (action === 'photo-drop') { dropFailedPhotos(gallery.jobId); return; }
-  if (action === 'photo-phase') { gallery.phase = id; renderGallery(); return; }
+  if (action === 'photo-visit') { gallery.visit = id; renderGallery(); return; }
   if (action === 'photo-pick') {
     gallery.picking = !gallery.picking;
     gallery.picked = new Set();
@@ -412,11 +420,6 @@ function bindGallery() {
     });
   });
   $('#photo-form').addEventListener('submit', savePhoto);
-  document.addEventListener('change', (event) => {
-    if (event.target.id !== 'photo-visit') return;
-    gallery.visit = event.target.value;
-    renderGallery();
-  });
   document.addEventListener('keydown', (event) => {
     if ($('#photo-modal').hidden || !$('#confirm-modal').hidden) return;
     if (event.key === 'ArrowLeft') movePhoto(-1);

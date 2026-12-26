@@ -109,7 +109,7 @@ function onDocumentClick(event) {
 
 function onDocumentInput(event) {
   if (event.target.closest('#quote-lines')) recalcQuoteTotals();
-  if (event.target.id === 'search-text') renderSearch();
+  if (event.target.id === 'search-text') drawSearch(renderSearch);
 }
 
 function onDocumentChange(event) {
@@ -775,7 +775,7 @@ function bindEvents() {
   if (moneySearch) {
     moneySearch.addEventListener('input', (event) => {
       state.moneySearch = event.target.value;
-      renderMoney();
+      drawSearch(renderMoney);
     });
   }
   const moneyPeriod = $('#money-period');
@@ -805,7 +805,7 @@ function bindEvents() {
   if (search) {
     search.addEventListener('input', (event) => {
       state.clientSearch = event.target.value;
-      renderClients();
+      drawSearch(renderClients);
     });
   }
 
@@ -813,7 +813,7 @@ function bindEvents() {
   if (quoteSearch) {
     quoteSearch.addEventListener('input', (event) => {
       state.quoteSearch = event.target.value;
-      renderQuotes();
+      drawSearch(renderQuotes);
     });
   }
 
@@ -821,7 +821,7 @@ function bindEvents() {
   if (jobSearch) {
     jobSearch.addEventListener('input', (event) => {
       state.jobSearch = event.target.value;
-      renderJobs();
+      drawSearch(renderJobs);
     });
   }
 

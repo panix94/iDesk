@@ -6261,10 +6261,12 @@ async function run() {
       out.soloSuoi = q('#intervention-job').options.length === 2 && q('#intervention-job').options[1].value === job.id;
       pick('#intervention-job', job.id);
       next('intervention');
+      /* L'orario è l'ultimo passaggio (richiesta del 26 dicembre 2026): si controlla salvando */
+      next('intervention');
       q('#intervention-time').value = '10:00';
       q('#intervention-end').value = '09:00';
-      next('intervention');
-      out.ore = at('intervention') === 3 && says('intervention').includes('dopo l’inizio');
+      save('intervention').click();
+      out.ore = at('intervention') === 4 && says('intervention').includes('dopo l’inizio');
       shut('intervention');
       openInterventionModal(null, { jobId: job.id });
       out.interventoDaLavoro = at('intervention') === 3 && q('#intervention-client').value === one.id;
@@ -6720,6 +6722,199 @@ async function run() {
   check('Revisione Fase 4: pagatore, bozza, risposta persa, doppio tocco, decimali e tanti acquisti',
     !reviewed.errore && Object.keys(reviewed).length === 19 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
 
+  /* Passo 5.3: con anni di dati le schermate restano veloci, le liste vanno a
+     50 righe alla volta e gli indici seguono salvataggi ed eliminazioni */
+  const many = await evaluate(`(async () => {
+    const out = {};
+    const q = (sel) => document.querySelector(sel);
+    const keys = Object.values(TABLE_STATE).map((t) => t.key);
+    const kept = Object.fromEntries(keys.map((key) => [key, state[key]]));
+    const filters = { quoteFilter: state.quoteFilter, jobFilter: state.jobFilter, clientSearch: state.clientSearch, quoteSearch: state.quoteSearch, jobSearch: state.jobSearch, moneySearch: state.moneySearch, openClientId: state.openClientId };
+    const view = state.view;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const make = (n, row) => Array.from({ length: n }, (_, i) => row(i));
+    const day = (i) => { const d = new Date(); d.setDate(d.getDate() - i % 1500); return isoFromDate(d); };
+    try {
+      Object.assign(state, { quoteFilter: 'all', jobFilter: 'all', clientSearch: '', quoteSearch: '', jobSearch: '', moneySearch: '', openClientId: null });
+      keys.forEach((key) => { state[key] = []; });
+      state.clients = make(2000, (i) => ({ id: 'c' + i, name: 'Cliente ' + String(i).padStart(4, '0'), phones: [], created_at: day(i) }));
+      state.apartments = make(3000, (i) => ({ id: 'a' + i, client_id: 'c' + i % 2000, label: 'Casa ' + i, address: 'Via Prova ' + i, kind: 'appartamento' }));
+      state.jobs = make(5000, (i) => ({ id: 'j' + i, client_id: 'c' + i % 2000, apartment_id: 'a' + i % 2000, title: 'Lavoro ' + i, status: i % 5 ? 'Completato' : 'In corso', created_at: day(i) }));
+      state.quotes = make(10000, (i) => ({ id: 'q' + i, client_id: 'c' + i % 2000, job_id: i % 2 ? 'j' + i % 5000 : null, number: 'N' + i, date: day(i), status: i % 3 ? 'Accettato' : 'Inviato', lines: [], subtotal: 100, total: 122 }));
+      state.payments = make(10000, (i) => ({ id: 'p' + i, quote_id: 'q' + i, amount: 10, date: day(i), method: 'Bonifico', created_at: day(i) }));
+      state.interventions = make(20000, (i) => ({ id: 'i' + i, job_id: 'j' + i % 5000, title: 'Visita', date: day(i), start_time: '08:00', end_time: '09:00', status: i % 50 ? 'Completato' : 'Annullato' }));
+      state.materials = make(200, (i) => ({ id: 'm' + i, name: 'Materiale ' + i, quantity: 1, unit_cost: 1 }));
+      state.materialMovements = make(50000, (i) => ({ id: 'mm' + i, material_id: 'm' + i % 200, job_id: 'j' + i % 5000, kind: i % 2 ? 'uso' : 'acquisto', quantity: 1, unit_cost: 2, date: day(i) }));
+      state.entries = make(20000, (i) => ({ id: 'e' + i, kind: i % 2 ? 'entrata' : 'spesa', amount: 5, date: day(i), category: 'Varie', job_id: null }));
+
+      const slow = [];
+      ['dashboard', 'clients', 'quotes', 'jobs', 'money', 'warehouse', 'calendar'].forEach((name) => {
+        const start = performance.now();
+        showView(name, true);
+        const time = Math.round(performance.now() - start);
+        if (time > 1500) slow.push(name + ' ' + time + ' ms');
+      });
+      out.veloci = !slow.length || slow.join(', ');
+
+      const rows = (name) => document.querySelectorAll(LONG_LISTS[name].row).length;
+      out.cinquanta = Object.keys(LONG_LISTS).filter((name) => name !== 'prices').every((name) => rows(name) === 50) ||
+        JSON.stringify(Object.keys(LONG_LISTS).map((name) => name + ' ' + rows(name)));
+      showView('quotes', true);
+      q('#quotes-list [data-action="more-quotes"]').click();
+      await wait(50);
+      out.altri = rows('quotes') === 100 && document.activeElement === document.querySelectorAll('#quotes-list .quote-card')[50].querySelector('button');
+      state.quoteFilter = 'Inviato';
+      renderQuotes();
+      out.filtroRiparte = rows('quotes') === 50;
+      showView('clients', true);
+      state.openClientId = 'c120';
+      renderClients();
+      out.clienteAperto = !!q('#clients-list .c-item.open') && rows('clients') === 150;
+
+      /* Con molti dati la ricerca aspetta una pausa, poi trova */
+      const search = q('#client-search');
+      state.openClientId = null;
+      search.value = 'cliente 1999';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      const atOnce = rows('clients');
+      await wait(400);
+      out.ricerca = atOnce !== 1 && rows('clients') === 1;
+      search.value = '';
+
+      /* Gli indici dicono le stesse cose di una ricerca riga per riga */
+      const same = () => ['j1', 'j7', 'j4999'].every((id) =>
+        jobQuotes(id).map((r) => r.id).sort().join() === state.quotes.filter((r) => r.job_id === id).map((r) => r.id).sort().join() &&
+        interventionsForJob(id).length === state.interventions.filter((r) => r.job_id === id).length) &&
+        clientApartments('c7').length === state.apartments.filter((r) => r.client_id === 'c7').length;
+      const paid = allJobAccounts().get('j1').paid;
+      const money = moneyRows().length;
+      out.uguali = same();
+      putRows('payments', [{ id: 'nuovo', quote_id: 'q1', amount: 7, date: day(0), created_at: day(0) }]);
+      out.pagamento = quotePaidTotal(rowById('quotes', 'q1')) === 17 && allJobAccounts().get('j1').paid === paid + 7 && moneyRows().length === money + 1;
+      putRows('clients', [{ ...clientById('c7'), name: 'Nome cambiato' }]);
+      out.nome = clientName('c7') === 'Nome cambiato' && moneyRows().some((r) => r.description === 'Pagamento Nome cambiato');
+      dropRow('quotes', 'q1');
+      out.eliminato = same() && rowById('quotes', 'q1') === null && !quotePayments('q1').length && allJobAccounts().get('j1').paid === paid - 10;
+      jobQuotes('j7').pop();
+      quotePayments('q7').pop();
+      out.copia = same() && quotePayments('q7').length === 1;
+      out.periodo = moneyPeriodMatch(todayISO(), 'month') && moneyPeriodMatch(todayISO(), 'year') && !moneyPeriodMatch('2001-01-01', 'year') &&
+        !moneyPeriodMatch('', 'month') && moneyPeriodMatch(new Date().toISOString(), 'year');
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    Object.assign(state, kept, filters);
+    showView(view, true);
+    renderAll();
+    return out;
+  })()`);
+  check('Anni di dati: schermate veloci, 50 righe alla volta, indici e conti sempre aggiornati',
+    !many.errore && Object.keys(many).length === 12 && Object.values(many).every((value) => value === true), JSON.stringify(many));
+
+  /* Percorso in alto nei moduli (richiesta del 26 dicembre 2026): nomi al posto di
+     «Passo 1 di 4», si torna toccando, avanti solo se quello in mezzo è a posto */
+  const path = await evaluate(`(async () => {
+    const out = {};
+    const q = (sel) => document.querySelector(sel);
+    const form = q('#intervention-form');
+    const points = () => [...form.querySelectorAll('.step-path button')];
+    const look = () => points().map((b) => b.className || (b.disabled ? '-' : '?')).join();
+    const tap = (n) => points()[n - 1].click();
+    const kept = { clients: state.clients, jobs: state.jobs };
+    try {
+      state.clients = [{ id: 'pc', name: 'Percorso <b>Uno</b>', phones: [] }, ...kept.clients];
+      state.jobs = [{ id: 'pj', client_id: 'pc', title: 'Lavoro percorso', status: 'In corso' }, ...kept.jobs];
+      openInterventionModal(null, {});
+      out.nomi = points().map((b) => b.textContent).join() === 'Cliente,Lavoro,Titolo,Orario' && !form.textContent.includes('Passo ');
+      out.inizio = look() === 'now,-,-,-';
+      $('#intervention-client').value = 'pc';
+      $('#intervention-client').dispatchEvent(new Event('change', { bubbles: true }));
+      moveStep(form, 1);
+      $('#intervention-job').value = 'pj';
+      moveStep(form, 1);
+      out.titolo = look() === 'done,done,now,-' && !!q('#intervention-title').offsetParent && !q('#intervention-date').offsetParent;
+      moveStep(form, 1);
+      out.orario = look() === 'done,done,done,now' && !!q('#intervention-date').offsetParent && !q('#intervention-submit').hidden;
+      tap(1);
+      out.indietro = formStep(form) === 1 && look() === 'now,done,done,done' && !!q('#intervention-client-pick').offsetParent;
+      tap(4);
+      out.avanti = formStep(form) === 4;
+      $('#intervention-job').value = '';
+      tap(1); tap(4);
+      out.ferma = formStep(form) === 2 && !q('#intervention-error').hidden;
+      out.sicuro = !form.querySelector('.step-path b, .step-count b');
+      document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+      openInterventionModal(null, {});
+      out.daCapo = look() === 'now,-,-,-';
+      closeModal(q('#intervention-modal'));
+      openMovementModal('acquisto', state.materials.length ? state.materials[0].id : '');
+      const stops = () => q('#movement-form .step-path').textContent;
+      out.saltati = stops().includes('Lavoro');
+      showStep(q('#movement-form'), 4, undefined, true);
+      out.saltati = out.saltati && !stops().includes('Lavoro') && stops().includes('Quantità');
+      closeModal(q('#movement-modal'));
+      out.tutti = [...document.querySelectorAll('.step-form .step')].every((s) => s.dataset.name) && document.querySelectorAll('.step-form').length === document.querySelectorAll('.step-path').length;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    Object.assign(state, kept);
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { m.hidden = true; });
+    renderAll();
+    return out;
+  })()`);
+  /* Difetto trovato in revisione: cambiando cliente e toccando «Importo» si saltava
+     il lavoro in silenzio, e il pagamento restava senza lavoro né preventivo */
+  const again = await evaluate(`(async () => {
+    const out = {};
+    const q = (sel) => document.querySelector(sel);
+    const kept = { clients: state.clients, jobs: state.jobs, apartments: state.apartments };
+    const names = (form) => [...form.querySelectorAll('.step-path button')].map((b) => b.textContent + (b.disabled ? '-' : '')).join();
+    const point = (form, name) => [...form.querySelectorAll('.step-path button')].find((b) => b.textContent === name);
+    const pick = (prefix, id) => { const el = q('#' + prefix + '-client'); el.value = id; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    try {
+      state.clients = [{ id: 'senza', name: 'Senza lavori', phones: [] }, { id: 'con', name: 'Con lavoro', phones: [] }, ...kept.clients];
+      state.jobs = [{ id: 'cj', client_id: 'con', apartment_id: 'ca', title: 'Lavoro del cliente', status: 'In corso' }, ...kept.jobs];
+      state.apartments = [{ id: 'ca', client_id: 'con', address: 'Via Uno 1' }, { id: 'cb', client_id: 'con', address: 'Via Due 2' }, ...kept.apartments];
+      for (const [prefix, kind] of [['income', 'entrata'], ['expense', 'spesa']]) {
+        openEntryModal(null, kind);
+        const form = q('#' + prefix + '-form');
+        pick(prefix, 'senza');
+        moveStep(form, 1);
+        out[kind + 'Salta'] = formStep(form) === 3;
+        point(form, 'Cliente').click();
+        pick(prefix, 'con');
+        out[kind + 'Rifare'] = names(form) === 'Cliente,Lavoro-,Importo-';
+        point(form, 'Importo').click();
+        out[kind + 'Fermo'] = formStep(form) === 1;
+        moveStep(form, 1);
+        out[kind + 'Lavoro'] = formStep(form) === 2;
+        closeModal(q('#' + prefix + '-modal'));
+      }
+      openQuoteModal(null);
+      const quote = q('#quote-form');
+      pick('quote', 'senza');
+      moveStep(quote, 1);
+      const beyond = formStep(quote);
+      point(quote, 'Cliente').click();
+      pick('quote', 'con');
+      quote.querySelector('.step-path button:last-child').click();
+      out.preventivo = beyond > 2 && formStep(quote) === 1;
+      moveStep(quote, 1);
+      out.appartamento = formStep(quote) === 2;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    Object.assign(state, kept);
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { m.hidden = true; });
+    renderAll();
+    return out;
+  })()`);
+  check('Moduli: cambiando cliente i passaggi dopo si rifanno, il lavoro non si salta in silenzio',
+    !again.errore && Object.keys(again).length === 10 && Object.values(again).every((value) => value === true), JSON.stringify(again));
+
+  check('Moduli: percorso con i nomi, si torna toccando, intervento prima titolo e poi orario',
+    !path.errore && Object.keys(path).length === 11 && Object.values(path).every((value) => value === true), JSON.stringify(path));
+
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
     state.clientSearch = '';
@@ -6927,6 +7122,36 @@ async function run() {
       JSON.stringify(quoteOnlyCleaned.listNames) === JSON.stringify(['Mario Rossi']) && quoteOnlyCleaned.openActs === 0,
     JSON.stringify({ quoteOnlyMarked, quoteOnlyBlocked, quoteOnlyUnblocked, quoteOnlyCleaned })
   );
+
+  // Richiesta del 26 dicembre 2026: sui documenti niente iDesk né indirizzo del sito
+  const plain = await evaluate(`(async () => {
+    const out = {};
+    const print = window.print;
+    const title = document.title;
+    const area = document.querySelector('#print-area');
+    let name = '';
+    window.print = () => { name = document.title; };
+    const clean = () => !/idesk|https?:|github|www[.]/i.test(area.innerHTML.replace(/ src="[^"]*"/g, '')) && !/idesk/i.test(name);
+    const done = () => { window.dispatchEvent(new Event('afterprint')); return document.title === title; };
+    try {
+      const quote = state.quotes[0];
+      printQuote(quote.id);
+      await new Promise((r) => setTimeout(r, 200));
+      out.preventivo = clean() && name.startsWith('Preventivo ' + quote.number) && done();
+      for (const costs of [false, true]) {
+        name = '';
+        await printJob(state.jobs[0].id, costs);
+        out['rapporto' + costs] = clean() && name === 'Rapporto ' + state.jobs[0].title && done();
+      }
+      out.margini = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (err) { return []; } })
+        .flatMap((r) => (r.media && r.media.mediaText === 'print' ? [...r.cssRules] : [])).some((r) => /^@page/.test(r.cssText) && /margin: 0/.test(r.cssText));
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.print = print;
+    area.innerHTML = '';
+    return out;
+  })()`);
+  check('Stampe: niente iDesk e niente indirizzo del sito in preventivi e rapporti',
+    Object.keys(plain).length === 4 && Object.values(plain).every((v) => v === true), JSON.stringify(plain));
 
   // Stampa: genero il documento senza aprire la finestra di stampa
   const printed = await evaluate(`(() => {
@@ -7454,7 +7679,7 @@ async function run() {
     })()`);
     for (const [view, list, modal, wanted] of [
       ['quotes', '#quotes-list', '#quote-modal', 'print-quote,new-payment,duplicate-quote,edit-card,create-job-from-quote'],
-      ['jobs', '#jobs-list', '#job-modal', 'job-expense,job-payment,use-material,job-photo,duplicate-job,edit-card,close-job']]) {
+      ['jobs', '#jobs-list', '#job-modal', 'job-expense,job-payment,use-material,duplicate-job,edit-card,close-job']]) {
       await evaluate(`showView('${view}'); window.scrollTo(0, 0)`);
       await sleep(250);
       const row = await evaluate(`(() => {
@@ -7562,7 +7787,7 @@ async function run() {
     openJobModal(state.jobs[0]);
     const jobText = t('#job-modal .view-body');
     say(/Materiali 20,00 €, altre spese 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
-    say(t('#job-modal .view-actions').includes('Chiudi lavoro') && t('#job-modal .view-status') === 'In corso', 'azione del lavoro');
+    say(t('#job-modal .view-actions').includes('Concludi lavoro') && !t('#job-modal .modal-tools').includes('Foto') && t('#job-modal .view-status') === 'In corso', 'azione del lavoro');
     hourNow = realHour;
     closeModal(document.querySelector('#job-modal'));
     openSearch();
@@ -7610,7 +7835,6 @@ async function run() {
     editCard('job-modal');
     say(document.querySelector('#job-notes').value === 'nuova' && openedRows.get('fj') === 'v2', 'modulo del lavoro vecchio');
     document.querySelector('#job-notes').value = 'a metà';
-    say(readyForTool(jobModal.querySelector('.modal-tools [data-action="job-photo"]')) && !jobModal.hidden, 'seconda foto rifiutata');
     closeModal(jobModal);
 
     openQuoteModal(quote);
@@ -7772,13 +7996,27 @@ async function run() {
     /* Un file che non è una foto non resta in coda */
     await addJobPhotos(job.id, [new File(['x'], 'rotta.png', { type: 'image/png' })]);
     out.broken = photoQueue.length === 0 && jobPhotos(job.id).length === 3;
-    /* Filtri: la foto nuova va dove si sta guardando */
-    await handleAction('photo-phase', 'dopo');
-    out.none = tiles().length === 0 && q('#job-gallery').textContent.includes('Nessuna foto qui');
+    /* Divise per intervento (richiesta del 26 dicembre 2026), senza prima/durante/dopo: la foto nuova va dove si sta guardando */
+    const chips = () => [...document.querySelectorAll('#job-gallery .photo-visits .chip')];
+    const heads = () => [...document.querySelectorAll('#job-gallery .photo-group')].map((h) => h.textContent);
+    const chip = (text) => chips().find((c) => c.textContent.includes(text));
+    const later = await Store.saveRow('interventions', { job_id: job.id, title: 'Consegna', date: '2099-01-02', all_day: true, status: 'Programmato' });
+    out.none = !/Prima|Durante|Dopo/.test(q('#job-gallery').textContent) && !q('#photo-visit') && !chip('Consegna') && !heads().length;
+    await Store.saveRow('media', { ...rows[0], intervention_id: later.id });
+    await Store.saveRow('media', { ...rows[1], intervention_id: null });
+    renderGallery();
+    out.visits = chips().length === 4 && !q('#job-gallery .photo-visits b') && chip('Posa <b>x</b>').textContent.startsWith(fmtDate(todayISO())) &&
+      heads().length === 3 && heads()[1].includes('2 gen 2099 · Consegna') && heads()[2] === 'Senza intervento' &&
+      tiles().map((el) => el.dataset.id).join() === [rows[2], rows[0], rows[1]].map((m) => m.id).join();
+    chip('Consegna').click();
     await addJobPhotos(job.id, [await picture('d.png', 4)]);
-    out.filter = tiles().length === 1 && jobPhotos(job.id).filter((m) => m.phase === 'dopo').length === 1;
-    await handleAction('photo-phase', '');
-    out.visits = q('#photo-visit').options.length === 2 && !q('#photo-visit b') && q('#photo-visit').options[1].textContent.includes('Posa <b>x</b>');
+    out.filter = tiles().length === 2 && !heads().length && jobPhotos(job.id).filter((m) => m.intervention_id === later.id).length === 2;
+    chip('Senza intervento').click();
+    out.filter = out.filter && tiles().length === 1;
+    chip('Tutte').click();
+    for (const m of jobPhotos(job.id)) await Store.saveRow('media', { ...m, intervention_id: visit.id });
+    await Store.deleteIntervention(later.id);
+    renderGallery();
     /* Schermo intero: frecce, dito, didascalia */
     tiles()[0].click();
     await wait(80);

@@ -49,20 +49,22 @@ function renderOtherInterventions(selector, title, list, label) {
   if (!box) return;
   box.hidden = !list.length;
   if (!list.length) { box.innerHTML = ''; return; }
-  /* Quelli da programmare non stanno in agenda: qui si vedono tutti */
-  const max = selector === '#today-unplanned' ? Infinity : HOME_OTHER_MAX;
-  const more = list.length - max;
+  /* Quelli da programmare non stanno in agenda: qui si vedono tutti, 50 alla volta */
+  const unplanned = selector === '#today-unplanned';
+  const visible = unplanned ? listPage('unplanned', '', list) : list.slice(0, HOME_OTHER_MAX);
+  const more = unplanned ? 0 : list.length - visible.length;
   box.innerHTML = '<h4 class="other-title">' + esc(title) + '</h4>' +
-    list.slice(0, max).map((i) => {
+    visible.map((i) => {
       const job = jobById(i.job_id);
       const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date).replace(' ' + new Date().getFullYear(), '');
       return '<button type="button" class="other-row" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
-        (selector === '#today-unplanned' ? '' : '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ') +
+        (unplanned ? '' : '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ') +
         '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + ' · ' +
           esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +
         (label ? '<span class="btn small ghost">' + ICONS.calendar + esc(label) + '</span>' : '') +
       '</button>';
     }).join('') +
+    (unplanned ? moreRowsButton('unplanned', list, visible) : '') +
     (more > 0 ? '<p class="other-more">' + (more === 1 ? 'E un altro' : 'E altri ' + more) + ' in agenda.</p>' : '');
 }
 
@@ -160,9 +162,10 @@ function renderQuoteReminders() {
     return;
   }
   box.hidden = false;
+  const visible = listPage('reminders', '', stale);
   box.innerHTML =
     '<h4 class="other-title">Da sollecitare</h4>' +
-    stale.map(({ q, days }) => {
+    visible.map(({ q, days }) => {
       const waHref = quoteWhatsAppHref(q);
       return '<div class="reminder-row">' +
         '<span class="m-name">' + esc(clientName(q.client_id)) + '</span> ' +
@@ -173,7 +176,7 @@ function renderQuoteReminders() {
           '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(q.id) + '">Apri</button>' +
         '</span>' +
       '</div>';
-    }).join('');
+    }).join('') + moreRowsButton('reminders', stale, visible);
 }
 
 /* Soldi: incassi e spese sono del mese; il nastro riguarda invece tutti i
@@ -185,7 +188,7 @@ function renderTodayMoney() {
     title.textContent = 'Soldi di ' + month;
   }
 
-  const rows = buildMoneyRows();
+  const rows = moneyRows();
   const monthRows = rows.filter((r) => moneyPeriodMatch(r.date, 'month'));
   const received = round2(monthRows.filter((r) => r.kind === 'entrata').reduce((sum, r) => sum + r.amount, 0));
   const spent = round2(monthRows.filter((r) => r.kind === 'spesa').reduce((sum, r) => sum + r.amount, 0));
