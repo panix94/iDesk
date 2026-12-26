@@ -3569,6 +3569,28 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 26 dicembre 2026 - Fase 4 online
+
+**Fatto:** cinque migrazioni applicate, prima al database di prova e poi al vero; pubblicata la richiesta 45, `idesk-v141`.
+
+**Test:** su GitHub 251/251, compresa la parte cloud (per la prima volta gli acquisti su un database vero). I file online sono uguali a quelli di `main`; il sito si apre a 390 e 1366 px. Senza accesso `payments`, `purchases` e `purchase_lines` sono chiuse anche sul database vero.
+
+**Risposte dell'utente:** «appartamento, servizio gratuito»; «sì, aggiungi «Ti restano» anche senza preventivo».
+
+**Prossimo:** `HANDOFF.md` §2.
+
+---
+
+## 26 dicembre 2026 - Voci brevi nel tasto «+»
+
+**Obiettivo:** richiesta dell'utente: «non mi piace che nel tasto + nel menu inferiore, tutte le voci abbiano "nuovo"».
+
+**Fatto:** le otto voci sono Preventivo, Lavoro, Intervento, Cliente, Entrata, Spesa, Acquisto, Materiale. Il resto non cambia.
+
+**Test:** smoke locale 228/228 (un controllo nuovo); foto guardata a 360 px, solo Metro.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

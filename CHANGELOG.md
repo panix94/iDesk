@@ -12,6 +12,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 - **Scelta del cliente con la ricerca** in tutti i moduli: per nome, telefono, indirizzo o appartamento, con gli ultimi usati già pronti. In entrate, spese e movimenti «nessun cliente» è un pulsante a parte.
 - **File per Excel** di ogni archivio, da Impostazioni: anche appartamenti, pagamenti, interventi, entrate e spese, acquisti, magazzino e listino. I numeri hanno la virgola, come vuole l'Excel italiano.
 - «Ti restano» nei lavori senza preventivo accettato: incassato meno speso.
+- Tasto «+» del telefono: voci brevi (Preventivo, Lavoro, Cliente…), senza «Nuovo» ripetuto.
 - Un prezzo o una quantità con più di due decimali, in acquisti e movimenti, si rifiuta con un messaggio invece di arrotondarsi di nascosto.
 - Un doppio tocco su «Avanti» non salva e non salta passaggi; se cade la rete, riprovando non nasce una seconda entrata o spesa.
 - **Registro Soldi** diviso per mese, con entrate, spese e netto di ognuno; 50 righe alla volta.
