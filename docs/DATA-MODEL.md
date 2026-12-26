@@ -91,6 +91,7 @@ lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 | `client_id` | `uuid` | FK `clients(id)` on delete set null | Può essere `NULL` |
 | `apartment_id` | `uuid` | FK `apartments(id)` on delete set null | Appartamento collegato (facoltativo) |
 | `job_id` | `uuid` | FK `jobs(id)` on delete set null | Lavoro del preventivo, vuoto se è da solo. Stesso cliente del lavoro, non si cambia; un solo `Accettato` per lavoro. Lo crea `create_job_from_quote()` |
+| `replaces_id` | `uuid` | FK `quotes(id)` on delete set null, unico | La versione prima. Stesso cliente, non si cambia; ogni versione ne ha al massimo una dopo |
 | `number` | `text` | NOT NULL, default `''`, unico per utente (esempi e vuoti esclusi) | Numero preventivo. Lo dà `next_quote_number(prefisso)`, che ricorda l'ultimo dato in `quote_counters` (`user_id`, `prefix`, `last_number`; RLS attiva) |
 | `date` | `date` | NOT NULL, default `current_date` | Formato `YYYY-MM-DD` |
 | `status` | `text` | NOT NULL, default `'Bozza'`, check | Vedi stati sotto |
@@ -112,6 +113,16 @@ Valori **esatti** ammessi:
 - `Inviato`
 - `Accettato`
 - `Rifiutato`
+- `Annullato`: lo ritira l'artigiano
+- `Sostituito`: c'è una versione più nuova
+
+I passaggi li fa `set_quote_status(preventivo, stato, updated_at letto)`, insieme
+a quelli delle versioni prima: inviando la nuova, quelle `Inviato` diventano
+`Sostituito`; quella `Accettato` lo diventa solo quando si accetta la nuova.
+Errore `ID409` se la riga è cambiata o c'è già una versione dopo. I pagamenti di
+tutte le versioni contano su ognuna (`quote_versions()`), e diventando lavoro si
+collegano tutte. Migrazione `20261226170000_versioni_preventivi.sql`, non ancora
+applicata.
 
 Il Riepilogo conta gli **incassi pagati** (somma dei `payments` dei
 preventivi `Accettato`, più le entrate manuali) e il **da incassare**
@@ -332,6 +343,7 @@ apartments_client_idx on apartments(client_id)
 quotes_user_idx   on quotes(user_id)
 quotes_client_idx on quotes(client_id)
 quotes_apartment_idx on quotes(apartment_id)
+quotes_one_next_idx on quotes(replaces_id), unico
 jobs_user_idx     on jobs(user_id)
 jobs_client_idx   on jobs(client_id)
 jobs_apartment_idx on jobs(apartment_id)
