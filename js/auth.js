@@ -135,6 +135,8 @@ async function enterCloud() {
     return;
   }
 
+  /* Se il logo non si legge si entra lo stesso: riprova al prossimo accesso */
+  const logo = moveLogo(meta).catch((err) => console.error(err));
   try {
     await Store.loadAll();
   } catch (err) {
@@ -142,11 +144,39 @@ async function enterCloud() {
     showLoadFailed(err);
     return;
   }
+  await logo;
 
   renderAll();
   showScreen('app');
   showView('dashboard');
   updateModeUI();
+}
+
+/* Il logo che c'è nel database; null = non ancora letto */
+let storedLogo = null;
+
+/* Il logo salvato dalle versioni vecchie nei dati dell'accesso: prima si copia
+   nella sua tabella, poi si toglie da lì e si rinnova l'accesso. */
+async function moveLogo(meta) {
+  const auth = state.supa.auth;
+  storedLogo = null;
+  if (meta.business_profile && meta.business_profile.logo) {
+    /* Quelli del dispositivo possono essere vecchi: si chiedono al server */
+    const { data, error } = await auth.getUser();
+    if (error) throw error;
+    const fresh = data.user.user_metadata || {};
+    if (fresh.business_profile && fresh.business_profile.logo) {
+      await Store.saveLogo(safeLogoSrc(fresh.business_profile.logo));
+      const moved = await auth.updateUser({ data: { business_profile: { ...fresh.business_profile, logo: '' } } });
+      if (moved.error) throw moved.error;
+    }
+    profileFromMeta(fresh);
+    const renewed = await auth.refreshSession();
+    if (renewed.error) console.error(renewed.error);
+  }
+  storedLogo = safeLogoSrc(await Store.loadLogo());
+  state.profile = { ...(state.profile || emptyBusinessProfile()), logo: storedLogo };
+  persistBusinessLocal();
 }
 
 async function loadAndRender() {
@@ -275,12 +305,25 @@ async function saveBusinessProfile(profile) {
   persistBusinessLocal();
 
   if (state.mode === 'cloud' && state.supa) {
-    const { error } = await countWrite(() => state.supa.auth.updateUser({
-      data: {
-        business_name: state.profile.name,
-        business_profile: state.profile
+    const logoBefore = storedLogo;
+    const newLogo = state.profile.logo !== (logoBefore || '');
+    const { error } = await countWrite(async () => {
+      if (newLogo) {
+        await Store.saveLogo(state.profile.logo);
+        storedLogo = state.profile.logo;
       }
-    })).catch((err) => ({ error: err }));
+      const saved = await state.supa.auth.updateUser({
+        data: {
+          business_name: state.profile.name,
+          business_profile: { ...state.profile, logo: '' }
+        }
+      });
+      if (saved.error && newLogo && logoBefore !== null) {
+        await Store.saveLogo(logoBefore);
+        storedLogo = logoBefore;
+      }
+      return saved;
+    }).catch((err) => ({ error: err }));
     if (error) {
       /* Non salvato: torna il profilo di prima, nel modulo resta ciò che è scritto */
       state.profile = before;

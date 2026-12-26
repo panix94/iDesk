@@ -301,6 +301,21 @@ async function readTable(table) {
 }
 
 const Store = {
+  /* Il logo sta in una tabella sua: nei dati dell'accesso viaggerebbe con ogni
+     richiesta, e oltre 16 KB l'archivio delle foto la rifiuta */
+  async loadLogo() {
+    const { data, error } = await state.supa.from('business_logos').select('logo').eq('user_id', state.user.id);
+    if (error) throw error;
+    return data.length ? data[0].logo : '';
+  },
+  async saveLogo(logo) {
+    const table = () => state.supa.from('business_logos');
+    const { data, error } = await table().update({ logo }).eq('user_id', state.user.id).select('user_id');
+    if (error) throw error;
+    if (data.length) return;
+    const added = await table().insert({ user_id: state.user.id, logo });
+    if (added.error) throw added.error;
+  },
   async loadAll() {
     if (!state.supa) throw new Error('Supabase non collegato');
 

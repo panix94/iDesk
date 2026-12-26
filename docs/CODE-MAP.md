@@ -116,6 +116,7 @@ Gli script sono caricati in quest'ordine:
 | `saveJob()` | `jobs` |
 | `updateJobStatus()` | `jobs.status` + `updated_at` |
 | `deleteJob()` | `jobs` |
+| `loadLogo()`, `saveLogo(logo)` | Logo dell'attività in `business_logos`. `moveLogo` (`js/auth.js`) lo sposta lì dai dati dell'accesso delle versioni vecchie |
 | `loadSampleData()` | Inserisce 134 righe di esempio, poi 8 foto (se non si caricano, il resto resta) con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
 | `deleteSampleData()` | Elimina solo le righe con `is_sample: true`, dai figli verso i padri; lascia le righe collegate a dati veri e restituisce quante ne restano |
 

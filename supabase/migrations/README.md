@@ -124,3 +124,4 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261226100000_pagamenti_vecchi_chiusi.sql`](20261226100000_pagamenti_vecchi_chiusi.sql) | `quotes.payments` non si scrive più: la vecchia app riceve un errore invece di perdere un pagamento |
 | [`20261226110000_tipo_cliente.sql`](20261226110000_tipo_cliente.sql) | `clients.kind`: cliente `privato` oppure `azienda`; quelli già scritti restano `privato` |
 | [`20261226120000_dati_azienda.sql`](20261226120000_dati_azienda.sql) | `clients`: `vat_number` (Partita IVA) e `contact_name` (persona di riferimento), facoltativi |
+| [`20261226130000_logo_attivita.sql`](20261226130000_logo_attivita.sql) | Tabella `business_logos`: il logo esce dai dati dell'accesso, che troppo grandi bloccavano il caricamento delle foto |

@@ -250,6 +250,13 @@ L'`id` lo sceglie l'app: riprovando dopo un errore di rete non nascono
 doppioni. Errori: `ID409` modificato altrove, `ID422` giacenza insufficiente
 o materiale già usato.
 
+### Logo dell'attività (`business_logos`)
+
+Una riga per account: `user_id` (chiave, si elimina con l'account), `logo`
+(`data:image/…`, al massimo 300.000 caratteri), `updated_at`. RLS: ognuno solo il suo.
+Il resto del profilo resta nei dati dell'accesso (`business_profile`), **mai il logo**:
+quei dati viaggiano con ogni richiesta e oltre 16 KB l'archivio dei file risponde 400.
+
 ### Ultima modifica (`updated_at`)
 
 Dal passo 0.6a tutte le tabelle modificabili (tutte tranne
