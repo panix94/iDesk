@@ -44,6 +44,8 @@ function incomeGoesToQuote() {
     const draft = { amount: text('amount'), date: text('date'), method: text('method'),
       notes: [text('description'), payer ? 'Da ' + payer : '', text('notes')].filter(Boolean).join(' · ') };
     closeModal($('#income-modal'));
+    /* Anche qui un doppio tocco cadrebbe su Registra */
+    stepShownAt = Date.now();
     openPaymentModal(quote, draft);
   };
   if (attachmentsOf('income-modal').files.length) {

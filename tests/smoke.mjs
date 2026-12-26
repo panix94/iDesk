@@ -6097,9 +6097,13 @@ async function run() {
       tap(q('#confirm-ok'));
       await wait(50);
       out.doppioNonRisponde = !q('#confirm-modal').hidden && !q('#income-modal').hidden && q('#payment-modal').hidden;
-      q('#confirm-cancel').click();
+      await wait(450);
+      tap(q('#confirm-ok'));
       await wait(20);
-      closeModal(q('#income-modal'));
+      tap(q('#payment-form [type="submit"]'));
+      await wait(150);
+      out.doppioSullaDomanda = !q('#payment-modal').hidden && q('#payment-amount').value === '20' && quotePaidTotal(quote) === paidBefore;
+      closeModal(q('#payment-modal'));
 
       /* Tre decimali anche nel movimento di magazzino */
       await Store.saveMaterial({ name: 'Viti revisione', quantity: 5, unit_cost: 1 });
@@ -6139,7 +6143,7 @@ async function run() {
     return out;
   })()`);
   check('Revisione Fase 4: pagatore, bozza, risposta persa, doppio tocco, decimali e tanti acquisti',
-    !reviewed.errore && Object.keys(reviewed).length === 18 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
+    !reviewed.errore && Object.keys(reviewed).length === 19 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
 
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
