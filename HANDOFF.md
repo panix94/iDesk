@@ -13,7 +13,7 @@
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
 | **Pronti ma non online** | Vedi §2 punti 5-7: tabella note, note e card, scheda intervento, versioni dei preventivi, Oggi ordinata |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 26 dicembre 2026 in locale: misure 242/242 (`d1cf9d2`), note e card 244/244 (`df5229f`) |
+| **Ultimi test** | 26 dicembre 2026 in locale: tutto insieme `247/247 controlli superati` (contenuto di `a93a522`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -85,18 +85,19 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
    aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
 3. **Fase 5**: 5.3, resta l'apertura con molti dati (37 MB in 146 richieste con le quantità di STANDARD §0): serve una copia dei
    dati sul dispositivo e scaricare solo le novità, lavoro a parte. Poi 5.4 (difetti noti).
-5. **Tabella delle note** (`feat/note-database`, richiesta n. 56): **in attesa di revisione**. `7ca98e2` aveva il via libera, ma dopo
-   l'unione di `main` (`f071707`) `tests/revisione.mjs` non riconosce più quella revisione: serve una revisione vera di `f071707`.
-   La riga `Revisionato: 7ca98e2` in `94f5f23` è vera ma non basta. Poi controllare «Migrazioni Supabase».
-6. **Tabella delle versioni** (`feat/versioni-database`, `4f99266`, contiene la 5): provata con PostgreSQL locale, da schema vecchio e da zero.
-   **Da revisionare** da chi non l'ha scritta, e da pubblicare prima dell'app.
-7. **App**, solo dopo 5 e 6, rami in fila: `feat/note-e-card` (smoke 244/244), `feat/scheda-intervento` (245/245), `feat/versioni-preventivi` e
-   `feat/oggi-ordinata` (che li contiene tutti). Da revisionare e pubblicare insieme da `feat/oggi-ordinata`.
-   - **Un controllo ha cambiato nome:** «Preventivo: Invia, Accettato, Rifiutato e Torna indietro…» è «Preventivo: ogni passaggio con conferma…»,
-     perché «Torna a…» non c'è più (disegno approvato il 26 dicembre). `tests/regole.mjs` ferma i commit con `tests/smoke.mjs` finché manca un
-     sì dell'utente a cambiare quel test. Non aggirarlo.
-   - Preventivi, scelte tecniche: colonna `quotes.replaces_id`; stati con `set_quote_status()`; una versione accettata resta valida finché il cliente
-     non accetta la nuova (**da dire all'utente**); non si elimina una versione che ne ha una dopo; «Duplica» non resta nel lavoro.
+5. **Tabella delle note** (`feat/note-database`, richiesta n. 56): **revisionata** (`f071707`), pubblicazione lanciata a fine sessione con
+   l'ultimo controllo di GitHub ancora in corso. Se la richiesta è ancora aperta: `sh tests/pubblica.sh` da quel ramo (sta in una cartella di
+   `git worktree list` che finisce in `pubnote`). Poi controllare che «Migrazioni Supabase» sia verde.
+6. **Tabella delle versioni** (`feat/versioni-database`): **da revisionare `a7b8c25`** da chi non l'ha scritta (`git diff feat/note-database a7b8c25`).
+   Provata con PostgreSQL locale, da schema vecchio e da zero. Dopo la revisione: unire `main`, riga `Revisionato:`, pubblicare, migrazione verde.
+7. **App** (`feat/oggi-ordinata`, contiene tutti gli altri rami e la 6): smoke `247/247` prima dell'unione. **Da revisionare `c572bc3`**
+   (`git diff df5229f c572bc3 -- js css index.html aiuto.html service-worker.js tests/smoke.mjs`; fino a `df5229f` c'era già il via libera).
+   Si pubblica **solo dopo** che 5 e 6 sono nel database vero. Poi controllare che il sito mostri `idesk-v166`.
+   - Le due revisioni erano state affidate ad agenti distinti e **fermate a metà** perché l'utente ha chiesto l'handoff: nessun esito, si rifanno.
+   - Autorizzazione dell'utente, 26 dicembre 2026: «sì al test aggiornato, fai la revisione e pubblica».
+   - Se `main` porta file delicati nuovi dopo il commit revisionato, `tests/revisione.mjs` non accetta la revisione: unire prima, revisionare dopo.
+   - Scelte tecniche: colonna `quotes.replaces_id`; stati con `set_quote_status()`; una versione accettata vale finché il cliente non accetta la
+     nuova (detto all'utente); non si elimina una versione che ne ha una dopo; «Duplica» non resta nel lavoro.
 4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Con la
    `idesk-v154` hanno anche acquisti e foto. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
 

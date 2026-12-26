@@ -3757,6 +3757,20 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Consegna: revisioni da rifare, note in pubblicazione
+
+**Obiettivo:** parole dell'utente: «sì al test aggiornato, fai la revisione e pubblica», poi «appena riesci fermati e fai handoff».
+
+**Fatto:**
+- Registrato il lavoro con il test aggiornato (`a93a522`) e uniti i rami in ordine: `a7b8c25` (tabella versioni) e `c572bc3` (app).
+- Tabella delle note revisionata su `f071707` da una sessione che non l'ha scritta: diff letto, 11 prove con PostgreSQL locale, da schema vecchio e da zero. Pubblicazione lanciata, non conclusa al momento di scrivere.
+
+**Non fatto:** le revisioni di `a7b8c25` e `c572bc3` erano partite con due agenti distinti e sono state fermate: nessun esito. Smoke non ripetuto dopo l'unione, che porta solo file di `supabase/` e `docs/`.
+
+**Prossimo:** HANDOFF §2, punti 5, 6 e 7 in quest'ordine.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
