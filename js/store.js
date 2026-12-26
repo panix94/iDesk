@@ -599,7 +599,7 @@ const Store = {
       const { data, error } = await state.supa.from('media').insert({
         ...ROW_BUILDERS.media({ ...info, storage_path: paths[0], thumb_path: paths[1], mime: ready.mime, size: ready.blob.size, width: ready.width, height: ready.height }),
         id,
-        is_sample: false,
+        is_sample: info.is_sample === true,
         user_id: state.user.id
       }).select().single();
       if (error) throw error;
@@ -687,6 +687,8 @@ const Store = {
     idMap.materials = makeIds(data.materials);
     idMap.materialMovements = makeIds(data.materialMovements);
     idMap.priceItems = makeIds(data.priceItems);
+    idMap.purchases = makeIds(data.purchases);
+    idMap.purchaseLines = makeIds(data.purchaseLines);
 
     const userId = state.user.id;
     const mapId = (kind, tempId) => (tempId ? idMap[kind].get(tempId) || null : null);
@@ -716,10 +718,18 @@ const Store = {
         job_id: mapId('jobs', i.job_id)
       }))],
       ['materials', data.materials.map((m) => base('materials', m))],
+      ['purchases', data.purchases.map((p) => base('purchases', p))],
+      ['purchase_lines', data.purchaseLines.map((l) => ({
+        ...base('purchaseLines', l),
+        purchase_id: mapId('purchases', l.purchase_id),
+        material_id: mapId('materials', l.material_id),
+        job_id: mapId('jobs', l.job_id)
+      }))],
       ['material_movements', data.materialMovements.map((mv) => ({
         ...base('materialMovements', mv),
         material_id: mapId('materials', mv.material_id),
-        job_id: mapId('jobs', mv.job_id)
+        job_id: mapId('jobs', mv.job_id),
+        purchase_id: mapId('purchases', mv.purchase_id)
       }))],
       ['entries', data.entries.map((e) => ({
         ...base('entries', e),
@@ -738,7 +748,7 @@ const Store = {
     } catch (err) {
       /* Se qualcosa va storto, togliamo le righe di esempio già inserite:
          nessun dato vero viene toccato. */
-      const cleanupOrder = ['payments', 'material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
+      const cleanupOrder = ['payments', 'material_movements', 'purchases', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
       for (const table of cleanupOrder) {
         try {
           await state.supa.from(table).delete().eq('user_id', userId).eq('is_sample', true);
@@ -749,6 +759,20 @@ const Store = {
     }
 
     await this.loadAll();
+    /* Le foto per ultime: se non si caricano, il resto degli esempi resta */
+    const day = (delta) => new Date(sampleTimestamp(new Date(), delta, 10)).toISOString();
+    const done = await Promise.allSettled(SAMPLE_PHOTOS.map(async (photo) => Store.addMedia(
+      await prepareMedia(await drawSamplePhoto(photo, data)), {
+        job_id: mapId('jobs', photo.job_id),
+        purchase_id: mapId('purchases', photo.purchase_id),
+        kind: photo.kind || 'foto',
+        phase: photo.phase || '',
+        caption: photo.caption || '',
+        taken_at: day(photo.day),
+        is_sample: true
+      })));
+    const failed = done.filter((r) => r.status === 'rejected');
+    return { missing: failed.length, why: failed.length ? failed[0].reason : null };
   },
 
   /* Elimina solo le righe con is_sample = true, dai figli verso i padri.
@@ -760,7 +784,11 @@ const Store = {
     const userId = state.user.id;
     const realRows = (key) => (Array.isArray(state[key]) ? state[key] : []).filter((row) => row && row.is_sample !== true);
     const idsOf = (list, field) => new Set(list.map((row) => row && row[field]).filter(Boolean));
+    /* Un acquisto di esempio con una ricevuta vera resta, con le sue righe e il suo carico */
+    const keptPurchases = new Set([...idsOf(realRows('media'), 'purchase_id'), ...idsOf(realRows('purchaseLines'), 'purchase_id'), ...idsOf(realRows('materialMovements'), 'purchase_id')]);
+    const keptLines = state.purchaseLines.filter((l) => keptPurchases.has(l.purchase_id));
     const protectedIds = {
+      purchases: keptPurchases,
       /* Un cliente di esempio con un lavoro o un preventivo vero resta */
       clients: new Set(['apartments', 'jobs', 'quotes', 'entries'].flatMap((key) => [...idsOf(realRows(key), 'client_id')])),
       apartments: new Set([
@@ -780,12 +808,13 @@ const Store = {
         ...idsOf(realRows('entries'), 'job_id'),
         ...idsOf(realRows('media'), 'job_id'),
         ...idsOf(realRows('purchaseLines'), 'job_id'),
+        ...idsOf(keptLines, 'job_id'),
         /* e il lavoro di un intervento che ha una foto vera (il materiale
            usato in un intervento ha sempre anche il lavoro) */
         ...idsOf(state.interventions.filter((i) => idsOf(realRows('media'), 'intervention_id').has(i.id)), 'job_id')
       ]),
-      materials: new Set([...idsOf(realRows('materialMovements'), 'material_id'), ...idsOf(realRows('purchaseLines'), 'material_id')]),
-      material_movements: new Set(),
+      materials: new Set([...idsOf(realRows('materialMovements'), 'material_id'), ...idsOf(realRows('purchaseLines'), 'material_id'), ...idsOf(keptLines, 'material_id')]),
+      material_movements: new Set(state.materialMovements.filter((mv) => keptPurchases.has(mv.purchase_id)).map((mv) => mv.id)),
       interventions: new Set([...idsOf(realRows('media'), 'intervention_id'), ...idsOf(realRows('materialMovements'), 'intervention_id')]),
       entries: idsOf(realRows('media'), 'entry_id'),
       price_items: new Set()
@@ -797,10 +826,11 @@ const Store = {
       protectedIds.clients.add(job.client_id);
       protectedIds.apartments.add(job.apartment_id);
     });
-    const order = ['payments', 'material_movements', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
+    const order = ['payments', 'material_movements', 'purchases', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
     const stateKey = {
       payments: 'payments',
       material_movements: 'materialMovements',
+      purchases: 'purchases',
       interventions: 'interventions',
       entries: 'entries',
       jobs: 'jobs',
@@ -811,6 +841,14 @@ const Store = {
       price_items: 'priceItems'
     };
     try {
+      /* Prima i file delle foto di esempio, poi le loro righe: mai quelle vere */
+      const photos = state.media.filter((m) => m.is_sample === true);
+      if (photos.length) {
+        const { error } = await state.supa.storage.from(MEDIA_BUCKET).remove(photos.flatMap((m) => [m.storage_path, m.thumb_path]).filter(Boolean));
+        if (error) throw error;
+        const gone = await state.supa.from('media').delete().eq('user_id', userId).eq('is_sample', true);
+        if (gone.error) throw gone.error;
+      }
       for (const table of order) {
         const protectedIdsForTable = protectedIds[table];
         const sampleRows = (state[stateKey[table]] || []).filter((row) => row && row.is_sample === true);

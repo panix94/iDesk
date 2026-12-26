@@ -42,8 +42,9 @@ async function handleAction(action, id) {
     state.sampleBusy = true;
     renderAll();
     try {
-      await Store.loadSampleData();
-      toast('Dati di esempio caricati: 8 clienti, 12 preventivi, 9 lavori e altro ancora.', 'success');
+      const photos = await Store.loadSampleData();
+      toast('Dati di esempio caricati: 8 clienti, 12 preventivi, 9 lavori, 5 acquisti' + (photos.missing ? '' : ', foto') + ' e altro ancora.', 'success');
+      if (photos.missing) toast((photos.missing === 1 ? 'Una foto di esempio non si è caricata.' : photos.missing + ' foto di esempio non si sono caricate.') + ' Motivo: ' + photoErrorText(photos.why), 'error');
     } catch (err) {
       console.error(err);
       toast('Caricamento dei dati di esempio non riuscito. ' + friendlyError(err), 'error');

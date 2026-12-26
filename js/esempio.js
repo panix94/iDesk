@@ -2,7 +2,7 @@
    iDesk — Dati di esempio (passo 0.3)
    ------------------------------------------------------------
    Stessa logica di tests/dati-esempio/genera.py, riscritta in JS.
-   Le date sono relative a oggi; niente foto disegnate.
+   Le date sono relative a oggi. Acquisti solo qui; foto in esempio-foto.js.
    Ogni riga ha is_sample: true e viene inserita da Store.
    ============================================================ */
 
@@ -10,7 +10,7 @@
 
 const SAMPLE_TABLE_KEYS = [
   'clients', 'apartments', 'quotes', 'payments', 'jobs', 'interventions',
-  'entries', 'materials', 'materialMovements', 'priceItems'
+  'entries', 'materials', 'materialMovements', 'priceItems', 'purchases', 'purchaseLines'
 ];
 
 function sampleRound2(n) {
@@ -266,8 +266,39 @@ function buildSampleData(baseDate) {
   });
   movements.forEach((mv, k) => {
     mv.id = 'mv' + (k + 1);
+    mv.purchase_id = null;
     mv.created_at = mv.date + 'T12:00:00Z';
     mv.is_sample = true;
+  });
+
+  /* ---------- acquisti ---------- */
+  /* Le righe di magazzino sono i carichi qui sopra, collegati al loro acquisto */
+  const purchases = [];
+  const purchaseLines = [];
+  [['ac1', 'Legnami Brianza', -45, '412', 'Bonifico', [['m1', 20, 58]]],
+    ['ac2', 'Ferramenta Colombo', -45, '1088', 'Carta', [['m2', 10, 7.5], ['m3', 100, 3.2]]],
+    ['ac3', 'Legnami Brianza', -30, '455', 'Bonifico', [['m5', 5, 9.8], ['m6', 100, 0.9]]],
+    ['ac4', 'Ferramenta Colombo', -22, '1131', 'Carta', [['m8', 200, 1.6], ['j4', 1, 38, 'Lubrificante e punte per le porte']]],
+    ['ac5', 'Ferramenta Colombo', -3, '1190', 'Contanti', [['j1', 2, 12, 'Staffe lunghe per la cappa'], ['', 3, 6.5, 'Tasselli e nastro per il furgone']]]
+  ].forEach(([id, supplier, day, number, method, rows]) => {
+    const own = rows.map(([target, quantity, cost, text], k) => {
+      const material = materials.find((m) => m.id === target);
+      if (material) {
+        movements.find((mv) => mv.material_id === target && mv.kind === 'acquisto' && mv.date === d(day)).purchase_id = id;
+      }
+      return {
+        id: id + '-' + k, purchase_id: id, position: k, description: material ? material.name : text,
+        destination: material ? 'magazzino' : (target ? 'lavoro' : 'generale'),
+        material_id: material ? target : null, job_id: !material && target ? target : null,
+        quantity, unit_cost: cost, vat: 22, created_at: ts(day, 12), is_sample: true
+      };
+    });
+    const totals = tot(own.map((l) => ({ qty: l.quantity, price: l.unit_cost, vat: l.vat })));
+    purchases.push({
+      id, supplier, date: d(day), doc_number: number, method, subtotal: totals.sub, vat_total: totals.iva, total: totals.total,
+      notes: '', created_at: ts(day, 12), updated_at: ts(day, 12), is_sample: true
+    });
+    purchaseLines.push(...own);
   });
 
   /* ---------- soldi (entrate/spese manuali) ---------- */
@@ -312,7 +343,7 @@ function buildSampleData(baseDate) {
     p.is_sample = true;
   });
 
-  return { clients, apartments, quotes, payments, jobs, interventions, entries, materials, materialMovements: movements, priceItems };
+  return { clients, apartments, quotes, payments, jobs, interventions, entries, materials, materialMovements: movements, priceItems, purchases, purchaseLines };
 }
 
 function sampleDataSummary() {
