@@ -3386,6 +3386,8 @@ async function run() {
       const saving = saveBusinessProfile(state.profile || {});
       button.click();
       if (sent.length) bad.push('Aggiorna durante il salvataggio dei dati attività');
+      /* La richiesta parte un attimo dopo: prima si aspettano le scritture del logo */
+      for (let i = 0; i < 40 && !answer; i += 1) await new Promise((r) => setTimeout(r, 25));
       answer({ error: null });
       await saving;
       const phone = document.querySelector('#business-phone'), kept = JSON.stringify(state.profile);
