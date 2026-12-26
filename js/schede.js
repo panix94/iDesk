@@ -116,22 +116,28 @@ function currentIntervention(jobId) {
   return interventionsForJob(jobId).find((i) => interventionPhase(i) === 'In corso') || nextInterventionForJob(jobId);
 }
 
+/* I conti del lavoro (passo 4.6) */
+function jobMoneyRows(job) {
+  const a = allJobAccounts().get(job.id);
+  if (!a) return '';
+  const spent = [
+    a.bought ? 'Acquisti ' + fmtMoney(a.bought) + ' senza IVA' : '',
+    a.materials ? 'materiali ' + fmtMoney(a.materials) : '',
+    a.expenses ? 'altre spese ' + fmtMoney(a.expenses) : ''
+  ].filter(Boolean).join(', ');
+  return (a.quote ? viewRow('Preventivato', 'Senza IVA', fmtMoney(a.quoted)) : '') +
+    (a.spent || a.quote ? viewRow('Speso', spent.charAt(0).toUpperCase() + spent.slice(1), fmtMoney(a.spent)) : '') +
+    (a.quote ? viewRow('Margine', 'Preventivato meno speso', fmtMoney(a.margin)) : '') +
+    (a.received || a.quote ? viewRow('Incassato', !a.paid ? '' : a.income ? 'Dai preventivi ' + fmtMoney(a.paid) + ' con IVA, altro ' + fmtMoney(a.income) : 'Con IVA', fmtMoney(a.received)) : '') +
+    (quotePaidElsewhere(a.quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(a.quote))) : '') +
+    (a.quote ? viewRow('Ancora da incassare', 'su ' + fmtMoney(a.quote.total), fmtMoney(quoteDue(a.quote))) : '');
+}
+
 function fillJobCard(job) {
-  const quote = jobQuote(job.id);
   const next = currentIntervention(job.id);
-  const materials = jobMaterialCost(job.id);
-  const expenses = jobLinkedEntries(job.id, 'spesa');
-  const bought = jobPurchaseCost(job.id);
-  const income = jobLinkedEntries(job.id, 'entrata');
   const apartment = apartmentById(job.apartment_id);
   const address = interventionAddress(job);
-  const money = (quote && quote.status === 'Accettato'
-    ? viewRow('Ancora da incassare', 'su ' + fmtMoney(quote.total), fmtMoney(quoteDue(quote))) : '') +
-    (quotePaidElsewhere(quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(quote))) : '') +
-    (quote && quote.status !== 'Accettato' && quotePaidTotal(quote) ? viewRow('Pagato sul preventivo', quote.status, fmtMoney(quotePaidTotal(quote))) : '') +
-    (income ? viewRow(quote ? 'Altri pagamenti ricevuti' : 'Pagamenti ricevuti', '', fmtMoney(income)) : '') +
-    (bought ? viewRow('Acquisti per questo lavoro', 'IVA compresa', fmtMoney(bought)) : '') +
-    (materials || expenses ? viewRow('Materiali e spese', fmtMoney(materials) + ' + ' + fmtMoney(expenses), fmtMoney(round2(materials + expenses))) : '');
+  const money = jobMoneyRows(job);
   const body = viewCard('A che punto siamo', '<p class="view-status">' + statusBadge(jobStatus(job)) + '</p>' + jobStepsHtml(job, next)) +
     (money ? viewCard('Soldi del lavoro', money) : '') +
     (apartment ? viewCard(apartment.notes ? 'Come si entra' : 'Dove', (apartment.notes ? '<p class="view-text">' + esc(apartment.notes) + '</p>' : '') +

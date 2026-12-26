@@ -639,7 +639,7 @@ async function cloudPart() {
         const p = { id: uid(), isNew: true, supplier: 'Prova', date: todayISO(), method: 'Carta', doc_number: '', notes: '',
           lines: [line('magazzino', 3, 2.5, { material_id: m.id }), line('lavoro', 1, 10.05, { job_id: job.id })] };
         await Store.savePurchase(p);
-        out.salvato = qty() === 8 && Number(state.purchases[0].total) === 21.41 && jobPurchaseCost(job.id) === 12.26;
+        out.salvato = qty() === 8 && Number(state.purchases[0].total) === 21.41 && allJobAccounts().get(job.id).bought === 10.05;
         const refused = (work) => work.then(() => false, () => true);
         out.meta = await refused(Store.savePurchase({ ...p, id: uid(), lines: [p.lines[0], line('lavoro', 1, 1, { job_id: uid() })] }));
         await Store.saveMovement({ material_id: m.id, job_id: job.id, kind: 'uso', quantity: 7 });
@@ -5376,7 +5376,7 @@ async function run() {
   await sleep(400);
   check(
     'Costo materiali visibile sulla scheda lavoro',
-    await evaluate(`document.querySelector('#jobs-list').textContent.includes('Materiali usati: 3,60')`)
+    await evaluate(`document.querySelector('#jobs-list').textContent.includes('Speso 53,60')`)
   );
 
   /* Passi 4.1-4.3: acquisto con righe per magazzino, due lavori, e ricevuta */
@@ -5433,7 +5433,7 @@ async function run() {
       await submit();
       const p = state.purchases[0];
       out.unoSolo = db().purchases.length === 1 && state.purchases.length === 1 && p.doc_number === '77' && $q('#purchase-modal').hidden;
-      out.conti = qty() === start + 3 && Number(p.total) === 22.14 && jobPurchaseCost(a.id) === 12.26 && jobPurchaseCost(b.id) === 0.73;
+      out.conti = qty() === start + 3 && Number(p.total) === 22.14 && allJobAccounts().get(a.id).bought === 10.05 && allJobAccounts().get(b.id).bought === 0.66;
       out.soldi = round2(spent() - spentStart) === 22.14;
       out.ricevuta = state.media.filter((m) => m.purchase_id === p.id && m.kind === 'ricevuta').length === 1;
       out.registro = !!$q('#money-list [data-action="edit-purchase"]') && $q('#money-list').textContent.includes('<b>Ferramenta</b>') && !$q('#money-list b');
@@ -5441,7 +5441,7 @@ async function run() {
       out.filtro = document.querySelectorAll('#money-list .money-row').length === 1;
       $q('[data-money-kind="all"]').click();
       openJobModal(a);
-      out.scheda = $q('#job-modal').textContent.includes('Acquisti per questo lavoro');
+      out.scheda = $q('#job-modal').textContent.replace(/\\s/g, ' ').includes('Acquisti 10,05 € senza IVA');
       closeModal($q('#job-modal'));
       /* Backup: acquisto, righe e collegamenti */
       const file = JSON.parse(JSON.stringify(buildBackupJson(null, { ...state, media: [] })));
@@ -5836,7 +5836,7 @@ async function run() {
       openJobModal(jobById(job.id));
       await use('#job-modal', '1');
       out.lavoro = state.materialMovements.some((m) => m.job_id === job.id && !m.intervention_id && Number(m.quantity) === 1) && Number(glue().quantity) === 2;
-      out.costo = jobMaterialCost(job.id) === 9 && q('#job-modal .view-body').textContent.includes('9,00');
+      out.costo = allJobAccounts().get(job.id).materials === 9 && q('#job-modal .view-body').textContent.includes('9,00');
       /* Più di quello che c'è: resta tutto com'era */
       const realError = console.error;
       console.error = () => {};
@@ -5855,7 +5855,7 @@ async function run() {
       out.backup = !!copyVisit && copyVisit.title === 'Posa' && copyVisit.job_id === copy.job_id && copy.job_id !== job.id;
       /* Eliminando l'intervento il materiale resta usato nel lavoro */
       await Store.deleteIntervention(visit.id);
-      out.elimina = state.materialMovements.some((m) => m.id === moved.id && !m.intervention_id && m.job_id === job.id) && jobMaterialCost(job.id) === 9;
+      out.elimina = state.materialMovements.some((m) => m.id === moved.id && !m.intervention_id && m.job_id === job.id) && allJobAccounts().get(job.id).materials === 9;
     } catch (err) {
       out.errore = String(err && err.stack || err);
     }
@@ -5867,6 +5867,62 @@ async function run() {
   })()`);
   check('Materiale usato da un lavoro o da un intervento: giacenza, costo, backup, niente se non basta',
     !used.errore && Object.keys(used).length === 11 && Object.values(used).every((value) => value === true), JSON.stringify(used));
+
+  // Passo 4.6: i conti del lavoro tornano al centesimo, senza IVA nel margine
+  const accounts = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const q = (s) => document.querySelector(s);
+    const text = (el) => el.textContent.replace(/\\s/g, ' ');
+    const out = {};
+    try {
+      const client = await Store.saveRow('clients', { name: 'Conti', phones: [] });
+      const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Conti 1' });
+      const job = await Store.saveRow('jobs', { title: 'Conti prova', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      const other = await Store.saveRow('jobs', { title: 'Conti altro', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      const quote = (number, status, net) => Store.saveRow('quotes', { client_id: client.id, job_id: job.id, number, date: '2026-12-01', status,
+        lines: [{ description: 'V', qty: 1, price: net, vat: 22 }], subtotal: net, vat_total: round2(net * 0.22), total: round2(net * 1.22) });
+      const sent = await quote('CT-1', 'Inviato', 900);
+      await Store.insertRecords('payments', [{ quote_id: sent.id, date: '2026-12-01', amount: 100 }]);
+      const get = () => allJobAccounts().get(job.id);
+      out.senzaAccettato = get().margin === null && get().quoted === 0 && get().received === 100;
+      openJobModal(jobById(job.id));
+      out.senzaMargine = !text(q('#job-modal .view-body')).includes('Margine') && text(q('#job-modal .view-body')).includes('IncassatoCon IVA100,00 €');
+      const good = await quote('CT-2', 'Accettato', 1000);
+      await Store.insertRecords('payments', [{ quote_id: good.id, date: '2026-12-02', amount: 300.1 }]);
+      const line = (job_id, unit_cost, quantity) => ({ description: 'x', destination: 'lavoro', quantity, unit_cost, vat: 22, material_id: null, job_id });
+      await Store.savePurchase({ id: uid(), isNew: true, supplier: 'Conti', date: todayISO(), method: 'Carta', doc_number: '', notes: '',
+        lines: [line(job.id, 10.05, 3), line(other.id, 7, 1)] });
+      await Store.saveMaterial({ name: 'Conti colla', quantity: 5, unit_cost: 2.35 });
+      const glue = state.materials.find((m) => m.name === 'Conti colla');
+      await Store.saveMovement({ material_id: glue.id, job_id: job.id, kind: 'uso', quantity: 2, unit_cost: 2.35 });
+      await Store.saveRow('entries', { kind: 'spesa', amount: 20.4, date: todayISO(), category: 'Varie', method: 'Carta', job_id: job.id, client_id: client.id });
+      await Store.saveRow('entries', { kind: 'entrata', amount: 50, date: todayISO(), category: 'Varie', method: 'Carta', job_id: job.id, client_id: client.id });
+      const a = get();
+      out.conti = a.quoted === 1000 && a.bought === 30.15 && a.materials === 4.7 && a.expenses === 20.4 && a.spent === 55.25 &&
+        a.paid === 400.1 && a.received === 450.1 && a.margin === 944.75;
+      out.altro = allJobAccounts().get(other.id).spent === 7 && allJobAccounts().get(other.id).margin === null;
+      openJobModal(jobById(job.id));
+      const card = text(q('#job-modal .view-body'));
+      out.scheda = ['PreventivatoSenza IVA1.000,00 €', 'Acquisti 30,15 € senza IVA, materiali 4,70 €, altre spese 20,40 €55,25 €', 'MarginePreventivato meno speso944,75 €',
+        'Dai preventivi 400,10 € con IVA, altro 50,00 €450,10 €', 'su 1.220,00 €819,90 €'].every((part) => card.includes(part)) || card;
+      closeModal(q('#job-modal'));
+      state.jobSearch = 'conti prova';
+      state.jobFilter = 'all';
+      renderJobs();
+      out.elenco = text(q('#jobs-list')).includes('Preventivato 1.000,00 € senza IVA · Speso 55,25 € · Incassato 450,10 € · Margine 944,75 €');
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    state.jobSearch = '';
+    document.querySelectorAll('.modal-backdrop').forEach((m) => { if (!m.hidden) closeModal(m); });
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Conti del lavoro: preventivato, speso, incassato e margine senza IVA, in scheda e in elenco',
+    !accounts.errore && Object.keys(accounts).length === 6 && Object.values(accounts).every((value) => value === true), JSON.stringify(accounts));
 
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
@@ -6707,7 +6763,7 @@ async function run() {
     closeModal(document.querySelector('#quote-modal'));
     openJobModal(state.jobs[0]);
     const jobText = t('#job-modal .view-body');
-    say(/20,00 € \\+ 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
+    say(/Materiali 20,00 €, altre spese 30,00 €/.test(jobText) && /50,00/.test(jobText) && document.querySelectorAll('#job-modal .view-steps .now').length === 1, 'lavoro: ' + jobText);
     say(t('#job-modal .view-actions').includes('Chiudi lavoro') && t('#job-modal .view-status') === 'In corso', 'azione del lavoro');
     hourNow = realHour;
     closeModal(document.querySelector('#job-modal'));

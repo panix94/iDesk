@@ -3515,6 +3515,22 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 26 dicembre 2026 - Conti del lavoro (4.6)
+
+**Obiettivo:** passo 4.6: preventivato, speso, incassato e margine, in scheda e in elenco.
+
+**Fatto:** nella scheda del lavoro «Soldi del lavoro» mostra le quattro cifre e quanto manca; nell'elenco stanno in una riga. Il margine è preventivo accettato meno speso, senza IVA, come deciso dall'utente. I conti di tutti i lavori si fanno in una passata sola (`allJobAccounts`).
+
+**Scelte:** senza un preventivo accettato il margine non si mostra: non c'è un prezzo da cui partire. Le spese a mano non dicono l'IVA e contano come sono scritte. Le entrate a mano stanno nell'incassato, non nel margine. Gli acquisti nel lavoro ora si leggono senza IVA; in Soldi restano con l'IVA, perché è quello che si è pagato.
+
+**Controlli cambiati:** quattro cercavano le scritte e i costi con IVA di prima («Materiali usati», «Acquisti per questo lavoro», «20,00 € + 30,00 €», 12,26); ora cercano quelle nuove, senza IVA.
+
+**Problemi:** il primo giro di prova non valeva: sulla porta rispondeva il server di una sessione vecchia, con un'altra copia. Rifatto su una porta nuova.
+
+**Test:** insieme al passo 4.7, voce qui sotto.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

@@ -1165,15 +1165,15 @@ function renderJobs() {
     return;
   }
 
+  const accounts = allJobAccounts();
   list.innerHTML = filtered.map((j) => {
     const linkedQuote = jobQuote(j.id);
-    const matCost = jobMaterialCost(j.id);
-    const linkedExp = jobLinkedEntries(j.id, 'spesa');
-    const bought = jobPurchaseCost(j.id);
+    const account = accounts.get(j.id);
     const moneyLine = [
-      matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
-      bought > 0 ? 'Acquisti: ' + fmtMoney(bought) : '',
-      linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
+      account.quote ? 'Preventivato ' + fmtMoney(account.quoted) + ' senza IVA' : '',
+      account.spent ? 'Speso ' + fmtMoney(account.spent) : '',
+      account.received ? 'Incassato ' + fmtMoney(account.received) : '',
+      account.quote ? 'Margine ' + fmtMoney(account.margin) : ''
     ].filter(Boolean).join(' · ');
     const allIntervs = interventionsForJob(j.id);
     const doneIntervs = allIntervs.filter((i) => i.status === 'Completato').length;

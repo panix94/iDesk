@@ -82,6 +82,7 @@ Gli script sono caricati in quest'ordine:
 | Agenda | `renderCalendar`, `weekLanes`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
 | Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo). Si leggono con `quotePayments()` (`js/utils.js`), si scrivono con `Store.savePayment()` e `Store.deletePayment()` |
 | Foto lavori (`js/galleria.js`) | `openGallery`, `renderGallery`, `addJobPhotos`, `runPhotoQueue`, `openPhoto`, `showPhoto`, `savePhoto`, `sharePhotos`, `handlePhotoAction` | Riquadro Foto nella scheda del lavoro: caricamento con Riprova, filtri, schermo intero, condivisione. File in `js/media.js` |
+| Conti del lavoro | `allJobAccounts` (`js/utils.js`), `jobMoneyRows` (`js/schede.js`) | Preventivato, speso, incassato e margine senza IVA, in scheda e in elenco |
 | Soldi (`js/soldi.js`) | `buildMoneyRows`, `renderMoney` (`js/render.js`), `openEntryModal`, `handleEntrySubmit` | Registro unico e filtri; entrata e spesa in due moduli a card |
 | Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `showField`, `startSteps`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta in tutti i moduli (le regole di ognuno stanno accanto alla sua finestra); foto e PDF di acquisti, entrate e spese |
 | Chiusura delle finestre | `leaveModal`, `hasUnsaved` (`js/modals.js`) | Chiede conferma se c'è qualcosa di non salvato |

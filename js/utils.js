@@ -646,32 +646,41 @@ function purchaseLinesOf(purchaseId) {
   return state.purchaseLines.filter((l) => l.purchase_id === purchaseId).sort((a, b) => a.position - b.position);
 }
 
-/* Quanto è costato a un lavoro quello comprato apposta, IVA compresa */
-function jobPurchaseCost(jobId) {
-  if (!jobId) return 0;
-  return round2(state.purchaseLines.filter((l) => l.job_id === jobId)
-    .reduce((sum, l) => sum + purchaseLineTotals(l).total, 0));
+/* I conti di tutti i lavori in una passata sola (PRE-4), per id del lavoro.
+   Preventivato e acquisti sono senza IVA (deciso dall'utente il 25 dicembre
+   2026); le spese a mano non dicono l'IVA e contano come sono scritte. */
+function allJobAccounts() {
+  const accounts = new Map(state.jobs.map((j) =>
+    [j.id, { quote: null, quoted: 0, bought: 0, materials: 0, expenses: 0, paid: 0, income: 0 }]));
+  const add = (jobId, key, amount) => {
+    const account = accounts.get(jobId);
+    if (account) account[key] += amount;
+  };
+  state.quotes.forEach((q) => {
+    add(q.job_id, 'paid', quotePaidTotal(q));
+    if (q.status !== 'Accettato' || !accounts.has(q.job_id)) return;
+    accounts.get(q.job_id).quote = q;
+    add(q.job_id, 'quoted', Number(q.subtotal || 0));
+  });
+  state.purchaseLines.forEach((l) => add(l.job_id, 'bought', purchaseLineTotals(l).net));
+  state.materialMovements.filter((m) => m.kind === 'uso')
+    .forEach((m) => add(m.job_id, 'materials', Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0)));
+  state.entries.map(normalizeEntry)
+    .forEach((e) => add(e.job_id, e.kind === 'entrata' ? 'income' : 'expenses', e.amount));
+  accounts.forEach((a) => {
+    ['quoted', 'bought', 'materials', 'expenses', 'paid', 'income'].forEach((key) => { a[key] = round2(a[key]); });
+    a.spent = round2(a.bought + a.materials + a.expenses);
+    a.received = round2(a.paid + a.income);
+    /* Senza un preventivo accettato non c'è un prezzo da cui partire */
+    a.margin = a.quote ? round2(a.quoted - a.spent) : null;
+  });
+  return accounts;
 }
 
 function purchasesTotal() {
   return round2(state.materialMovements
     .filter((m) => m.kind === 'acquisto' && !m.purchase_id)
     .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
-}
-
-function jobMaterialCost(jobId) {
-  if (!jobId) return 0;
-  return round2(state.materialMovements
-    .filter((m) => m.kind === 'uso' && m.job_id === jobId)
-    .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
-}
-
-function jobLinkedEntries(jobId, kind) {
-  if (!jobId) return 0;
-  return round2(state.entries
-    .map(normalizeEntry)
-    .filter((e) => e.kind === kind && e.job_id === jobId)
-    .reduce((sum, e) => sum + e.amount, 0));
 }
 
 /* ---------- Listino prezzi: aiuti ---------- */

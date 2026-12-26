@@ -7,6 +7,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Conti del lavoro**: preventivato, speso, incassato e margine senza IVA, nella scheda e nell'elenco.
 - **Pagamenti** registrati uno per uno: due dispositivi insieme non se li cancellano e non incassano più di quanto manca; riprovando dopo un errore di rete non nascono doppioni.
 - **Materiale** dal magazzino direttamente da un lavoro o da un intervento; nell'intervento si legge che cosa si è usato.
 - **Tutti i moduli a card**: un passaggio alla volta, prima il cliente. Quello che si sa già si salta; modificando, Salva è in ogni card.
