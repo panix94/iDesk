@@ -3629,6 +3629,18 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Pubblicazione v148 e handoff
+
+**Fatto:** l'utente: «sì, aggiorna i database e pubblica tutto», poi «dopo aver pushato, fai handoff». Applicate `20261226110000` e `20261226120000` al database di prova e poi a quello vero, senza errori. Poi pubblicato `feat/cliente-azienda` (commit 29c5733), sito in `idesk-v148`.
+
+**Test:** in locale 235/235; su GitHub 260/260 su GitHub con la parte cloud.
+
+**Problemi:** le foto non caricate dall'utente restano senza causa nota.
+
+**Prossimo:** HANDOFF §2, dal motivo delle foto.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
