@@ -817,6 +817,34 @@ async function cloudPart() {
       return out;
     })()`);
     check("Parte cloud: foto caricata, mostrata, scaricata ed eliminata dall'app", Object.values(appFiles).every(Boolean), JSON.stringify(appFiles));
+
+    // Foto dentro un lavoro e un intervento, dal pulsante della scheda (segnalazione del 26 dicembre 2026)
+    const jobPhoto = await evaluate(`(async () => {
+      const out = {};
+      try {
+        const client = await Store.saveRow('clients', { name: 'Foto Cloud', phones: [] });
+        const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Foto 1' });
+        const job = await Store.saveRow('jobs', { title: 'Foto cloud', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+        const visit = await Store.saveRow('interventions', { job_id: job.id, title: 'Visita', date: todayISO() });
+        openJobModal(jobById(job.id));
+        const c = document.createElement('canvas');
+        c.width = 3000; c.height = 2000;
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+        const pick = new DataTransfer();
+        pick.items.add(new File([blob], 'IMG 01.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+        const input = document.querySelector('#job-photo-file');
+        input.files = pick.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        for (let i = 0; i < 100 && (photoQueueRunning || !jobPhotos(job.id).length) && !photoQueue.some((p) => p.failed); i += 1) await new Promise((r) => setTimeout(r, 200));
+        out.motivo = photoQueue.map((p) => p.why).join() || true;
+        const row = jobPhotos(job.id)[0];
+        out.salvata = !!row && row.intervention_id === visit.id && row.width === 1600;
+        out.pulito = await Store.deleteAllFiles() === 2;
+        closeModal(document.querySelector('#job-modal'));
+      } catch (err) { out.errore = String(err && err.message || err); }
+      return out;
+    })()`);
+    check('Parte cloud: foto aggiunta dalla scheda del lavoro', !jobPhoto.errore && jobPhoto.motivo === true && jobPhoto.salvata && jobPhoto.pulito, JSON.stringify(jobPhoto));
   } catch (err) {
     check('Parte cloud: esecuzione senza errori', false, redact(err && err.message ? err.message : String(err)));
   } finally {
@@ -1632,6 +1660,311 @@ async function run() {
     sampleExports.count === 4 && sampleExports.jsonOk && sampleExports.csvOk,
     JSON.stringify(sampleExports)
   );
+
+  // Passo 5.2: un file per Excel per ogni archivio, numeri con la virgola, niente formule
+  const csvAll = await evaluate(`(() => {
+    const out = {};
+    const saved = [];
+    const previous = downloadFile;
+    downloadFile = (name, content) => { saved.push([String(name), String(content)]); };
+    const cells = (line) => line.slice(1, -1).split('";"');
+    try {
+      const wrong = [];
+      Object.entries(CSV_TABLES).forEach(([key, table]) => {
+        const before = saved.length;
+        exportData(key);
+        const rows = table.rows();
+        if (!rows.length) { if (saved.length !== before) wrong.push(key + ' vuoto'); return; }
+        const text = saved[saved.length - 1][1];
+        const head = cells(text.slice(1).split('\\r\\n')[0]);
+        if (saved.length !== before + 1 || /undefined|NaN|object Object/.test(text) || head[head.length - 1] !== 'Di esempio' || text.split('\\r\\n').length < rows.length + 1) wrong.push(key);
+      });
+      out.tutti = !wrong.length || wrong.join();
+      const pay = saved.find(([name]) => name.startsWith('idesk-pagamenti-'))[1].split('\\r\\n')[1];
+      out.collegati = cells(pay)[1].length > 0 && cells(pay)[2].length > 0;
+    } catch (err) { out.errore = String(err && err.stack || err); } finally { downloadFile = previous; }
+    out.numeri = csvCell(1234.5) === '"1234,5"' && csvCell(-2) === '"-2"' && csvCell(0) === '"0"';
+    out.formule = csvCell('=1+1') === '"' + "'" + '=1+1"' && csvCell('@x') === '"' + "'" + '@x"' && csvCell('-2+cmd|x') === '"' + "'" + '-2+cmd|x"';
+    out.zeri = csvCell('00100') === '"=""00100"""' && csvCell('0') === '"0"';
+    out.piuTelefoni = csvCell('+39 333 1 | +39 334 2') === '"+39 333 1 | +39 334 2"';
+    out.telefoni = csvCell('+39 333 12-34') === '"+39 333 12-34"' && csvCell('dice "ciao"') === '"dice ""ciao"""';
+    return out;
+  })()`);
+  check('File per Excel: tutti gli archivi, nomi al posto dei codici, virgola nei numeri, niente formule',
+    Object.values(csvAll).every((v) => v === true), JSON.stringify(csvAll));
+
+  // Scelta del cliente con la ricerca (richiesta del 26 dicembre 2026)
+  const picks = await evaluate(`(async () => {
+    const q = (s) => document.querySelector(s);
+    const out = {};
+    const kept = [state.clients, state.apartments];
+    const hits = (name) => [...document.querySelectorAll('#' + name + '-client-pick [data-pick-client]')].map((b) => b.dataset.pickClient).join();
+    const type = (name, text) => { const input = q('#' + name + '-client-search'); input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); return hits(name); };
+    const mode = (name, value) => q('#' + name + '-client-pick .pick-modes [data-pick-mode="' + value + '"]');
+    const step = (name) => Number(q('#' + name + '-form').dataset.step);
+    const next = (name) => q('#' + name + '-form [data-step-next]').click();
+    const shut = (name) => closeModal(q('#' + name + '-modal'));
+    try {
+      state.clients = [
+        { id: 'k1', name: 'Mario Rossi', phones: ['333 12 34 567'], phone: '333 12 34 567', email: '', address: 'Via Po 1' },
+        { id: 'k2', name: 'Rosa Niccolò', phones: [], phone: '', email: 'rosa@example.com', address: '' },
+        { id: 'k3', name: 'Studio Mariotti <b>', phones: [], phone: '', email: '', address: '' }
+      ].concat(Array.from({ length: 9 }, (_, i) => ({ id: 'z' + i, name: 'Zeta ' + i, phones: [], phone: '', email: '', address: '' })));
+      state.apartments = [{ id: 'h1', client_id: 'k2', label: 'Mare', address: 'Corso Italia 9', city: 'Rimini' }];
+      const open = { quote: () => openQuoteModal(null), job: () => openJobModal(null), income: () => openEntryModal(null, 'entrata'), expense: () => openEntryModal(null, 'spesa'),
+        movement: () => openMovementModal('uso', ''), intervention: () => openInterventionModal(null, {}) };
+      /* In tutti e sei: si cerca, si sceglie, si cambia, il valore arriva al modulo */
+      const wrong = [];
+      Object.keys(open).forEach((name) => {
+        open[name]();
+        if (mode(name, 'client')) mode(name, 'client').click();
+        const select = q('#' + name + '-client');
+        if (getComputedStyle(select).display !== 'none' || hits(name).split(',').length !== 6) wrong.push(name + ' elenco');
+        const found = ['mario', 'ROSSI mar', 'niccolo', 'rimini', '3331234', 'boh'].map((text) => type(name, text)).join('|');
+        if (found !== 'k1,k3|k1|k2|k2|k1|') wrong.push(name + ' ricerca ' + found);
+        let changes = 0;
+        select.addEventListener('change', () => { changes += 1; }, { once: true });
+        type(name, 'rosa nic');
+        q('#' + name + '-client-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        if (select.value !== 'k2' || changes !== 1 || !q('#' + name + '-client-pick .pick-chosen').textContent.includes('Rosa Niccolò')) wrong.push(name + ' scelta');
+        q('#' + name + '-client-pick .pick-chosen button').click();
+        if (select.value !== 'k2' || !q('#' + name + '-client-search')) wrong.push(name + ' cambia');
+        shut(name);
+      });
+      out.tutti = !wrong.length || wrong.join();
+      /* Entrata: o un cliente o nessuno, ma va detto; spesa: parte dalla propria attività */
+      open.income();
+      next('income');
+      out.vaDetto = step('income') === 1 && q('#income-error').textContent.includes('Nessun cliente');
+      mode('income', 'none').click();
+      out.nessuno = q('#income-error').hidden && !q('#income-client-search') && mode('income', 'none').getAttribute('aria-pressed') === 'true';
+      next('income');
+      out.avanti = step('income') === 3;
+      shut('income');
+      open.expense();
+      out.attivita = mode('expense', 'none').getAttribute('aria-pressed') === 'true';
+      mode('expense', 'client').click();
+      type('expense', 'studio');
+      out.testo = !q('#expense-client-pick b');
+      out.cercareNonSporca = !hasUnsaved(q('#expense-modal'));
+      q('#expense-client-pick [data-pick-client]').click();
+      out.scegliereSi = hasUnsaved(q('#expense-modal'));
+      mode('expense', 'none').click();
+      out.ripensato = q('#expense-client').value === '';
+      shut('expense');
+      /* Cambia, scrivo e non tocco: né Avanti né Salva tengono in silenzio il cliente di prima */
+      open.quote();
+      type('quote', 'mario');
+      q('#quote-client-pick [data-pick-client]').click();
+      q('#quote-client-pick .pick-chosen button').click();
+      out.adesso = q('#quote-client-pick').textContent.includes('Adesso: Mario Rossi');
+      type('quote', 'rosa');
+      next('quote');
+      const says = () => { const box = q('#quote-form .form-error'); const said = !box.hidden && box.textContent.includes('Tocca il cliente giusto'); box.hidden = true; return said; };
+      out.avantiFermo = step('quote') === 1 && says();
+      q('#quote-form').classList.add('step-free');
+      q('#quote-form').requestSubmit();
+      out.salvaFermo = says() && !q('#quote-modal').hidden;
+      type('quote', '');
+      next('quote');
+      out.cancellato = step('quote') > 1 && q('#quote-client').value === 'k1';
+      shut('quote');
+      /* Un cliente arrivato a modulo aperto si può scegliere */
+      open.job();
+      state.clients = state.clients.concat({ id: 'k9', name: 'Zorro Nuovo', phones: [], phone: '', email: '', address: '' });
+      type('job', 'zorro');
+      q('#job-client-pick [data-pick-client]').click();
+      out.appenaArrivato = q('#job-client').value === 'k9';
+      shut('job');
+      open.intervention();
+      mode('intervention', 'none').click();
+      next('intervention');
+      out.tuttiILavori = step('intervention') === 2;
+      shut('intervention');
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    [state.clients, state.apartments] = kept;
+    return out;
+  })()`);
+  check('Scelta del cliente: ricerca in tutti i moduli, «nessun cliente» è una scelta a parte',
+    Object.values(picks).every((v) => v === true), JSON.stringify(picks));
+
+  // Passo 5.1: rapporto del lavoro. Al cliente mai soldi, note o come si entra
+  const report = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const real = { print: window.print, urls: mediaUrls, media: state.media };
+    let printed = 0;
+    window.print = () => { printed += 1; };
+    const client = { id: 'rc', name: 'Rapporto <b>', phones: [], address: '' };
+    const kept = {};
+    ['clients', 'apartments', 'jobs', 'interventions', 'quotes', 'payments', 'entries', 'purchases', 'purchaseLines', 'materials', 'materialMovements'].forEach((key) => { kept[key] = state[key]; });
+    try {
+      const c = document.createElement('canvas');
+      c.width = 40; c.height = 30;
+      const photo = c.toDataURL('image/jpeg');
+      state.clients = [client];
+      state.apartments = [{ id: 'ra', client_id: 'rc', label: '', address: 'Via Rapporto 5', city: 'Lecco', kind: 'appartamento', notes: 'CHIAVI sotto il vaso' }];
+      state.jobs = [{ id: 'rj', title: 'Bagno', client_id: 'rc', apartment_id: 'ra', status: 'Da iniziare', notes: 'NOTA PRIVATA' }];
+      state.interventions = [{ id: 'r1', job_id: 'rj', title: 'Posa', date: '2026-12-01', status: 'Completato', notes: 'NOTA VISITA' }, { id: 'r2', job_id: 'rj', title: 'Saltato', date: '2026-12-02', status: 'Annullato' }];
+      state.quotes = [{ id: 'rq', job_id: 'rj', client_id: 'rc', number: 'R-1', date: '2026-12-01', status: 'Accettato', subtotal: 1000, vat_total: 220, total: 1220, lines: [] }];
+      state.payments = [{ id: 'rp', quote_id: 'rq', date: '2026-12-03', amount: 500, method: 'Bonifico' }];
+      state.entries = [{ id: 're', kind: 'spesa', amount: 33.3, date: '2026-12-04', category: 'Trasporto', job_id: 'rj' }];
+      state.purchases = [{ id: 'ru', supplier: 'Ferramenta', date: '2026-12-05' }];
+      state.purchaseLines = [{ id: 'rl', purchase_id: 'ru', position: 0, job_id: 'rj', description: 'Colla', quantity: 2, unit_cost: 10, vat: 22, destination: 'lavoro' }];
+      state.materials = []; state.materialMovements = [];
+      state.media = ['prima', 'dopo', ''].map((phase, i) => ({ id: 'rm' + i, job_id: 'rj', kind: 'foto', mime: 'image/jpeg', phase, caption: i ? '' : 'Vecchie <i>', storage_path: 'x' + i }));
+      mediaUrls = async (rows) => new Map(rows.filter((m) => m.id !== 'rm2').map((m) => [m.id, photo]));
+      openJobModal(jobById('rj'));
+      out.pulsanti = !!q('#job-modal [data-action="print-job"]') && !!q('#job-modal [data-action="print-job-costs"]');
+      await printJob('rj', false);
+      const area = q('#print-area');
+      const text = () => area.textContent.replace(/\\s/g, ' ');
+      out.cliente = printed === 1 && ['Bagno', 'Rapporto <b>', 'Via Rapporto 5', 'Posa', 'Fatto', 'Prima', 'Dopo', 'Vecchie <i>'].every((part) => text().includes(part));
+      out.senzaSegreti = !/€|NOTA|CHIAVI|Saltato|Speso|Margine|Ferramenta/.test(text());
+      out.foto = area.querySelectorAll('.print-photos img').length === 2 && !area.querySelector('b, i') && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Una foto non è entrata'));
+      await printJob('rj', true);
+      out.costi = printed === 2 && ['Trasporto', 'Colla, Ferramenta', '53,30 €', '946,70 €', '500,00 €', '720,00 €', 'NOTA PRIVATA', 'NOTA VISITA', 'non darla al cliente'].every((part) => text().includes(part)) && !text().includes('CHIAVI');
+      out.finestraAperta = !q('#job-modal').hidden;
+      /* Stampando altro, o eliminando il lavoro, mentre si aspettano le foto */
+      const slow = mediaUrls;
+      let go = null;
+      mediaUrls = (rows) => new Promise((resolve) => { go = () => resolve(slow(rows)); });
+      printed = 0;
+      let waiting = printJob('rj', true);
+      printQuote('rq');
+      go();
+      await waiting;
+      await new Promise((r) => setTimeout(r, 150));
+      out.unaStampa = printed === 1 && area.querySelector('h1').textContent === 'Preventivo';
+      waiting = printJob('rj', true);
+      state.jobs = [];
+      go();
+      await waiting;
+      out.eliminato = printed === 1;
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    closeModal(q('#job-modal'));
+    Object.assign(state, kept, { media: real.media });
+    window.print = real.print; mediaUrls = real.urls;
+    localStorage.removeItem(LS.printed); // la guida dei primi passi conta le stampe
+    q('#print-area').innerHTML = '';
+    return out;
+  })()`);
+  check('Rapporto del lavoro: al cliente senza costi e note, a te con i conti giusti, foto comprese',
+    Object.values(report).every((v) => v === true), JSON.stringify(report));
+
+  // Cliente privato oppure no (richiesta del 26 dicembre 2026)
+  const kinds = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const wait = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return test(); };
+    try {
+      openClientModal(null);
+      out.parte = q('#client-kind').value === 'privato' && q('[data-client-kind="privato"]').getAttribute('aria-pressed') === 'true' && !hasUnsaved(q('#client-modal'));
+      q('[data-client-kind="azienda"]').click();
+      out.parole = q('#client-name-label').textContent.includes('ragione sociale') && q('#client-where').textContent === 'Dove si trova?' && hasUnsaved(q('#client-modal'));
+      q('#client-name').value = 'Condominio Prova Tipo';
+      __save('#client-form');
+      const saved = () => state.clients.find((c) => c.name === 'Condominio Prova Tipo');
+      out.salvata = !!(await wait(() => saved() && q('#client-modal').hidden)) && saved().kind === 'azienda';
+      state.selectedClientId = saved().id;
+      showView('client-detail');
+      out.scheda = q('#client-detail-content').textContent.includes('Azienda o altro');
+      openClientModal(saved());
+      out.riapre = q('#client-kind').value === 'azienda' && !hasUnsaved(q('#client-modal'));
+      closeModal(q('#client-modal'));
+      out.vecchi = ROW_BUILDERS.clients({ name: 'X' }).kind === 'privato' && ROW_BUILDERS.clients({ name: 'X', kind: 'boh' }).kind === 'privato';
+      await Store.deleteClient(saved().id);
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    return out;
+  })()`);
+  check('Cliente privato oppure azienda: si sceglie, si salva e si vede nella scheda',
+    Object.values(kinds).every((v) => v === true), JSON.stringify(kinds));
+
+  // Partita IVA e persona di riferimento, solo per chi non è un privato (richiesta del 26 dicembre 2026)
+  const company = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const wait = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return !!test(); };
+    const saved = () => state.clients.find((c) => c.name === 'Ditta Prova Dati');
+    try {
+      openClientModal(null);
+      out.privatoNo = q('#client-company').hidden;
+      q('[data-client-kind="azienda"]').click();
+      out.aziendaSi = !q('#client-company').hidden;
+      q('#client-name').value = 'Ditta Prova Dati';
+      q('#client-vat').value = ' 12345678901 ';
+      q('#client-contact').value = 'Bruno <b>';
+      __save('#client-form');
+      out.salva = await wait(() => saved() && q('#client-modal').hidden) && saved().vat_number === '12345678901' && saved().contact_name === 'Bruno <b>';
+      state.selectedClientId = saved().id;
+      showView('client-detail');
+      const card = q('#client-detail-content');
+      out.scheda = card.textContent.includes('Partita IVA 12345678901') && card.textContent.includes('Bruno <b>');
+      out.cerca = findClients('bruno').some((c) => c.id === saved().id) && findClients('12345678901').some((c) => c.id === saved().id);
+      const quote = { id: 'pv', client_id: saved().id, number: 'PV-1', date: todayISO(), status: 'Bozza', lines: [], subtotal: 0, vat_total: 0, total: 0 };
+      const realPrint = window.print;
+      window.print = () => {};
+      state.quotes = state.quotes.concat(quote);
+      printQuote('pv');
+      out.stampa = q('#print-area').textContent.includes('P.IVA 12345678901') && !q('#print-area').textContent.includes('Bruno');
+      await new Promise((r) => setTimeout(r, 120));
+      window.print = realPrint;
+      localStorage.removeItem(LS.printed); // la guida dei primi passi conta le stampe
+      state.quotes = state.quotes.filter((x) => x.id !== 'pv');
+      /* Il ripristino di un backup non trasforma le aziende in privati */
+      const first = saved().id;
+      await importBackupData(buildBackupJson(null, { clients: [{ ...saved(), id: 'dal-file', name: 'Ditta Dal File' }] }));
+      const copy = state.clients.find((c) => c.name === 'Ditta Dal File');
+      out.ripristino = copy.kind === 'azienda' && copy.vat_number === '12345678901' && copy.contact_name === 'Bruno <b>' && saved().id === first;
+      await Store.deleteClient(copy.id);
+      /* Tornando a privato i dati si nascondono, ma non si perdono */
+      openClientModal(saved());
+      q('[data-client-kind="privato"]').click();
+      __save('#client-form');
+      out.nonSiPerde = await wait(() => saved().kind === 'privato' && q('#client-modal').hidden) && saved().vat_number === '12345678901' && !q('#client-detail-content').textContent.includes('12345678901');
+      const old = ROW_BUILDERS.clients({ name: 'X' });
+      out.backupVecchi = old.vat_number === '' && old.contact_name === '';
+      await Store.deleteClient(saved().id);
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    return out;
+  })()`);
+  check('Azienda: Partita IVA e persona di riferimento, in scheda, ricerca e preventivo stampato',
+    Object.values(company).every((v) => v === true), JSON.stringify(company));
+
+  // Soldi: nome del cliente al posto del numero, entrate verdi e spese rosse, mesi staccati (richiesta del 26 dicembre 2026)
+  const moneyLook = await evaluate(`(() => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const kept = {};
+    ['clients', 'jobs', 'quotes', 'payments', 'entries', 'purchases', 'materialMovements', 'moneyKind', 'moneyCategory', 'moneyPeriod', 'moneySearch'].forEach((key) => { kept[key] = state[key]; });
+    try {
+      state.clients = [{ id: 'sc', name: 'Soldi <b>', phones: [] }];
+      state.jobs = []; state.purchases = []; state.materialMovements = [];
+      state.quotes = [{ id: 'sq', client_id: 'sc', number: 'NUM-77', date: '2026-11-02', status: 'Accettato', subtotal: 100, vat_total: 22, total: 122, lines: [] }];
+      state.payments = [{ id: 'sp', quote_id: 'sq', date: '2026-11-03', amount: 50, method: 'Bonifico' }];
+      state.entries = [{ id: 'se', kind: 'spesa', amount: 20, date: '2026-10-04', category: 'Trasporto', description: 'Furgone' }];
+      state.moneyKind = 'all'; state.moneyCategory = 'all'; state.moneyPeriod = 'all'; state.moneySearch = '';
+      showView('money');
+      renderMoney();
+      const ink = (name) => { const x = document.createElement('i'); x.style.color = 'var(' + name + ')'; document.body.append(x); const c = getComputedStyle(x).color; x.remove(); return c; };
+      const same = (row, name) => [row.querySelector('.row-title'), row.querySelector('.m-amt')].every((el) => getComputedStyle(el).color === ink(name));
+      const income = q('#money-list .money-row.in');
+      const spent = q('#money-list .money-row.out');
+      out.nome = income.querySelector('.row-title').textContent.trim() === 'Pagamento Soldi <b>' && !income.textContent.includes('NUM-77') && income.textContent.split('Soldi <b>').length === 2;
+      out.colori = same(income, '--green') && same(spent, '--red') && ink('--green') !== ink('--red');
+      const months = document.querySelectorAll('#money-list .money-month');
+      out.mesi = months.length === 2 && parseFloat(getComputedStyle(months[1]).paddingTop) >= 30 && parseFloat(getComputedStyle(months[0]).paddingTop) === 0;
+      state.moneySearch = 'num-77';
+      renderMoney();
+      out.siCerca = document.querySelectorAll('#money-list .money-row').length === 1;
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    Object.assign(state, kept);
+    showView('dashboard');
+    renderMoney();
+    return out;
+  })()`);
+  check('Soldi: pagamento con il nome del cliente, entrate verdi, spese rosse, mesi staccati',
+    Object.values(moneyLook).every((v) => v === true), JSON.stringify(moneyLook));
 
   const linkedSafety = await evaluate(`(async () => {
     const sampleClient = state.clients.find((c) => c.name === 'Giulia Conti' && c.is_sample === true);
@@ -3599,13 +3932,15 @@ async function run() {
     vat: state.profile && state.profile.vatNumber,
     defaultVat: state.profile && state.profile.defaultVat,
     stored: (localStorage.getItem('idesk_business_profile') || '').includes('12345678901'),
-    exports: document.querySelectorAll('[data-export]').length
+    exports: document.querySelectorAll('[data-export]').length,
+    tables: document.querySelectorAll('#export-table option').length
   })`);
 
   check('Dati attività salvati', profile.name === 'Falegnameria Rossi' && profile.vat === '12345678901');
   check('IVA predefinita salvata', profile.defaultVat === 10, String(profile.defaultVat));
   check('Profilo salvato nel dispositivo', profile.stored);
   check('Pulsanti di esportazione presenti (4)', profile.exports === 4, String(profile.exports));
+  check('Altri 8 archivi da scaricare per Excel', profile.tables === 8, String(profile.tables));
 
   // Nuovo preventivo: IVA predefinita e prefisso numero
   await evaluate(`document.querySelector('[data-action="new-quote"]').click()`);
@@ -5201,6 +5536,7 @@ async function run() {
   await sleep(900);
   await evaluate(`(() => {
     document.querySelector('[data-action="new-entry"][data-id="entrata"]').click();
+    document.querySelector('#income-client-pick [data-pick-mode="none"]').click();
     document.querySelector('#income-form [data-step-next]').click();
     document.querySelector('#income-amount').value = '20';
     document.querySelector('#income-description').value = 'Rimborso spese';
@@ -5889,7 +6225,17 @@ async function run() {
       out.senzaAccettato = get().margin === null && get().quoted === 0 && get().received === 100;
       openJobModal(jobById(job.id));
       out.senzaMargine = !text(q('#job-modal .view-body')).includes('Margine') && text(q('#job-modal .view-body')).includes('IncassatoCon IVA100,00 €');
+      /* Senza preventivo accettato: quanto resta di quello incassato */
+      const spesa = await Store.saveRow('entries', { kind: 'spesa', amount: 40.1, date: todayISO(), category: 'Varie', method: 'Carta', job_id: job.id, client_id: client.id });
+      openJobModal(jobById(job.id));
+      state.jobSearch = 'conti prova';
+      state.jobFilter = 'all';
+      renderJobs();
+      out.restano = get().left === 59.9 && text(q('#job-modal .view-body')).includes('Ti restanoIncassato meno speso59,90 €') &&
+        text(q('#jobs-list')).includes('Incassato 100,00 € · Ti restano 59,90 €');
+      await Store.deleteEntry(spesa.id);
       const good = await quote('CT-2', 'Accettato', 1000);
+      out.restanoSoloSenza = get().left === null && allJobAccounts().get(other.id).left === null;
       await Store.insertRecords('payments', [{ quote_id: good.id, date: '2026-12-02', amount: 300.1 }]);
       const line = (job_id, unit_cost, quantity) => ({ description: 'x', destination: 'lavoro', quantity, unit_cost, vat: 22, material_id: null, job_id });
       await Store.savePurchase({ id: uid(), isNew: true, supplier: 'Conti', date: todayISO(), method: 'Carta', doc_number: '', notes: '',
@@ -5923,7 +6269,7 @@ async function run() {
     return out;
   })()`);
   check('Conti del lavoro: preventivato, speso, incassato e margine senza IVA, in scheda e in elenco',
-    !accounts.errore && Object.keys(accounts).length === 6 && Object.values(accounts).every((value) => value === true), JSON.stringify(accounts));
+    !accounts.errore && Object.keys(accounts).length === 8 && Object.values(accounts).every((value) => value === true), JSON.stringify(accounts));
 
   // Passo 4.7: registro Soldi con i totali di ogni mese, 50 righe alla volta
   const register = await evaluate(`(async () => {
@@ -6365,7 +6711,7 @@ async function run() {
       hasBusiness: html.includes('Falegnameria Rossi'),
       hasVatNumber: html.includes('12345678901'),
       hasLogo: html.includes('print-logo') && html.includes('data:image/png'),
-      hasApartment: html.includes('Immobile:') && html.includes('Casa Via Roma')
+      hasApartment: html.includes('Appartamento:') && html.includes('Casa Via Roma')
     };
   })()`);
 
@@ -7110,9 +7456,9 @@ async function run() {
     document.querySelector('#btn-logout-settings').focus(); // il pulsante da cui si apre la finestra
     openJobModal(null);
     await wait(120); // la finestra appena aperta sposta il cursore da sola
-    document.querySelector('#job-client').focus();
+    document.querySelector('#job-client-search').focus();
     await wait(600);
-    const cursor = document.activeElement === document.querySelector('#job-client');
+    const cursor = document.activeElement === document.querySelector('#job-client-search');
     closeModal(document.querySelector('#job-modal'));
     state.quotes = [{ id: 'terza', number: 'terza', client_id: null, status: 'Bozza', date: todayISO(), total: 0, lines: [], payments: [] }];
     openQuoteModal(state.quotes[0]);
@@ -7177,7 +7523,7 @@ async function run() {
     window.dispatchEvent(stop);
     out.warned = stop.defaultPrevented;
     openJobModal(job);
-    out.failed = q('#job-gallery .photo-progress.failed').textContent.includes('Una foto non è stata caricata');
+    out.failed = q('#job-gallery .photo-progress.failed').textContent.includes('Una foto non è stata caricata') && /Motivo: \\S/.test(q('#job-gallery .photo-progress.failed').textContent);
     await handleAction('photo-retry', '');
     out.retry = tiles().length === 3 && photoQueue.length === 0 && !q('#job-gallery .photo-progress');
     /* Ordine dello scatto, intervento di oggi collegato da solo */

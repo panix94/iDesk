@@ -36,12 +36,15 @@ Gli script sono caricati in quest'ordine:
 <script src="js/schede.js"></script>
 <script src="js/indirizzi.js"></script>
 <script src="js/galleria.js"></script>
+<script src="js/scegli-cliente.js"></script>
 <script src="js/passaggi.js"></script>
 <script src="js/soldi.js"></script>
 <script src="js/acquisti.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
+<script src="js/rapporto.js"></script>
+<script src="js/esporta.js"></script>
 <script src="js/events.js"></script>
 ```
 
@@ -85,13 +88,16 @@ Gli script sono caricati in quest'ordine:
 | Conti del lavoro | `allJobAccounts` (`js/utils.js`), `jobMoneyRows` (`js/schede.js`) | Preventivato, speso, incassato e margine senza IVA, in scheda e in elenco |
 | Soldi (`js/soldi.js`) | `buildMoneyRows`, `renderMoney`, `moneyMonthHead`, `showMoreMoney` (`js/render.js`), `openEntryModal`, `handleEntrySubmit` | Registro unico, filtri e totali per mese, 50 righe alla volta; entrata e spesa in due moduli a card |
 | Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `showField`, `startSteps`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta in tutti i moduli (le regole di ognuno stanno accanto alla sua finestra); foto e PDF di acquisti, entrate e spese |
+| Scelta del cliente (`js/scegli-cliente.js`) | `renderClientPick`, `findClients`, `recentClients`, `clientPickError`, `refreshClientPicks` | Ricerca in ogni modulo; la `<select>` nascosta tiene il valore e lancia `change` |
 | Chiusura delle finestre | `leaveModal`, `hasUnsaved` (`js/modals.js`) | Chiede conferma se c'è qualcosa di non salvato |
 | Acquisti (`js/acquisti.js`) | `openPurchaseModal`, `handlePurchaseSubmit`, `handlePurchaseAction`; in `Store`: `savePurchase`, `deletePurchase` | Acquisto con righe e ricevuta, tutto o niente |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal` (anche da lavoro e intervento), `renderInterventionMaterials`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
 | Archivio foto (`js/media.js`) | `prepareMedia`, `uploadMedia`, `mediaUrls`, `mediaForBackup`, `restoreMedia`; in `Store`: `addMedia`, `deleteMedia`, `signMedia`, `downloadMedia`, `deleteAllFiles` | Riduce, carica e mostra foto e PDF dell'archivio privato. Ancora senza schermate |
 | Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `pickAddress`, `openAddress`, `checkAddress`, `splitRoad` | Vie vere da Photon per appartamento e cliente; civico in una casella sua; conferma se la via non è dell'elenco |
 | Azioni | `handleAction` | Smista i `data-action` |
-| Stampa | `printQuote` | Genera `#print-area` e chiama `window.print()` |
+| Stampa | `printQuote`, `printHeadHtml` | Genera `#print-area` e chiama `window.print()` |
+| Rapporto del lavoro (`js/rapporto.js`) | `printJob`, `reportVisits`, `reportCosts`, `reportPhotos` | Con o senza costi; aspetta le foto prima di stampare |
+| File per Excel (`js/esporta.js`) | `CSV_TABLES`, `exportCsv`, `csvCell` | Un archivio = una voce di `CSV_TABLES` |
 | Eventi | `onDocumentClick`, `onDocumentInput`, `onDocumentChange`, `bindEvents` | Delegazione eventi |
 
 ### Metodi di `Store`

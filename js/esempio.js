@@ -52,6 +52,11 @@ function buildSampleData(baseDate) {
   ];
   clients.forEach((c, i) => {
     c.phone = c.phones[0];
+    /* Partite IVA inventate, che non superano il controllo ufficiale */
+    const company = { c2: ['12345678901', 'Sig. Bruno'], c3: ['12345678902', 'Laura, segretaria'], c4: ['12345678904', 'Davide, manutenzione'], c7: ['12345678905', 'Studio Rinaldi'], c8: ['12345678906', ''] }[c.id];
+    c.kind = company ? 'azienda' : 'privato';
+    c.vat_number = company ? company[0] : '';
+    c.contact_name = company ? company[1] : '';
     c.created_at = ts(-80 + i * 3);
     c.is_sample = true;
   });

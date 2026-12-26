@@ -78,7 +78,7 @@ function openEntryModal(entry, presetKind, job) {
   field('form').reset();
 
   const from = job || (known && jobById(known.job_id));
-  fillClientSelect(field('client'), from ? from.client_id : (known ? known.client_id : ''), kind === 'spesa' ? 'Nessuno: spesa dell’attività' : 'Nessun cliente');
+  fillClientSelect(field('client'), from ? from.client_id : (known ? known.client_id : ''), kind === 'spesa' ? 'Nessuno: spesa dell’attività' : 'Nessun cliente', kind === 'spesa' || !!known);
   fillEntryJobs(prefix, from ? from.id : '');
   field('amount').value = known ? String(known.amount) : '';
   field('date').value = known ? known.date : todayISO();

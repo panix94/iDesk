@@ -3591,6 +3591,44 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 26 dicembre 2026 - Ricerca del cliente, rapporto del lavoro, file per Excel, tipo di cliente
+
+**Obiettivo:** passi 5.1 e 5.2, e le richieste dell'utente di oggi: «quando provo a caricare una foto, da sempre errore»; «non mi piace comboobx unica per scelgiere nessun cliente o cliente per entrate e uscite. migliora, inserendo anche sistema per cercare cliente»; «migliora sistema ricerca cliente in tutti i form»; «i clienti possono essere privati o no».
+
+**Fatto:**
+- `js/scegli-cliente.js`: ricerca per nome, telefono, indirizzo e appartamento nei sei moduli che chiedono un cliente. In entrate, spese e movimenti «nessun cliente» è un pulsante a parte. La `<select>` resta nascosta e tiene il valore.
+- `js/rapporto.js`: rapporto del lavoro per il cliente (senza soldi, senza note) o per l'artigiano (con i conti). Le note dell'appartamento non si stampano mai. Il piano diceva «costi, foto prima/dopo» e non per chi: due pulsanti, così i costi non finiscono al cliente per sbaglio.
+- `js/esporta.js`: undici archivi per Excel, numeri con la virgola, testi che sembrano formule resi innocui. I quattro pulsanti di prima restano.
+- `clients.kind` (`privato`, `azienda`), migrazione `20261226110000_tipo_cliente.sql`.
+- Preventivo stampato e dati di esempio: «appartamento» al posto di «immobile».
+
+**Foto che non si caricano:** il messaggio letto dall'utente dice che la foto si prepara bene e che l'errore arriva dall'archivio o dalla rete. Controllati senza trovare la causa: migrazioni applicate al database vero, archivio presente, permessi del browser, file online uguali a `main`. Adesso il riquadro scrive il motivo, e c'è una prova cloud nuova con una foto dentro un lavoro. **La causa non è ancora nota.**
+
+**Test cambiati perché è cambiato il comportamento:** nell'entrata senza cliente il test tocca «Nessun cliente» prima di Avanti; il controllo sul cursore guarda la ricerca del cliente, perché la `<select>` ora è nascosta; il preventivo stampato si controlla con «Appartamento:» al posto di «Immobile:» (parola decisa dall'utente).
+
+**Test:** in locale 231/232, e l'unico rosso era il controllo «Immobile:» appena detto; da rifare sull'unione. Su GitHub la correzione delle foto, da sola: 253/253, compresa la foto dentro un lavoro sul database di prova. Database in locale: 6 prove su 6 per `clients.kind`.
+
+**Soldi** (l'utente: «deve solo dirmi "Pagamento nome del cliente". la riga deve essere verde come la cifra. per le spese invece rossa come la cifra»; «i vari mesi devono avere leggermente piu stacoc»): titolo e cifra colorati, data e dettagli grigi per leggerli bene. Il numero del preventivo non si vede più, ma cercandolo la riga si trova.
+
+**Partita IVA e persona di riferimento** (l'utente: «sì, aggiungi partita iva e persona di riferimento»): `clients.vat_number` e `clients.contact_name`, facoltative, visibili solo per chi non è un privato; migrazione `20261226120000_dati_azienda.sql`. Tornando a «Privato» si nascondono e non si perdono. La Partita IVA esce sul preventivo stampato.
+
+**Revisione indipendente su b5c8e37: da correggere.** Corretti:
+- il ripristino di un backup trasformava le aziende in privati;
+- «Cambia», un nome scritto e nessun risultato toccato: restava in silenzio il cliente di prima. Ora si fermano Avanti e Salva;
+- un cliente arrivato a modulo aperto non si poteva scegliere;
+- un preventivo stampato mentre il rapporto aspettava le foto usciva due volte;
+- nell'intervento non si tornava a «Tutti i clienti»;
+- lavoro eliminato durante il rapporto: ora un avviso;
+- più telefoni insieme nel file per Excel uscivano con un apostrofo.
+
+Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia con «- » tiene l'apostrofo (è la protezione dalle formule); nel rapporto con i costi è possibile un centesimo di differenza fra righe e totale, solo letto e mai visto.
+
+**Test in locale:** b5c8e37 233/233. Con i dati dell'azienda 233/234, due volte: la prova nuova stampava un preventivo e lasciava segnata la stampa nella guida dei primi passi. Corretta la prova nuova, non il controllo vecchio. Poi 234/234 e, con Soldi, 235/235 su eb2edf2.
+
+**Seconda revisione su eb2edf2: via libera** (stesso agente, distinto da chi ha scritto). Nota: tornando a «Privato» la Partita IVA non si vede più nella scheda ma resta nel file per Excel; voluto, così non si perde niente. L'utente: «sì, aggiorna i database e pubblica tutto».
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

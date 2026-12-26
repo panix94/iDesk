@@ -105,6 +105,9 @@ const ROW_BUILDERS = {
       email: String(client.email || '').trim(),
       phones,
       address: (client.address || '').trim(),
+      kind: CLIENT_KINDS[client.kind] ? client.kind : 'privato',
+      vat_number: String(client.vat_number || '').trim().slice(0, 20),
+      contact_name: String(client.contact_name || '').trim().slice(0, 120),
       notes: (client.notes || '').trim()
     };
   },

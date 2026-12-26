@@ -129,6 +129,7 @@ function jobMoneyRows(job) {
     (a.spent || a.quote ? viewRow('Speso', spent.charAt(0).toUpperCase() + spent.slice(1), fmtMoney(a.spent)) : '') +
     (a.quote ? viewRow('Margine', 'Preventivato meno speso', fmtMoney(a.margin)) : '') +
     (a.received || a.quote ? viewRow('Incassato', !a.paid ? '' : a.income ? 'Dai preventivi ' + fmtMoney(a.paid) + ' con IVA, altro ' + fmtMoney(a.income) : 'Con IVA', fmtMoney(a.received)) : '') +
+    (a.left !== null ? viewRow('Ti restano', 'Incassato meno speso', fmtMoney(a.left)) : '') +
     (quotePaidElsewhere(a.quote) ? viewRow('Già pagato su altri preventivi', 'Tolto da quello che manca', fmtMoney(quotePaidElsewhere(a.quote))) : '') +
     (a.quote ? viewRow('Ancora da incassare', 'su ' + fmtMoney(a.quote.total), fmtMoney(quoteDue(a.quote))) : '');
 }
@@ -143,7 +144,9 @@ function fillJobCard(job) {
     (apartment ? viewCard(apartment.notes ? 'Come si entra' : 'Dove', (apartment.notes ? '<p class="view-text">' + esc(apartment.notes) + '</p>' : '') +
       viewButton('edit-apartment', apartment.id, 'briefcase', 'Lavori in questo appartamento', 'small ghost')) : '') +
     (job.notes ? viewCard('Note', '<p class="view-text">' + esc(job.notes) + '</p>') : '') +
-    viewCard('Foto', '<div id="job-gallery"></div>');
+    viewCard('Foto', '<div id="job-gallery"></div>') +
+    viewCard('Rapporto da stampare o in PDF', '<div class="step-tools">' + viewButton('print-job', job.id, 'print', 'Per il cliente, senza costi', 'small ghost') +
+      viewButton('print-job-costs', job.id, 'print', 'Per te, con i costi', 'small ghost') + '</div>');
   fillCard($('#job-modal'), job.title || 'Lavoro', [apartment && apartmentName(apartment.id) !== apartment.address ? apartmentName(apartment.id) : '', address, apartmentInside(apartment)].filter(Boolean).join(', ') || 'Senza appartamento',
     viewCard('', jobClientLine(job) + siteContactLine(apartment)), body, viewButton('edit-card', 'job-modal', 'pencil', 'Modifica', 'primary') +
     (job.status === 'Completato' ? viewButton('reopen-job', job.id, 'briefcase', 'Riapri lavoro', 'ghost')
@@ -231,7 +234,7 @@ function renderSearch() {
     return;
   }
   const has = (parts) => normalizeText(parts.join(' ')).includes(query);
-  const html = searchGroup('Clienti', state.clients.filter((c) => has([c.name, c.email, c.address].concat(clientPhones(c)))),
+  const html = searchGroup('Clienti', state.clients.filter((c) => has([c.name, c.email, c.address, c.contact_name, c.vat_number].concat(clientPhones(c)))),
     'open-client', (c) => [c.name, clientPrimaryPhone(c) || c.address || '']) +
     searchGroup('Appartamenti', state.apartments.filter((a) => has([apartmentText(a), a.contact_name, a.contact_phone])),
       'edit-apartment', (a) => [apartmentName(a.id), clientName(a.client_id)]) +

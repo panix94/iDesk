@@ -12,24 +12,8 @@
    STAMPA DEL PREVENTIVO (stampa o salva in PDF)
    ============================================================ */
 
-function printQuote(id) {
-  const quote = state.quotes.find((q) => q.id === id);
-  if (!quote) {
-    toast('Preventivo non trovato.', 'error');
-    return;
-  }
-
-  const client = clientById(quote.client_id);
-  const apartment = apartmentById(quote.apartment_id);
-  const apartmentBlock = apartment
-    ? 'Immobile: ' + [
-        (apartment.label || '').trim() || apartment.address || 'Appartamento',
-        apartment.address && (apartment.label || '').trim() ? apartment.address : '',
-        [apartment.postal_code, apartment.city].filter(Boolean).join(' '),
-        apartmentInside(apartment)
-      ].filter(Boolean).join(' · ')
-    : '';
-  const lines = Array.isArray(quote.lines) ? quote.lines : [];
+/* Intestazione comune: la tua attività a sinistra, il documento a destra */
+function printHeadHtml(title, meta) {
   const profile = state.profile || emptyBusinessProfile();
   const business = profile.name || 'La mia attività';
   const contactLines = [];
@@ -45,6 +29,38 @@ function printQuote(id) {
     ? '<img class="print-logo" src="' + esc(logoSrc) + '" alt="">'
     : '';
 
+  return '<div class="print-head">' +
+      '<div>' +
+        logoHtml +
+        '<div class="print-business">' + esc(business) + '</div>' +
+        contactsHtml +
+        '<div class="print-meta">Documento generato con iDesk</div>' +
+      '</div>' +
+      '<div class="print-title">' +
+        '<h1>' + esc(title) + '</h1>' +
+        '<div class="print-meta">' + meta.map(esc).join('<br>') + '</div>' +
+      '</div>' +
+    '</div>';
+}
+
+function printQuote(id) {
+  const quote = state.quotes.find((q) => q.id === id);
+  if (!quote) {
+    toast('Preventivo non trovato.', 'error');
+    return;
+  }
+
+  const client = clientById(quote.client_id);
+  const apartment = apartmentById(quote.apartment_id);
+  const apartmentBlock = apartment
+    ? 'Appartamento: ' + [
+        (apartment.label || '').trim() || apartment.address || 'Appartamento',
+        apartment.address && (apartment.label || '').trim() ? apartment.address : '',
+        [apartment.postal_code, apartment.city].filter(Boolean).join(' '),
+        apartmentInside(apartment)
+      ].filter(Boolean).join(' · ')
+    : '';
+  const lines = Array.isArray(quote.lines) ? quote.lines : [];
   const rows = lines.map((line) => {
     const qty = numVal(line.qty);
     const price = numVal(line.price);
@@ -63,6 +79,7 @@ function printQuote(id) {
 
   const clientBlock = client
     ? '<strong>' + esc(client.name) + '</strong>' +
+      (client.kind === 'azienda' && client.vat_number ? '\nP.IVA ' + esc(client.vat_number) : '') +
       (client.address ? '\n' + esc(client.address) : '') +
       (apartmentBlock ? '\n' + esc(apartmentBlock) : '') +
       (client.phone ? '\n' + esc(client.phone) : '')
@@ -71,18 +88,7 @@ function printQuote(id) {
 
   $('#print-area').innerHTML =
     '<div class="print-doc">' +
-      '<div class="print-head">' +
-        '<div>' +
-          logoHtml +
-          '<div class="print-business">' + esc(business) + '</div>' +
-          contactsHtml +
-          '<div class="print-meta">Documento generato con iDesk</div>' +
-        '</div>' +
-        '<div class="print-title">' +
-          '<h1>Preventivo</h1>' +
-          '<div class="print-meta">N. ' + esc(quote.number || '—') + '<br>' + esc(fmtDate(quote.date)) + '</div>' +
-        '</div>' +
-      '</div>' +
+      printHeadHtml('Preventivo', ['N. ' + (quote.number || '—'), fmtDate(quote.date)]) +
       '<div class="print-parties">' +
         '<div class="print-block"><h4>Cliente</h4><p>' + clientBlock + '</p></div>' +
         '<div class="print-block"><h4>Stato</h4><p>' + esc(quote.status) + '</p></div>' +
@@ -105,6 +111,7 @@ function printQuote(id) {
   try { localStorage.setItem(LS.printed, '1'); } catch (e) { /* niente */ }
   renderOnboarding();
 
+  reportTurn += 1; // un rapporto che aspetta le foto non stampa sopra questo
   setTimeout(() => window.print(), 80);
 }
 

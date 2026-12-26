@@ -472,6 +472,8 @@ function apartmentInside(apartment) {
   ].filter(Boolean).join(', ');
 }
 
+/* Un cliente è una persona oppure no: azienda, condominio, negozio */
+const CLIENT_KINDS = { privato: 'Privato', azienda: 'Azienda o altro' };
 const APARTMENT_KINDS = { appartamento: 'Appartamento', negozio: 'Negozio', ufficio: 'Ufficio', struttura: 'Struttura', altro: 'Altro' };
 
 function apartmentName(id) {
@@ -684,6 +686,8 @@ function allJobAccounts() {
     a.received = round2(a.paid + a.income);
     /* Senza un preventivo accettato non c'è un prezzo da cui partire */
     a.margin = a.quote ? round2(a.quoted - a.spent) : null;
+    /* Allora si dice quanto resta di quello incassato (richiesta del 26 dicembre 2026) */
+    a.left = !a.quote && a.received ? round2(a.received - a.spent) : null;
   });
   return accounts;
 }

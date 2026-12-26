@@ -15,10 +15,14 @@ create table if not exists public.clients (
   phones jsonb not null default '[]'::jsonb,
   email text default '',
   address text default '',
+  kind text not null default 'privato' constraint clients_kind_check check (kind in ('privato', 'azienda')),
+  vat_number text not null default '',
+  contact_name text not null default '',
   notes text default '',
   is_sample boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint clients_company_check check (char_length(vat_number) <= 20 and char_length(contact_name) <= 120)
 );
 
 -- ------------------------------------------------------------

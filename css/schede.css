@@ -57,6 +57,7 @@
 .photo-progress p { flex: 1 0 100%; margin: 0; }
 .photo-progress progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .photo-progress.failed p { color: var(--red); }
+.photo-progress.failed .photo-why { color: var(--ink-soft); font-weight: 400; overflow-wrap: anywhere; }
 .photo-progress .btn { min-height: 48px; }
 
 /* Foto a schermo intero, sempre su fondo scuro */
@@ -250,3 +251,29 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
   .step > .field:has(textarea, .apt-suggestions, .phones-list, .mini-list, .check-row, #client-name, #job-title, #material-name, [id$="-notes"]) { grid-column: 1 / -1; }
 }
 .attachments input { display: block; width: 100%; margin-top: 6px; }
+
+/* Scelta del cliente con la ricerca */
+.field > select.pick-source { display: none; }
+.client-pick { display: grid; gap: 10px; }
+.pick-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--gray-soft); border-radius: var(--radius-sm); }
+.pick-modes button { min-height: 48px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-soft); font: inherit; font-weight: 600; }
+.pick-modes [aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-tab); }
+.pick-chosen { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.pick-chosen p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pick-chosen p > span { display: block; }
+.pick-chosen .btn { flex: none; min-height: 44px; }
+.pick-results > .row-sub { margin: 8px 0; }
+
+/* Un archivio per volta, per Excel */
+.export-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.export-row label { flex: 1 0 100%; font-weight: 600; font-size: .88rem; }
+.export-row select { flex: 1 1 200px; width: auto; min-width: 0; }
+
+/* Rapporto del lavoro */
+.print-job { margin: 0 0 14px; font-size: 1.2rem; }
+.print-section { margin: 22px 0 8px; font-size: 1rem; break-after: avoid; }
+.print-table tr, .print-photos figure, .print-totals { break-inside: avoid; }
+.print-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.print-photos figure { margin: 0; }
+.print-photos img { display: block; width: 100%; max-height: 95mm; object-fit: contain; object-position: left top; }
+.print-photos figcaption { margin-top: 4px; font-size: .8rem; }
