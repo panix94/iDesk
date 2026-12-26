@@ -3382,6 +3382,193 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 25 dicembre 2026 - Galleria foto e Fase 1 online
+
+**Obiettivo:** pubblicare i due blocchi pronti. L'utente: «sì, autorizzo tutto, procedi».
+
+**Pubblicazione, in quest'ordine:**
+- Galleria foto, richiesta 42 (`9182fd3`), sito in `idesk-v122`.
+- Database della Fase 1, richiesta 43 (`ec0d8ab`): cinque migrazioni applicate prima sul database di prova e poi sul vero, senza errori.
+- Fase 1, richiesta 44 (`0897148`), sito in `idesk-v130`.
+
+**Test:** in locale 217/217 dopo l'unione con `main`; su GitHub 240/240 con la parte cloud sul database aggiornato. Quattro file del sito confrontati con il progetto: uguali.
+
+**Prossimo:** Fase 4, ramo `feat/4-acquisti`.
+
+---
+
+## 25 dicembre 2026 - Acquisti: il database (4.1-4.4)
+
+**Obiettivo:** fondamenta della Fase 4, difetto DT-10.
+
+**Fatto:** migrazione `20261225160000_acquisti.sql`, non ancora applicata. Un acquisto ha più righe, per il magazzino, per un lavoro o per l'attività. Acquisto, righe, movimenti e giacenze si salvano insieme o per niente; i totali li fa il database. L'app non è cambiata.
+
+**Scelte:** il costo di una riga è senza IVA; il costo del materiale è quello dell'acquisto con la data più recente; se il materiale è già stato usato l'acquisto non si elimina.
+
+**Test:** 36 prove su un PostgreSQL locale con due artigiani, sia sul database di oggi sia su un'installazione nuova: tutte riuscite. Smoke dell'app non rieseguito: nessun file dell'app è cambiato.
+
+**Problema trovato:** su `main` il controllo «Consegne rispettate» è rosso dopo le richieste 42 e 44, perché l'unione segna «fatto» più passi insieme. Sintassi e test sono verdi. La regola è protetta e non è stata toccata: vedi `HANDOFF.md` §2.
+
+**Prossimo:** `Store` e schermata Acquisti.
+
+---
+
+## 25 dicembre 2026 - Acquisti nell'app (4.1-4.4)
+
+**Obiettivo:** schermata Acquisti, ricevuta con più righe e magazzino contato dal database.
+
+**Fatto:** in Soldi c'è «Nuovo acquisto» (anche dal «+») e il filtro «Acquisti»: fornitore, documento, pagamento, righe per magazzino, lavoro o attività, ricevute foto o PDF. L'acquisto entra una volta sola nel registro e nei costi del lavoro. Anche i movimenti di magazzino passano dal database (DT-10). Backup e importazione comprendono gli acquisti.
+
+**Scelte:** nel lavoro il costo di un acquisto è IVA compresa. Se la rete cade dopo il salvataggio, riprovando si corregge lo stesso acquisto.
+
+**Controlli cambiati:** la giacenza ora la conta il database, quindi un materiale cambiato altrove non blocca più il movimento; il caricamento iniziale legge 12 tabelle invece di 10.
+
+**Test:** smoke locale 217/218 prima di aggiornare il numero delle tabelle; il giro completo si ripete con il passo dopo. Parte cloud scritta ma non eseguita: vuole la migrazione. Foto guardate a 360 e 1366 px, solo Metro.
+
+---
+
+## 25 dicembre 2026 - Impostazioni in alto nel menu
+
+**Obiettivo:** «le impostazioni nel menu le voglio in alto a destra del nome iDesk».
+
+**Fatto:** nel menu del PC l'ingranaggio sta accanto al nome iDesk e la voce in fondo non c'è più. Sul telefono il menu non ha il nome iDesk: Impostazioni resta in «Altro».
+
+**Test:** nello smoke del passo dopo, con un controllo nuovo.
+
+---
+
+## 25 dicembre 2026 - Conferma prima di perdere quello che si è scritto
+
+**Obiettivo:** «se chiudo un form con dei dati non ancora salvati, mi deve chiedere conferma».
+
+**Fatto:** la X, il tocco fuori, Esc e il tasto indietro chiedono «Uscire senza salvare?», in ogni finestra con un modulo, solo se qualcosa è cambiato.
+
+**Test:** controllo nuovo nello smoke per i quattro modi di chiudere.
+
+---
+
+## 25 dicembre 2026 - Entrate e spese in due moduli a card, con allegati
+
+**Obiettivo:** richieste dell'utente: «nelle spese non voglio che entrate e uscite siano nello stesso form e che abbiano i campi uguali. in generale voglio i form a piu card: in questo caso prima mi deve chiedere cliente e poi eventualmente mi fa scegliere lavoro collegato, poi tutto il resto» e «le spese e le entrate possono avere un campo allegati».
+
+**Fatto:** entrata e spesa sono due finestre con campi propri, in tre card: cliente, lavoro (saltato se il cliente non ne ha), il resto con gli allegati. Anche l'acquisto è a card. Migrazione `20261225170000_soldi_cliente.sql`, **non applicata**: `entries.client_id` e `media.entry_id`. Parti comuni in `js/passaggi.js`, i due moduli in `js/soldi.js`.
+
+**Scelte:** scegliendo in un'entrata un lavoro con preventivo inviato o accettato si apre la finestra Pagamenti: è lo stesso pagamento e si conta una volta. Dal lavoro, e modificando, si parte dall'ultima card.
+
+**Controlli cambiati:** quelli che riempivano il vecchio modulo unico usano i due nuovi; la linguetta gialla del menu si guarda su Soldi, perché Impostazioni non è più nell'elenco.
+
+**Test:** smoke locale 221/221; parte cloud saltata (vuole le due migrazioni). Database: 13 prove su un PostgreSQL locale, sia aggiornando sia da zero. Foto guardate a 360, 390 e 1366 px, solo Metro.
+
+**Prossimo:** vedi `HANDOFF.md` §2.
+
+---
+
+## 25 dicembre 2026 - Tutti i moduli a card
+
+**Obiettivo:** richiesta dell'utente: «in generale voglio i form a piu card».
+
+**Fatto:** cliente, appartamento, preventivo, lavoro, intervento, materiale, movimento e listino mostrano una card alla volta. Si sceglie prima il cliente, poi il lavoro o l'appartamento, poi il resto; quello che si sa già si salta (un solo appartamento, partenza dalla scheda del cliente o del lavoro). Accanto a «Passo 2 di 4» si legge che cosa si è già scelto.
+
+**Scelte:** modificando qualcosa che c'è già, Salva è in ogni card: di solito si corregge un campo solo. Se manca qualcosa in un'altra card, Salva ci porta lì. In intervento e movimento il cliente serve solo a restringere l'elenco dei lavori, non si salva. Aprendo un modulo con il cliente già scelto e uscendo subito non si chiede più conferma.
+
+**Controlli cambiati:** i test salvano toccando Avanti fino in fondo, come l'artigiano. Tre controlli cercavano un campo che ora sta in un'altra card.
+
+**Test:** smoke locale 222/222 (un controllo nuovo); parte cloud saltata (vuole le due migrazioni). Foto guardate a 360 e 1366 px, misure controllate anche a 390 px, solo Metro.
+
+**Prossimo:** passo 4.4, materiale usato da un intervento.
+
+---
+
+## 25 dicembre 2026 - Materiale usato da un lavoro o da un intervento (4.4)
+
+**Obiettivo:** finire il passo 4.4: «Materiali dal magazzino a un lavoro o intervento».
+
+**Fatto:** pulsante «Materiale» nella scheda del lavoro e in quella dell'intervento. Si sceglie il materiale e la quantità: lavoro e intervento sono già decisi. Nell'intervento si legge «Materiale usato»; il costo va nel lavoro. Nuova colonna `material_movements.intervention_id`, compresa nel backup.
+
+**Scelte:** eliminando un intervento il materiale resta usato e il costo resta al lavoro. La regola di accesso dei movimenti ora controlla che materiale, lavoro, acquisto e intervento siano dello stesso utente (SIC-3).
+
+**Problemi:** avevo aggiunto la colonna nella migrazione degli acquisti, già nel progetto: il controllo automatico ha fermato il commit. Rimessa com'era; le aggiunte stanno in `20261225180000_materiale_intervento.sql`, **non applicata**.
+
+**Controlli cambiati:** l'elenco atteso dei pulsanti del lavoro comprende «Materiale».
+
+**Test:** smoke locale 223/223 (un controllo nuovo); parte cloud saltata (vuole le tre migrazioni). Foto guardate a 360 e 1366 px, solo Metro. Database: 44 prove su un PostgreSQL locale, sia aggiornando sia da zero.
+
+**Prossimo:** passo 4.5, vedi `HANDOFF.md` §2.
+
+---
+
+## 25 dicembre 2026 - Pagamenti in una tabella propria (4.5)
+
+**Obiettivo:** passo 4.5: «Pagamenti in tabella propria (`payments`) al posto del campo dentro il preventivo». Prima ogni pagamento riscriveva tutto il preventivo.
+
+**Fatto:** nuova tabella `payments` con regole di accesso, copia dei pagamenti di prima, funzione `save_payment()`. App, dati di esempio (ora 120 righe: i 7 pagamenti si contano a parte), backup nuovo e importazione dei file vecchi. L'aspetto non cambia.
+
+**Scelte:** eliminando il preventivo si eliminano i suoi pagamenti, come prima. Il lavoro del pagamento lo scrive il database. Quanto manca lo conta il database, così due dispositivi insieme non incassano di più. La vecchia colonna `quotes.payments` resta, non usata. Un pagamento eliminato mentre ne arriva un altro ora si elimina subito, senza «i pagamenti sono cambiati»: ognuno è una riga e non si può più sbagliare.
+
+**Problemi:** eliminando l'account, entrate, materiali, interventi, listino e pagamenti restavano nella memoria dell'app fino alla ricarica (dal database sparivano). Corretto; ora il controllo dell'eliminazione guarda anche la memoria.
+
+**Controlli cambiati:** i conteggi (113 → 120 righe, una tabella in più da caricare e importare); i controlli che scrivevano i pagamenti dentro il preventivo ora usano la tabella; quello della rete lenta controlla che si elimini solo il pagamento scelto; quello delle 30 righe prova anche i pagamenti. Tre controlli tengono nel nome i numeri vecchi (113 righe, 9 richieste) perché le regole vietano di rinominarli: verificano 120 e 13.
+
+**Test:** smoke locale 223/224: rosso solo il conteggio delle tabelle in «Salvataggi mirati» (si aspettava 9, ora sono 10), corretto dopo quel giro e **da rieseguire**; parte cloud saltata (vuole le quattro migrazioni). Database su PostgreSQL locale: 24 prove da zero, 27 aggiornando, 44 degli acquisti ancora verdi. Finestra Pagamenti guardata a 360 e 1366 px, solo Metro.
+
+**Prossimo:** passo 4.6, vedi `HANDOFF.md` §2.
+
+---
+
+## 26 dicembre 2026 - Conti del lavoro (4.6)
+
+**Obiettivo:** passo 4.6: preventivato, speso, incassato e margine, in scheda e in elenco.
+
+**Fatto:** nella scheda del lavoro «Soldi del lavoro» mostra le quattro cifre e quanto manca; nell'elenco stanno in una riga. Il margine è preventivo accettato meno speso, senza IVA, come deciso dall'utente. I conti di tutti i lavori si fanno in una passata sola (`allJobAccounts`).
+
+**Scelte:** senza un preventivo accettato il margine non si mostra: non c'è un prezzo da cui partire. Le spese a mano non dicono l'IVA e contano come sono scritte. Le entrate a mano stanno nell'incassato, non nel margine. Gli acquisti nel lavoro ora si leggono senza IVA; in Soldi restano con l'IVA, perché è quello che si è pagato.
+
+**Controlli cambiati:** quattro cercavano le scritte e i costi con IVA di prima («Materiali usati», «Acquisti per questo lavoro», «20,00 € + 30,00 €», 12,26); ora cercano quelle nuove, senza IVA.
+
+**Problemi:** il primo giro di prova non valeva: sulla porta rispondeva il server di una sessione vecchia, con un'altra copia. Rifatto su una porta nuova.
+
+**Test:** insieme al passo 4.7, voce qui sotto.
+
+---
+
+## 26 dicembre 2026 - Registro Soldi con i totali di ogni mese (4.7)
+
+**Obiettivo:** passo 4.7: Soldi come registro di tutto, con filtri e totali per mese.
+
+**Fatto:** le righe sono divise per mese, ognuno con entrate, spese e netto; i totali seguono i filtri scelti. Pagamenti, acquisti, spese ed entrate a mano c'erano già tutti. Se ne vedono 50 alla volta, con «Mostra altri».
+
+**Scelte:** il totale del mese conta anche le righe non ancora mostrate. Nessun filtro nuovo: categoria e tipo separano già pagamenti, acquisti e spese.
+
+**Test:** smoke locale 226/226 (due controlli nuovi, 4.6 e 4.7); parte cloud saltata (vuole le quattro migrazioni). Foto guardate a 360 e 1366 px, larghezza controllata anche a 390 px, solo Metro.
+
+**Prossimo:** la Fase 4 è scritta tutta. Mancano revisione, quattro migrazioni e pubblicazione: `HANDOFF.md` §2.
+
+---
+
+## 26 dicembre 2026 - Revisione della Fase 4 e correzioni
+
+**Obiettivo:** richiesta dell'utente: «sì, fai la revisione e poi pubblica».
+
+**Come:** due agenti che non hanno scritto il codice, uno su database e salvataggi, uno su soldi e schermate. Tutti e due al primo giro: non pubblicare.
+
+**Corretto:**
+- la vecchia app ancora aperta poteva registrare pagamenti che la nuova non vede: nuova migrazione `20261226100000_pagamenti_vecchi_chiusi.sql`, ora riceve un errore;
+- modificando un'entrata si cancellava il nome di chi ha pagato;
+- passando a un lavoro con preventivo si perdevano importo e note già scritti; con allegati ora si chiede conferma;
+- pagamento già salvato, ma chiudendo diceva «andrà perso»;
+- entrata o spesa doppia se si perdeva la risposta del server;
+- doppio tocco su «Avanti»: salvava, o registrava un pagamento nella finestra dopo;
+- tre decimali arrotondati di nascosto in acquisti e movimenti; nota del pagamento oltre 120 caratteri tagliata; un centesimo di differenza fra modulo acquisto e database;
+- lentezza con molti acquisti; pulsanti sotto 44 px sul telefono.
+
+**Annotati e non corretti (bassi):** un backup nuovo aperto con la vecchia app perde i pagamenti senza avviso; una data impossibile in un pagamento vecchio fermerebbe la migrazione, senza perdere niente; modifica di un acquisto con risposta persa dice «modificato su un altro dispositivo»; il controllo automatico delle regole di accesso guarda solo le 9 tabelle vecchie; anche il modulo del materiale arrotonda il costo a due decimali.
+
+**Esito:** via libera di tutti e due gli agenti: database su `a718c47`, app su `dbc2fa7`.
+
+**Test:** smoke locale 227/227 (un controllo nuovo con 19 prove, una per ogni difetto); parte cloud da eseguire su GitHub dopo le migrazioni. Database in locale: 138 prove verdi, da zero e aggiornando; prove dei revisori anche su PostgreSQL 17 con più scritture insieme.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

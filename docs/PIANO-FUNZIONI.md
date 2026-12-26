@@ -70,7 +70,7 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 0.8b | Content-Security-Policy (DT-15) | fatto (24 dicembre 2026) |
 | 0.8c | Password minima di 8 caratteri (DT-15) | fatto (24 dicembre 2026) |
 | 0.8d | Apertura veloce dalla copia salvata e avviso "Nuova versione disponibile" (PWA-3) | fatto (24 dicembre 2026) |
-| **1** | Struttura cliente → immobile → lavoro → preventivi | passi 1.1-1.6 scritti; da revisionare e pubblicare |
+| **1** | Struttura cliente → immobile → lavoro → preventivi | fatto (25 dicembre 2026) |
 | 1.1 | Tipo, referente sul posto e note di accesso dell'appartamento | fatto (25 dicembre 2026) |
 | 1.2 | Lavoro sempre con un appartamento, collegamenti fissi anche nel database | fatto (25 dicembre 2026) |
 | 1.3 | Stato del preventivo solo a passaggi (gli stati del lavoro sono quelli chiesti dall'utente il 24 dicembre 2026) | fatto (25 dicembre 2026) |
@@ -85,8 +85,8 @@ Per ogni lavoro l'app mostra: **preventivato, speso, incassato, margine**.
 | 2.3 | Avviso di sovrapposizione | fatto (24 dicembre 2026) |
 | 2.4 | Sposta (mouse o finestra) e "Ripeti nei giorni…" | fatto (24 dicembre 2026) |
 | 2.6 | Aggiungi al calendario del telefono (file `.ics`) | fatto (24 dicembre 2026) |
-| **3** | Foto e galleria | in corso: 3.1-3.4 scritti il 25 dicembre 2026; resta 3.5, togliere la colonna `jobs.photos` dopo la pubblicazione |
-| **4** | Acquisti, ricevute, magazzino e soldi del lavoro | da fare |
+| **3** | Foto e galleria | in corso: 3.1-3.4 online dal 25 dicembre 2026; resta 3.5, togliere la colonna `jobs.photos` |
+| **4** | Acquisti, ricevute, magazzino e soldi del lavoro | 4.1-4.7 scritti il 25 e 26 dicembre 2026, non online: da revisionare |
 | **5** | Rifiniture | da fare |
 
 Un passo = un commit verificato (smoke test al 100% con un controllo

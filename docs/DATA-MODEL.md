@@ -96,7 +96,7 @@ lo chiede sempre e non lascia eliminare un appartamento con lavori collegati.
 | `subtotal` | `numeric(12,2)` | NOT NULL, default `0` | Netto |
 | `vat_total` | `numeric(12,2)` | NOT NULL, default `0` | IVA |
 | `total` | `numeric(12,2)` | NOT NULL, default `0` | Totale |
-| `payments` | `jsonb` | NOT NULL, default `'[]'` | Pagamenti (acconti/saldo), vedi sotto |
+| `payments` | `jsonb` | NOT NULL, default `'[]'` | **Non più usata**: copiata nella tabella `payments` (§5), si toglierà senza ripetere la copia |
 | `notes` | `text` | default `''` | Note |
 | `is_sample` | `boolean` | NOT NULL, default `false` | `true` = riga di esempio |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` | |
@@ -115,9 +115,7 @@ Il Riepilogo conta gli **incassi pagati** (somma dei `payments` dei
 preventivi `Accettato`, più le entrate manuali) e il **da incassare**
 (`total` degli accettati meno pagato).
 
-Formato di `payments`: array di `{date, amount, method, notes}` con
-`method` in Bonifico/Contanti/Carta/Assegno/Altro; l'app impedisce
-pagamenti oltre il totale del preventivo.
+I pagamenti stanno nella tabella `payments` (§5).
 
 ### Formato di `lines`
 
@@ -179,9 +177,10 @@ compatibilità; la programmazione vera è nella tabella `interventions`
 
 - `entries`: registrazioni manuali di soldi. `kind` è `entrata` o `spesa`
   (check), `amount > 0`, `date`, `category`/`description`/`contact_name`
-  (fornitore o cliente), `method`, `job_id` e `quote_id` facoltativi,
-  `notes`. I pagamenti dei preventivi **non** stanno qui: restano in
-  `quotes.payments` e la vista Soldi li unisce a lettura.
+  (fornitore o cliente), `method`, `client_id`, `job_id` e `quote_id` facoltativi
+  (il lavoro è sempre di quel cliente; eliminando il cliente resta vuoto),
+  `notes`. I pagamenti dei preventivi **non** stanno qui: stanno in
+  `payments` e la vista Soldi li unisce a lettura.
 - `materials`: magazzino. `name`, `unit` (testo libero: pz, kg, m…),
   `quantity` (giacenza, ≥ 0), `unit_cost`, `supplier`, `reorder_level`
   (soglia sottoscorta, 0 = nessun avviso), `notes`.
@@ -205,6 +204,49 @@ compatibilità; la programmazione vera è nella tabella `interventions`
   fine vuole l'inizio e viene dopo), `all_day` (senza ore), `assigned_to`
   (testo libero, max 80). La vecchia `time` è tenuta uguale a `start_time`
   dal trigger `sync_intervention_time()` e si toglie nel passo 2.1c.
+
+### Pagamenti (`payments`)
+
+Migrazione `20261225190000_pagamenti.sql` (passo 4.5), non ancora applicata.
+
+- `quote_id` obbligatorio (eliminando il preventivo si eliminano), `amount` > 0,
+  `date`, `method` (Bonifico/Contanti/Carta/Assegno/Altro), `notes` (max 120).
+- `job_id` è il lavoro del preventivo: lo scrive **solo il database**, anche
+  quando il preventivo diventa un lavoro più tardi. Eliminando il lavoro resta vuoto.
+- Si registra con `save_payment(dati)`: conta quanto manca con preventivo e lavoro
+  bloccati (stessa regola di `quoteDue()`), errore `ID422` se è di più. L'`id` lo
+  sceglie l'app: riprovando non nascono doppioni. Su un preventivo di esempio il
+  pagamento è di esempio.
+- La migrazione copia i pagamenti da `quotes.payments` solo per i preventivi che
+  non hanno ancora righe. Poi la vecchia colonna è chiusa (`quotes_payments_closed`,
+  errore `ID426`): una versione vecchia dell'app non può più scriverci.
+- Backup: elenco `payments`; nei file vecchi stanno dentro il preventivo e si
+  importano ancora.
+
+### Acquisti (`purchases`, `purchase_lines`)
+
+Migrazione `20261225160000_acquisti.sql` (passi 4.1-4.4), non ancora applicata.
+
+- `purchases`: `supplier`, `date`, `doc_number`, `method`, `subtotal`,
+  `vat_total`, `total`, `notes`. I totali li calcola il database.
+- `purchase_lines`: `position`, `description`, `quantity`, `unit_cost` (senza
+  IVA), `vat` e `destination`: `magazzino` (con `material_id`), `lavoro` (con
+  `job_id`) o `generale`.
+- `material_movements.purchase_id` dice da quale acquisto arriva il movimento;
+  `media.purchase_id` collega la ricevuta.
+- `material_movements.intervention_id` (facoltativo, dello stesso lavoro) dice in
+  quale intervento si è usato il materiale; eliminando l'intervento resta vuoto.
+  Migrazione `20261225180000_materiale_intervento.sql`, non ancora applicata.
+
+Si scrivono **solo** con le funzioni del database, tutto o niente:
+
+- `save_purchase(dati)`: nuovo acquisto o modifica (con l'`updated_at` letto).
+- `delete_purchase(id)`: elimina e toglie dal magazzino quello che aveva aggiunto.
+- `save_movement(dati)`: movimento scritto a mano e giacenza insieme.
+
+L'`id` lo sceglie l'app: riprovando dopo un errore di rete non nascono
+doppioni. Errori: `ID409` modificato altrove, `ID422` giacenza insufficiente
+o materiale già usato.
 
 ### Ultima modifica (`updated_at`)
 
@@ -252,7 +294,8 @@ cartella. La tabella `media` ne tiene l'elenco. L'app la userà dal passo 0.7b.
 Eliminando un lavoro la riga resta senza collegamento: l'app deve togliere
 prima i file, poi le righe. Vale anche per l'eliminazione dell'account: il
 database toglie le righe, **non** i file (da fare nel passo 0.7b).
-`purchase_id` arriverà con gli acquisti (passo 4.1).
+`purchase_id` collega la ricevuta al suo acquisto (passo 4.1), `entry_id`
+l'allegato alla sua entrata o spesa.
 
 ## 6. Indici
 

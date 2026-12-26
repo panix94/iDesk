@@ -80,18 +80,29 @@ function addressFromList(where) {
   return !!pick && now.address === pick.address && now.city === pick.city && (!pick.postal || now.postal === pick.postal);
 }
 
+/* Che cosa manca nell'indirizzo: [campo, messaggio], niente se va bene */
+function addressProblem(where) {
+  if (addressUnchanged(where)) return null;
+  const now = readAddress(where);
+  if (where === 'client' && !Object.values(now).some(Boolean)) return null;
+  if (!now.address) return ['address', 'Scrivi la via e toccala nell’elenco.'];
+  if (!now.number) return ['number', 'Scrivi il numero civico, oppure snc se non c’è.'];
+  if (!/^(?:\d|snc$|km\b)/i.test(now.number)) return ['number', 'Il numero civico comincia con un numero (es. 12 o 12/B). Se non c’è, scrivi snc.'];
+  if (!now.city) return ['city', 'Scrivi la città.'];
+  if (now.postal && !/^\d{5}$/.test(now.postal)) return ['postal', 'Il CAP ha 5 cifre.'];
+  return null;
+}
+
 /* Prima di salvare: true se l'indirizzo va bene */
 async function checkAddress(where) {
-  if (addressUnchanged(where)) return true;
+  const wrong = addressProblem(where);
+  if (wrong) {
+    toast(wrong[1], 'error');
+    showField('#' + where + '-' + wrong[0]);
+    return false;
+  }
   const now = readAddress(where);
-  if (where === 'client' && !Object.values(now).some(Boolean)) return true;
-  const stop = (part, message) => { toast(message, 'error'); $('#' + where + '-' + part).focus(); return false; };
-  if (!now.address) return stop('address', 'Scrivi la via e toccala nell’elenco.');
-  if (!now.number) return stop('number', 'Scrivi il numero civico, oppure snc se non c’è.');
-  if (!/^(?:\d|snc$|km\b)/i.test(now.number)) return stop('number', 'Il numero civico comincia con un numero (es. 12 o 12/B). Se non c’è, scrivi snc.');
-  if (!now.city) return stop('city', 'Scrivi la città.');
-  if (now.postal && !/^\d{5}$/.test(now.postal)) return stop('postal', 'Il CAP ha 5 cifre.');
-  if (addressFromList(where)) return true;
+  if (addressUnchanged(where) || addressFromList(where) || (where === 'client' && !Object.values(now).some(Boolean))) return true;
   return askConfirm({
     title: 'Indirizzo non scelto dall’elenco',
     message: '“' + joinClientAddress(now) + '” può contenere un errore. Meglio annullare e toccare la via giusta nell’elenco. Se la via non c’è, controlla come è scritta e usala lo stesso.',

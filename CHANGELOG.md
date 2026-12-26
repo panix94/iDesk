@@ -7,6 +7,17 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- Un prezzo o una quantità con più di due decimali, in acquisti e movimenti, si rifiuta con un messaggio invece di arrotondarsi di nascosto.
+- Un doppio tocco su «Avanti» non salva e non salta passaggi; se cade la rete, riprovando non nasce una seconda entrata o spesa.
+- **Registro Soldi** diviso per mese, con entrate, spese e netto di ognuno; 50 righe alla volta.
+- **Conti del lavoro**: preventivato, speso, incassato e margine senza IVA, nella scheda e nell'elenco.
+- **Pagamenti** registrati uno per uno: due dispositivi insieme non se li cancellano e non incassano più di quanto manca; riprovando dopo un errore di rete non nascono doppioni.
+- **Materiale** dal magazzino direttamente da un lavoro o da un intervento; nell'intervento si legge che cosa si è usato.
+- **Tutti i moduli a card**: un passaggio alla volta, prima il cliente. Quello che si sa già si salta; modificando, Salva è in ogni card.
+- **Entrate e spese in due moduli separati, a card**: cliente, lavoro se serve, poi il resto. Possono avere allegati.
+- Chiudendo un modulo con dati non salvati iDesk chiede conferma.
+- Impostazioni: ingranaggio in alto nel menu del PC, accanto al nome iDesk.
+- **Acquisti** con più righe (magazzino, lavoro, attività), totali con IVA e ricevuta in foto o PDF.
 - **Foto del lavoro**: più foto insieme anche dalla fotocamera, "Riprova" se cade la rete,
   prima/durante/dopo, didascalia, schermo intero e condivisione. Stanno nell'archivio
   privato, senza più il limite di 6. Eliminando un lavoro si eliminano anche le sue foto.

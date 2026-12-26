@@ -36,6 +36,9 @@ Gli script sono caricati in quest'ordine:
 <script src="js/schede.js"></script>
 <script src="js/indirizzi.js"></script>
 <script src="js/galleria.js"></script>
+<script src="js/passaggi.js"></script>
+<script src="js/soldi.js"></script>
+<script src="js/acquisti.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
@@ -77,10 +80,14 @@ Gli script sono caricati in quest'ordine:
 | Interventi | `openInterventionModal`, `handleInterventionSubmit`, `renderJobInterventions` | Interventi schedulati dentro un lavoro (crea/modifica/completa/riapri) |
 | Schede e ricerca (`js/schede.js`) | `fillQuoteCard`, `fillJobCard`, `openAsCard`, `editCard`, `refreshOpenCards`, `openSearch`, `renderSearch` | Scheda da leggere di preventivo e lavoro nella stessa finestra del modulo; ricerca unica. Stile in `css/schede.css` |
 | Agenda | `renderCalendar`, `weekLanes`, `shiftCalendarDate`, `calendarDayListHtml`, `setPageHeader` (filtri `#cal-tools` nella barra in alto) | Viste mese/settimana/giorno degli interventi |
-| Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo) |
+| Pagamenti | `openPaymentModal`, `handlePaymentSubmit`, `renderPaymentList` | Finestra pagamenti del preventivo (acconti/saldo). Si leggono con `quotePayments()` (`js/utils.js`), si scrivono con `Store.savePayment()` e `Store.deletePayment()` |
 | Foto lavori (`js/galleria.js`) | `openGallery`, `renderGallery`, `addJobPhotos`, `runPhotoQueue`, `openPhoto`, `showPhoto`, `savePhoto`, `sharePhotos`, `handlePhotoAction` | Riquadro Foto nella scheda del lavoro: caricamento con Riprova, filtri, schermo intero, condivisione. File in `js/media.js` |
-| Soldi | `buildMoneyRows`, `renderMoney`, `openEntryModal`, `handleEntrySubmit` | Registro entrate/spese unificato e filtri |
-| Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
+| Conti del lavoro | `allJobAccounts` (`js/utils.js`), `jobMoneyRows` (`js/schede.js`) | Preventivato, speso, incassato e margine senza IVA, in scheda e in elenco |
+| Soldi (`js/soldi.js`) | `buildMoneyRows`, `renderMoney`, `moneyMonthHead`, `showMoreMoney` (`js/render.js`), `openEntryModal`, `handleEntrySubmit` | Registro unico, filtri e totali per mese, 50 righe alla volta; entrata e spesa in due moduli a card |
+| Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `showField`, `startSteps`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta in tutti i moduli (le regole di ognuno stanno accanto alla sua finestra); foto e PDF di acquisti, entrate e spese |
+| Chiusura delle finestre | `leaveModal`, `hasUnsaved` (`js/modals.js`) | Chiede conferma se c'è qualcosa di non salvato |
+| Acquisti (`js/acquisti.js`) | `openPurchaseModal`, `handlePurchaseSubmit`, `handlePurchaseAction`; in `Store`: `savePurchase`, `deletePurchase` | Acquisto con righe e ricevuta, tutto o niente |
+| Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal` (anche da lavoro e intervento), `renderInterventionMaterials`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
 | Archivio foto (`js/media.js`) | `prepareMedia`, `uploadMedia`, `mediaUrls`, `mediaForBackup`, `restoreMedia`; in `Store`: `addMedia`, `deleteMedia`, `signMedia`, `downloadMedia`, `deleteAllFiles` | Riduce, carica e mostra foto e PDF dell'archivio privato. Ancora senza schermate |
 | Indirizzi online (`js/indirizzi.js`) | `typeAddress`, `searchAddresses`, `fetchAddresses`, `photonToAddress`, `pickAddress`, `openAddress`, `checkAddress`, `splitRoad` | Vie vere da Photon per appartamento e cliente; civico in una casella sua; conferma se la via non è dell'elenco |
 | Azioni | `handleAction` | Smista i `data-action` |
@@ -102,7 +109,7 @@ Gli script sono caricati in quest'ordine:
 | `saveJob()` | `jobs` |
 | `updateJobStatus()` | `jobs.status` + `updated_at` |
 | `deleteJob()` | `jobs` |
-| `loadSampleData()` | Inserisce 113 righe di esempio con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
+| `loadSampleData()` | Inserisce 120 righe di esempio con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
 | `deleteSampleData()` | Elimina solo le righe con `is_sample: true`, dai figli verso i padri; lascia le righe collegate a dati veri e restituisce quante ne restano |
 
 ### Azioni (`data-action`)

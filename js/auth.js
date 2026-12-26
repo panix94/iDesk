@@ -329,6 +329,8 @@ function toCsv(rows, headers) {
 
 function buildBackupJson(profile, data) {
   const asArray = (value) => (Array.isArray(value) ? value : []);
+  /* I vecchi dati di prova hanno ancora i pagamenti dentro il preventivo */
+  const apart = !!data && Array.isArray(data.payments);
   return {
     app: 'iDesk',
     version: 3,
@@ -336,14 +338,17 @@ function buildBackupJson(profile, data) {
     profile: profile || emptyBusinessProfile(),
     clients: asArray(data && data.clients),
     apartments: asArray(data && data.apartments),
-    quotes: asArray(data && data.quotes),
+    quotes: asArray(data && data.quotes).map((q) => (apart ? { ...q, payments: undefined } : q)),
+    payments: apart ? data.payments : undefined,
     jobs: asArray(data && data.jobs),
     interventions: asArray(data && data.interventions),
     entries: asArray(data && data.entries),
     materials: asArray(data && data.materials),
     materialMovements: asArray(data && data.materialMovements),
     priceItems: asArray(data && data.priceItems),
-    media: asArray(data && data.media)
+    media: asArray(data && data.media),
+    purchases: asArray(data && data.purchases),
+    purchaseLines: asArray(data && data.purchaseLines)
   };
 }
 
@@ -484,6 +489,8 @@ async function importBackupData(data) {
   const materials = asArray(data.materials);
   const movements = asArray(data.materialMovements);
   const priceItems = asArray(data.priceItems);
+  const purchases = asArray(data.purchases);
+  const purchaseLines = asArray(data.purchaseLines);
 
   const clientMap = new Map();
   const apartmentMap = new Map();
@@ -491,7 +498,9 @@ async function importBackupData(data) {
   const jobMap = new Map();
   const materialMap = new Map();
   const interventionMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, media: 0, mediaMissing: 0 };
+  const purchaseMap = new Map();
+  const entryMap = new Map();
+  const counts = { clients: 0, apartments: 0, quotes: 0, payments: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -589,10 +598,15 @@ async function importBackupData(data) {
       subtotal: totals.subtotal,
       vat_total: totals.vatTotal,
       total: totals.total,
-      payments: q.payments,
       notes: String(q.notes || '').trim()
     };
   }, quoteMap);
+
+  /* Nei file vecchi i pagamenti stanno dentro il preventivo */
+  const payments = Array.isArray(data.payments) ? data.payments
+    : quotes.flatMap((q) => asArray(q.payments).map((p) => ({ ...p, quote_id: q.id, is_sample: q.is_sample })));
+  counts.payments = await insertAll('payments', payments.filter((p) => quoteMap.has(p.quote_id) && normalizePayments([p]).length),
+    (p) => ({ ...p, quote_id: quoteMap.get(p.quote_id) }));
 
   counts.interventions = await insertAll('interventions', interventions.filter((i) => jobMap.has(i.job_id)),
     (i) => ({ ...i, job_id: jobMap.get(i.job_id) }), interventionMap);
@@ -600,18 +614,26 @@ async function importBackupData(data) {
   counts.materials = await insertAll('materials', materials,
     (m) => ({ ...m, name: String(m.name || '').trim() || 'Materiale importato' }), materialMap);
 
+  /* Le giacenze sono già quelle finali: qui non si ricontano */
+  counts.purchases = await insertAll('purchases', purchases, (p) => p, purchaseMap);
+  await insertAll('purchase_lines', purchaseLines.filter((l) => purchaseMap.has(l.purchase_id)), (l) => ({
+    ...l, purchase_id: purchaseMap.get(l.purchase_id), material_id: materialMap.get(l.material_id) || null, job_id: jobMap.get(l.job_id) || null
+  }));
+
   counts.movements = await insertAll('material_movements', movements.filter((mv) => materialMap.has(mv.material_id)),
-    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null }));
+    (mv) => ({ ...mv, material_id: materialMap.get(mv.material_id), job_id: jobMap.get(mv.job_id) || null, purchase_id: purchaseMap.get(mv.purchase_id) || null,
+      intervention_id: interventionMap.get(mv.intervention_id) || null }));
 
   counts.entries = await insertAll('entries', entries,
-    (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null }));
+    (e) => ({ ...e, job_id: jobMap.get(e.job_id) || null, quote_id: quoteMap.get(e.quote_id) || null,
+      client_id: jobOwner.get(jobMap.get(e.job_id)) || clientMap.get(e.client_id) || null }), entryMap);
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
 
   /* Un file che non si carica non ferma gli altri: alla fine si dice quanti mancano */
   for (const item of asArray(data.media)) {
     try {
-      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null });
+      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null, purchase_id: purchaseMap.get(item.purchase_id) || null, entry_id: entryMap.get(item.entry_id) || null });
       counts.media += 1;
     } catch (err) {
       console.error(err);
@@ -662,6 +684,7 @@ async function handleImportBackupFile(file) {
     countOf('interventions') + ' interventi, ' +
     countOf('materials') + ' materiali, ' +
     countOf('entries') + ' registrazioni soldi, ' +
+    countOf('purchases') + ' acquisti, ' +
     countOf('priceItems') + ' voci di listino, ' +
     countOf('media') + ' foto e documenti. ' +
     'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
@@ -839,11 +862,7 @@ async function deleteAccount() {
 
     try { await supa.auth.signOut(); } catch (e) { /* la sessione era già dell’utente eliminato */ }
 
-    state.clients = [];
-    state.quotes = [];
-    state.jobs = [];
-    state.media = [];
-  state.apartments = [];
+    Object.values(TABLE_STATE).forEach(({ key }) => { state[key] = []; });
     state.profile = emptyBusinessProfile();
     logoDraft = undefined;
     state.mode = null;

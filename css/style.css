@@ -168,6 +168,7 @@ svg { display: block; }
 
 .btn.small { min-height: 38px; padding: 7px 12px; font-size: .82rem; border-radius: var(--radius-sm); }
 .btn.small svg { width: 16px; height: 16px; }
+@media (max-width: 959px) { .btn, .btn.small { min-height: 44px; } }
 .btn-block { width: 100%; }
 
 .btn:disabled { opacity: .6; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
@@ -265,7 +266,7 @@ select {
 }
 input[type="file"] { font-size: .88rem; color: var(--muted); max-width: 100%; }
 input[type="file"]::file-selector-button {
-  min-height: 42px; margin-right: 12px; padding: 8px 14px; font: inherit; font-weight: 600; color: var(--ink);
+  min-height: 44px; margin-right: 12px; padding: 8px 14px; font: inherit; font-weight: 600; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer;
 }
 
@@ -385,8 +386,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   color: var(--side-ink);
 }
 .sidebar-foot .avatar { width: 34px; height: 34px; }
-.sidebar-foot .icon-btn { color: var(--side-muted); }
-.sidebar-foot .icon-btn:hover { background: var(--side-hover); color: var(--side-ink); }
+.side-settings { margin-left: auto; }
+.side-settings.active { background: var(--side-active); }
+.sidebar .side-settings.active { color: var(--side-active-ink); }
+.sidebar .icon-btn { color: var(--side-muted); }
+.sidebar .icon-btn:hover { background: var(--side-hover); color: var(--side-ink); }
 
 .user-chip { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 
@@ -1215,18 +1219,14 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 
 /* Moduli brevi su due colonne: si compilano senza scorrere */
 @media (min-width: 600px) {
-  #entry-form, #material-form, #movement-form, #intervention-form, #payment-form, #price-item-form {
-    display: grid; grid-template-columns: 1fr 1fr; align-items: start;
-  }
-  .modal form > .modal-actions, .modal form > .modal-tools, .modal form > .modal-delete, .modal form > [id$="-error"],
-  #entry-form > .field:has(#entry-notes), #material-form > .field:has(#material-notes) { grid-column: 1 / -1; }
+  #payment-form { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  #payment-form > .modal-actions, #payment-form > .modal-tools, #payment-form > [id$="-error"] { grid-column: 1 / -1; }
 }
 
 #confirm-modal h2 { margin: 22px 0 8px; font-size: 1.15rem; }
 .modal-sm p { margin-bottom: 18px; }
 
 /* ---------- Righe preventivo ---------- */
-.quote-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 .lines-box {
   border-top: 1px solid var(--line);
@@ -1327,6 +1327,10 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .money-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .money-filters .search-box { flex: 1 1 220px; min-width: 0; }
 .money-filters select { width: auto; min-width: 160px; }
+.money-month { padding: 18px 0 6px; border-bottom: 1px solid var(--line); }
+.money-month:first-child { padding-top: 0; }
+.money-month h3, .money-month p { margin: 0; }
+#money-list > .btn { width: 100%; min-height: 44px; margin-top: 12px; }
 
 /* Calendario: titolo, filtri e periodo nella barra in alto; la griglia usa
    tutto lo spazio della pagina e le attività stanno dentro il loro giorno. */
@@ -1685,7 +1689,6 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
   .head-actions { width: 100%; }
   .head-actions .btn { flex: 1 1 auto; padding: 8px 10px; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
-  .quote-meta { grid-template-columns: 1fr; }
   /* Sul telefono ogni campo va in fila, uno sotto l'altro: si legge bene */
   .form-grid { grid-template-columns: 1fr; }
   .search-box { min-width: 0; max-width: none; flex: 1 1 100%; }

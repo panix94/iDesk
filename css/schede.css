@@ -223,3 +223,30 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 #move-add { margin-top: 8px; }
 .dragging { z-index: 30; opacity: .85; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
 .drag-label { position: fixed; z-index: 90; padding: 6px 10px; border-radius: 6px; background: #1f262e; color: #fff; font-weight: 600; pointer-events: none; }
+
+/* Righe di un acquisto e ricevute */
+.buy-row { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.buy-row .line-fields { display: grid; grid-template-columns: 1fr 1.4fr 1fr auto; }
+.buy-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.buy-row .field { min-width: 0; margin: 0; }
+.receipt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+
+/* Moduli a card: un passaggio alla volta */
+.step-count { margin: 0; font-size: .85rem; color: var(--muted); }
+.step { display: grid; gap: 14px; }
+.step[hidden], .step-actions [hidden] { display: none; }
+.step h3 { margin: 0; font-size: 1.15rem; outline: none; }
+.step > .field { min-width: 0; margin: 0; }
+.step > .modal-delete { justify-self: start; }
+.step-actions .btn { flex: 1; }
+/* Tre pulsanti sul telefono: Salva sotto, a tutta larghezza */
+@media (max-width: 599px) {
+  .step-free .step-actions:not(:has([hidden])) { flex-wrap: wrap; }
+  .step-free .step-actions:not(:has([hidden])) [type="submit"] { flex-basis: 100%; }
+}
+@media (min-width: 600px) {
+  .step { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .step > :not(.field), .step > .attachments, .step > .field:only-of-type,
+  .step > .field:has(textarea, .apt-suggestions, .phones-list, .mini-list, .check-row, #client-name, #job-title, #material-name, [id$="-notes"]) { grid-column: 1 / -1; }
+}
+.attachments input { display: block; width: 100%; margin-top: 6px; }

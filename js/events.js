@@ -30,7 +30,7 @@ function onDocumentClick(event) {
 
   const closeBtn = event.target.closest('[data-close]');
   if (closeBtn) {
-    closeModal(closeBtn.closest('.modal-backdrop'));
+    leaveModal(closeBtn.closest('.modal-backdrop'));
     return;
   }
 
@@ -103,7 +103,7 @@ function onDocumentClick(event) {
   }
 
   if (event.target.classList.contains('modal-backdrop') && event.target.id !== 'confirm-modal') {
-    closeModal(event.target);
+    leaveModal(event.target);
   }
 }
 
@@ -386,7 +386,7 @@ function handleBackButton() {
   const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
   if (openModals.length) {
     const top = openModals[openModals.length - 1];
-    if (top.id !== 'confirm-modal') closeModal(top);
+    if (top.id !== 'confirm-modal') leaveModal(top);
     else if ($('#confirm-cancel').onclick) $('#confirm-cancel').onclick();
     return;
   }
@@ -564,7 +564,7 @@ function bindEvents() {
     setQuickMenu(false);
     const openModals = $$('.modal-backdrop').filter((m) => !m.hidden);
     const top = openModals[openModals.length - 1];
-    if (top && top.id !== 'confirm-modal') closeModal(top);
+    if (top && top.id !== 'confirm-modal') leaveModal(top);
   });
 
   $$('[data-auth-tab]').forEach((btn) => {
@@ -745,13 +745,14 @@ function bindEvents() {
 
   $('#payment-form').addEventListener('submit', handlePaymentSubmit);
 
-  $('#entry-form').addEventListener('submit', handleEntrySubmit);
   $('#material-form').addEventListener('submit', handleMaterialSubmit);
   $('#movement-form').addEventListener('submit', handleMovementSubmit);
   $('#price-item-form').addEventListener('submit', handlePriceItemSubmit);
   $('#intervention-form').addEventListener('submit', handleInterventionSubmit);
   $('#intervention-all-day').addEventListener('change', syncInterventionAllDay);
   $('#intervention-form').addEventListener('change', renderInterventionOverlap);
+  $('#intervention-client').addEventListener('change', () => fillJobsOf('intervention', '', 'Scegli il lavoro…'));
+  $('#movement-client').addEventListener('change', () => fillJobsOf('movement', '', 'Nessun lavoro collegato'));
   $('#move-form').addEventListener('submit', handleMoveSubmit);
   $('#move-form').addEventListener('change', renderMoveModal);
   $('#move-add').addEventListener('click', addRepeatDay);
@@ -789,6 +790,10 @@ function bindEvents() {
   if (movementMaterial) movementMaterial.addEventListener('change', () => refreshMovementDefaults());
 
   bindGallery();
+  bindSteps();
+  bindAttachments();
+  bindEntries();
+  bindPurchases();
 
   const search = $('#client-search');
   if (search) {

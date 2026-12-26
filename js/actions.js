@@ -117,6 +117,7 @@ async function handleAction(action, id) {
     const sel = $('#quote-client');
     if (sel) sel.value = id;
     fillApartmentSelect($('#quote-apartment'), id, '');
+    startNewQuote();
     return;
   }
 
@@ -128,6 +129,7 @@ async function handleAction(action, id) {
     $('#quote-client').value = job.client_id;
     $('#quote-client').disabled = true;
     fillApartmentSelect($('#quote-apartment'), job.client_id, job.apartment_id);
+    startNewQuote();
     return;
   }
 
@@ -137,6 +139,7 @@ async function handleAction(action, id) {
     openJobModal(null);
     $('#job-client').value = apartment.client_id;
     fillJobApartment(apartment.client_id, apartment.id);
+    startNewJob();
     return;
   }
 
@@ -145,6 +148,7 @@ async function handleAction(action, id) {
     const sel = $('#job-client');
     if (sel) sel.value = id;
     fillJobApartment(id, '');
+    startNewJob();
     return;
   }
 
@@ -396,6 +400,19 @@ async function handleAction(action, id) {
     return;
   }
 
+  /* Dal magazzino a un lavoro o a un intervento */
+  if (action === 'use-material') {
+    const visit = state.interventions.find((i) => i.id === id) || null;
+    const job = jobById(visit ? visit.job_id : id);
+    if (!job) return;
+    if (!state.materials.length) {
+      toast('Il magazzino è vuoto: aggiungi prima il materiale.', 'info');
+      return;
+    }
+    openMovementModal('uso', '', { job, visit });
+    return;
+  }
+
   if (action === 'job-expense') {
     openEntryModal(null, 'spesa', jobById(id));
     return;
@@ -491,11 +508,7 @@ async function handleAction(action, id) {
   }
 
   if (action === 'delete-payment') {
-    const [quoteId, indexStr] = String(id || '').split('|');
-    const quote = state.quotes.find((q) => q.id === quoteId);
-    if (!quote) return;
-    const payments = normalizePayments(quote.payments);
-    const payment = payments[Number(indexStr)];
+    const payment = state.payments.find((p) => p.id === id);
     if (!payment) return;
 
     const ok = await askConfirm({
@@ -506,26 +519,31 @@ async function handleAction(action, id) {
     });
     if (!ok) return;
 
-    /* Durante la conferma può essere arrivato un altro pagamento: si parte dai
-       dati di adesso, e se l'elenco non è più quello mostrato ci si ferma */
-    const current = state.quotes.find((q) => q.id === quoteId);
-    const fresh = normalizePayments(current && current.payments);
-    if (!current || JSON.stringify(fresh) !== JSON.stringify(payments)) {
-      if (current) renderPaymentList(current);
-      toast('Nel frattempo i pagamenti sono cambiati: controlla l’elenco e riprova.', 'error');
-      return;
-    }
-    fresh.splice(Number(indexStr), 1);
     try {
-      await Store.saveQuote({ ...current, payments: fresh });
+      await Store.deletePayment(id);
       renderCurrentView();
       toast('Pagamento eliminato.', 'success');
-      const updated = state.quotes.find((q) => q.id === quote.id);
-      if (updated) openPaymentModal(updated);
+      const quote = state.quotes.find((q) => q.id === payment.quote_id);
+      if (quote && paymentQuoteId === quote.id && !$('#payment-modal').hidden) renderPaymentList(quote);
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
     }
+    return;
+  }
+
+  if (['new-purchase', 'edit-purchase', 'delete-purchase'].includes(action)) {
+    await handlePurchaseAction(action, id);
+    return;
+  }
+
+  if (action === 'delete-attachment') {
+    await deleteAttachment(id);
+    return;
+  }
+
+  if (action === 'more-money') {
+    showMoreMoney();
     return;
   }
 
@@ -545,16 +563,18 @@ async function handleAction(action, id) {
     const normalized = normalizeEntry(entry);
     const ok = await askConfirm({
       title: 'Eliminare la registrazione?',
-      message: 'Vuoi eliminare la registrazione di ' + fmtMoney(normalized.amount) + ' del ' + fmtDate(normalized.date) + '? L’operazione non si può annullare.',
+      message: 'Vuoi eliminare la registrazione di ' + fmtMoney(normalized.amount) + ' del ' + fmtDate(normalized.date) + '?' + (attachmentRows('entry_id', id).length ? ' Anche i suoi allegati saranno eliminati.' : '') + ' L’operazione non si può annullare.',
       confirmLabel: 'Elimina',
       danger: true
     });
     if (!ok) return;
+    const files = attachmentRows('entry_id', id);
     try {
       await Store.deleteEntry(id);
-      closeDeletedCard('entry-modal', id);
+      const left = await deletePhotosOf(files);
+      closeDeletedCard(entryPrefix(normalized.kind) + '-modal', id);
       renderCurrentView();
-      toast('Registrazione eliminata.', 'success');
+      toast(left ? 'Registrazione eliminata, ma un allegato è rimasto nell’archivio.' : 'Registrazione eliminata.', left ? 'error' : 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

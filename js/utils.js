@@ -80,6 +80,7 @@ const ICONS = {
   calendar: svgWrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'),
   chevronLeft: svgWrap('<path d="M14 6l-6 6 6 6"/>'),
   chevronRight: svgWrap('<path d="M10 6l6 6-6 6"/>'),
+  wrench: svgWrap('<path d="M14.7 6.3a4.5 4.5 0 0 1 5.8-1.2l-3 3 .4 2 2 .4 1.6-1.6a4.5 4.5 0 0 1-6.2 5.5l-7 7a2.1 2.1 0 0 1-3-3l7-7a4.5 4.5 0 0 1 2.4-5.1z"/>'),
   package: svgWrap('<path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5V21.5"/>'),
   camera: svgWrap('<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   mail: svgWrap('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>')
@@ -126,9 +127,12 @@ const state = {
   entries: [],
   materials: [],
   materialMovements: [],
+  payments: [],
   priceItems: [],
   interventions: [],
   media: [],
+  purchases: [],
+  purchaseLines: [],
   calendarDate: todayISO(),
   calendarMode: '',    // al primo disegno: settimana su PC, mese sul telefono
   moneySearch: '',
@@ -524,9 +528,22 @@ function normalizePayments(list) {
   })).filter((p) => p.amount > 0);
 }
 
+/* I pagamenti di un preventivo, dal più vecchio. L'indice si rifà solo quando
+   l'elenco cambia: i totali si chiedono per ogni preventivo (PRE-4) */
+let paymentIndex = { rows: null, byQuote: new Map() };
+
+function quotePayments(quoteId) {
+  if (paymentIndex.rows !== state.payments) {
+    const byQuote = new Map();
+    state.payments.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.created_at).localeCompare(String(b.created_at)))
+      .forEach((p) => byQuote.set(p.quote_id, (byQuote.get(p.quote_id) || []).concat(p)));
+    paymentIndex = { rows: state.payments, byQuote };
+  }
+  return paymentIndex.byQuote.get(quoteId) || [];
+}
+
 function quotePaidTotal(quote) {
-  return round2(normalizePayments(quote && quote.payments)
-    .reduce((sum, p) => sum + p.amount, 0));
+  return round2(quotePayments(quote && quote.id).reduce((sum, p) => sum + Number(p.amount || 0), 0));
 }
 
 function quoteRemaining(quote) {
@@ -584,6 +601,7 @@ function normalizeEntry(entry) {
     description: String(e.description || '').trim().slice(0, 160),
     contact_name: String(e.contact_name || '').trim().slice(0, 120),
     method: PAYMENT_METHODS.includes(e.method) ? e.method : 'Bonifico',
+    client_id: e.client_id || null,
     job_id: e.job_id || null,
     quote_id: e.quote_id || null,
     notes: String(e.notes || '').trim().slice(0, 200)
@@ -624,25 +642,56 @@ function manualEntriesTotal(kind) {
     .reduce((sum, e) => sum + e.amount, 0));
 }
 
+/* Come quotePayments: l'indice si rifà solo quando l'elenco cambia (PRE-4) */
+let purchaseLineIndex = { rows: null, byPurchase: new Map() };
+
+function purchaseLinesOf(purchaseId) {
+  if (purchaseLineIndex.rows !== state.purchaseLines) {
+    const byPurchase = new Map();
+    state.purchaseLines.slice().sort((a, b) => a.position - b.position).forEach((l) => {
+      if (!byPurchase.has(l.purchase_id)) byPurchase.set(l.purchase_id, []);
+      byPurchase.get(l.purchase_id).push(l);
+    });
+    purchaseLineIndex = { rows: state.purchaseLines, byPurchase };
+  }
+  return purchaseLineIndex.byPurchase.get(purchaseId) || [];
+}
+
+/* I conti di tutti i lavori in una passata sola (PRE-4), per id del lavoro.
+   Preventivato e acquisti sono senza IVA (deciso dall'utente il 25 dicembre
+   2026); le spese a mano non dicono l'IVA e contano come sono scritte. */
+function allJobAccounts() {
+  const accounts = new Map(state.jobs.map((j) =>
+    [j.id, { quote: null, quoted: 0, bought: 0, materials: 0, expenses: 0, paid: 0, income: 0 }]));
+  const add = (jobId, key, amount) => {
+    const account = accounts.get(jobId);
+    if (account) account[key] += amount;
+  };
+  state.quotes.forEach((q) => {
+    add(q.job_id, 'paid', quotePaidTotal(q));
+    if (q.status !== 'Accettato' || !accounts.has(q.job_id)) return;
+    accounts.get(q.job_id).quote = q;
+    add(q.job_id, 'quoted', Number(q.subtotal || 0));
+  });
+  state.purchaseLines.forEach((l) => add(l.job_id, 'bought', purchaseLineTotals(l).net));
+  state.materialMovements.filter((m) => m.kind === 'uso')
+    .forEach((m) => add(m.job_id, 'materials', Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0)));
+  state.entries.map(normalizeEntry)
+    .forEach((e) => add(e.job_id, e.kind === 'entrata' ? 'income' : 'expenses', e.amount));
+  accounts.forEach((a) => {
+    ['quoted', 'bought', 'materials', 'expenses', 'paid', 'income'].forEach((key) => { a[key] = round2(a[key]); });
+    a.spent = round2(a.bought + a.materials + a.expenses);
+    a.received = round2(a.paid + a.income);
+    /* Senza un preventivo accettato non c'è un prezzo da cui partire */
+    a.margin = a.quote ? round2(a.quoted - a.spent) : null;
+  });
+  return accounts;
+}
+
 function purchasesTotal() {
   return round2(state.materialMovements
-    .filter((m) => m.kind === 'acquisto')
+    .filter((m) => m.kind === 'acquisto' && !m.purchase_id)
     .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
-}
-
-function jobMaterialCost(jobId) {
-  if (!jobId) return 0;
-  return round2(state.materialMovements
-    .filter((m) => m.kind === 'uso' && m.job_id === jobId)
-    .reduce((sum, m) => sum + Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0), 0));
-}
-
-function jobLinkedEntries(jobId, kind) {
-  if (!jobId) return 0;
-  return round2(state.entries
-    .map(normalizeEntry)
-    .filter((e) => e.kind === kind && e.job_id === jobId)
-    .reduce((sum, e) => sum + e.amount, 0));
 }
 
 /* ---------- Listino prezzi: aiuti ---------- */

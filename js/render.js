@@ -33,7 +33,7 @@ const BOTTOM_BAR_VIEWS = ['dashboard', 'calendar', 'jobs'];
 
 function markActiveNav(name) {
   const mapped = name === 'client-detail' ? 'clients' : name;
-  $$('.side-nav .nav-item, .bottomnav button[data-nav], .bottom-sheet button[data-nav]').forEach((btn) => {
+  $$('.side-nav .nav-item, .side-settings, .bottomnav button[data-nav], .bottom-sheet button[data-nav]').forEach((btn) => {
     const navName = btn.getAttribute('data-nav');
     btn.classList.toggle('active', navName === name || (name === 'client-detail' && navName === 'clients'));
   });
@@ -614,16 +614,16 @@ function buildMoneyRows() {
       key: 'manual-' + e.id, source: 'manual', id: e.id, kind: entry.kind,
       amount: entry.amount, date: entry.date, category: entry.category,
       description: entry.description, contact: entry.contact_name, method: entry.method,
-      job_id: entry.job_id, quote_id: entry.quote_id, notes: entry.notes
+      client_id: entry.client_id, job_id: entry.job_id, quote_id: entry.quote_id, notes: entry.notes
     });
   });
 
   state.quotes.forEach((q) => {
     const linked = jobFromQuote(q.id);
-    normalizePayments(q.payments).forEach((p, i) => {
+    quotePayments(q.id).forEach((p) => {
       rows.push({
-        key: 'quote-' + q.id + '-' + i, source: 'quote', kind: 'entrata',
-        amount: p.amount, date: p.date, category: 'Preventivi',
+        key: 'quote-' + p.id, source: 'quote', kind: 'entrata',
+        amount: Number(p.amount || 0), date: p.date, category: 'Preventivi',
         description: 'Pagamento preventivo n. ' + (q.number || '—'),
         contact: clientName(q.client_id), method: p.method,
         job_id: linked ? linked.id : null, quote_id: q.id, notes: p.notes
@@ -631,7 +631,20 @@ function buildMoneyRows() {
     });
   });
 
-  state.materialMovements.filter((m) => m.kind === 'acquisto').forEach((m) => {
+  state.purchases.forEach((p) => {
+    const lines = purchaseLinesOf(p.id);
+    const jobs = [...new Set(lines.map((l) => l.job_id).filter(Boolean))];
+    rows.push({
+      key: 'bill-' + p.id, source: 'bill', id: p.id, kind: 'spesa',
+      amount: round2(Number(p.total || 0)), date: p.date, category: 'Acquisti',
+      description: 'Acquisto' + (p.supplier ? ' da ' + p.supplier : '') + (p.doc_number ? ' n. ' + p.doc_number : ''),
+      contact: lines.map((l) => l.description || (materialById(l.material_id) || {}).name).filter(Boolean).join(', '),
+      method: p.method, job_id: jobs.length === 1 ? jobs[0] : null, quote_id: null, notes: p.notes
+    });
+  });
+
+  /* Quelli arrivati da un acquisto sono già contati lì */
+  state.materialMovements.filter((m) => m.kind === 'acquisto' && !m.purchase_id).forEach((m) => {
     const material = materialById(m.material_id);
     const amount = round2(Math.abs(Number(m.quantity || 0)) * Number(m.unit_cost || 0));
     if (!(amount > 0)) return;
@@ -698,6 +711,26 @@ function renderMaterials() {
   }
 }
 
+const MONEY_PAGE = 50;
+let moneyPage = { filter: '', shown: MONEY_PAGE };
+
+function moneyMonthHead(month, totals) {
+  const date = new Date(month + '-01T00:00:00');
+  const name = Number.isNaN(date.getTime()) ? 'Senza data' : date.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  return '<div class="money-month"><h3>' + esc(name.charAt(0).toUpperCase() + name.slice(1)) + '</h3>' +
+    '<p class="row-sub">Entrate ' + esc(fmtMoney(totals.entrata)) + ' · Spese ' + esc(fmtMoney(totals.spesa)) +
+    ' · Netto ' + esc(fmtMoney(round2(totals.entrata - totals.spesa))) + '</p></div>';
+}
+
+function showMoreMoney() {
+  const from = moneyPage.shown;
+  moneyPage.shown += MONEY_PAGE;
+  renderMoney();
+  const next = $$('#money-list .money-row')[from];
+  const button = next && next.querySelector('button');
+  if (button) button.focus({ preventScroll: true });
+}
+
 function renderMoney() {
   const list = $('#money-list');
   if (!list) return;
@@ -719,12 +752,12 @@ function renderMoney() {
 
   const query = normalizeText(state.moneySearch);
   const filtered = allRows.filter((r) => {
-    if (state.moneyKind !== 'all' && r.kind !== state.moneyKind) return false;
+    if (state.moneyKind === 'acquisti' ? r.source !== 'bill' : state.moneyKind !== 'all' && r.kind !== state.moneyKind) return false;
     if (state.moneyCategory !== 'all' && r.category !== state.moneyCategory) return false;
     if (!moneyPeriodMatch(r.date, state.moneyPeriod)) return false;
     if (!query) return true;
     const job = jobById(r.job_id);
-    return normalizeText([r.description, r.category, r.contact, r.method, r.notes, job ? job.title : ''].join(' ')).includes(query);
+    return normalizeText([r.description, r.category, r.contact, r.method, r.notes, job ? job.title : '', r.client_id ? clientName(r.client_id) : ''].join(' ')).includes(query);
   });
 
   const totIn = round2(filtered.filter((r) => r.kind === 'entrata').reduce((sum, r) => sum + r.amount, 0));
@@ -744,19 +777,34 @@ function renderMoney() {
     return;
   }
 
-  list.innerHTML = filtered.map((r) => {
+  /* Totali di ogni mese su tutte le righe filtrate, anche quelle non ancora mostrate */
+  const months = new Map();
+  filtered.forEach((r) => {
+    const key = String(r.date || '').slice(0, 7);
+    if (!months.has(key)) months.set(key, { entrata: 0, spesa: 0 });
+    months.get(key)[r.kind] += r.amount;
+  });
+  /* Al massimo 50 righe alla volta (PRE-2); cambiando filtro si riparte */
+  const filterKey = [state.moneyKind, state.moneyCategory, state.moneyPeriod, query].join('|');
+  if (moneyPage.filter !== filterKey) moneyPage = { filter: filterKey, shown: MONEY_PAGE };
+  const visible = filtered.slice(0, moneyPage.shown);
+
+  list.innerHTML = visible.map((r, i) => {
+    const month = String(r.date || '').slice(0, 7);
+    const monthHead = i && String(visible[i - 1].date || '').slice(0, 7) === month ? '' : moneyMonthHead(month, months.get(month));
     const job = jobById(r.job_id);
     const sign = r.kind === 'entrata' ? '+' : '−';
     /* Un acquisto di materiale non si modifica da qui: la riga non si apre */
     const title = r.description || r.category || 'Movimento';
-    const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : null);
-    return '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
+    const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : (r.source === 'bill' ? ['edit-purchase', r.id] : null));
+    return monthHead + '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
       '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
-      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
+      '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (r.client_id && clientName(r.client_id) !== r.contact ? ' · ' + esc(clientName(r.client_id)) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
       '<span class="m-amt' + (r.kind === 'entrata' ? ' in' : '') + '">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
       (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
-  }).join('');
+  }).join('') + (filtered.length > visible.length
+    ? '<button type="button" class="btn ghost" data-action="more-money">Mostra altri (' + (filtered.length - visible.length) + ')</button>' : '');
 }
 
 /* ---------- Clienti ---------- */
@@ -1152,13 +1200,15 @@ function renderJobs() {
     return;
   }
 
+  const accounts = allJobAccounts();
   list.innerHTML = filtered.map((j) => {
     const linkedQuote = jobQuote(j.id);
-    const matCost = jobMaterialCost(j.id);
-    const linkedExp = jobLinkedEntries(j.id, 'spesa');
+    const account = accounts.get(j.id);
     const moneyLine = [
-      matCost > 0 ? 'Materiali usati: ' + fmtMoney(matCost) : '',
-      linkedExp > 0 ? 'Spese collegate: ' + fmtMoney(linkedExp) : ''
+      account.quote ? 'Preventivato ' + fmtMoney(account.quoted) + ' senza IVA' : '',
+      account.spent ? 'Speso ' + fmtMoney(account.spent) : '',
+      account.received ? 'Incassato ' + fmtMoney(account.received) : '',
+      account.quote ? 'Margine ' + fmtMoney(account.margin) : ''
     ].filter(Boolean).join(' · ');
     const allIntervs = interventionsForJob(j.id);
     const doneIntervs = allIntervs.filter((i) => i.status === 'Completato').length;

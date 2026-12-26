@@ -471,22 +471,10 @@ create policy "jobs_owner_all" on public.jobs
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-drop policy if exists "entries_owner_all" on public.entries;
-create policy "entries_owner_all" on public.entries
-  for all
-  to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+-- La policy di entries è più sotto: controlla anche i collegamenti
 
 drop policy if exists "materials_owner_all" on public.materials;
 create policy "materials_owner_all" on public.materials
-  for all
-  to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
-drop policy if exists "material_movements_owner_all" on public.material_movements;
-create policy "material_movements_owner_all" on public.material_movements
   for all
   to authenticated
   using (auth.uid() = user_id)
@@ -580,17 +568,7 @@ grant select, insert, update, delete on public.media to authenticated;
 grant select, insert, update, delete on public.media to service_role;
 
 -- Anche il lavoro e l'intervento devono essere dello stesso utente (SIC-3)
-drop policy if exists "media_owner_all" on public.media;
-create policy "media_owner_all" on public.media
-  for all to authenticated
-  using (auth.uid() = user_id)
-  with check (
-    auth.uid() = user_id
-    and (job_id is null or exists (
-      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()))
-    and (intervention_id is null or exists (
-      select 1 from public.interventions i where i.id = intervention_id and i.user_id = auth.uid()))
-  );
+-- La policy di media è in fondo al file
 
 -- ============================================================
 -- Fatto! Ora l'app può salvare clienti, appartamenti, preventivi e lavori.
@@ -659,3 +637,581 @@ $$;
 
 revoke all on function public.next_quote_number(text) from public, anon;
 grant execute on function public.next_quote_number(text) to authenticated;
+
+-- ------------------------------------------------------------
+-- ACQUISTI con righe, movimenti di magazzino tutto o niente
+-- ------------------------------------------------------------
+create table if not exists public.purchases (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  supplier text not null default '' check (char_length(supplier) <= 120),
+  date date not null default current_date,
+  doc_number text not null default '' check (char_length(doc_number) <= 60),
+  method text not null default 'Bonifico'
+    check (method in ('Bonifico', 'Contanti', 'Carta', 'Assegno', 'Altro')),
+  subtotal numeric(12,2) not null default 0 check (subtotal >= 0),
+  vat_total numeric(12,2) not null default 0 check (vat_total >= 0),
+  total numeric(12,2) not null default 0 check (total >= 0),
+  notes text not null default '' check (char_length(notes) <= 2000),
+  is_sample boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.purchase_lines (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  purchase_id uuid not null references public.purchases(id) on delete cascade,
+  position integer not null default 0,
+  description text not null default '' check (char_length(description) <= 500),
+  destination text not null default 'generale'
+    check (destination in ('magazzino', 'lavoro', 'generale')),
+  material_id uuid references public.materials(id) on delete set null,
+  job_id uuid references public.jobs(id) on delete set null,
+  quantity numeric(12,2) not null default 1 check (quantity > 0),
+  unit_cost numeric(12,2) not null default 0 check (unit_cost >= 0),
+  vat numeric(5,2) not null default 22 check (vat between 0 and 100),
+  is_sample boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists purchases_user_date_idx on public.purchases(user_id, date);
+create index if not exists purchase_lines_user_idx on public.purchase_lines(user_id);
+create index if not exists purchase_lines_purchase_idx on public.purchase_lines(purchase_id);
+create index if not exists purchase_lines_material_idx on public.purchase_lines(material_id);
+create index if not exists purchase_lines_job_idx on public.purchase_lines(job_id);
+
+drop trigger if exists purchases_set_updated_at on public.purchases;
+create trigger purchases_set_updated_at before update on public.purchases
+  for each row execute function public.set_updated_at();
+
+alter table public.purchases enable row level security;
+drop policy if exists "purchases_owner_all" on public.purchases;
+create policy "purchases_owner_all" on public.purchases
+  for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Anche acquisto, materiale e lavoro devono essere dello stesso utente (SIC-3)
+alter table public.purchase_lines enable row level security;
+drop policy if exists "purchase_lines_owner_all" on public.purchase_lines;
+create policy "purchase_lines_owner_all" on public.purchase_lines
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.purchases p where p.id = purchase_id and p.user_id = auth.uid())
+    and (material_id is null or exists (
+      select 1 from public.materials m where m.id = material_id and m.user_id = auth.uid()))
+    and (job_id is null or exists (
+      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()))
+  );
+
+revoke all on public.purchases, public.purchase_lines from anon;
+grant select, insert, update, delete on public.purchases, public.purchase_lines to authenticated, service_role;
+
+-- Il movimento sa da quale acquisto arriva. Un acquisto con movimenti si
+-- elimina solo con delete_purchase(), che rimette a posto la giacenza.
+alter table public.material_movements add column if not exists purchase_id uuid;
+alter table public.material_movements drop constraint if exists material_movements_purchase_id_fkey;
+alter table public.material_movements add constraint material_movements_purchase_id_fkey
+  foreign key (purchase_id) references public.purchases(id) on delete no action;
+create index if not exists material_movements_purchase_idx on public.material_movements(purchase_id);
+
+-- In quale intervento si è usato il materiale (passo 4.4). Facoltativo: se
+-- l'intervento si elimina, il materiale resta usato e il costo resta al lavoro
+alter table public.material_movements add column if not exists intervention_id uuid;
+alter table public.material_movements drop constraint if exists material_movements_intervention_id_fkey;
+alter table public.material_movements add constraint material_movements_intervention_id_fkey
+  foreign key (intervention_id) references public.interventions(id) on delete set null;
+create index if not exists material_movements_intervention_idx on public.material_movements(intervention_id);
+
+-- I collegamenti devono essere dello stesso utente (SIC-3)
+drop policy if exists "material_movements_owner_all" on public.material_movements;
+create policy "material_movements_owner_all" on public.material_movements
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.materials m where m.id = material_id and m.user_id = auth.uid())
+    and (job_id is null or exists (
+      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()))
+    and (purchase_id is null or exists (
+      select 1 from public.purchases p where p.id = purchase_id and p.user_id = auth.uid()))
+    and (intervention_id is null or exists (
+      select 1 from public.interventions i where i.id = intervention_id and i.user_id = auth.uid()))
+  );
+
+-- La ricevuta: una o più foto o PDF
+alter table public.media add column if not exists purchase_id uuid;
+alter table public.media drop constraint if exists media_purchase_id_fkey;
+alter table public.media add constraint media_purchase_id_fkey
+  foreign key (purchase_id) references public.purchases(id) on delete set null;
+create index if not exists media_purchase_idx on public.media(purchase_id);
+
+-- La policy di media è in fondo: controlla anche acquisto e registrazione
+
+-- Acquisto intero, come lo legge l'app dopo un salvataggio
+create or replace function public.purchase_result(p_id uuid, p_materials uuid[])
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'purchase', (select to_jsonb(p) from public.purchases p where p.id = p_id and p.user_id = auth.uid()),
+    'lines', coalesce((select jsonb_agg(to_jsonb(l) order by l.position)
+      from public.purchase_lines l where l.purchase_id = p_id and l.user_id = auth.uid()), '[]'),
+    'movements', coalesce((select jsonb_agg(to_jsonb(v))
+      from public.material_movements v where v.purchase_id = p_id and v.user_id = auth.uid()), '[]'),
+    'materials', coalesce((select jsonb_agg(to_jsonb(m))
+      from public.materials m where m.id = any(p_materials) and m.user_id = auth.uid()), '[]'));
+$$;
+
+-- Nuovo acquisto (updated_at vuoto) o modifica. L'id lo sceglie l'app: se la
+-- rete cade dopo il salvataggio, riprovando non nasce un doppione.
+create or replace function public.save_purchase(p_data jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  pid uuid := (p_data ->> 'id')::uuid;
+  version timestamptz := nullif(p_data ->> 'updated_at', '')::timestamptz;
+  day date := (p_data ->> 'date')::date;
+  who text := trim(coalesce(p_data ->> 'supplier', ''));
+  sample boolean := coalesce((p_data ->> 'is_sample')::boolean, false);
+  current_row public.purchases;
+  line record;
+  touched uuid[];
+  before_qty jsonb;
+  net numeric := 0;
+  tax numeric := 0;
+begin
+  if me is null then
+    raise exception 'Utente non collegato' using errcode = '42501';
+  end if;
+  if pid is null or day is null then
+    raise exception 'Acquisto incompleto' using errcode = '23514';
+  end if;
+  if jsonb_typeof(p_data -> 'lines') is distinct from 'array' or jsonb_array_length(p_data -> 'lines') = 0 then
+    raise exception 'Serve almeno una riga' using errcode = '23514';
+  end if;
+
+  if version is null then
+    insert into public.purchases (id, user_id, supplier, date, is_sample)
+      values (pid, me, who, day, sample) on conflict (id) do nothing;
+    if not found then
+      -- Già salvato da un tentativo di prima
+      if exists (select 1 from public.purchases where id = pid and user_id = me) then
+        return public.purchase_result(pid, array(select material_id from public.material_movements
+          where purchase_id = pid and user_id = me));
+      end if;
+      raise exception 'Acquisto non valido' using errcode = '42501';
+    end if;
+  else
+    select * into current_row from public.purchases where id = pid and user_id = me for update;
+    if current_row.id is null or current_row.updated_at <> version then
+      raise exception 'Acquisto modificato su un altro dispositivo' using errcode = 'ID409';
+    end if;
+    sample := current_row.is_sample;
+  end if;
+
+  -- Materiali di prima e di adesso, bloccati sempre nello stesso ordine
+  touched := array(
+    select v.material_id from public.material_movements v where v.purchase_id = pid and v.user_id = me
+    union
+    select (l ->> 'material_id')::uuid from jsonb_array_elements(p_data -> 'lines') l
+      where l ->> 'destination' = 'magazzino' and l ->> 'material_id' is not null);
+  perform 1 from public.materials m where m.id = any(touched) and m.user_id = me order by m.id for update;
+
+  -- Differenza in un colpo solo: conta la giacenza finale, non i passaggi
+  before_qty := coalesce((select jsonb_object_agg(material_id, quantity) from (
+    select v.material_id, sum(v.quantity) as quantity from public.material_movements v
+      where v.purchase_id = pid and v.user_id = me group by v.material_id) b), '{}');
+  delete from public.material_movements where purchase_id = pid and user_id = me;
+  delete from public.purchase_lines where purchase_id = pid and user_id = me;
+
+  for line in
+    select row_number() over () as pos,
+      left(trim(coalesce(l ->> 'description', '')), 500) as description,
+      l ->> 'destination' as destination,
+      (l ->> 'material_id')::uuid as material_id,
+      (l ->> 'job_id')::uuid as job_id,
+      round((l ->> 'quantity')::numeric, 2) as quantity,
+      round((l ->> 'unit_cost')::numeric, 2) as unit_cost,
+      (l ->> 'vat')::numeric as vat
+    from jsonb_array_elements(p_data -> 'lines') l
+  loop
+    if line.destination = 'magazzino' and not exists (
+      select 1 from public.materials m where m.id = line.material_id and m.user_id = me) then
+      raise exception 'Il materiale di una riga non c''è più' using errcode = '23503';
+    end if;
+    if line.destination = 'lavoro' and not exists (
+      select 1 from public.jobs j where j.id = line.job_id and j.user_id = me) then
+      raise exception 'Il lavoro di una riga non c''è più' using errcode = '23503';
+    end if;
+
+    insert into public.purchase_lines (user_id, purchase_id, position, description, destination,
+        material_id, job_id, quantity, unit_cost, vat, is_sample)
+      values (me, pid, line.pos, line.description, line.destination,
+        case when line.destination = 'magazzino' then line.material_id end,
+        case when line.destination = 'lavoro' then line.job_id end,
+        line.quantity, line.unit_cost, line.vat, sample);
+
+    if line.destination = 'magazzino' then
+      insert into public.material_movements (user_id, material_id, kind, quantity, unit_cost, date,
+          supplier, purchase_id, is_sample)
+        values (me, line.material_id, 'acquisto', line.quantity, line.unit_cost, day, who, pid, sample);
+      -- Il costo del materiale è quello dell'acquisto più recente
+      update public.materials m set unit_cost = line.unit_cost
+        where m.id = line.material_id and m.user_id = me and not exists (
+          select 1 from public.material_movements v
+          where v.material_id = m.id and v.kind = 'acquisto' and v.date > day);
+    end if;
+
+    net := net + round(line.quantity * line.unit_cost, 2);
+    tax := tax + round(round(line.quantity * line.unit_cost, 2) * line.vat / 100, 2);
+  end loop;
+
+  if exists (
+    select 1 from public.materials m
+    join (select t.id as material_id, coalesce((select sum(v.quantity) from public.material_movements v
+        where v.purchase_id = pid and v.material_id = t.id), 0)
+        - coalesce((before_qty ->> t.id::text)::numeric, 0) as quantity
+      from unnest(touched) as t(id)) d
+      on d.material_id = m.id
+    where m.user_id = me and m.quantity + d.quantity < 0) then
+    raise exception 'Il materiale di questo acquisto è già stato usato' using errcode = 'ID422';
+  end if;
+  update public.materials m set quantity = m.quantity + d.quantity
+    from (select t.id as material_id, coalesce((select sum(v.quantity) from public.material_movements v
+        where v.purchase_id = pid and v.material_id = t.id), 0)
+        - coalesce((before_qty ->> t.id::text)::numeric, 0) as quantity
+      from unnest(touched) as t(id)) d
+    where d.material_id = m.id and m.user_id = me and d.quantity <> 0;
+
+  update public.purchases set supplier = who, date = day,
+      doc_number = trim(coalesce(p_data ->> 'doc_number', '')),
+      method = coalesce(nullif(p_data ->> 'method', ''), 'Bonifico'),
+      notes = trim(coalesce(p_data ->> 'notes', '')),
+      subtotal = net, vat_total = tax, total = net + tax
+    where id = pid and user_id = me;
+
+  return public.purchase_result(pid, touched);
+end;
+$$;
+
+-- Elimina l'acquisto e toglie dal magazzino quello che aveva aggiunto
+create or replace function public.delete_purchase(p_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  touched uuid[];
+begin
+  if me is null then
+    raise exception 'Utente non collegato' using errcode = '42501';
+  end if;
+  perform 1 from public.purchases where id = p_id and user_id = me for update;
+  touched := array(select distinct v.material_id from public.material_movements v
+    where v.purchase_id = p_id and v.user_id = me);
+  perform 1 from public.materials m where m.id = any(touched) and m.user_id = me order by m.id for update;
+
+  if exists (
+    select 1 from public.materials m
+    join (select material_id, sum(quantity) as quantity from public.material_movements
+      where purchase_id = p_id and user_id = me group by material_id) d on d.material_id = m.id
+    where m.user_id = me and m.quantity < d.quantity) then
+    raise exception 'Il materiale di questo acquisto è già stato usato' using errcode = 'ID422';
+  end if;
+  update public.materials m set quantity = m.quantity - d.quantity
+    from (select material_id, sum(quantity) as quantity from public.material_movements
+      where purchase_id = p_id and user_id = me group by material_id) d
+    where d.material_id = m.id and m.user_id = me;
+  delete from public.material_movements where purchase_id = p_id and user_id = me;
+  delete from public.purchases where id = p_id and user_id = me;
+  return public.purchase_result(p_id, touched);
+end;
+$$;
+
+-- Movimento scritto a mano (acquisto veloce, uso su un lavoro, rettifica):
+-- movimento e giacenza insieme
+create or replace function public.save_movement(p_data jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  mid uuid := (p_data ->> 'id')::uuid;
+  kind_in text := p_data ->> 'kind';
+  qty numeric := round((p_data ->> 'quantity')::numeric, 2);
+  cost numeric := round(coalesce((p_data ->> 'unit_cost')::numeric, 0), 2);
+  job uuid := (p_data ->> 'job_id')::uuid;
+  visit uuid := (p_data ->> 'intervention_id')::uuid;
+  mat public.materials;
+  mov public.material_movements;
+begin
+  if me is null then
+    raise exception 'Utente non collegato' using errcode = '42501';
+  end if;
+  select * into mat from public.materials
+    where id = (p_data ->> 'material_id')::uuid and user_id = me for update;
+  if mat.id is null then
+    raise exception 'Il materiale non c''è più' using errcode = '23503';
+  end if;
+  -- Già salvato da un tentativo di prima
+  select * into mov from public.material_movements where id = mid and user_id = me;
+  if mov.id is not null then
+    return jsonb_build_object('movement', to_jsonb(mov), 'material', to_jsonb(mat));
+  end if;
+
+  if qty is null or qty = 0 or (kind_in <> 'rettifica' and qty < 0) then
+    raise exception 'Quantità non valida' using errcode = '23514';
+  end if;
+  if kind_in = 'uso' and job is null then
+    raise exception 'Per un utilizzo serve il lavoro' using errcode = '23514';
+  end if;
+  if job is not null and not exists (select 1 from public.jobs j where j.id = job and j.user_id = me) then
+    raise exception 'Il lavoro non c''è più' using errcode = '23503';
+  end if;
+  if visit is not null and not exists (select 1 from public.interventions i
+      where i.id = visit and i.job_id = job and i.user_id = me) then
+    raise exception 'L''intervento non c''è più' using errcode = '23503';
+  end if;
+  if mat.quantity + (case when kind_in = 'uso' then -qty else qty end) < 0 then
+    raise exception 'Disponibilità insufficiente' using errcode = 'ID422';
+  end if;
+
+  insert into public.material_movements (id, user_id, material_id, job_id, intervention_id, kind, quantity, unit_cost,
+      date, supplier, notes)
+    values (coalesce(mid, gen_random_uuid()), me, mat.id, job, visit, kind_in, qty, cost,
+      coalesce((p_data ->> 'date')::date, current_date),
+      left(trim(coalesce(p_data ->> 'supplier', '')), 120), left(trim(coalesce(p_data ->> 'notes', '')), 200))
+    returning * into mov;
+  update public.materials set
+      quantity = quantity + (case when kind_in = 'uso' then -qty else qty end),
+      unit_cost = case when kind_in = 'acquisto' then cost else unit_cost end
+    where id = mat.id and user_id = me returning * into mat;
+  return jsonb_build_object('movement', to_jsonb(mov), 'material', to_jsonb(mat));
+end;
+$$;
+
+revoke all on function public.purchase_result(uuid, uuid[]) from public, anon;
+revoke all on function public.save_purchase(jsonb) from public, anon;
+revoke all on function public.delete_purchase(uuid) from public, anon;
+revoke all on function public.save_movement(jsonb) from public, anon;
+grant execute on function public.purchase_result(uuid, uuid[]) to authenticated;
+grant execute on function public.save_purchase(jsonb) to authenticated;
+grant execute on function public.delete_purchase(uuid) to authenticated;
+grant execute on function public.save_movement(jsonb) to authenticated;
+
+-- ------------------------------------------------------------
+-- ENTRATE E SPESE di un cliente
+-- ------------------------------------------------------------
+alter table public.entries add column if not exists client_id uuid;
+alter table public.entries drop constraint if exists entries_client_id_fkey;
+alter table public.entries add constraint entries_client_id_fkey
+  foreign key (client_id) references public.clients(id) on delete set null;
+create index if not exists entries_client_idx on public.entries(client_id);
+
+-- Le registrazioni di prima prendono il cliente del loro lavoro
+update public.entries e set client_id = j.client_id
+  from public.jobs j
+  where j.id = e.job_id and j.user_id = e.user_id and e.client_id is null;
+
+-- Cliente, lavoro e preventivo devono essere dello stesso utente (SIC-3), e il
+-- lavoro deve essere di quel cliente
+drop policy if exists "entries_owner_all" on public.entries;
+create policy "entries_owner_all" on public.entries
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and (client_id is null or exists (
+      select 1 from public.clients c where c.id = client_id and c.user_id = auth.uid()))
+    and (job_id is null or exists (
+      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()
+        and (entries.client_id is null or j.client_id = entries.client_id)))
+    and (quote_id is null or exists (
+      select 1 from public.quotes q where q.id = quote_id and q.user_id = auth.uid()))
+  );
+
+-- Allegati di una registrazione: foto o PDF, anche più di uno
+alter table public.media add column if not exists entry_id uuid;
+alter table public.media drop constraint if exists media_entry_id_fkey;
+alter table public.media add constraint media_entry_id_fkey
+  foreign key (entry_id) references public.entries(id) on delete set null;
+create index if not exists media_entry_idx on public.media(entry_id);
+
+drop policy if exists "media_owner_all" on public.media;
+create policy "media_owner_all" on public.media
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and (job_id is null or exists (
+      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()))
+    and (intervention_id is null or exists (
+      select 1 from public.interventions i where i.id = intervention_id and i.user_id = auth.uid()))
+    and (purchase_id is null or exists (
+      select 1 from public.purchases p where p.id = purchase_id and p.user_id = auth.uid()))
+    and (entry_id is null or exists (
+      select 1 from public.entries e where e.id = entry_id and e.user_id = auth.uid()))
+  );
+
+-- ------------------------------------------------------------
+-- PAGAMENTI dei preventivi (quotes.payments è la vecchia colonna, non più usata)
+-- ------------------------------------------------------------
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  quote_id uuid not null references public.quotes(id) on delete cascade,
+  -- Il lavoro del preventivo: lo scrive il database, non l'app
+  job_id uuid references public.jobs(id) on delete set null,
+  amount numeric(12,2) not null check (amount > 0),
+  date date not null default current_date,
+  method text not null default 'Bonifico'
+    check (method in ('Bonifico', 'Contanti', 'Carta', 'Assegno', 'Altro')),
+  notes text not null default '' check (char_length(notes) <= 120),
+  is_sample boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists payments_user_idx on public.payments(user_id);
+create index if not exists payments_quote_idx on public.payments(quote_id);
+create index if not exists payments_job_idx on public.payments(job_id);
+
+alter table public.payments enable row level security;
+drop policy if exists "payments_owner_all" on public.payments;
+create policy "payments_owner_all" on public.payments
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.quotes q where q.id = quote_id and q.user_id = auth.uid())
+    and (job_id is null or exists (
+      select 1 from public.jobs j where j.id = job_id and j.user_id = auth.uid()))
+  );
+revoke all on public.payments from anon;
+grant select, insert, update, delete on public.payments to authenticated, service_role;
+
+drop trigger if exists payments_set_updated_at on public.payments;
+create trigger payments_set_updated_at before update on public.payments
+  for each row execute function public.set_updated_at();
+
+-- Il lavoro del pagamento è sempre quello del suo preventivo, anche quando il
+-- preventivo diventa un lavoro dopo l'acconto
+create or replace function public.set_payment_job()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.job_id := (select q.job_id from public.quotes q where q.id = new.quote_id);
+  return new;
+end;
+$$;
+drop trigger if exists payments_set_job on public.payments;
+create trigger payments_set_job before insert or update of quote_id on public.payments
+  for each row execute function public.set_payment_job();
+
+create or replace function public.sync_payment_job()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  update public.payments set job_id = new.job_id
+    where quote_id = new.id and job_id is distinct from new.job_id;
+  return null;
+end;
+$$;
+drop trigger if exists quotes_sync_payment_job on public.quotes;
+create trigger quotes_sync_payment_job after update of job_id on public.quotes
+  for each row when (old.job_id is distinct from new.job_id)
+  execute function public.sync_payment_job();
+
+-- Registra un pagamento. Quanto manca lo conta il database con il preventivo
+-- (e il suo lavoro) bloccato: due dispositivi insieme non incassano di più.
+-- Il conto è lo stesso di quoteDue() nell'app.
+create or replace function public.save_payment(p_data jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  pid uuid := (p_data ->> 'id')::uuid;
+  amount_in numeric := round((p_data ->> 'amount')::numeric, 2);
+  q public.quotes;
+  p public.payments;
+  due numeric;
+begin
+  if me is null then
+    raise exception 'Utente non collegato' using errcode = '42501';
+  end if;
+  select * into q from public.quotes
+    where id = (p_data ->> 'quote_id')::uuid and user_id = me for update;
+  if q.id is null then
+    raise exception 'Il preventivo non c''è più' using errcode = '23503';
+  end if;
+  if q.job_id is not null then
+    perform 1 from public.jobs where id = q.job_id and user_id = me for update;
+  end if;
+  -- Già salvato da un tentativo di prima
+  select * into p from public.payments where id = pid and user_id = me;
+  if p.id is not null then
+    return to_jsonb(p);
+  end if;
+  if amount_in is null or amount_in <= 0 then
+    raise exception 'Importo non valido' using errcode = '23514';
+  end if;
+  due := greatest(0, q.total - coalesce((select sum(x.amount) from public.payments x where x.quote_id = q.id), 0));
+  if q.status = 'Accettato' and q.job_id is not null then
+    due := greatest(0, due - coalesce((select sum(x.amount) from public.payments x
+      join public.quotes o on o.id = x.quote_id
+      where o.job_id = q.job_id and o.id <> q.id), 0));
+  end if;
+  if amount_in > due then
+    raise exception 'Più di quanto manca' using errcode = 'ID422';
+  end if;
+  insert into public.payments (id, user_id, quote_id, amount, date, method, notes, is_sample)
+    values (coalesce(pid, gen_random_uuid()), me, q.id, amount_in,
+      coalesce((p_data ->> 'date')::date, current_date), coalesce(p_data ->> 'method', 'Bonifico'),
+      left(trim(coalesce(p_data ->> 'notes', '')), 120), q.is_sample)
+    returning * into p;
+  return to_jsonb(p);
+end;
+$$;
+revoke all on function public.save_payment(jsonb) from public, anon;
+grant execute on function public.save_payment(jsonb) to authenticated;
+
+-- La vecchia colonna quotes.payments è chiusa: una versione vecchia dell'app
+-- ancora aperta ci scriverebbe un pagamento che quella nuova non vede. Con
+-- l'errore l'artigiano sa che non è registrato.
+create or replace function public.quotes_payments_closed()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.payments = '[]'::jsonb then return new; end if;
+  elsif new.payments is not distinct from old.payments then
+    return new;
+  end if;
+  raise exception 'Questa versione di iDesk è vecchia: tocca Aggiorna, poi registra di nuovo il pagamento.' using errcode = 'ID426';
+end;
+$$;
+drop trigger if exists quotes_payments_closed on public.quotes;
+create trigger quotes_payments_closed before insert or update of payments on public.quotes
+  for each row execute function public.quotes_payments_closed();

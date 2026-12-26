@@ -19,6 +19,8 @@ function openModal(id) {
   if (!modal) return;
   lastFocused = document.activeElement;
   raiseModal(modal);
+  /* Com'era il modulo appena aperto: serve a sapere se ci si è scritto */
+  if (modal.hidden) modalOpenedWith.set(id, modalValues(modal));
   modal.hidden = false;
   document.body.classList.add('modal-open');
   setTimeout(() => {
@@ -33,9 +35,32 @@ function raiseModal(modal) {
   if (modal.nextElementSibling) modal.parentNode.appendChild(modal);
 }
 
+/* Chiude come la X. Se nel modulo c'è qualcosa di scritto e non salvato prima
+   chiede conferma (richiesta del 25 dicembre 2026). I salvataggi riusciti
+   chiamano invece closeModal. */
+let leavingModal = null;
+
+async function leaveModal(modal) {
+  if (!modal || leavingModal) return;
+  if (hasUnsaved(modal)) {
+    leavingModal = modal;
+    const ok = await askConfirm({ title: 'Uscire senza salvare?', message: 'Quello che hai scritto andrà perso.', confirmLabel: 'Esci senza salvare', cancelLabel: 'Resta qui', danger: true });
+    leavingModal = null;
+    if (!ok) return;
+  }
+  if (!modal.hidden) closeModal(modal);
+}
+
+function hasUnsaved(modal) {
+  if (modal.id === 'search-modal' || !modal.querySelector('form')) return false;
+  return modalOpenedWith.get(modal.id) !== modalValues(modal) || (attachments.has(modal.id) && attachments.get(modal.id).files.length > 0);
+}
+
 function closeModal(modal) {
   if (!modal) return;
   modal.hidden = true;
+  /* Intanto il salvataggio è riuscito: la domanda non serve più */
+  if (leavingModal === modal && $('#confirm-cancel').onclick) $('#confirm-cancel').onclick();
   if (modal.querySelector('.apt-suggestions')) stopAddressSearch();
   const anyOpen = $$('.modal-backdrop').some((m) => !m.hidden);
   if (!anyOpen) document.body.classList.remove('modal-open');
@@ -91,7 +116,7 @@ function readyForTool(tool) {
     return false;
   }
   const action = tool.getAttribute('data-action');
-  if (action && !['print-quote', 'new-payment', 'job-expense', 'job-payment', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
+  if (action && !['print-quote', 'new-payment', 'job-expense', 'job-payment', 'use-material', 'close-job', 'reopen-job'].includes(action)) closeModal(modal);
   return true;
 }
 
@@ -103,6 +128,7 @@ function askConfirm(options) {
     const ok = $('#confirm-ok');
     const cancel = $('#confirm-cancel');
     ok.textContent = opts.confirmLabel || 'Conferma';
+    cancel.textContent = opts.cancelLabel || 'Annulla';
     ok.classList.remove('primary', 'danger');
     ok.classList.add(opts.danger ? 'danger' : 'primary');
 
@@ -121,6 +147,18 @@ function askConfirm(options) {
 }
 
 /* ---------- Cliente ---------- */
+/* Gli stessi messaggi andando avanti e salvando */
+function clientHomeError() {
+  return !$('#client-id').value && $('#client-home').checked && !joinClientAddress(readAddress('client'))
+    ? 'Scrivi l’indirizzo, oppure togli la spunta dell’appartamento.' : '';
+}
+
+STEP_FORMS['client-form'] = {
+  about: (step) => (step > 1 ? $('#client-name').value.trim() : ''),
+  check: (step) => (step === 1 && !$('#client-name').value.trim() ? 'Scrivi almeno il nome del cliente.'
+    : (step === 2 ? clientHomeError() || (addressProblem('client') || [])[1] || '' : ''))
+};
+
 /* Telefoni multipli: ogni riga ha prefisso separato (+39 predefinito)
    e numero; il salvataggio li unisce in forma internazionale. */
 function clientPhoneRowHtml(entry) {
@@ -162,6 +200,8 @@ function openClientModal(client) {
   $('#client-home-field').hidden = !!client;
   $('#client-home-inside').hidden = true;
   $('#client-modal-title').textContent = client ? 'Modifica cliente' : 'Nuovo cliente';
+  form.querySelector('.form-error').hidden = true;
+  showStep(form, 1, !!client);
   openModal('client-modal');
 }
 
@@ -184,17 +224,18 @@ async function handleClientSubmit(event) {
 
   if (!client.name) {
     toast('Scrivi almeno il nome del cliente.', 'error');
+    showField('#client-name');
     return;
   }
   if (email && !/^\S+@\S+\.\S+$/.test(email)) {
     toast('L’email non sembra giusta: controlla che ci sia la “@”.', 'error');
-    $('#client-email').focus();
+    showField('#client-email');
     return;
   }
 
-  if (!client.id && $('#client-home').checked && !client.address) {
-    toast('Scrivi l’indirizzo, oppure togli la spunta dell’appartamento.', 'error');
-    $('#client-address').focus();
+  if (clientHomeError()) {
+    toast(clientHomeError(), 'error');
+    showField('#client-address');
     return;
   }
 
@@ -332,6 +373,23 @@ function recalcQuoteTotals() {
   $('#quote-total').textContent = fmtMoney(round2(subtotal + vatTotal));
 }
 
+function filledQuoteLines() {
+  return readQuoteLines().filter((line) => line.description || line.qty > 0 || line.price > 0);
+}
+
+STEP_FORMS['quote-form'] = {
+  about: (step) => [step > 1 && $('#quote-client').value ? clientName($('#quote-client').value) : '', step > 2 ? apartmentName($('#quote-apartment').value) : ''].filter(Boolean).join(' · '),
+  skip: (step) => step === 2 && !clientApartments($('#quote-client').value).length,
+  check: (step) => (step === 1 && !$('#quote-client').value ? 'Scegli il cliente del preventivo.'
+    : (step === 3 && !filledQuoteLines().length ? 'Aggiungi almeno una riga con descrizione e prezzo.' : ''))
+};
+
+/* Si salta quello che si sa già: il cliente, o anche il lavoro */
+function startNewQuote() {
+  const client = $('#quote-client').value;
+  startSteps($('#quote-form'), !client ? 1 : ($('#quote-job-id').value || !clientApartments(client).length ? 3 : 2), false);
+}
+
 /* Riempie la finestra. La usa anche refreshOpenCards: la scheda da leggere
    e il modulo che sta sotto devono partire sempre dagli stessi dati. */
 /* Cambia a ogni apertura: un salvataggio lento non tocca il modulo aperto dopo */
@@ -373,6 +431,8 @@ function fillQuoteModal(quote) {
     { action: 'duplicate-quote', icon: 'copy', label: quote && quote.job_id ? 'Variante' : 'Duplica' }
   ]);
   openAsCard('quote-modal', quote && quote.id ? quote : null);
+  form.querySelector('.form-error').hidden = true;
+  showStep(form, quote ? 3 : 1, !!quote);
 }
 
 function openQuoteModal(quote) {
@@ -386,15 +446,15 @@ async function handleQuoteSubmit(event) {
   const clientId = $('#quote-client').value;
   if (!clientId) {
     toast('Scegli il cliente del preventivo.', 'error');
+    showField('#quote-client');
     return;
   }
 
-  const lines = readQuoteLines().filter((line) =>
-    line.description || line.qty > 0 || line.price > 0
-  );
+  const lines = filledQuoteLines();
 
   if (!lines.length) {
     toast('Aggiungi almeno una riga con descrizione e prezzo.', 'error');
+    showField('#add-line');
     return;
   }
 
@@ -414,7 +474,6 @@ async function handleQuoteSubmit(event) {
     subtotal: totals.subtotal,
     vat_total: totals.vatTotal,
     total: totals.total,
-    payments: existingQuote ? normalizePayments(existingQuote.payments) : [],
     notes: $('#quote-notes').value.trim()
   };
 
@@ -422,7 +481,7 @@ async function handleQuoteSubmit(event) {
   const automatic = !quote.number || quote.number === field.dataset.shown;
   if (!automatic && state.quotes.some((q) => q.id !== quote.id && !q.is_sample && q.number === quote.number)) {
     toast('C’è già un preventivo n. ' + quote.number + ': scrivi un altro numero.', 'error');
-    field.focus();
+    showField('#quote-number');
     return;
   }
 
@@ -456,7 +515,7 @@ function renderPaymentList(quote) {
   const summary = $('#payment-summary');
   if (!box || !quote) return;
 
-  const payments = normalizePayments(quote.payments);
+  const payments = quotePayments(quote.id);
   if (summary) {
     summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + (quotePaidElsewhere(quote) ? ' · ' + fmtMoney(quotePaidElsewhere(quote)) + ' su altri preventivi del lavoro' : '') +
       ' · Mancano ' + fmtMoney(quoteDue(quote)) + '.';
@@ -465,18 +524,23 @@ function renderPaymentList(quote) {
     box.innerHTML = '<p class="muted small">Nessun pagamento registrato.</p>';
     return;
   }
-  box.innerHTML = payments.map((p, i) =>
+  box.innerHTML = payments.map((p) =>
     '<div class="payment-row">' +
       '<span><strong>' + esc(fmtMoney(p.amount)) + '</strong> · ' + esc(p.method) +
         '<br><span class="muted small">' + esc(fmtDate(p.date)) + (p.notes ? ' · ' + esc(p.notes) : '') + '</span></span>' +
-      '<button type="button" class="icon-btn danger" data-action="delete-payment" data-id="' + esc(quote.id) + '|' + i + '" aria-label="Elimina pagamento">' + ICONS.trash + '</button>' +
+      '<button type="button" class="icon-btn danger" data-action="delete-payment" data-id="' + esc(p.id) + '" aria-label="Elimina pagamento">' + ICONS.trash + '</button>' +
     '</div>'
   ).join('');
 }
 
-function openPaymentModal(quote) {
+/* Riprovando dopo un errore di rete il pagamento resta lo stesso */
+let paymentId = '';
+
+/* draft = quello già scritto nel modulo delle entrate */
+function openPaymentModal(quote, draft) {
   if (!quote) return;
   paymentQuoteId = quote.id;
+  paymentId = uid();
 
   const title = $('#payment-title');
   if (title) title.textContent = 'Pagamenti — preventivo n. ' + (quote.number || '—');
@@ -492,6 +556,11 @@ function openPaymentModal(quote) {
   if (submit) submit.disabled = false;
 
   openModal('payment-modal');
+  if (!draft) return;
+  $('#payment-amount').value = draft.amount;
+  $('#payment-date').value = draft.date || todayISO();
+  $('#payment-method').value = draft.method;
+  $('#payment-notes').value = draft.notes;
 }
 
 async function handlePaymentSubmit(event) {
@@ -516,7 +585,16 @@ async function handlePaymentSubmit(event) {
     return;
   }
 
+  /* Il database taglierebbe il resto senza dirlo */
+  if ($('#payment-notes').value.trim().length > 120) {
+    errorEl.textContent = 'La nota è troppo lunga: al massimo 120 caratteri.';
+    errorEl.hidden = false;
+    return;
+  }
+
   const payment = {
+    id: paymentId,
+    quote_id: quote.id,
     date: $('#payment-date').value || todayISO(),
     amount,
     method: PAYMENT_METHODS.includes($('#payment-method').value) ? $('#payment-method').value : 'Bonifico',
@@ -526,17 +604,24 @@ async function handlePaymentSubmit(event) {
   const btn = event.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await Store.saveQuote({ ...quote, payments: [...normalizePayments(quote.payments), payment] });
+    await Store.savePayment(payment);
     renderCurrentView();
     toast('Pagamento registrato.', 'success');
-
-    const updated = state.quotes.find((q) => q.id === quote.id);
-    if (updated) renderPaymentList(updated);
+    /* Con la rete lenta può essersi aperto un altro preventivo */
+    if (paymentId !== payment.id) return;
+    paymentId = uid();
+    renderPaymentList(quote);
     $('#payment-amount').value = '';
     $('#payment-notes').value = '';
+    /* È salvato: chiudendo non c'è più niente da perdere */
+    modalOpenedWith.set('payment-modal', modalValues($('#payment-modal')));
   } catch (err) {
     console.error(err);
-    errorEl.textContent = friendlyError(err);
+    if (paymentId !== payment.id) { toast(saveErrorText(err), 'error'); return; }
+    /* Era già arrivato con altri dati: il prossimo è un pagamento nuovo */
+    if (state.payments.some((p) => p.id === payment.id)) paymentId = uid();
+    renderPaymentList(quote);
+    errorEl.textContent = saveErrorText(err);
     errorEl.hidden = false;
   } finally {
     if (btn) btn.disabled = false;
@@ -548,6 +633,28 @@ async function handlePaymentSubmit(event) {
 function setLinkLocked(selectId, locked) {
   $('#' + selectId).disabled = locked;
   $('#' + selectId + '-fixed').hidden = !locked;
+}
+
+STEP_FORMS['job-form'] = {
+  about: (step) => [step > 1 && $('#job-client').value ? clientName($('#job-client').value) : '', step > 2 ? apartmentName($('#job-apartment').value) : ''].filter(Boolean).join(' · '),
+  /* Un appartamento solo è già scelto; modificando lo si può comunque guardare */
+  skip: (step) => step === 2 && (!$('#job-client').value || (!$('#job-id').value && clientApartments($('#job-client').value).length === 1)),
+  check: (step) => {
+    const client = $('#job-client').value;
+    if (step === 1 && !client && !$('#job-id').value) return 'Scegli il cliente del lavoro.';
+    return step === 2 ? jobApartmentError(client, $('#job-apartment').value) : '';
+  }
+};
+
+/* Un vecchio lavoro senza cliente non può avere un appartamento */
+function jobApartmentError(clientId, apartmentId) {
+  if (!clientId || apartmentId) return '';
+  return clientApartments(clientId).length ? 'Scegli l’appartamento del lavoro.' : 'Aggiungi l’appartamento del cliente, poi salva il lavoro.';
+}
+
+function startNewJob() {
+  const client = $('#job-client').value;
+  startSteps($('#job-form'), !client ? 1 : ($('#job-apartment').value ? 3 : 2), false);
 }
 
 let jobOpening = 0; // cambia a ogni apertura del modulo del lavoro
@@ -567,6 +674,8 @@ function fillJobModal(job) {
   showJobClient(job);
   fillJobApartment(job ? job.client_id : '', job ? job.apartment_id : '');
   renderJobInterventions(job ? job.id : '');
+  /* Gli interventi si aggiungono dalla scheda, quando il lavoro c'è */
+  $('#job-interventions-field').hidden = !job;
 
   $('#job-modal-title').textContent = job ? 'Lavoro' : 'Nuovo lavoro';
   const linkedQuote = job ? jobQuote(job.id) : null;
@@ -575,11 +684,14 @@ function fillJobModal(job) {
     address ? { href: mapHref(address), icon: 'route', label: 'Portami lì' } : null,
     { action: 'job-expense', icon: 'package', label: 'Spesa' },
     { action: 'job-payment', icon: 'euro', label: 'Pagamento' },
+    { action: 'use-material', id: job ? job.id : '', icon: 'wrench', label: 'Materiale' },
     { action: 'job-photo', icon: 'camera', label: 'Foto' },
     linkedQuote ? { action: 'edit-quote', id: linkedQuote.id, icon: 'file', label: 'Preventivo' } : null,
     { action: 'duplicate-job', icon: 'copy', label: 'Duplica' }
   ]);
   openAsCard('job-modal', job && job.id ? job : null);
+  form.querySelector('.form-error').hidden = true;
+  showStep(form, job ? 3 : 1, !!job);
 }
 
 /* Lavoro nuovo già scritto a cui manca solo l'appartamento (o il cliente) */
@@ -592,6 +704,7 @@ function openPrefilledJob(from) {
   $('#job-client').value = from.client_id;
   if (from.quote_id) showJobClient(from);
   fillJobApartment(from.client_id, '');
+  startNewJob();
 }
 
 /* Con un lavoro (o un preventivo) il cliente è già deciso: solo il nome */
@@ -641,15 +754,17 @@ async function handleJobSubmit(event) {
 
   if (!job.title) {
     toast('Scrivi il titolo del lavoro.', 'error');
+    showField('#job-title');
     return;
   }
   if (!existingJob && !job.client_id) {
     toast('Scegli il cliente del lavoro.', 'error');
+    showField('#job-client');
     return;
   }
-  /* Un vecchio lavoro senza cliente non può avere un appartamento */
-  if (job.client_id && !job.apartment_id) {
-    toast(clientApartments(job.client_id).length ? 'Scegli l’appartamento del lavoro.' : 'Aggiungi l’appartamento del cliente, poi salva il lavoro.', 'error');
+  if (jobApartmentError(job.client_id, job.apartment_id)) {
+    toast(jobApartmentError(job.client_id, job.apartment_id), 'error');
+    showField('#job-apartment');
     return;
   }
   const fromQuote = existingJob ? '' : $('#job-quote-id').value;
@@ -676,6 +791,11 @@ async function handleJobSubmit(event) {
 
 /* ---------- Listino prezzi ---------- */
 let priceItemEditingId = null;
+
+STEP_FORMS['price-item-form'] = {
+  about: (step) => (step > 1 ? $('#price-item-description').value.trim() : ''),
+  check: () => ($('#price-item-description').value.trim() ? '' : 'Scrivi la descrizione della voce.')
+};
 
 function fillPriceItemSelect() {
   const sel = $('#quote-price-item');
@@ -710,6 +830,7 @@ function openPriceItemModal(item) {
   if (submit) submit.disabled = false;
 
   setModalTools('price-item-modal', item ? item.id : '', []);
+  showStep($('#price-item-form'), 1, !!item);
   openModal('price-item-modal');
 }
 
@@ -723,6 +844,14 @@ async function handlePriceItemSubmit(event) {
   if (!description) {
     errorEl.textContent = 'Scrivi la descrizione della voce.';
     errorEl.hidden = false;
+    showField('#price-item-description');
+    return;
+  }
+  /* Un prezzo scritto male verrebbe letto come zero */
+  if (!$('#price-item-price').checkValidity()) {
+    errorEl.textContent = 'Controlla il prezzo: solo numeri, con al massimo due decimali.';
+    errorEl.hidden = false;
+    showField('#price-item-price');
     return;
   }
 
@@ -751,7 +880,6 @@ async function handlePriceItemSubmit(event) {
 }
 
 /* ---------- Soldi: entrate e spese manuali ---------- */
-let entryEditingId = null;
 
 function storeErrorText(err) {
   const msg = String(err && err.message ? err.message : '');
@@ -759,80 +887,13 @@ function storeErrorText(err) {
   return friendlyError(err);
 }
 
-function openEntryModal(entry, presetKind, job) {
-  rememberOpened(entry);
-  entryEditingId = entry ? entry.id : null;
-  const normalized = entry ? normalizeEntry(entry) : null;
-
-  const title = $('#entry-modal-title');
-  if (title) title.textContent = entry ? 'Modifica registrazione' : (job ? (presetKind === 'spesa' ? 'Spesa del lavoro' : 'Pagamento del lavoro') : 'Nuova registrazione');
-  $('#entry-id').value = entry ? entry.id : '';
-  $('#entry-kind').value = normalized ? normalized.kind : (presetKind === 'spesa' ? 'spesa' : 'entrata');
-  $('#entry-amount').value = normalized ? String(normalized.amount) : '';
-  $('#entry-date').value = normalized ? normalized.date : todayISO();
-  const payment = !!job && presetKind === 'entrata';
-  $('#entry-category').value = normalized ? normalized.category : (payment ? 'Pagamenti' : '');
-  $('#entry-description').value = normalized ? normalized.description : '';
-  $('#entry-contact').value = normalized ? normalized.contact_name : (payment && clientById(job.client_id) ? clientName(job.client_id) : '');
-  $('#entry-method').value = normalized ? normalized.method : 'Bonifico';
-  $('#entry-notes').value = normalized ? normalized.notes : '';
-  fillJobSelect($('#entry-job'), normalized ? normalized.job_id : (job ? job.id : ''), 'Nessun lavoro collegato');
-
-  const err = $('#entry-error');
-  if (err) err.hidden = true;
-  const submit = $('#entry-submit');
-  if (submit) submit.disabled = false;
-
-  setModalTools('entry-modal', entry ? entry.id : '', []);
-  openModal('entry-modal');
-}
-
-async function handleEntrySubmit(event) {
-  event.preventDefault();
-
-  const errorEl = $('#entry-error');
-  errorEl.hidden = true;
-
-  const amount = round2(numVal($('#entry-amount').value));
-  if (!(amount > 0)) {
-    errorEl.textContent = 'Scrivi un importo maggiore di zero.';
-    errorEl.hidden = false;
-    return;
-  }
-
-  const existing = entryEditingId ? state.entries.find((e) => e.id === entryEditingId) : null;
-  const entry = {
-    id: entryEditingId,
-    kind: $('#entry-kind').value,
-    amount,
-    date: $('#entry-date').value || todayISO(),
-    category: $('#entry-category').value.trim() || 'Varie',
-    description: $('#entry-description').value.trim(),
-    contact_name: $('#entry-contact').value.trim(),
-    method: $('#entry-method').value,
-    job_id: $('#entry-job').value || null,
-    quote_id: existing ? (existing.quote_id || null) : null,
-    notes: $('#entry-notes').value.trim()
-  };
-
-  const btn = event.target.querySelector('button[type="submit"]');
-  if (btn) btn.disabled = true;
-  try {
-    await Store.saveEntry({ ...entry, fromWindow: true });
-    closeModal($('#entry-modal'));
-    renderCurrentView();
-    toast(entry.id ? 'Registrazione aggiornata.' : 'Registrazione salvata.', 'success');
-  } catch (err) {
-    console.error(err);
-    errorEl.textContent = storeErrorText(err);
-    errorEl.hidden = false;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
 /* ---------- Magazzino: materiali e movimenti ---------- */
 let materialEditingId = null;
+
+STEP_FORMS['material-form'] = {
+  about: (step) => (step > 1 ? $('#material-name').value.trim() : ''),
+  check: () => ($('#material-name').value.trim() ? '' : 'Scrivi il nome del materiale.')
+};
 
 function openMaterialModal(material) {
   rememberOpened(material);
@@ -858,6 +919,7 @@ function openMaterialModal(material) {
     { action: 'new-movement', id: 'acquisto|' + material.id, icon: 'plus', label: 'Compra' },
     { action: 'new-movement', id: 'uso|' + material.id, icon: 'package', label: 'Usa' }
   ] : []);
+  showStep($('#material-form'), 1, !!material);
   openModal('material-modal');
 }
 
@@ -871,6 +933,7 @@ async function handleMaterialSubmit(event) {
   if (!name) {
     errorEl.textContent = 'Scrivi il nome del materiale.';
     errorEl.hidden = false;
+    showField('#material-name');
     return;
   }
 
@@ -920,12 +983,47 @@ function refreshMovementDefaults() {
   if (supplierInput && !supplierInput.value) supplierInput.value = material.supplier || '';
 }
 
-function openMovementModal(kind, materialId) {
+/* I lavori del cliente scelto; senza cliente ci sono tutti */
+function fillJobsOf(prefix, selectedId, placeholder) {
+  const client = $('#' + prefix + '-client').value;
+  const select = $('#' + prefix + '-job');
+  fillJobSelect(select, selectedId, placeholder);
+  if (!client) return;
+  const own = new Set(state.jobs.filter((j) => j.client_id === client).map((j) => j.id));
+  [...select.options].slice(1).forEach((o) => { if (!own.has(o.value)) o.remove(); });
+}
+
+function movementJobError() {
+  return $('#movement-kind').value === 'uso' && !$('#movement-job').value ? 'Per registrare un utilizzo scegli il lavoro a cui hai usato il materiale.' : '';
+}
+
+STEP_FORMS['movement-form'] = {
+  about: (step) => {
+    const material = step > 1 && materialById($('#movement-material').value);
+    const job = step > 3 && jobById($('#movement-job').value);
+    return [material ? material.name : '', job ? job.title || 'Lavoro' : ''].filter(Boolean).join(' · ');
+  },
+  /* Il lavoro è obbligatorio solo per un utilizzo */
+  skip: (step) => (movementLink && (step === 2 || step === 3)) || $('#movement-kind').value !== 'uso' && ((step === 2 && !state.jobs.length) || (step === 3 && (!$('#movement-client').value || $('#movement-job').options.length < 2))),
+  check: (step) => (step === 1 && !materialById($('#movement-material').value) ? 'Scegli il materiale.' : (step === 3 ? movementJobError() : ''))
+};
+
+/* Riprovando dopo un errore di rete il movimento resta lo stesso */
+let movementId = '';
+/* Aperto da un lavoro o da un intervento: { job, visit }, già decisi */
+let movementLink = null;
+
+function openMovementModal(kind, materialId, link) {
+  movementId = uid();
+  movementLink = link || null;
   const title = $('#movement-modal-title');
-  if (title) title.textContent = 'Movimento di magazzino';
+  if (title) title.textContent = link ? 'Materiale usato' : 'Movimento di magazzino';
+  $('#movement-kind-field').hidden = !!link;
+  $('#movement-form .step h3').textContent = link ? 'Che cosa hai usato?' : 'Che cosa è successo?';
   $('#movement-kind').value = (kind === 'uso' || kind === 'rettifica') ? kind : 'acquisto';
   fillMaterialSelect($('#movement-material'), materialId || '');
-  fillJobSelect($('#movement-job'), '', 'Nessun lavoro collegato');
+  fillClientSelect($('#movement-client'), link ? link.job.client_id : '', 'Nessuno in particolare');
+  fillJobsOf('movement', link ? link.job.id : '', 'Nessun lavoro collegato');
   $('#movement-quantity').value = '';
   $('#movement-cost').value = '';
   $('#movement-date').value = todayISO();
@@ -938,6 +1036,7 @@ function openMovementModal(kind, materialId) {
   if (submit) submit.disabled = false;
 
   refreshMovementDefaults();
+  showStep($('#movement-form'), kind && materialId ? 2 : 1, false);
   openModal('movement-modal');
 }
 
@@ -952,22 +1051,33 @@ async function handleMovementSubmit(event) {
   if (!material) {
     errorEl.textContent = 'Scegli il materiale.';
     errorEl.hidden = false;
+    showField('#movement-material');
     return;
   }
 
   const kind = $('#movement-kind').value;
   const jobId = $('#movement-job').value || null;
-  if (kind === 'uso' && !jobId) {
-    errorEl.textContent = 'Per registrare un utilizzo scegli il lavoro a cui hai usato il materiale.';
+  if (movementJobError()) {
+    errorEl.textContent = movementJobError();
     errorEl.hidden = false;
+    showField('#movement-job');
     return;
   }
 
   const quantity = numVal($('#movement-quantity').value);
   const rawCost = $('#movement-cost').value.trim();
+  /* Come negli acquisti: 0,035 diventerebbe 0,04 senza dirlo */
+  if ([quantity, numVal(rawCost)].some((n) => round2(n) !== n)) {
+    errorEl.textContent = 'Quantità e costo possono avere al massimo due decimali. Per prezzi più piccoli conta le confezioni invece dei pezzi.';
+    errorEl.hidden = false;
+    showField('#movement-quantity');
+    return;
+  }
   const movement = {
+    id: movementId,
     material_id: materialId,
     job_id: jobId,
+    intervention_id: movementLink && movementLink.visit ? movementLink.visit.id : null,
     kind,
     quantity,
     unit_cost: rawCost === '' ? Number(material.unit_cost || 0) : numVal(rawCost),
@@ -982,6 +1092,7 @@ async function handleMovementSubmit(event) {
     await Store.saveMovement(movement);
     closeModal($('#movement-modal'));
     renderCurrentView();
+    renderInterventionMaterials();
     toast(kind === 'acquisto' ? 'Acquisto registrato: giacenza aggiornata.' : (kind === 'uso' ? 'Utilizzo registrato.' : 'Rettifica registrata.'), 'success');
   } catch (err) {
     console.error(err);
@@ -994,6 +1105,32 @@ async function handleMovementSubmit(event) {
 
 /* ---------- Interventi programmati di un lavoro ---------- */
 let interventionEditingId = null;
+
+STEP_FORMS['intervention-form'] = {
+  about: (step) => {
+    const job = step > 2 && jobById($('#intervention-job').value);
+    const client = job ? job.client_id : (step > 1 ? $('#intervention-client').value : '');
+    return [client ? clientName(client) : '', job ? job.title || 'Lavoro' : ''].filter(Boolean).join(' · ');
+  },
+  check: (step) => {
+    if (step === 2 && !$('#intervention-job').value) {
+      return $('#intervention-job').options.length > 1 ? 'Scegli il lavoro a cui collegare l’intervento.' : 'Questo cliente non ha ancora un lavoro: crea prima il lavoro.';
+    }
+    return step === 3 ? interventionWhenError() : '';
+  }
+};
+
+/* Un'ora scritta a metà risulta vuota: va detto, altrimenti si perde */
+function interventionWhenError() {
+  const time = $('#intervention-time');
+  const end = $('#intervention-end');
+  if (!$('#intervention-date').value) return 'Scrivi la data dell’intervento.';
+  if ($('#intervention-all-day').checked) return '';
+  if (time.validity.badInput || end.validity.badInput) return 'Completa l’ora, oppure cancellala.';
+  if (!end.value) return '';
+  if (!time.value) return 'Scrivi anche l’ora di inizio.';
+  return end.value <= time.value ? 'L’ora di fine deve essere dopo l’inizio.' : '';
+}
 
 function renderJobInterventions(jobId) {
   const box = $('#job-interventions-list');
@@ -1032,7 +1169,10 @@ function openInterventionModal(intervention, preset) {
   const title = $('#intervention-modal-title');
   if (title) title.textContent = intervention ? 'Modifica intervento' : 'Nuovo intervento';
   $('#intervention-id').value = intervention ? intervention.id : '';
-  fillJobSelect($('#intervention-job'), presetJobId || '', 'Scegli il lavoro…');
+  const presetJob = jobById(presetJobId);
+  fillClientSelect($('#intervention-client'), presetJob ? presetJob.client_id : '', 'Tutti i clienti');
+  $('#intervention-client').disabled = !!intervention;
+  fillJobsOf('intervention', presetJobId || '', 'Scegli il lavoro…');
   setLinkLocked('intervention-job', !!intervention);
   $('#intervention-title').value = normalized ? normalized.title : '';
   $('#intervention-date').value = normalized ? normalized.date : presetDate;
@@ -1050,13 +1190,27 @@ function openInterventionModal(intervention, preset) {
   if (submit) submit.disabled = false;
 
   renderInterventionOutcome(intervention);
+  renderInterventionMaterials();
   setModalTools('intervention-modal', intervention ? intervention.id : '', [
     intervention && jobById(intervention.job_id) ? { action: 'edit-job', id: intervention.job_id, icon: 'briefcase', label: 'Lavoro' } : null,
     { action: 'move-intervention', icon: 'calendar', label: intervention && intervention.status === 'Annullato' ? 'Programma' : 'Sposta' },
     { action: 'repeat-intervention', icon: 'copy', label: 'Ripeti' },
+    intervention && jobById(intervention.job_id) ? { action: 'use-material', icon: 'wrench', label: 'Materiale' } : null,
     intervention && intervention.status !== 'Annullato' ? { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' } : null
   ]);
+  showStep($('#intervention-form'), presetJob ? 3 : 1, !!intervention);
   openModal('intervention-modal');
+}
+
+/* Il materiale preso dal magazzino per questo intervento */
+function renderInterventionMaterials() {
+  const used = !interventionEditingId ? [] : state.materialMovements.filter((m) => m.kind === 'uso' && m.intervention_id === interventionEditingId);
+  const box = $('#intervention-materials');
+  box.hidden = !used.length;
+  box.textContent = 'Materiale usato: ' + used.map((m) => {
+    const material = materialById(m.material_id);
+    return material ? material.name + ' (' + formatQty(m.quantity) + ' ' + (material.unit || 'pz') + ')' : 'materiale eliminato';
+  }).join(', ');
 }
 
 /* Com'è andata: completato o saltato. Quello annullato si programma di nuovo. */
@@ -1118,26 +1272,25 @@ async function handleInterventionSubmit(event) {
   const errorEl = $('#intervention-error');
   errorEl.hidden = true;
 
-  const jobId = $('#intervention-job').value;
+  /* Collegamento fisso: modificando vale il lavoro che ha già */
+  const known = interventionEditingId && state.interventions.find((i) => i.id === interventionEditingId);
+  const jobId = known ? known.job_id : $('#intervention-job').value;
   if (!jobId) {
     errorEl.textContent = 'Scegli il lavoro a cui collegare l’intervento.';
     errorEl.hidden = false;
+    showField('#intervention-job');
     return;
   }
-  if (!$('#intervention-date').value) {
-    errorEl.textContent = 'Scrivi la data dell’intervento.';
+  if (interventionWhenError()) {
+    errorEl.textContent = interventionWhenError();
     errorEl.hidden = false;
+    showField($('#intervention-date').value ? '#intervention-time' : '#intervention-date');
     return;
   }
 
   const allDay = $('#intervention-all-day').checked;
   const start = allDay ? '' : $('#intervention-time').value;
   const end = allDay ? '' : $('#intervention-end').value;
-  if (end && end <= start || end && !start) {
-    errorEl.textContent = start ? 'L’ora di fine deve essere dopo l’inizio.' : 'Scrivi anche l’ora di inizio.';
-    errorEl.hidden = false;
-    return;
-  }
 
   const job = jobById(jobId);
   const intervention = {
@@ -1301,6 +1454,11 @@ function refreshInterventions() {
 
 /* ---------- Appartamenti del cliente ---------- */
 
+STEP_FORMS['apartment-form'] = {
+  about: (step) => [clientById($('#apartment-client-id').value) ? clientName($('#apartment-client-id').value) : '', step > 1 ? joinRoad(readAddress('apt')) : ''].filter(Boolean).join(' · '),
+  check: (step) => (step !== 1 ? '' : (!readAddress('apt').address ? 'Scrivi la via e toccala nell’elenco.' : (addressProblem('apt') || [])[1] || ''))
+};
+
 function openApartmentModal(apartment, presetClientId) {
   fillApartmentModal(apartment, presetClientId);
   openModal('apartment-modal');
@@ -1332,6 +1490,8 @@ function fillApartmentModal(apartment, presetClientId) {
     { action: 'new-job-for-apartment', icon: 'briefcase', label: 'Nuovo lavoro' }
   ]);
   openAsCard('apartment-modal', apartment && apartment.id ? apartment : null);
+  form.querySelector('.form-error').hidden = true;
+  showStep(form, 1, !!apartment);
 }
 
 async function handleApartmentSubmit(event) {
@@ -1360,7 +1520,7 @@ async function handleApartmentSubmit(event) {
   }
   if (!apartment.address) {
     toast('Scrivi la via e toccala nell’elenco.', 'error');
-    $('#apt-address').focus();
+    showField('#apt-address');
     return;
   }
   if (!(await checkAddress('apt'))) return;
