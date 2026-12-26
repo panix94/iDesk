@@ -78,6 +78,10 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
    `sh tests/pubblica.sh` da quel ramo. Regola nuova dell'utente per tutte le card: se c'è posto, i dati brevi stanno a destra del titolo.
    Le foto si caricano (confermato dall'utente). **Mai** rimettere file o testi grandi in `user_metadata`. Non urgente: un limite di tempo in
    `saveBusinessProfile` se la scrittura del logo non risponde, e fermarsi se nell'attesa è cambiato l'account.
+   **Chiesti dall'utente il 26 dicembre 2026, non iniziati, da fare per primi:**
+   - Card «Da sollecitare» in Oggi: «il pulsante whatsapp sotto la cifra è brutto» (`renderQuoteReminders` in `js/home.js`, `.reminder-row` in `css/style.css`).
+   - «Le note devono avere titolo obbligatorio e testo aggiuntivo facoltativo»: oggi `notes` ha solo `body`. Prima la migrazione, che sistema
+     anche le note già scritte, poi l'app con backup ed Excel.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
