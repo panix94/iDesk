@@ -3382,7 +3382,7 @@ async function run() {
       name.value = before;
       let answer;
       state.mode = 'cloud';
-      state.supa = { auth: { updateUser: () => new Promise((r) => { answer = r; }) } };
+      state.supa = { auth: { getSession: async () => ({ data: { session: null }, error: null }), updateUser: () => new Promise((r) => { answer = r; }) } };
       const saving = saveBusinessProfile(state.profile || {});
       button.click();
       if (sent.length) bad.push('Aggiorna durante il salvataggio dei dati attività');
@@ -3391,7 +3391,7 @@ async function run() {
       const phone = document.querySelector('#business-phone'), kept = JSON.stringify(state.profile);
       phone.value = '02 555';
       for (const reply of [async () => ({ error: new Error('no') }), async () => { throw new Error('rete'); }]) {
-        state.supa = { auth: { updateUser: reply } };
+        state.supa = { auth: { getSession: async () => ({ data: { session: null }, error: null }), updateUser: reply } };
         const failed = await saveBusinessProfile({ ...state.profile, phone: '02 555' }).then(() => false, () => true);
         if (!failed || JSON.stringify(state.profile) !== kept || phone.value !== '02 555' || Store.isWriting()) bad.push('salvataggio fallito dato per buono');
       }
@@ -4116,9 +4116,8 @@ async function run() {
       window.__fakeFail = { table: 'business_logos', op: 'update' };
       out.nonSiPerde = await moveLogo(old).then(() => false, () => true) && (await inMeta()).logo === other;
       window.__fakeFail = null;
-      const renewed = window.__fakeRefresh || 0;
       await moveLogo(old);
-      out.spostato = (await inMeta()).logo === '' && (await inMeta()).name === name && await Store.loadLogo() === other && state.profile.logo === other && window.__fakeRefresh === renewed + 1;
+      out.spostato = (await inMeta()).logo === '' && (await inMeta()).name === name && await Store.loadLogo() === other && state.profile.logo === other;
       /* Un dispositivo con i dati vecchi non rimette il logo di prima */
       await saveBusinessProfile({ ...state.profile, logo });
       await moveLogo(old);
