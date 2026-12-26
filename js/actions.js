@@ -181,10 +181,10 @@ async function handleAction(action, id) {
     const files = measurePhotosOf([apartment]);
     try {
       await Store.deleteApartment(id);
-      await deletePhotosOf(files);
+      const left = await deletePhotosOf(files);
       closeDeletedCard('apartment-modal', id);
       renderCurrentView();
-      toast('Appartamento eliminato.', 'success');
+      toast(left ? 'Appartamento eliminato, ma una foto delle misure è rimasta nell’archivio.' : 'Appartamento eliminato.', left ? 'error' : 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
@@ -225,12 +225,12 @@ async function handleAction(action, id) {
         if (last && last.view === 'clients') state.navHistory.pop();
       }
       await Store.deleteClient(id);
-      await deletePhotosOf(files);
+      const left = await deletePhotosOf(files);
       if (state.selectedClientId === id) state.selectedClientId = null;
       if (state.openClientId === id) state.openClientId = null;
       renderCurrentView();
       if (fromDetail) showView('clients', true);
-      toast('Cliente eliminato.', 'success');
+      toast(left ? 'Cliente eliminato, ma una foto delle misure è rimasta nell’archivio.' : 'Cliente eliminato.', left ? 'error' : 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');

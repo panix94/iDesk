@@ -8169,6 +8169,12 @@ async function run() {
       set(2, 'd', '60');
       next();
       out.foto = formStep(form) === 3;
+      const typed = readMeasureLines();
+      q('#measure-lines').insertAdjacentHTML('beforeend', measureRowHtml({ w: 1 }).repeat(99));
+      form.requestSubmit();
+      out.troppe = formStep(form) === 2 && text('#measure-error').includes('Al massimo 100') && state.measures.length === 0;
+      q('#measure-lines').innerHTML = typed.map(measureRowHtml).join('');
+      next();
       q('#measure-notes').value = 'fuori squadra';
       const c = document.createElement('canvas');
       c.width = 40; c.height = 30;
@@ -8214,7 +8220,13 @@ async function run() {
       await handleAction('delete-client', apartmentById(copy.apartment_id).client_id);
       out.cliente = asked.includes('Anche la misura') && state.measures.length === 1;
       await handleAction('delete-job', job.id);
+      /* L'archivio non risponde: l'appartamento va via, ma la foto rimasta si dice */
+      window.__fakeFail = { op: 'remove', table: 'storage' };
       await handleAction('delete-apartment', home.id);
+      window.__fakeFail = null;
+      const orphans = state.media.filter((m) => String(m.storage_path).includes('/measures/'));
+      out.avvisa = orphans.length === 1 && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('foto delle misure è rimasta'));
+      await deletePhotosOf(orphans);
       out.elimina = asked.includes('Anche la misura') && !state.measures.length && state.media.length === mediaBefore &&
         ![...window.__fakeFiles.keys()].some((p) => p.includes('/measures/'));
       await handleAction('delete-client', client.id);
@@ -8236,7 +8248,7 @@ async function run() {
     return out;
   })()`);
   check('Misure: dal lavoro e dall’appartamento, foto, backup, Excel, eliminazioni',
-    !measured.errore && Object.keys(measured).length === 19 && Object.values(measured).every((value) => value === true), JSON.stringify(measured));
+    !measured.errore && Object.keys(measured).length === 21 && Object.values(measured).every((value) => value === true), JSON.stringify(measured));
 
   // Passo 2.1b: inizio, fine, tutto il giorno e assegnato
   await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 800, deviceScaleFactor: 1, mobile: false });

@@ -246,7 +246,7 @@ const ROW_BUILDERS = {
     const payload = {
       apartment_id: measure.apartment_id,
       name: String(measure.name || '').trim().slice(0, 120),
-      lines: (Array.isArray(measure.lines) ? measure.lines : []).slice(0, 100)
+      lines: (Array.isArray(measure.lines) ? measure.lines : []).slice(0, MEASURE_LINES)
         .map((l) => ({ label: String((l && l.label) || '').trim().slice(0, 80), w: size(l && l.w), h: size(l && l.h), d: size(l && l.d) }))
         .filter((l) => l.w || l.h || l.d),
       notes: String(measure.notes || '').trim().slice(0, 1000)
@@ -293,6 +293,9 @@ const IMPORT_BATCH_DEFAULT = 200;
 /* Archivio privato: ognuno vede solo la sua cartella (passo 0.7a) */
 const MEDIA_BUCKET = 'idesk-files';
 const MEDIA_ENDINGS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
+/* Righe di una misura: il modulo si ferma prima di superarle */
+const MEASURE_LINES = 100;
 
 /* Supabase dà al massimo 1000 righe per richiesta */
 const PAGE_ROWS = 1000;

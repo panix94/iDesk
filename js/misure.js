@@ -53,6 +53,7 @@ function measureLinesError() {
   const inputs = $$('#measure-lines [data-side]');
   if (inputs.some((input) => input.validity.badInput)) return 'Una misura non è un numero: correggila.';
   const lines = readMeasureLines();
+  if (lines.length > MEASURE_LINES) return 'Al massimo ' + MEASURE_LINES + ' righe: per le altre crea una seconda misura.';
   const values = lines.flatMap((line) => MEASURE_SIDES.map(([key]) => line[key]));
   if (values.some((value) => value < 0)) return 'Una misura non può essere sotto zero.';
   if (values.some((value) => value > 100000)) return 'Una misura è troppo grande: si scrive in centimetri.';
