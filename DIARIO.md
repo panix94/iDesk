@@ -3641,6 +3641,31 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Causa delle foto non caricate, esempi con acquisti e foto
+
+**Obiettivo:** «aggiungi acquisti e foto ai dati di esempio»; e il motivo letto dall'utente: «l’archivio ha risposto «HTTP 400 error» (codice 400)».
+
+**Causa delle foto:** il logo dell'attività stava nei dati dell'accesso (`user_metadata`), che viaggiano con ogni richiesta. Misurato con richieste finte: il database accetta, l'archivio dei file risponde 400 oltre circa 16.000 caratteri. L'utente ha confermato di avere un logo; l'account di prova non lo aveva, per questo i test erano verdi.
+
+**Fatto:**
+- tabella `business_logos` (migrazione `20261226130000_logo_attivita.sql`); `moveLogo` copia lì il logo e solo dopo lo toglie dall'accesso;
+- l'accesso ancora pesante si rinnova all'ingresso, dopo un salvataggio dell'attività e prima di ogni foto;
+- un logo lento non tiene fermo l'ingresso (al massimo 2 secondi) e intanto si vede quello del dispositivo, se è dello stesso account;
+- dati di esempio: 5 acquisti con 9 righe e 8 foto disegnate; se le foto non si caricano il resto resta;
+- «Elimina esempi» non toglie più acquisti e spese di esempio in cui l'utente ha messo un suo lavoro, materiale, cliente o preventivo: prima cambiavano i conti veri.
+
+**Revisione indipendente:** tre giri «da correggere» (acquisti misti; accesso che restava pesante, ingresso rallentato, logo che spariva se non letto, eliminazione lenta con molti dati; con rete lenta, dati vecchi che vincevano su un salvataggio e logo scritto su un altro account). Tutti corretti con prove nuove, tranne la velocità, corretta senza una prova sua.
+
+**Test cambiati perché è cambiato il comportamento:** righe di esempio 134 invece di 120; il backup di prova aspetta le foto; il database finto segna come esempio le righe aggiunte a un acquisto di esempio, come quello vero.
+
+**Via libera** del revisore su 9eb30a9 e 50f1095 (cambiano solo le prove). Note che possono aspettare: un salvataggio dell'attività resta fermo se una scrittura del logo non risponde mai (serve un limite di tempo con errore); cambio di account con un salvataggio ancora in attesa.
+
+**Test in locale:** 237/237 su cacf2a1. Prima 236/237: la prova del logo lasciava fra gli errori i due guasti che simula; ora li controlla.
+
+**Ordine di pubblicazione:** prima la migrazione, poi l'app. L'utente: «ok» alla tabella nei due database e alla pubblicazione.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

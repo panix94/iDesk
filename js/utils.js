@@ -96,7 +96,8 @@ function hydrateIcons(root = document) {
 /* ---------- Memoria del dispositivo ---------- */
 const LS = {
   business: 'idesk_business_profile',
-  printed: 'idesk_printed'
+  printed: 'idesk_printed',
+  logoOwner: 'idesk_logo_owner' // di quale account è il logo tenuto sul dispositivo
 };
 const LEGACY_TRIAL_KEY = 'idesk_local_data';
 

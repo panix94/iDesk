@@ -7,6 +7,8 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Added
+- **Foto che non si caricavano** se l'attività ha un logo: il logo adesso sta in una tabella sua. Si sposta da solo al primo accesso.
+- **Dati di esempio** con 5 acquisti e 8 foto disegnate (6 di lavori, 2 ricevute). Se le foto non si caricano, il resto degli esempi resta e si legge il motivo.
 - **Cliente privato oppure azienda o altro** (condominio, negozio, studio): si sceglie nel modulo e si vede in rubrica, nella scheda e nella ricerca. Quelli già scritti restano privati.
 - **Soldi:** un pagamento di un preventivo si legge «Pagamento» e il nome del cliente; entrate in verde e spese in rosso, titolo e cifra; più spazio fra un mese e l'altro.
 - **Partita IVA e persona di riferimento** per i clienti non privati, facoltative. La Partita IVA esce anche sul preventivo stampato.

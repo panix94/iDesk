@@ -550,7 +550,7 @@ async function cloudPart() {
     await evaluate(`showView('settings')`);
     await sleep(400);
     await evaluate(`document.querySelector('#btn-load-sample').click()`);
-    const sampleCloudLoaded = !!(await waitForValue(`state.sampleBusy === false && sampleDataCount() === 120`, 40000));
+    const sampleCloudLoaded = !!(await waitForValue(`state.sampleBusy === false && sampleDataCount() === 134`, 40000));
     const sampleCloudCounts = sampleCloudLoaded ? await evaluate(`({
       clients: state.clients.filter((c) => c.is_sample === true).length,
       apartments: state.apartments.filter((a) => a.is_sample === true).length,
@@ -561,12 +561,14 @@ async function cloudPart() {
       materials: state.materials.filter((m) => m.is_sample === true).length,
       movements: state.materialMovements.filter((mv) => mv.is_sample === true).length,
       prices: state.priceItems.filter((p) => p.is_sample === true).length,
+      purchases: state.purchases.filter((p) => p.is_sample === true).length,
+      photos: state.media.filter((m) => m.is_sample === true).length,
       all: SAMPLE_TABLE_KEYS.every((key) => state[key].length > 0 && state[key].every((r) => r.is_sample === true))
     })`) : null;
     const sampleCloudOk = !!(sampleCloudCounts && sampleCloudCounts.clients === 8 &&
       sampleCloudCounts.apartments === 11 && sampleCloudCounts.quotes === 12 && sampleCloudCounts.jobs === 9 &&
       sampleCloudCounts.interventions === 26 && sampleCloudCounts.entries === 13 && sampleCloudCounts.materials === 8 &&
-      sampleCloudCounts.movements === 18 && sampleCloudCounts.prices === 8 && sampleCloudCounts.all);
+      sampleCloudCounts.movements === 18 && sampleCloudCounts.prices === 8 && sampleCloudCounts.purchases === 5 && sampleCloudCounts.photos === 8 && sampleCloudCounts.all);
     check('Parte cloud: dati di esempio caricati con is_sample', sampleCloudOk,
       sampleCloudCounts ? JSON.stringify(sampleCloudCounts) : 'caricamento non riuscito');
     if (!sampleCloudOk) throw new Error('dati di esempio non caricati nel database di prova');
@@ -584,7 +586,7 @@ async function cloudPart() {
     const sampleCloudDeleted = confirmOpen && !!(await waitForValue(`state.sampleBusy === false && sampleDataCount() === 0 &&
       state.clients.length === 0 && state.quotes.length === 0 && state.jobs.length === 0`, 40000));
     const directAfterDelete = sampleCloudDeleted ? await evaluate(`(async () => {
-      const tables = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'entries', 'materials', 'material_movements', 'price_items'];
+      const tables = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'entries', 'materials', 'material_movements', 'price_items', 'purchases', 'purchase_lines', 'media'];
       let total = 0;
       for (const table of tables) {
         const { data, error } = await state.supa.from(table).select('id').limit(1);
@@ -818,6 +820,31 @@ async function cloudPart() {
     })()`);
     check("Parte cloud: foto caricata, mostrata, scaricata ed eliminata dall'app", Object.values(appFiles).every(Boolean), JSON.stringify(appFiles));
 
+    // La causa delle foto non caricate: un logo nei dati dell'accesso rende la richiesta troppo grande
+    const bigLogo = await evaluate(`(async () => {
+      const out = {};
+      try {
+        const c = document.createElement('canvas');
+        c.width = 60; c.height = 60;
+        const photo = await new Promise((r) => c.toBlob(r, 'image/png'));
+        const logo = 'data:image/jpeg;base64,' + 'A'.repeat(30000);
+        const auth = state.supa.auth;
+        await auth.updateUser({ data: { business_profile: { ...emptyBusinessProfile(), name: 'Con logo', logo } } });
+        await auth.refreshSession();
+        out.primaRifiutata = await uploadMedia(photo, {}).then(() => false, (err) => /400/.test(String(err.message) + err.status));
+        await moveLogo((await auth.getUser()).data.user.user_metadata);
+        out.logoSalvo = state.profile.logo === logo && await Store.loadLogo() === logo && state.profile.name === 'Con logo';
+        const row = await uploadMedia(photo, {});
+        out.poiCaricata = !!row.id;
+        await Store.deleteMedia(row.id);
+        await saveBusinessProfile({ ...state.profile, logo: '' });
+        out.pulito = await Store.loadLogo() === '';
+      } catch (err) { out.errore = String(err && err.message || err); }
+      return out;
+    })()`);
+    check('Parte cloud: con un logo grande la foto era rifiutata, spostato il logo si carica',
+      Object.values(bigLogo).every((v) => v === true), JSON.stringify(bigLogo));
+
     // Foto dentro un lavoro e un intervento, dal pulsante della scheda (segnalazione del 26 dicembre 2026)
     const jobPhoto = await evaluate(`(async () => {
       const out = {};
@@ -880,7 +907,7 @@ let fakeSupabaseScriptId = null;
 function fakeSupabaseBootstrap() {
   'use strict';
   const KEY = 'idesk_fake_supabase_v1';
-  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments'];
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments', 'business_logos'];
 
   const emptyDb = () => {
     const tables = {};
@@ -1037,6 +1064,14 @@ function fakeSupabaseBootstrap() {
         save(db);
         return { data: { user: publicUser(user) }, error: null };
       },
+      async getUser() {
+        const user = currentUser(load());
+        return user ? { data: { user: publicUser(user) }, error: null } : { data: { user: null }, error: { message: 'No session' } };
+      },
+      async refreshSession() {
+        window.__fakeRefresh = (window.__fakeRefresh || 0) + 1;
+        return { data: {}, error: null };
+      },
       async resetPasswordForEmail() {
         return { data: {}, error: null };
       },
@@ -1170,12 +1205,12 @@ function fakeSupabaseBootstrap() {
         for (const [i, l] of d.lines.entries()) {
           if (l.destination === 'magazzino' && !mine('materials', l.material_id)) return no('23503', 'Il materiale di una riga non c\'è più');
           if (l.destination === 'lavoro' && !mine('jobs', l.job_id)) return no('23503', 'Il lavoro di una riga non c\'è più');
-          t.purchase_lines.push(row({ ...l, purchase_id: pid, position: i + 1 }));
+          t.purchase_lines.push(row({ ...l, purchase_id: pid, position: i + 1, is_sample: !!(old && old.is_sample) }));
           if (l.destination === 'magazzino') {
             touched.add(l.material_id);
             add(mine('materials', l.material_id), l.quantity);
             mine('materials', l.material_id).unit_cost = l.unit_cost;
-            t.material_movements.push(row({ material_id: l.material_id, job_id: null, kind: 'acquisto', quantity: l.quantity, unit_cost: l.unit_cost, date: d.date, supplier: d.supplier, notes: '', purchase_id: pid }));
+            t.material_movements.push(row({ is_sample: !!(old && old.is_sample), material_id: l.material_id, job_id: null, kind: 'acquisto', quantity: l.quantity, unit_cost: l.unit_cost, date: d.date, supplier: d.supplier, notes: '', purchase_id: pid }));
           }
           const part = money(l.quantity * l.unit_cost);
           net = money(net + part);
@@ -1588,7 +1623,7 @@ async function run() {
   );
 
   await evaluate(`document.querySelector('#btn-load-sample').click()`);
-  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 120`, 30000);
+  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 134`, 30000);
   await sleep(200);
   const sampleLoaded = await evaluate(`(() => {
     const quote = state.quotes.find((q) => q.job_id);
@@ -1606,7 +1641,9 @@ async function run() {
         entries: state.entries.filter((r) => r.is_sample === true).length,
         materials: state.materials.filter((r) => r.is_sample === true).length,
         materialMovements: state.materialMovements.filter((r) => r.is_sample === true).length,
-        priceItems: state.priceItems.filter((r) => r.is_sample === true).length
+        priceItems: state.priceItems.filter((r) => r.is_sample === true).length,
+        purchases: state.purchases.filter((r) => r.is_sample === true).length,
+        purchaseLines: state.purchaseLines.filter((r) => r.is_sample === true).length
       },
       allSample: SAMPLE_TABLE_KEYS.every((key) => Array.isArray(state[key]) && state[key].length > 0 && state[key].every((r) => r.is_sample === true)),
       linksOk: !!(job && job.is_sample && quote && quote.is_sample && client && client.is_sample) &&
@@ -1620,23 +1657,23 @@ async function run() {
       onboardingInviteGone: !document.querySelector('#onboarding-sample')
     };
   })()`);
-  /* Dal passo 4.5 i 7 pagamenti si contano a parte: 120 righe. Il nome resta quello di prima */
-  const expectedSampleCounts = { clients: 8, apartments: 11, quotes: 12, payments: 7, jobs: 9, interventions: 26, entries: 13, materials: 8, materialMovements: 18, priceItems: 8 };
+  /* Con i 7 pagamenti, 5 acquisti e le loro 9 righe: 134. Il nome resta quello di prima */
+  const expectedSampleCounts = { clients: 8, apartments: 11, quotes: 12, payments: 7, jobs: 9, interventions: 26, entries: 13, materials: 8, materialMovements: 18, priceItems: 8, purchases: 5, purchaseLines: 9 };
   check(
     'Carica dati di esempio: 113 righe segnate come esempio e ben collegate',
-    sampleLoaded.total === 120 && sampleLoaded.allSample &&
+    sampleLoaded.total === 134 && sampleLoaded.allSample &&
       Object.keys(expectedSampleCounts).every((key) => sampleLoaded.counts[key] === expectedSampleCounts[key]) &&
       sampleLoaded.linksOk && sampleLoaded.loadDisabled && !sampleLoaded.deleteDisabled &&
       sampleLoaded.onboardingInviteGone && /Dati di esempio presenti/.test(sampleLoaded.status),
     JSON.stringify(sampleLoaded)
   );
 
-  const sampleExports = await evaluate(`(() => {
+  const sampleExports = await evaluate(`(async () => {
     const saved = [];
     const previous = downloadFile;
     downloadFile = (name, content) => { saved.push({ name: String(name), content: String(content) }); };
     try {
-      exportData('json');
+      await exportData('json'); // con le foto non è più immediato
       exportData('clients');
       exportData('quotes');
       exportData('jobs');
@@ -1646,7 +1683,7 @@ async function run() {
     const jsonFile = saved.find((f) => f.name.endsWith('.json'));
     const backup = jsonFile ? JSON.parse(jsonFile.content) : {};
     const keys = ['clients', 'apartments', 'quotes', 'jobs', 'interventions', 'entries', 'materials', 'materialMovements', 'priceItems'];
-    const jsonOk = keys.every((key) => Array.isArray(backup[key]) && backup[key].length > 0 && backup[key].every((r) => r.is_sample === true));
+    const jsonOk = backup.media.length === 8 && backup.media.every((m) => m.is_sample === true) && keys.every((key) => Array.isArray(backup[key]) && backup[key].length > 0 && backup[key].every((r) => r.is_sample === true));
     const csvOk = [['idesk-clienti-'], ['idesk-preventivi-'], ['idesk-lavori-']].every(([prefix]) => {
       const file = saved.find((f) => f.name.startsWith(prefix));
       if (!file) return false;
@@ -1988,7 +2025,7 @@ async function run() {
   await evaluate(`showView('settings')`);
   await sleep(300);
   await evaluate(`document.querySelector('#btn-load-sample').click()`);
-  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 120`, 30000);
+  await waitForValue(`state.sampleBusy === false && sampleDataCount() === 134`, 30000);
   const samplePhoto = await evaluate(`(async () => {
     const visit = state.interventions.find((i) => i.is_sample);
     const canvas = document.createElement('canvas');
@@ -2003,7 +2040,7 @@ async function run() {
     await Store.deleteMedia(photo.id);
     out.push(await Store.deleteSampleData() === 0);
     await Store.loadSampleData();
-    out.push(sampleDataCount() === 120);
+    out.push(sampleDataCount() === 134);
     return out.join();
   })()`);
   check('Elimina esempi: l’intervento con una foto vera resta con il suo lavoro',
@@ -2099,13 +2136,89 @@ async function run() {
   })`);
   check(
     'Elimina dati di esempio con conferma: i dati veri restano',
-    beforeSampleDelete.samples === 120 && beforeSampleDelete.real === 1 &&
+    beforeSampleDelete.samples === 134 && beforeSampleDelete.real === 1 &&
       beforeSampleDelete.loadDisabled && !beforeSampleDelete.deleteDisabled &&
       afterSampleDelete.samples === 0 && afterSampleDelete.real === 1 && afterSampleDelete.totalClients === 1 &&
       /Nessun dato di esempio/.test(afterSampleDelete.status) &&
       !afterSampleDelete.loadDisabled && afterSampleDelete.deleteDisabled,
     JSON.stringify({ beforeSampleDelete, afterSampleDelete })
   );
+
+  // Acquisti e foto negli esempi (richiesta del 26 dicembre 2026)
+  const richSample = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const samples = () => state.media.filter((m) => m.is_sample === true);
+    const mine = state.media.filter((m) => m.is_sample !== true).map((m) => m.id).join();
+    const db = () => JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables;
+    try {
+      out.vuoto = sampleDataCount() === 0 && !samples().length;
+      /* L'archivio non risponde: tutto il resto c'è, e si legge il motivo */
+      window.__fakeFail = { table: 'storage', op: 'upload' };
+      showView('settings');
+      q('#btn-load-sample').click();
+      for (let i = 0; i < 200 && (state.sampleBusy || sampleDataCount() === 0); i += 1) await new Promise((r) => setTimeout(r, 50));
+      window.__fakeFail = null;
+      out.senzaFoto = sampleDataCount() === 134 && !samples().length && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('8 foto di esempio') && t.textContent.includes('Motivo: la rete'));
+      out.eliminaUno = await Store.deleteSampleData() === 0;
+      /* Caricamento buono */
+      const got = await Store.loadSampleData();
+      const rows = samples();
+      const urls = await mediaUrls(rows);
+      out.foto = got.missing === 0 && rows.length === 8 && urls.size === 8 && rows.filter((m) => m.kind === 'ricevuta' && m.purchase_id).length === 2 &&
+        rows.filter((m) => m.job_id).length === 6 && rows.every((m) => m.width === 800 && m.thumb_path);
+      out.conti = state.purchases.length === 5 && state.purchases.every((p) => {
+        const net = round2(purchaseLinesOf(p.id).reduce((sum, l) => sum + l.quantity * l.unit_cost, 0));
+        return p.subtotal === net && p.total === round2(net * 1.22);
+      });
+      out.magazzino = state.purchaseLines.filter((l) => l.destination === 'magazzino').every((l) => state.materialMovements.some((mv) =>
+        mv.purchase_id === l.purchase_id && mv.material_id === l.material_id && Number(mv.quantity) === l.quantity));
+      /* Una ricevuta vera su un acquisto di esempio: resta l'acquisto con righe, carico e materiale */
+      const buy = state.purchases.find((p) => p.doc_number === '1131');
+      const file = await drawSamplePhoto({ scene: 'libreria', phase: 'dopo' }, {});
+      const receipt = await uploadMedia(file, { purchase_id: buy.id, kind: 'ricevuta' });
+      const paths = rows.map((m) => m.storage_path);
+      await Store.deleteSampleData();
+      out.resta = state.purchases.length === 1 && state.purchases[0].id === buy.id && purchaseLinesOf(buy.id).length === 2 &&
+        purchaseLinesOf(buy.id).some((l) => l.job_id && jobById(l.job_id)) && state.materialMovements.filter((mv) => mv.purchase_id === buy.id).length === 1 &&
+        state.media.some((m) => m.id === receipt.id);
+      out.file = !samples().length && !(await Store.signMedia(paths, 60)).size && (await Store.signMedia([receipt.storage_path], 60)).size === 1;
+      await Store.deleteMedia(receipt.id);
+      out.eliminaTutto = await Store.deleteSampleData() === 0 && !db().purchases.length && !db().purchase_lines.length;
+      /* Un lavoro e un materiale veri dentro un acquisto e una spesa di esempio: i conti veri non cambiano */
+      await Store.loadSampleData();
+      const client = await Store.saveRow('clients', { name: 'Vero esempi', phones: [] });
+      const home = await Store.saveRow('apartments', { client_id: client.id, address: 'Via Vera 1' });
+      const job = await Store.saveRow('jobs', { title: 'Lavoro vero', client_id: client.id, apartment_id: home.id, status: 'Da iniziare' });
+      const stuff = await Store.saveRow('materials', { name: 'Materiale vero', quantity: 0, unit_cost: 1 });
+      const mixed = state.purchases.find((p) => p.doc_number === '1190');
+      const clean = (l) => ({ description: l.description, destination: l.destination, material_id: l.material_id, job_id: l.job_id, quantity: l.quantity, unit_cost: l.unit_cost, vat: l.vat });
+      openedRows.set(mixed.id, mixed.updated_at);
+      await Store.savePurchase({ id: mixed.id, supplier: mixed.supplier, date: mixed.date, doc_number: mixed.doc_number, method: mixed.method, notes: '', lines: purchaseLinesOf(mixed.id).map(clean).concat(
+        { description: 'Mio', destination: 'lavoro', material_id: null, job_id: job.id, quantity: 1, unit_cost: 50, vat: 22 },
+        { description: 'Mio', destination: 'magazzino', material_id: stuff.id, job_id: null, quantity: 7, unit_cost: 3, vat: 22 }) });
+      const spent = state.entries.find((e) => e.amount === 86.5);
+      openedRows.set(spent.id, spent.updated_at);
+      await Store.saveEntry({ ...spent, job_id: job.id, client_id: client.id });
+      const cost = () => allJobAccounts().get(job.id).spent;
+      const costBefore = cost();
+      out.eranoEsempi = purchaseLinesOf(mixed.id).every((l) => l.is_sample) && state.entries.find((e) => e.id === spent.id).is_sample === true && costBefore === 136.5;
+      const rest = await Store.deleteSampleData();
+      out.contiVeri = rest > 0 && cost() === costBefore && Number(state.materials.find((m) => m.id === stuff.id).quantity) === 7 &&
+        state.materialMovements.some((mv) => mv.material_id === stuff.id && Number(mv.quantity) === 7);
+      await Store.deletePurchase(mixed.id);
+      await Store.deleteEntry(spent.id);
+      await Store.deleteJob(job.id);
+      await Store.deleteMaterial(stuff.id);
+      await Store.deleteClient(client.id);
+      out.ripulito = await Store.deleteSampleData() === 0;
+      out.mie = state.media.map((m) => m.id).join() === mine;
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.__fakeFail = null;
+    return out;
+  })()`);
+  check('Dati di esempio con acquisti e foto: se le foto non si caricano il resto resta, e si elimina tutto senza toccare i dati veri',
+    Object.values(richSample).every((v) => v === true), JSON.stringify(richSample));
 
   await evaluate(`(async () => {
     const real = state.clients.find((c) => c.name === 'Cliente vero');
@@ -2177,7 +2290,7 @@ async function run() {
   })()`);
   check(
     'Salvataggi mirati: 30 righe per tabella, nessuna sparisce dagli elenchi',
-    manyRows.sizes.length === 10 && manyRows.sizes.every((n) => n === 30) && manyRows.reopened && manyRows.stock && manyRows.same,
+    manyRows.sizes.length === 12 && manyRows.sizes.slice(0, 10).every((n) => n === 30) && !manyRows.sizes[10] && manyRows.reopened && manyRows.stock && manyRows.same,
     JSON.stringify(manyRows)
   );
 
@@ -2647,6 +2760,7 @@ async function run() {
       for (const e of state.entries.slice()) await Store.deleteEntry(e.id);
       for (const m of state.materials.slice()) await Store.deleteMaterial(m.id);
       for (const p of state.priceItems.slice()) await Store.deletePriceItem(p.id);
+      for (const p of state.purchases.slice()) await Store.deletePurchase(p.id);
     };
     await wipe();
     const emptied = SAMPLE_TABLE_KEYS.every((key) => state[key].length === 0);
@@ -2668,7 +2782,7 @@ async function run() {
   })()`);
   check(
     'Importazione a gruppi: 113 righe collegate con una richiesta per tabella',
-    bulkImport.emptied && bulkImport.calls === 10 && bulkImport.total === 120 && bulkImport.counted === 120 &&
+    bulkImport.emptied && bulkImport.calls === 12 && bulkImport.total === 134 && bulkImport.counted === 125 &&
       bulkImport.linked && bulkImport.same && bulkImport.empty,
     JSON.stringify(bulkImport)
   );
@@ -3268,16 +3382,18 @@ async function run() {
       name.value = before;
       let answer;
       state.mode = 'cloud';
-      state.supa = { auth: { updateUser: () => new Promise((r) => { answer = r; }) } };
+      state.supa = { auth: { getSession: async () => ({ data: { session: null }, error: null }), updateUser: () => new Promise((r) => { answer = r; }) } };
       const saving = saveBusinessProfile(state.profile || {});
       button.click();
       if (sent.length) bad.push('Aggiorna durante il salvataggio dei dati attività');
+      /* La richiesta parte un attimo dopo: prima si aspettano le scritture del logo */
+      for (let i = 0; i < 40 && !answer; i += 1) await new Promise((r) => setTimeout(r, 25));
       answer({ error: null });
       await saving;
       const phone = document.querySelector('#business-phone'), kept = JSON.stringify(state.profile);
       phone.value = '02 555';
       for (const reply of [async () => ({ error: new Error('no') }), async () => { throw new Error('rete'); }]) {
-        state.supa = { auth: { updateUser: reply } };
+        state.supa = { auth: { getSession: async () => ({ data: { session: null }, error: null }), updateUser: reply } };
         const failed = await saveBusinessProfile({ ...state.profile, phone: '02 555' }).then(() => false, () => true);
         if (!failed || JSON.stringify(state.profile) !== kept || phone.value !== '02 555' || Store.isWriting()) bad.push('salvataggio fallito dato per buono');
       }
@@ -3985,6 +4101,119 @@ async function run() {
   })`);
 
   check('Logo attività salvato nel profilo', logoCheck.logo && logoCheck.preview);
+
+  // Il logo non viaggia più con l'accesso: bloccava le foto (segnalazione del 26 dicembre 2026)
+  const logoMove = await evaluate(`(async () => {
+    const out = {};
+    const auth = state.supa.auth;
+    const inMeta = async () => (await auth.getUser()).data.user.user_metadata.business_profile;
+    const logo = state.profile.logo;
+    const other = 'data:image/png;base64,QUJD';
+    /* I guasti simulati qui sotto si annotano: devono essere solo quei due */
+    const realError = console.error;
+    const noted = [];
+    console.error = (err) => { noted.push(String(err && err.message)); };
+    const name = state.profile.name;
+    try {
+      out.fuori = logo.startsWith('data:image/') && (await inMeta()).logo === '' && await Store.loadLogo() === logo;
+      /* Account di prima: logo dentro l'accesso. Se la copia fallisce resta lì */
+      await auth.updateUser({ data: { business_profile: { ...state.profile, logo: other } } });
+      const old = (await auth.getUser()).data.user.user_metadata;
+      window.__fakeFail = { table: 'business_logos', op: 'update' };
+      out.nonSiPerde = await moveLogo(old).then(() => false, () => true) && (await inMeta()).logo === other;
+      window.__fakeFail = null;
+      await moveLogo(old);
+      out.spostato = (await inMeta()).logo === '' && (await inMeta()).name === name && await Store.loadLogo() === other && state.profile.logo === other;
+      /* Un dispositivo con i dati vecchi non rimette il logo di prima */
+      await saveBusinessProfile({ ...state.profile, logo });
+      await moveLogo(old);
+      out.vecchioNonVince = await Store.loadLogo() === logo && state.profile.logo === logo;
+      /* Salvare il resto non tocca il logo, toglierlo lo toglie */
+      window.__fakeCalls = [];
+      await saveBusinessProfile({ ...state.profile });
+      out.soloSeCambia = !window.__fakeCalls.some((c) => c.includes('business_logos'));
+      await saveBusinessProfile({ ...state.profile, logo: '' });
+      out.togli = await Store.loadLogo() === '';
+      await saveBusinessProfile({ ...state.profile, logo });
+      out.rimesso = await Store.loadLogo() === logo;
+      /* Accesso ancora pesante: si rinnova all'ingresso, dopo un salvataggio e prima di una foto */
+      const session = auth.getSession;
+      auth.getSession = async () => ({ data: { session: { access_token: 'x'.repeat(40000) } }, error: null });
+      const count = async (fn) => { const from = window.__fakeRefresh || 0; await fn(); await new Promise((r) => setTimeout(r, 50)); return (window.__fakeRefresh || 0) - from; };
+      const now = (await auth.getUser()).data.user.user_metadata;
+      out.siRinnova = await count(() => moveLogo(now)) === 1 && await count(() => saveBusinessProfile({ ...state.profile })) === 1 &&
+        await count(() => Store.addMedia({}, {}).catch(() => 0)) === 1;
+      auth.getSession = session;
+      /* Il logo che non risponde non tiene fermo l'ingresso, e intanto si vede quello del dispositivo */
+      const load = Store.loadLogo;
+      let answer = null;
+      Store.loadLogo = () => new Promise((resolve) => { answer = resolve; });
+      state.user = (await auth.getUser()).data.user;
+      const start = Date.now();
+      await enterCloud();
+      out.entraSubito = Date.now() - start < 6000 && !document.querySelector('#app').hidden && state.profile.logo === logo;
+      /* Salva intanto l'attività: la risposta lenta non rimette i dati di prima */
+      await saveBusinessProfile({ ...state.profile, phone: '02 777' });
+      answer(other);
+      await new Promise((r) => setTimeout(r, 100));
+      out.lentoNonVince = state.profile.phone === '02 777' && state.profile.logo === logo;
+      Store.loadLogo = load;
+      out.intatto = await Store.loadLogo() === logo;
+      const reading = Store.loadLogo();
+      out.leggereNonEScrivere = !Store.isWriting();
+      await reading;
+      /* Salvo mentre lo spostamento sta scrivendo: vince quello che ho salvato io */
+      const write = auth.updateUser;
+      await auth.updateUser({ data: { business_profile: { ...state.profile, phone: '02 111', logo: other } } });
+      let go = null;
+      let first = true;
+      auth.updateUser = async (values) => {
+        if (first) { first = false; await new Promise((resolve) => { go = resolve; }); }
+        return write(values);
+      };
+      const moving = moveLogo((await auth.getUser()).data.user.user_metadata);
+      for (let i = 0; i < 40 && !go; i += 1) await new Promise((r) => setTimeout(r, 25));
+      const mine = saveBusinessProfile({ ...state.profile, phone: '02 999', logo });
+      await new Promise((r) => setTimeout(r, 100));
+      go();
+      await Promise.all([moving, mine]);
+      auth.updateUser = write;
+      out.vinceIlMio = (await inMeta()).phone === '02 999' && await Store.loadLogo() === logo && state.profile.phone === '02 999';
+      /* Cambia account mentre si scrive: il logo resta del primo */
+      const me = state.user;
+      await state.supa.from('business_logos').delete().eq('user_id', me.id);
+      const saving = Store.saveLogo(logo);
+      state.user = { ...me, id: 'un-altro' };
+      await saving;
+      state.user = me;
+      out.nonFinisceAdAltri = await Store.loadLogo() === logo && !JSON.parse(localStorage.getItem('idesk_fake_supabase_v1')).tables.business_logos.some((r) => r.user_id === 'un-altro');
+      /* Spostamento fallito all'ingresso: la foto lo riprova */
+      await auth.updateUser({ data: { business_profile: { ...state.profile, logo } } });
+      state.user = (await auth.getUser()).data.user;
+      window.__fakeFail = { table: 'business_logos', op: 'update' };
+      await enterCloud();
+      window.__fakeFail = null;
+      const stuck = (await inMeta()).logo === logo;
+      await Store.addMedia({}, {}).catch(() => 0);
+      out.laFotoRiprova = stuck && (await inMeta()).logo === '';
+      state.user = (await auth.getUser()).data.user;
+      /* Su un altro account il logo del dispositivo non si vede */
+      Store.loadLogo = async () => { throw new Error('Failed to fetch'); };
+      localStorage.setItem(LS.logoOwner, 'altro');
+      await enterCloud();
+      out.nonDiAltri = state.profile.logo === '';
+      Store.loadLogo = load;
+      await enterCloud();
+      out.torna = state.profile.logo === logo;
+      out.soloIGuasti = noted.join() === 'Failed to fetch,Failed to fetch';
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.__fakeFail = null;
+    console.error = realError;
+    showView('settings');
+    return out;
+  })()`);
+  check('Logo fuori dai dati dell’accesso: si sposta da solo e non si perde',
+    Object.values(logoMove).every((v) => v === true), JSON.stringify(logoMove));
 
   const onboardingProgress = await evaluate(
     `document.querySelectorAll('#onboarding-box .onboarding-list li.done').length`

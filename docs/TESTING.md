@@ -260,7 +260,7 @@ Il test:
     database di prova, `concurrency` mette i test in coda e su `main` la
     parte cloud saltata vale come errore.
 45. passo 0.3 — dati di esempio: account vuoto con invito in Oggi e
-    pannello in Impostazioni; caricamento di 120 righe tutte con
+    pannello in Impostazioni; caricamento di 134 righe tutte con
     `is_sample = true` e collegamenti risolti (8 clienti, 11 immobili,
     12 preventivi, 9 lavori, 26 interventi, 13 soldi, 8 materiali,
     18 movimenti, 8 voci listino); backup JSON e CSV con il segno di

@@ -28,6 +28,7 @@ Gli script sono caricati in quest'ordine:
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/esempio.js"></script>
+<script src="js/esempio-foto.js"></script>
 <script src="js/store.js"></script>
 <script src="js/media.js"></script>
 <script src="js/auth.js"></script>
@@ -59,7 +60,7 @@ Gli script sono caricati in quest'ordine:
 | Errori | `friendlyAuthError`, `friendlyError` | Traducono gli errori in italiano semplice |
 | Config | `getConfig` | Legge solo `window.IDESK_DEFAULTS` |
 | Dati di prova vecchi | `readLegacyTrialData`, `hasLegacyTrialData`, `downloadLegacyTrialBackup` | Avviso e backup JSON dalla schermata di accesso |
-| Dati di esempio | `buildSampleData`, `sampleDataSummary`, `sampleDataCount`, `accountIsEmpty`, `SAMPLE_TABLE_KEYS` (`js/esempio.js`) | Stessa logica di `tests/dati-esempio/genera.py`; ogni riga ha `is_sample: true`; niente foto disegnate |
+| Dati di esempio | `buildSampleData`, `sampleDataSummary`, `sampleDataCount`, `accountIsEmpty`, `SAMPLE_TABLE_KEYS` (`js/esempio.js`) | Stessa logica di `tests/dati-esempio/genera.py`; ogni riga ha `is_sample: true`; acquisti solo qui. Foto disegnate al momento: `SAMPLE_PHOTOS`, `drawSamplePhoto` (`js/esempio-foto.js`) |
 | Adapter dati | `Store.*` | Unico punto di accesso ai dati (solo Supabase) |
 | Schermate | `showScreen`, `hideAuthMessages`, `showAuth`, `setAuthTab`, `authError` | Login e cambio schermata |
 | Ingresso | `enterCloud`, `loadAndRender` | Caricano i dati e mostrano l'app |
@@ -115,7 +116,8 @@ Gli script sono caricati in quest'ordine:
 | `saveJob()` | `jobs` |
 | `updateJobStatus()` | `jobs.status` + `updated_at` |
 | `deleteJob()` | `jobs` |
-| `loadSampleData()` | Inserisce 120 righe di esempio con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
+| `loadLogo()`, `saveLogo(logo)` | Logo dell'attività in `business_logos`. `moveLogo` (`js/auth.js`) lo sposta lì dai dati dell'accesso delle versioni vecchie |
+| `loadSampleData()` | Inserisce 134 righe di esempio, poi 8 foto (se non si caricano, il resto resta) con `is_sample: true` (id generati in JS per i collegamenti); in caso di errore toglie solo le righe di esempio |
 | `deleteSampleData()` | Elimina solo le righe con `is_sample: true`, dai figli verso i padri; lascia le righe collegate a dati veri e restituisce quante ne restano |
 
 ### Azioni (`data-action`)
