@@ -169,6 +169,15 @@ const CSV_TABLES = {
     ['Fornitore', (m) => m.supplier],
     ['Note', (m) => m.notes]
   ] },
+  measures: { label: 'Misure (una riga per misura)', file: 'misure', rows: () => state.measures.flatMap((m) => (m.lines.length ? m.lines : [{}]).map((line) => ({ ...m, line }))), columns: (n) => [
+    ['Appartamento', (m) => n.apartment.get(m.apartment_id)],
+    ['Nome', (m) => m.name],
+    ['Che cosa', (m) => m.line.label],
+    ['Larghezza cm', (m) => (m.line.w ? csvNumber(m.line.w) : '')],
+    ['Altezza cm', (m) => (m.line.h ? csvNumber(m.line.h) : '')],
+    ['Profondità cm', (m) => (m.line.d ? csvNumber(m.line.d) : '')],
+    ['Note', (m) => m.notes]
+  ] },
   priceItems: { label: 'Listino', file: 'listino', rows: () => state.priceItems, columns: () => [
     ['Voce', (p) => p.description],
     ['Prezzo', (p) => csvNumber(p.price)],

@@ -455,7 +455,8 @@ function buildBackupJson(profile, data) {
     priceItems: asArray(data && data.priceItems),
     media: asArray(data && data.media),
     purchases: asArray(data && data.purchases),
-    purchaseLines: asArray(data && data.purchaseLines)
+    purchaseLines: asArray(data && data.purchaseLines),
+    measures: asArray(data && data.measures)
   };
 }
 
@@ -541,7 +542,8 @@ async function importBackupData(data) {
   const interventionMap = new Map();
   const purchaseMap = new Map();
   const entryMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, payments: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, media: 0, mediaMissing: 0 };
+  const measureMap = new Map();
+  const counts = { clients: 0, apartments: 0, quotes: 0, payments: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, measures: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -674,10 +676,13 @@ async function importBackupData(data) {
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
 
+  counts.measures = await insertAll('measures', asArray(data.measures).filter((m) => apartmentMap.has(m.apartment_id)),
+    (m) => ({ ...m, name: String(m.name || '').trim() || 'Misura importata', apartment_id: apartmentMap.get(m.apartment_id) }), measureMap);
+
   /* Un file che non si carica non ferma gli altri: alla fine si dice quanti mancano */
   for (const item of asArray(data.media)) {
     try {
-      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null, purchase_id: purchaseMap.get(item.purchase_id) || null, entry_id: entryMap.get(item.entry_id) || null });
+      await restoreMedia(item, { job_id: jobMap.get(item.job_id) || null, intervention_id: interventionMap.get(item.intervention_id) || null, purchase_id: purchaseMap.get(item.purchase_id) || null, entry_id: entryMap.get(item.entry_id) || null, measure_id: measureMap.get(item.measure_id) || null });
       counts.media += 1;
     } catch (err) {
       console.error(err);
@@ -730,6 +735,7 @@ async function handleImportBackupFile(file) {
     countOf('entries') + ' registrazioni soldi, ' +
     countOf('purchases') + ' acquisti, ' +
     countOf('priceItems') + ' voci di listino, ' +
+    countOf('measures') + ' misure, ' +
     countOf('media') + ' foto e documenti. ' +
     'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
     'I dati attività del file sostituiranno quelli attuali. Continuare?';

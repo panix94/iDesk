@@ -131,6 +131,7 @@ const state = {
   materialMovements: [],
   payments: [],
   priceItems: [],
+  measures: [],
   interventions: [],
   media: [],
   purchases: [],

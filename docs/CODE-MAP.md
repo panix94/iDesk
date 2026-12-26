@@ -41,6 +41,7 @@ Gli script sono caricati in quest'ordine:
 <script src="js/passaggi.js"></script>
 <script src="js/soldi.js"></script>
 <script src="js/acquisti.js"></script>
+<script src="js/misure.js"></script>
 <script src="js/modals.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/print.js"></script>
@@ -92,6 +93,7 @@ Gli script sono caricati in quest'ordine:
 | Moduli a card e allegati (`js/passaggi.js`) | `STEP_FORMS`, `showStep`, `moveStep`, `showField`, `startSteps`, `openAttachments`, `uploadAttachments` | Un passaggio alla volta in tutti i moduli (le regole di ognuno stanno accanto alla sua finestra); foto e PDF di acquisti, entrate e spese |
 | Scelta del cliente (`js/scegli-cliente.js`) | `renderClientPick`, `findClients`, `recentClients`, `clientPickError`, `refreshClientPicks` | Ricerca in ogni modulo; la `<select>` nascosta tiene il valore e lancia `change` |
 | Chiusura delle finestre | `leaveModal`, `hasUnsaved` (`js/modals.js`) | Chiede conferma se c'è qualcosa di non salvato |
+| Misure (`js/misure.js`) | `measuresCard`, `openMeasureModal`, `handleMeasureSubmit`, `handleMeasureAction`; in `Store`: `saveMeasure`, `deleteMeasure` | Misure di un appartamento, viste anche dai suoi lavori |
 | Acquisti (`js/acquisti.js`) | `openPurchaseModal`, `handlePurchaseSubmit`, `handlePurchaseAction`; in `Store`: `savePurchase`, `deletePurchase` | Acquisto con righe e ricevuta, tutto o niente |
 | Magazzino | `renderMaterials`, `openMaterialModal`, `openMovementModal` (anche da lavoro e intervento), `renderInterventionMaterials`, `handleMovementSubmit` | Materiali, giacenze e movimenti (acquisto/uso/rettifica) |
 | Archivio foto (`js/media.js`) | `prepareMedia`, `uploadMedia`, `mediaUrls`, `mediaForBackup`, `restoreMedia`; in `Store`: `addMedia`, `deleteMedia`, `signMedia`, `downloadMedia`, `deleteAllFiles` | Riduce, carica e mostra foto e PDF dell'archivio privato. Ancora senza schermate |
