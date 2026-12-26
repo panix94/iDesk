@@ -13,7 +13,7 @@
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
 | **Pronti ma non online** | `feat/5-3-tempi` (`idesk-v156`): velocità, percorso nei moduli, foto per intervento. In attesa di revisione |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 26 dicembre 2026: 263/263 su GitHub con la parte cloud, 237/237 in locale (`idesk-v154`) |
+| **Ultimi test** | 26 dicembre 2026: 239/239 in locale (`idesk-v156`, ramo `feat/5-3-tempi`); online 263/263 con la parte cloud (`idesk-v154`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 

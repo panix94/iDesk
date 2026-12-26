@@ -3697,7 +3697,7 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 **Non raggiunto:** apertura entro 3 s con tutti i dati di riferimento: sono 37 MB in 146 richieste. Non misurata su una rete vera.
 
-**Test in locale:** @@TEST@@
+**Test in locale:** 239/239 su 1c88cf5.
 
 **Prossimo:** revisione e pubblicazione; poi HANDOFF §2.
 
