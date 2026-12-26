@@ -544,8 +544,8 @@ async function handleAction(action, id) {
     return;
   }
 
-  if (action === 'more-money') {
-    showMoreMoney();
+  if (action.startsWith('more-') && LONG_LISTS[action.slice(5)]) {
+    showMoreRows(action.slice(5));
     return;
   }
 

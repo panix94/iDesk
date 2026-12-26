@@ -6720,6 +6720,95 @@ async function run() {
   check('Revisione Fase 4: pagatore, bozza, risposta persa, doppio tocco, decimali e tanti acquisti',
     !reviewed.errore && Object.keys(reviewed).length === 19 && Object.values(reviewed).every((value) => value === true), JSON.stringify(reviewed));
 
+  /* Passo 5.3: con anni di dati le schermate restano veloci, le liste vanno a
+     50 righe alla volta e gli indici seguono salvataggi ed eliminazioni */
+  const many = await evaluate(`(async () => {
+    const out = {};
+    const q = (sel) => document.querySelector(sel);
+    const keys = Object.values(TABLE_STATE).map((t) => t.key);
+    const kept = Object.fromEntries(keys.map((key) => [key, state[key]]));
+    const filters = { quoteFilter: state.quoteFilter, jobFilter: state.jobFilter, clientSearch: state.clientSearch, quoteSearch: state.quoteSearch, jobSearch: state.jobSearch, moneySearch: state.moneySearch, openClientId: state.openClientId };
+    const view = state.view;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const make = (n, row) => Array.from({ length: n }, (_, i) => row(i));
+    const day = (i) => { const d = new Date(); d.setDate(d.getDate() - i % 1500); return isoFromDate(d); };
+    try {
+      Object.assign(state, { quoteFilter: 'all', jobFilter: 'all', clientSearch: '', quoteSearch: '', jobSearch: '', moneySearch: '', openClientId: null });
+      keys.forEach((key) => { state[key] = []; });
+      state.clients = make(2000, (i) => ({ id: 'c' + i, name: 'Cliente ' + String(i).padStart(4, '0'), phones: [], created_at: day(i) }));
+      state.apartments = make(3000, (i) => ({ id: 'a' + i, client_id: 'c' + i % 2000, label: 'Casa ' + i, address: 'Via Prova ' + i, kind: 'appartamento' }));
+      state.jobs = make(5000, (i) => ({ id: 'j' + i, client_id: 'c' + i % 2000, apartment_id: 'a' + i % 2000, title: 'Lavoro ' + i, status: i % 5 ? 'Completato' : 'In corso', created_at: day(i) }));
+      state.quotes = make(10000, (i) => ({ id: 'q' + i, client_id: 'c' + i % 2000, job_id: i % 2 ? 'j' + i % 5000 : null, number: 'N' + i, date: day(i), status: i % 3 ? 'Accettato' : 'Inviato', lines: [], subtotal: 100, total: 122 }));
+      state.payments = make(10000, (i) => ({ id: 'p' + i, quote_id: 'q' + i, amount: 10, date: day(i), method: 'Bonifico', created_at: day(i) }));
+      state.interventions = make(20000, (i) => ({ id: 'i' + i, job_id: 'j' + i % 5000, title: 'Visita', date: day(i), start_time: '08:00', end_time: '09:00', status: i % 50 ? 'Completato' : 'Annullato' }));
+      state.materials = make(200, (i) => ({ id: 'm' + i, name: 'Materiale ' + i, quantity: 1, unit_cost: 1 }));
+      state.materialMovements = make(50000, (i) => ({ id: 'mm' + i, material_id: 'm' + i % 200, job_id: 'j' + i % 5000, kind: i % 2 ? 'uso' : 'acquisto', quantity: 1, unit_cost: 2, date: day(i) }));
+      state.entries = make(20000, (i) => ({ id: 'e' + i, kind: i % 2 ? 'entrata' : 'spesa', amount: 5, date: day(i), category: 'Varie', job_id: null }));
+
+      const slow = [];
+      ['dashboard', 'clients', 'quotes', 'jobs', 'money', 'warehouse', 'calendar'].forEach((name) => {
+        const start = performance.now();
+        showView(name, true);
+        const time = Math.round(performance.now() - start);
+        if (time > 1500) slow.push(name + ' ' + time + ' ms');
+      });
+      out.veloci = !slow.length || slow.join(', ');
+
+      const rows = (name) => document.querySelectorAll(LONG_LISTS[name].row).length;
+      out.cinquanta = Object.keys(LONG_LISTS).filter((name) => name !== 'prices').every((name) => rows(name) === 50) ||
+        JSON.stringify(Object.keys(LONG_LISTS).map((name) => name + ' ' + rows(name)));
+      showView('quotes', true);
+      q('#quotes-list [data-action="more-quotes"]').click();
+      await wait(50);
+      out.altri = rows('quotes') === 100 && document.activeElement === document.querySelectorAll('#quotes-list .quote-card')[50].querySelector('button');
+      state.quoteFilter = 'Inviato';
+      renderQuotes();
+      out.filtroRiparte = rows('quotes') === 50;
+      showView('clients', true);
+      state.openClientId = 'c120';
+      renderClients();
+      out.clienteAperto = !!q('#clients-list .c-item.open') && rows('clients') === 150;
+
+      /* Con molti dati la ricerca aspetta una pausa, poi trova */
+      const search = q('#client-search');
+      state.openClientId = null;
+      search.value = 'cliente 1999';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      const atOnce = rows('clients');
+      await wait(400);
+      out.ricerca = atOnce !== 1 && rows('clients') === 1;
+      search.value = '';
+
+      /* Gli indici dicono le stesse cose di una ricerca riga per riga */
+      const same = () => ['j1', 'j7', 'j4999'].every((id) =>
+        jobQuotes(id).map((r) => r.id).sort().join() === state.quotes.filter((r) => r.job_id === id).map((r) => r.id).sort().join() &&
+        interventionsForJob(id).length === state.interventions.filter((r) => r.job_id === id).length) &&
+        clientApartments('c7').length === state.apartments.filter((r) => r.client_id === 'c7').length;
+      const paid = allJobAccounts().get('j1').paid;
+      const money = moneyRows().length;
+      out.uguali = same();
+      putRows('payments', [{ id: 'nuovo', quote_id: 'q1', amount: 7, date: day(0), created_at: day(0) }]);
+      out.pagamento = quotePaidTotal(rowById('quotes', 'q1')) === 17 && allJobAccounts().get('j1').paid === paid + 7 && moneyRows().length === money + 1;
+      putRows('clients', [{ ...clientById('c7'), name: 'Nome cambiato' }]);
+      out.nome = clientName('c7') === 'Nome cambiato' && moneyRows().some((r) => r.description === 'Pagamento Nome cambiato');
+      dropRow('quotes', 'q1');
+      out.eliminato = same() && rowById('quotes', 'q1') === null && !quotePayments('q1').length && allJobAccounts().get('j1').paid === paid - 10;
+      jobQuotes('j7').pop();
+      quotePayments('q7').pop();
+      out.copia = same() && quotePayments('q7').length === 1;
+      out.periodo = moneyPeriodMatch(todayISO(), 'month') && moneyPeriodMatch(todayISO(), 'year') && !moneyPeriodMatch('2001-01-01', 'year') &&
+        !moneyPeriodMatch('', 'month') && moneyPeriodMatch(new Date().toISOString(), 'year');
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    Object.assign(state, kept, filters);
+    showView(view, true);
+    renderAll();
+    return out;
+  })()`);
+  check('Anni di dati: schermate veloci, 50 righe alla volta, indici e conti sempre aggiornati',
+    !many.errore && Object.keys(many).length === 12 && Object.values(many).every((value) => value === true), JSON.stringify(many));
+
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
     state.clientSearch = '';

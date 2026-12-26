@@ -1010,10 +1010,7 @@ function refreshMovementDefaults() {
 function fillJobsOf(prefix, selectedId, placeholder) {
   const client = $('#' + prefix + '-client').value;
   const select = $('#' + prefix + '-job');
-  fillJobSelect(select, selectedId, placeholder);
-  if (!client) return;
-  const own = new Set(state.jobs.filter((j) => j.client_id === client).map((j) => j.id));
-  [...select.options].slice(1).forEach((o) => { if (!own.has(o.value)) o.remove(); });
+  fillJobSelect(select, selectedId, placeholder, client ? rowsOf('jobs', 'client_id', client) : state.jobs);
 }
 
 function movementJobError() {

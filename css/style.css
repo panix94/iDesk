@@ -1332,7 +1332,7 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .money-month { padding: 34px 0 6px; border-bottom: 1px solid var(--line); }
 .money-month:first-child { padding-top: 0; }
 .money-month h3, .money-month p { margin: 0; }
-#money-list > .btn { width: 100%; min-height: 44px; margin-top: 12px; }
+[data-action^="more-"] { width: 100%; min-height: 44px; margin: 12px 0; }
 
 /* Calendario: titolo, filtri e periodo nella barra in alto; la griglia usa
    tutto lo spazio della pagina e le attività stanno dentro il loro giorno. */

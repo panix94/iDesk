@@ -279,22 +279,37 @@ const MEDIA_ENDINGS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': '
 
 /* Supabase dà al massimo 1000 righe per richiesta */
 const PAGE_ROWS = 1000;
+/* Blocchi chiesti insieme quando la tabella è lunga: uno per volta, con anni di
+   dati, sarebbero decine di attese di fila */
+const PAGES_TOGETHER = 6;
 
 /* Tutte le righe di una tabella, a blocchi. Ogni blocco riparte dall'ultima
    riga del precedente: se non è più lei, un altro dispositivo ha aggiunto o
    tolto righe nel frattempo e si ricomincia, per non saltarne nessuna. */
 async function readTable(table) {
   const { order, asc } = TABLE_STATE[table];
+  const readPage = async (from) => {
+    const { data, error } = await state.supa.from(table).select('*')
+      .order(order, { ascending: asc }).order('id').range(from, from + PAGE_ROWS - 1);
+    /* PGRST103 = il blocco comincia oltre l'ultima riga */
+    if (error && error.code === 'PGRST103') return [];
+    if (error) throw error;
+    return data;
+  };
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    let rows = [];
-    for (;;) {
-      const from = Math.max(0, rows.length - 1);
-      const { data, error } = await state.supa.from(table).select('*')
-        .order(order, { ascending: asc }).order('id').range(from, from + PAGE_ROWS - 1);
-      if (error) throw error;
-      if (rows.length && (!data.length || data[0].id !== rows[from].id)) break;
-      rows = rows.slice(0, from).concat(data);
-      if (data.length < PAGE_ROWS) return rows;
+    let rows = await readPage(0);
+    if (rows.length < PAGE_ROWS) return rows;
+    let same = true;
+    while (same) {
+      const first = rows.length - 1;
+      const pages = await Promise.all(Array.from({ length: PAGES_TOGETHER }, (_, i) => readPage(first + i * (PAGE_ROWS - 1))));
+      for (const page of pages) {
+        const last = rows.length - 1;
+        same = page.length > 0 && page[0].id === rows[last].id;
+        if (!same) break;
+        rows = rows.slice(0, last).concat(page);
+        if (page.length < PAGE_ROWS) return rows;
+      }
     }
   }
   throw new Error('I dati stanno cambiando da un altro dispositivo: riprova tra poco.');

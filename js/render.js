@@ -155,12 +155,27 @@ function renderAll() {
   refreshOpenCards();
 }
 
+/* Ricerca mentre si scrive: con molti dati si aspetta una pausa fra le lettere (PRE-5) */
+const SEARCH_PAUSE_MS = 150;
+const SEARCH_AT_ONCE = 1000;
+let searchTimer = 0;
+
+function drawSearch(draw) {
+  clearTimeout(searchTimer);
+  const rows = Math.max(...['clients', 'quotes', 'jobs', 'entries', 'materialMovements'].map((key) => state[key].length));
+  if (rows <= SEARCH_AT_ONCE) draw();
+  else searchTimer = setTimeout(draw, SEARCH_PAUSE_MS);
+}
+
 function normalizeText(s) {
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const text = String(s || '').toLowerCase();
+  /* Senza accenti non c'è niente da togliere: con molte righe si risparmia tempo */
+  if (/^[\x00-\x7f]*$/.test(text)) return text;
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 function clientById(id) {
-  return state.clients.find((c) => c.id === id) || null;
+  return rowById('clients', id);
 }
 
 function clientName(id) {
@@ -386,14 +401,13 @@ function interventionsByDate() {
   const map = new Map();
   state.interventions
     .filter((i) => i.status !== 'Annullato')
-    .slice()
-    .sort((a, b) => interventionStart(a).localeCompare(interventionStart(b)) ||
-      String(a.title || '').localeCompare(String(b.title || ''), 'it'))
     .forEach((i) => {
       const key = String(i.date || '').slice(0, 10);
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(i);
     });
+  map.forEach((day) => day.sort((a, b) => interventionStart(a).localeCompare(interventionStart(b)) ||
+    String(a.title || '').localeCompare(String(b.title || ''), 'it')));
   return map;
 }
 
@@ -605,6 +619,10 @@ function renderCalendar() {
 }
 
 /* ---------- Soldi e magazzino ---------- */
+function moneyRows() {
+  return keepResult('money', ['entries', 'quotes', 'payments', 'jobs', 'clients', 'purchases', 'purchaseLines', 'materials', 'materialMovements'], buildMoneyRows);
+}
+
 function buildMoneyRows() {
   const rows = [];
 
@@ -657,12 +675,17 @@ function buildMoneyRows() {
     });
   });
 
-  rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  /* Date scritte tutte come 2026-12-26: il confronto semplice basta ed è veloce */
+  const day = (row) => String(row.date || '');
+  rows.sort((a, b) => (day(a) === day(b) ? 0 : (day(a) < day(b) ? 1 : -1)));
   return rows;
 }
 
 function moneyPeriodMatch(dateStr, period) {
   if (!period || period === 'all') return true;
+  if (/^\d{4}-\d\d-\d\d$/.test(dateStr) && (period === 'month' || period === 'year')) {
+    return dateStr.startsWith(todayISO().slice(0, period === 'month' ? 7 : 4));
+  }
   const d = new Date(String(dateStr || '').length === 10 ? dateStr + 'T00:00:00' : dateStr);
   if (Number.isNaN(d.getTime())) return false;
   const now = new Date();
@@ -680,7 +703,8 @@ function renderMaterials() {
   if (!state.materials.length) {
     list.innerHTML = '<p class="mini-empty">Magazzino vuoto.<br>Aggiungi il primo materiale.</p>';
   } else {
-    list.innerHTML = state.materials.map((m) => {
+    const visible = listPage('materials', '', state.materials);
+    list.innerHTML = visible.map((m) => {
       const qty = Number(m.quantity || 0);
       const cost = Number(m.unit_cost || 0);
       const low = Number(m.reorder_level || 0) > 0 && qty <= Number(m.reorder_level || 0);
@@ -689,7 +713,7 @@ function renderMaterials() {
         '<span class="m-meta">' + esc(formatQty(qty) + ' ' + (m.unit || 'pz')) + ' in magazzino · ' + esc(fmtMoney(cost)) + ' cad. · Valore ' + esc(fmtMoney(round2(qty * cost))) + (m.supplier ? ' · ' + esc(m.supplier) : '') + '</span></span>' +
         ROW_GO +
       '</div>';
-    }).join('');
+    }).join('') + moreRowsButton('materials', state.materials, visible);
   }
 
   const setWh = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
@@ -711,8 +735,43 @@ function renderMaterials() {
   }
 }
 
-const MONEY_PAGE = 50;
-let moneyPage = { filter: '', shown: MONEY_PAGE };
+/* Le liste lunghe mostrano 50 righe alla volta, con "Mostra altri" (PRE-2) */
+const LIST_PAGE = 50;
+const LONG_LISTS = {
+  money: { draw: () => renderMoney(), row: '#money-list .money-row' },
+  clients: { draw: () => renderClients(), row: '#clients-list .c-item' },
+  quotes: { draw: () => renderQuotes(), row: '#quotes-list .quote-card' },
+  jobs: { draw: () => renderJobs(), row: '#jobs-list .job-card' },
+  unplanned: { draw: () => renderDashboard(), row: '#today-unplanned .other-row' },
+  materials: { draw: () => renderMaterials(), row: '#materials-list .payment-row' },
+  prices: { draw: () => renderPriceItems(), row: '#price-items-list .payment-row' },
+  reminders: { draw: () => renderQuoteReminders(), row: '#quote-reminders .reminder-row' }
+};
+const listPages = {};
+
+/* Le righe da mostrare. Cambiando filtro si riparte dalle prime 50; reach è la
+   posizione di una riga che si deve vedere comunque. */
+function listPage(name, filter, rows, reach = -1) {
+  if (!listPages[name] || listPages[name].filter !== filter) listPages[name] = { filter, shown: LIST_PAGE };
+  const page = listPages[name];
+  while (page.shown <= reach) page.shown += LIST_PAGE;
+  return rows.slice(0, page.shown);
+}
+
+function moreRowsButton(name, rows, visible) {
+  return rows.length > visible.length
+    ? '<button type="button" class="btn ghost" data-action="more-' + name + '">Mostra altri (' + (rows.length - visible.length) + ')</button>' : '';
+}
+
+function showMoreRows(name) {
+  const { draw, row } = LONG_LISTS[name];
+  const from = listPages[name].shown;
+  listPages[name].shown += LIST_PAGE;
+  draw();
+  const next = $$(row)[from];
+  const target = next && next.querySelector('button, a');
+  if (target) target.focus({ preventScroll: true });
+}
 
 function moneyMonthHead(month, totals) {
   const date = new Date(month + '-01T00:00:00');
@@ -720,15 +779,6 @@ function moneyMonthHead(month, totals) {
   return '<div class="money-month"><h3>' + esc(name.charAt(0).toUpperCase() + name.slice(1)) + '</h3>' +
     '<p class="row-sub">Entrate ' + esc(fmtMoney(totals.entrata)) + ' · Spese ' + esc(fmtMoney(totals.spesa)) +
     ' · Netto ' + esc(fmtMoney(round2(totals.entrata - totals.spesa))) + '</p></div>';
-}
-
-function showMoreMoney() {
-  const from = moneyPage.shown;
-  moneyPage.shown += MONEY_PAGE;
-  renderMoney();
-  const next = $$('#money-list .money-row')[from];
-  const button = next && next.querySelector('button');
-  if (button) button.focus({ preventScroll: true });
 }
 
 function renderMoney() {
@@ -739,7 +789,7 @@ function renderMoney() {
     chip.classList.toggle('active', chip.getAttribute('data-money-kind') === state.moneyKind);
   });
 
-  const allRows = buildMoneyRows();
+  const allRows = moneyRows();
 
   const catSel = $('#money-category');
   if (catSel) {
@@ -784,10 +834,7 @@ function renderMoney() {
     if (!months.has(key)) months.set(key, { entrata: 0, spesa: 0 });
     months.get(key)[r.kind] += r.amount;
   });
-  /* Al massimo 50 righe alla volta (PRE-2); cambiando filtro si riparte */
-  const filterKey = [state.moneyKind, state.moneyCategory, state.moneyPeriod, query].join('|');
-  if (moneyPage.filter !== filterKey) moneyPage = { filter: filterKey, shown: MONEY_PAGE };
-  const visible = filtered.slice(0, moneyPage.shown);
+  const visible = listPage('money', [state.moneyKind, state.moneyCategory, state.moneyPeriod, query].join('|'), filtered);
 
   list.innerHTML = visible.map((r, i) => {
     const month = String(r.date || '').slice(0, 7);
@@ -803,8 +850,7 @@ function renderMoney() {
       '<span class="m-amt">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
       (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
-  }).join('') + (filtered.length > visible.length
-    ? '<button type="button" class="btn ghost" data-action="more-money">Mostra altri (' + (filtered.length - visible.length) + ')</button>' : '');
+  }).join('') + moreRowsButton('money', filtered, visible);
 }
 
 /* ---------- Clienti ---------- */
@@ -814,8 +860,8 @@ function renderMoney() {
    per eliminare il cliente contano tutti. withJob sono i preventivi già
    diventati lavoro: la rubrica li prepara una volta per tutti i clienti. */
 function clientLinkParts(clientId, withState, withJob = quotesWithJob()) {
-  const jobs = state.jobs.filter((j) => j.client_id === clientId).length;
-  const quotes = state.quotes.filter((q) => q.client_id === clientId && (withState || !withJob.has(q.id))).length;
+  const jobs = rowsOf('jobs', 'client_id', clientId).length;
+  const quotes = rowsOf('quotes', 'client_id', clientId).filter((q) => withState || !withJob.has(q.id)).length;
   const parts = [];
   const stateWord = (n) => (withState ? (n === 1 ? ' collegato' : ' collegati') : '');
   if (quotes > 0) parts.push(quotes + (quotes === 1 ? ' preventivo' : ' preventivi') + stateWord(quotes));
@@ -922,7 +968,8 @@ function renderClients() {
   let html = '';
   let letter = '';
   const withJob = quotesWithJob();
-  items.forEach((item, index) => {
+  const visible = listPage('clients', query, items, items.findIndex((item) => item.client.id === state.openClientId));
+  visible.forEach((item, index) => {
     if (item.letter !== letter) {
       if (letter) html += '</ul>';
       letter = item.letter;
@@ -931,7 +978,7 @@ function renderClients() {
     html += clientBookItem(item.client, index, withJob);
   });
   if (letter) html += '</ul>';
-  list.innerHTML = html;
+  list.innerHTML = html + moreRowsButton('clients', items, visible);
 }
 
 /* ---------- Scheda cliente ---------- */
@@ -1128,7 +1175,8 @@ function renderQuotes() {
     return;
   }
 
-  list.innerHTML = filtered.map((q) => {
+  const visible = listPage('quotes', state.quoteFilter + '|' + query, filtered);
+  list.innerHTML = visible.map((q) => {
     const righe = Array.isArray(q.lines) ? q.lines.length : 0;
     const paid = quotePaidTotal(q) + quotePaidElsewhere(q);
     const remaining = quoteDue(q);
@@ -1149,7 +1197,7 @@ function renderQuotes() {
       '</div>' +
       ROW_GO +
     '</article>';
-  }).join('');
+  }).join('') + moreRowsButton('quotes', filtered, visible);
 }
 
 /* ---------- Lavori ---------- */
@@ -1206,7 +1254,8 @@ function renderJobs() {
   }
 
   const accounts = allJobAccounts();
-  list.innerHTML = filtered.map((j) => {
+  const visible = listPage('jobs', state.jobFilter + '|' + query, filtered);
+  list.innerHTML = visible.map((j) => {
     const linkedQuote = jobQuote(j.id);
     const account = accounts.get(j.id);
     const moneyLine = [
@@ -1245,7 +1294,7 @@ function renderJobs() {
       '<div class="row-status">' + statusBadge(jobStatus(j)) + '</div>' +
       ROW_GO +
     '</article>';
-  }).join('');
+  }).join('') + moreRowsButton('jobs', filtered, visible);
 }
 
 /* ---------- Impostazioni ---------- */
@@ -1257,14 +1306,15 @@ function renderPriceItems() {
     list.innerHTML = '<p class="mini-empty">Listino vuoto.<br>Aggiungi la prima voce con “Nuova voce”.</p>';
     return;
   }
-  list.innerHTML = state.priceItems.map((item) => {
+  const visible = listPage('prices', '', state.priceItems);
+  list.innerHTML = visible.map((item) => {
     const normalized = normalizePriceItem(item);
     return '<div class="payment-row row-open">' +
       '<span class="m-main"><span class="m-name">' + rowTitle(item.description || 'Voce di listino', 'edit-price-item', item.id) + '</span>' +
       '<span class="m-meta">' + esc(fmtMoney(normalized.price)) + ' cad. · IVA ' + esc(normalized.vat) + '%' + (normalized.notes ? ' · ' + esc(normalized.notes) : '') + '</span></span>' +
       ROW_GO +
     '</div>';
-  }).join('');
+  }).join('') + moreRowsButton('prices', state.priceItems, visible);
 }
 
 function renderSettingsInfo() {

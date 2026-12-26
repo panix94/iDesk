@@ -30,11 +30,12 @@ const todayISO = () => {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 };
 
+const dayFmt = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 const fmtDate = (iso) => {
   if (!iso) return '—';
   const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+  return dayFmt.format(d);
 };
 
 /* Giorni passati da una data (YYYY-MM-DD o ISO); 0 se la data non è valida */
@@ -450,9 +451,49 @@ function hasLegacyTrialData() {
 }
 
 /* ---------- Appartamenti: aiuti condivisi ---------- */
+/* Le righe di un elenco raggruppate per il valore di una colonna. Si preparano
+   una volta e si rifanno solo quando l'elenco cambia: con anni di dati,
+   scorrerlo per ogni riga disegnata ferma l'app (PRE-4). Vale perché gli
+   elenchi in memoria si sostituiscono, non si modificano sul posto. */
+const rowIndexes = new Map();
+
+function rowIndex(key, column, order) {
+  const name = key + '.' + column;
+  const rows = state[key];
+  const known = rowIndexes.get(name);
+  if (known && known.rows === rows && known.length === rows.length) return known.groups;
+  const groups = new Map();
+  (order ? rows.slice().sort(order) : rows).forEach((row) => {
+    const group = groups.get(row[column]);
+    if (group) group.push(row); else groups.set(row[column], [row]);
+  });
+  rowIndexes.set(name, { rows, length: rows.length, groups });
+  return groups;
+}
+
+/* Una copia: chi la riceve può ordinarla */
+function rowsOf(key, column, value, order) {
+  return (rowIndex(key, column, order).get(value) || []).slice();
+}
+
+function rowById(key, id) {
+  return (rowIndex(key, 'id').get(id) || [null])[0];
+}
+
+/* Un conto lungo che si rifà solo quando cambia uno degli elenchi da cui dipende */
+const keptResults = new Map();
+
+function keepResult(name, keys, build) {
+  const known = keptResults.get(name);
+  if (known && keys.every((key, i) => known.rows[i] === state[key] && known.lengths[i] === state[key].length)) return known.value;
+  const value = build();
+  keptResults.set(name, { rows: keys.map((key) => state[key]), lengths: keys.map((key) => state[key].length), value });
+  return value;
+}
+
 function apartmentById(id) {
   if (!id) return null;
-  return state.apartments.find((a) => a.id === id) || null;
+  return rowById('apartments', id);
 }
 
 function apartmentText(apartment) {
@@ -492,7 +533,7 @@ function fillApartmentSelect(selectEl, clientId, selectedId) {
     return;
   }
 
-  const list = state.apartments.filter((a) => a.client_id === clientId);
+  const list = clientApartments(clientId);
   let html = '<option value="">Nessun appartamento</option>';
   list.forEach((a) => {
     const label = (a.label || '').trim() || a.address || 'Appartamento';
@@ -506,7 +547,7 @@ function fillApartmentSelect(selectEl, clientId, selectedId) {
 }
 
 function clientApartments(clientId) {
-  return clientId ? state.apartments.filter((a) => a.client_id === clientId) : [];
+  return clientId ? rowsOf('apartments', 'client_id', clientId) : [];
 }
 
 function getSelectedApartmentId(clientId, apartmentSelectId) {
@@ -531,18 +572,10 @@ function normalizePayments(list) {
   })).filter((p) => p.amount > 0);
 }
 
-/* I pagamenti di un preventivo, dal più vecchio. L'indice si rifà solo quando
-   l'elenco cambia: i totali si chiedono per ogni preventivo (PRE-4) */
-let paymentIndex = { rows: null, byQuote: new Map() };
-
+/* I pagamenti di un preventivo, dal più vecchio */
 function quotePayments(quoteId) {
-  if (paymentIndex.rows !== state.payments) {
-    const byQuote = new Map();
-    state.payments.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.created_at).localeCompare(String(b.created_at)))
-      .forEach((p) => byQuote.set(p.quote_id, (byQuote.get(p.quote_id) || []).concat(p)));
-    paymentIndex = { rows: state.payments, byQuote };
-  }
-  return paymentIndex.byQuote.get(quoteId) || [];
+  return rowsOf('payments', 'quote_id', quoteId, (a, b) =>
+    String(a.date).localeCompare(String(b.date)) || String(a.created_at).localeCompare(String(b.created_at)));
 }
 
 function quotePaidTotal(quote) {
@@ -563,13 +596,13 @@ function normalizePhotos(list) {
 }
 
 function jobFromQuote(quoteId) {
-  const quote = quoteId && state.quotes.find((q) => q.id === quoteId);
-  return (quote && quote.job_id && state.jobs.find((j) => j.id === quote.job_id)) || null;
+  const quote = quoteId && rowById('quotes', quoteId);
+  return quote ? jobById(quote.job_id) : null;
 }
 
 /* I preventivi di un lavoro, dal più vecchio */
 function jobQuotes(jobId) {
-  return state.quotes.filter((q) => q.job_id === jobId)
+  return rowsOf('quotes', 'job_id', jobId)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.number).localeCompare(String(b.number), 'it', { numeric: true }));
 }
 
@@ -613,23 +646,25 @@ function normalizeEntry(entry) {
 
 function jobById(id) {
   if (!id) return null;
-  return state.jobs.find((j) => j.id === id) || null;
+  return rowById('jobs', id);
 }
 
 function materialById(id) {
   if (!id) return null;
-  return state.materials.find((m) => m.id === id) || null;
+  return rowById('materials', id);
 }
 
-function fillJobSelect(selectEl, selectedId, placeholder) {
+function fillJobSelect(selectEl, selectedId, placeholder, jobs = state.jobs) {
   if (!selectEl) return;
   let html = '<option value="">' + esc(placeholder || 'Nessun lavoro collegato') + '</option>';
-  state.jobs.forEach((j) => {
+  jobs.forEach((j) => {
     const label = (j.title || 'Lavoro') + (j.client_id ? ' — ' + clientName(j.client_id) : '');
     html += '<option value="' + esc(j.id) + '">' + esc(label) + '</option>';
   });
   selectEl.innerHTML = html;
   if (selectedId) selectEl.value = selectedId;
+  /* Un lavoro che non è nell'elenco: resta la prima voce, non una casella vuota */
+  if (selectEl.selectedIndex < 0) selectEl.selectedIndex = 0;
 }
 
 function formatQty(value) {
@@ -645,25 +680,19 @@ function manualEntriesTotal(kind) {
     .reduce((sum, e) => sum + e.amount, 0));
 }
 
-/* Come quotePayments: l'indice si rifà solo quando l'elenco cambia (PRE-4) */
-let purchaseLineIndex = { rows: null, byPurchase: new Map() };
-
+/* Le righe di un acquisto, nel loro ordine */
 function purchaseLinesOf(purchaseId) {
-  if (purchaseLineIndex.rows !== state.purchaseLines) {
-    const byPurchase = new Map();
-    state.purchaseLines.slice().sort((a, b) => a.position - b.position).forEach((l) => {
-      if (!byPurchase.has(l.purchase_id)) byPurchase.set(l.purchase_id, []);
-      byPurchase.get(l.purchase_id).push(l);
-    });
-    purchaseLineIndex = { rows: state.purchaseLines, byPurchase };
-  }
-  return purchaseLineIndex.byPurchase.get(purchaseId) || [];
+  return rowsOf('purchaseLines', 'purchase_id', purchaseId, (a, b) => a.position - b.position);
 }
 
 /* I conti di tutti i lavori in una passata sola (PRE-4), per id del lavoro.
    Preventivato e acquisti sono senza IVA (deciso dall'utente il 25 dicembre
    2026); le spese a mano non dicono l'IVA e contano come sono scritte. */
 function allJobAccounts() {
+  return keepResult('accounts', ['jobs', 'quotes', 'payments', 'purchaseLines', 'materialMovements', 'entries'], buildJobAccounts);
+}
+
+function buildJobAccounts() {
   const accounts = new Map(state.jobs.map((j) =>
     [j.id, { quote: null, quoted: 0, bought: 0, materials: 0, expenses: 0, paid: 0, income: 0 }]));
   const add = (jobId, key, amount) => {
@@ -797,9 +826,7 @@ function normalizeIntervention(item) {
 
 function interventionsForJob(jobId) {
   if (!jobId) return [];
-  return state.interventions
-    .filter((i) => i.job_id === jobId)
-    .slice()
+  return rowsOf('interventions', 'job_id', jobId)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) ||
       interventionStart(a).localeCompare(interventionStart(b)));
 }
