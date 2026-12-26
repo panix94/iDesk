@@ -24,7 +24,8 @@ const TABLE_STATE = {
   media: { key: 'media', order: 'created_at', asc: false },
   payments: { key: 'payments', order: 'date', asc: true },
   purchases: { key: 'purchases', order: 'date', asc: false },
-  purchase_lines: { key: 'purchaseLines', order: 'created_at', asc: true }
+  purchase_lines: { key: 'purchaseLines', order: 'created_at', asc: true },
+  measures: { key: 'measures', order: 'created_at', asc: true }
 };
 
 /* Cosa fa il database quando si elimina una riga (supabase/schema.sql):
@@ -33,7 +34,8 @@ const TABLE_STATE = {
 const DELETE_EFFECTS = {
   clients: { remove: [['apartments', 'client_id']], clear: [['quotes', 'client_id'], ['entries', 'client_id']] },
   entries: { remove: [], clear: [['media', 'entry_id']] },
-  apartments: { remove: [], clear: [['quotes', 'apartment_id']] },
+  apartments: { remove: [['measures', 'apartment_id']], clear: [['quotes', 'apartment_id']] },
+  measures: { remove: [], clear: [['media', 'measure_id']] },
   quotes: { remove: [['payments', 'quote_id']], clear: [['entries', 'quote_id']] },
   jobs: { remove: [['interventions', 'job_id']], clear: [['quotes', 'job_id'], ['payments', 'job_id'], ['material_movements', 'job_id'], ['entries', 'job_id'], ['media', 'job_id'], ['purchase_lines', 'job_id']] },
   interventions: { remove: [], clear: [['media', 'intervention_id'], ['material_movements', 'intervention_id']] },
@@ -239,6 +241,20 @@ const ROW_BUILDERS = {
     return payload;
   },
 
+  measures(measure) {
+    const size = (value) => Math.round(Math.max(0, Number(value) || 0) * 10) / 10;
+    const payload = {
+      apartment_id: measure.apartment_id,
+      name: String(measure.name || '').trim().slice(0, 120),
+      lines: (Array.isArray(measure.lines) ? measure.lines : []).slice(0, 100)
+        .map((l) => ({ label: String((l && l.label) || '').trim().slice(0, 80), w: size(l && l.w), h: size(l && l.h), d: size(l && l.d) }))
+        .filter((l) => l.w || l.h || l.d),
+      notes: String(measure.notes || '').trim().slice(0, 1000)
+    };
+    if (!payload.name) throw new Error('Scrivi che cosa stai misurando.');
+    return payload;
+  },
+
   interventions(intervention) {
     return normalizeIntervention(intervention);
   },
@@ -249,6 +265,7 @@ const ROW_BUILDERS = {
       intervention_id: item.intervention_id || null,
       purchase_id: item.purchase_id || null,
       entry_id: item.entry_id || null,
+      ...(item.measure_id ? { measure_id: item.measure_id } : {}),
       kind: ['foto', 'ricevuta', 'documento'].includes(item.kind) ? item.kind : 'foto',
       storage_path: item.storage_path,
       thumb_path: item.thumb_path || '',
@@ -265,7 +282,7 @@ const ROW_BUILDERS = {
 
 /* Collegamenti fissi (decisione del 23 dicembre 2026): si scelgono alla
    creazione, una modifica non li manda mai al database. */
-const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id', quotes: 'job_id' };
+const FIXED_LINKS = { apartments: 'client_id', jobs: 'client_id', interventions: 'job_id', quotes: 'job_id', measures: 'apartment_id' };
 
 /* Righe per richiesta nell'importazione: poche per i lavori, che possono
    contenere le foto (DT-9). */
@@ -483,19 +500,25 @@ const Store = {
 
   /* newId = id scelto aprendo il modulo: se la risposta si perde, riprovando
      non nasce un doppione e valgono gli ultimi dati scritti */
-  async saveEntry(entry) {
-    if (entry.id || !entry.newId) return this.saveRow('entries', entry);
-    const { data, error } = await this.writeRow('entries', entry, { ...ROW_BUILDERS.entries(entry), id: entry.newId });
+  async saveNewOnce(table, record) {
+    if (record.id || !record.newId) return this.saveRow(table, record);
+    const { data, error } = await this.writeRow(table, record, { ...ROW_BUILDERS[table](record), id: record.newId });
     if (!error) {
-      putRows('entries', [data]);
+      putRows(table, [data]);
       return data;
     }
     if (error.code !== '23505') throw error;
-    const saved = await state.supa.from('entries').select('*').eq('id', entry.newId).single();
+    const saved = await state.supa.from(table).select('*').eq('id', record.newId).single();
     if (saved.error) throw saved.error;
-    putRows('entries', [saved.data]);
-    return this.saveRow('entries', { ...entry, id: entry.newId, fromWindow: false });
+    putRows(table, [saved.data]);
+    return this.saveRow(table, { ...record, id: record.newId, fromWindow: false });
   },
+
+  async saveEntry(entry) { return this.saveNewOnce('entries', entry); },
+
+  async saveMeasure(measure) { return this.saveNewOnce('measures', measure); },
+
+  async deleteMeasure(id) { await this.deleteRow('measures', id); },
 
   async deleteEntry(id) { await this.deleteRow('entries', id); },
 
@@ -617,7 +640,7 @@ const Store = {
     await lightenAccess();
     const box = state.supa.storage.from(MEDIA_BUCKET);
     const id = uid();
-    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : (info.entry_id ? 'entries/' + info.entry_id : 'media/' + id)));
+    const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : (info.entry_id ? 'entries/' + info.entry_id : (info.measure_id ? 'measures/' + info.measure_id : 'media/' + id))));
     const base = state.user.id + '/' + owner + '/' + id;
     const files = [[base + '.' + MEDIA_ENDINGS[ready.mime], ready.blob, ready.mime]];
     if (ready.thumb) files.push([base + '-mini.jpg', ready.thumb, 'image/jpeg']);
@@ -829,7 +852,8 @@ const Store = {
       clients: new Set(['apartments', 'jobs', 'quotes', 'entries'].flatMap((key) => [...idsOf(realRows(key), 'client_id')])),
       apartments: new Set([
         ...idsOf(realRows('quotes'), 'apartment_id'),
-        ...idsOf(realRows('jobs'), 'apartment_id')
+        ...idsOf(realRows('jobs'), 'apartment_id'),
+        ...idsOf(realRows('measures'), 'apartment_id')
       ]),
       quotes: new Set([
         /* Il preventivo di esempio di un lavoro vero */
@@ -864,6 +888,8 @@ const Store = {
       protectedIds.clients.add(job.client_id);
       protectedIds.apartments.add(job.apartment_id);
     });
+    /* e un appartamento che resta tiene il suo cliente: eliminandolo se ne andrebbe con le misure */
+    state.apartments.filter((a) => protectedIds.apartments.has(a.id)).forEach((a) => protectedIds.clients.add(a.client_id));
     const order = ['payments', 'material_movements', 'purchases', 'interventions', 'entries', 'jobs', 'quotes', 'materials', 'apartments', 'clients', 'price_items'];
     const stateKey = {
       payments: 'payments',
