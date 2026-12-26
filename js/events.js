@@ -801,6 +801,7 @@ function bindEvents() {
   bindEntries();
   bindPurchases();
   bindMeasures();
+  bindNotes();
 
   const search = $('#client-search');
   if (search) {

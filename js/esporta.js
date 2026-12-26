@@ -169,6 +169,13 @@ const CSV_TABLES = {
     ['Fornitore', (m) => m.supplier],
     ['Note', (m) => m.notes]
   ] },
+  notes: { label: 'Note', file: 'note', rows: () => state.notes, columns: () => [
+    ['Nota', (x) => x.body],
+    ['Giorno avviso', (x) => x.remind_date || ''],
+    ['Ora avviso', (x) => x.remind_time],
+    ['Fatta', (x) => csvYes(x.done)],
+    ['Creata il', (x) => csvDay(x.created_at)]
+  ] },
   measures: { label: 'Misure (una riga per misura)', file: 'misure', rows: () => state.measures.flatMap((m) => (m.lines.length ? m.lines : [{}]).map((line) => ({ ...m, line }))), columns: (n) => [
     ['Appartamento', (m) => n.apartment.get(m.apartment_id)],
     ['Nome', (m) => m.name],

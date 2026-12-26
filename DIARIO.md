@@ -3720,6 +3720,57 @@ Ognuno ha una prova nuova. Lasciati: nel file per Excel una nota che comincia co
 
 ---
 
+## 26 dicembre 2026 - Misure, note con avviso, elenchi a card, disegno dei preventivi
+
+**Obiettivo:** misure degli appartamenti, note con avviso ed elenchi a card, chiesti dall'utente nella stessa giornata.
+
+**Fatto:**
+- **Misure** (`js/misure.js`, tabella `measures`, `media.measure_id`): migrazione applicata nel database di prova e in quello vero. Revisione di un agente distinto: via libera su `4f63aed` (tabella) e `d1cf9d2` (app), dopo due correzioni: avviso se una foto resta in archivio, limite dichiarato di 100 righe.
+- **Note** (`js/note.js`, tabella `notes`): voce nel menu, giorno e ora facoltativi, riquadro «Da ricordare» in Oggi finché non si tocca «Fatto». Non manda notifiche al telefono.
+- **Elenchi a card:** solo stile, in fondo a `css/schede.css`. La vista giorno dell'agenda non cambia.
+- Revisione di note e card: via libera su `7ca98e2` (tabella) e `df5229f` (app). Dopo, in `a0e12fb`, corretti: doppio tocco su «Fatto», anno sbagliato, date rotte nei backup, spazi. **`a0e12fb` non è ancora né revisionato né provato con lo smoke completo.**
+
+**Test in locale:** misure `242/242 controlli superati` (`d1cf9d2`); note e card `244/244 controlli superati` (`df5229f`). Migrazioni provate anche con PostgreSQL locale (PGlite), da schema vecchio e da zero.
+
+**Controlli cambiati perché il comportamento è cambiato:** richieste di caricamento 13, poi 14 con le misure e 15 con le note; archivi per Excel 8, poi 9 e 10; «Nota» nel menu +.
+
+**Difetti piccoli annotati, non corretti:** se un altro dispositivo elimina l'appartamento mentre si scrive una misura, il messaggio è in inglese; l'avviso delle foto rimaste dice sempre «una»; «Da ricordare» non ha limite di righe; una parola lunghissima allarga la scheda cliente.
+
+**Deciso con l'utente, non iniziato:** nuovi passaggi e versioni del preventivo, disegno in `HANDOFF.md` §2.
+
+---
+
+## 26 dicembre 2026 - Misure online, intervento da leggere, versioni dei preventivi, Oggi ordinata
+
+**Obiettivo:** riprendere da HANDOFF §2 e quattro richieste dell'utente: intervento da leggere con «Modifica» in fondo e niente pulsanti in alto in modifica (anche nel lavoro); via «Apri» dai preventivi in Oggi e righe più ordinate sul telefono; un'icona colorata per ogni blocco di Oggi e «Lavori aperti» non più grigio; in agenda tutta la giornata e poi domani.
+
+**Fatto:**
+- **Misure** pubblicate, sito controllato: `idesk-v160`.
+- **Versioni dei preventivi**: database (`feat/versioni-database`) e app. Dettagli in `HANDOFF.md` §2.
+- Le quattro richieste, sul ramo `feat/oggi-ordinata` (cache v166).
+
+**Test in locale:** note e card `244/244 controlli superati`; scheda intervento `245/245 controlli superati`; tutto insieme `247/247 controlli superati`. Migrazione delle versioni provata con PostgreSQL locale, da schema vecchio e da zero. Foto guardate a 360 e 1366, solo Metro.
+
+**Controlli cambiati perché il comportamento è cambiato:** passaggi del preventivo con conferma (il controllo ha un nome nuovo); «Annulla» vietato nelle schede, tranne «Annulla preventivo»; gli interventi di oggi da confermare ora stanno anche in agenda; il preventivo del promemoria viene inviato davvero invece che solo in memoria; il controllo su testo sicuro nei prossimi giorni ora usa domani.
+
+**Non online:** la tabella delle note è ferma in attesa di revisione (richiesta n. 56); versioni e app aspettano dopo di lei. Il controllo automatico delle consegne ferma il commit di `tests/smoke.mjs` per il nome cambiato: serve un sì dell'utente.
+
+---
+
+## 26 dicembre 2026 - Consegna: revisioni da rifare, note in pubblicazione
+
+**Obiettivo:** parole dell'utente: «sì al test aggiornato, fai la revisione e pubblica», poi «appena riesci fermati e fai handoff».
+
+**Fatto:**
+- Registrato il lavoro con il test aggiornato (`a93a522`) e uniti i rami in ordine: `a7b8c25` (tabella versioni) e `c572bc3` (app).
+- Tabella delle note revisionata su `f071707` da una sessione che non l'ha scritta: diff letto, 11 prove con PostgreSQL locale, da schema vecchio e da zero. Pubblicazione lanciata, non conclusa al momento di scrivere.
+
+**Non fatto:** le revisioni di `a7b8c25` e `c572bc3` erano partite con due agenti distinti e sono state fermate: nessun esito. Smoke non ripetuto dopo l'unione, che porta solo file di `supabase/` e `docs/`.
+
+**Prossimo:** HANDOFF §2, punti 5, 6 e 7 in quest'ordine.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

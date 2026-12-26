@@ -424,7 +424,7 @@ function fillQuoteModal(quote) {
 
   $('#quote-id').value = quote ? quote.id : '';
   $('#quote-job-id').value = quote ? (quote.job_id || '') : '';
-  $('#quote-client').disabled = !!(quote && quote.job_id);
+  $('#quote-client').disabled = !!(quote && (quote.job_id || quoteVersions(quote).length > 1));
   $('#quote-number').value = quote ? (quote.number || '') : nextQuoteNumber();
   $('#quote-number').dataset.shown = quote ? '' : $('#quote-number').value;
   $('#quote-number').dataset.given = '';
@@ -444,12 +444,12 @@ function fillQuoteModal(quote) {
   const accepted = !!quote && quote.status === 'Accettato';
   const sent = !!quote && quote.status === 'Inviato';
   /* Una bozza si manda con «Invia», in fondo alla scheda */
-  const waHref = sent ? quoteWhatsAppHref(quote) : (accepted ? quoteSendHref(quote) : '');
+  const waHref = sent ? (quoteAfter(quote) ? '' : quoteWhatsAppHref(quote)) : (accepted ? quoteSendHref(quote) : '');
   setModalTools('quote-modal', quote ? quote.id : '', [
     { action: 'print-quote', icon: 'print', label: 'Stampa' },
     waHref ? { href: waHref, icon: 'chat', label: sent ? 'Sollecita' : 'Rimanda' } : null,
     accepted ? { action: 'new-payment', icon: 'euro', label: 'Pagamenti' } : null,
-    { action: 'duplicate-quote', icon: 'copy', label: quote && quote.job_id ? 'Variante' : 'Duplica' }
+    { action: 'duplicate-quote', icon: 'copy', label: 'Duplica' }
   ]);
   openAsCard('quote-modal', quote && quote.id ? quote : null);
   form.querySelector('.form-error').hidden = true;
@@ -457,6 +457,8 @@ function fillQuoteModal(quote) {
 }
 
 function openQuoteModal(quote) {
+  /* Da una versione all'altra: si riparte come da una finestra chiusa */
+  closeModal($('#quote-modal'));
   fillQuoteModal(quote);
   openModal('quote-modal');
 }
@@ -538,7 +540,7 @@ function renderPaymentList(quote) {
 
   const payments = quotePayments(quote.id);
   if (summary) {
-    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + (quotePaidElsewhere(quote) ? ' · ' + fmtMoney(quotePaidElsewhere(quote)) + ' su altri preventivi del lavoro' : '') +
+    summary.textContent = 'Totale preventivo ' + fmtMoney(quote.total) + ' · Pagato ' + fmtMoney(quotePaidTotal(quote)) + (quotePaidElsewhere(quote) ? ' · ' + fmtMoney(quotePaidElsewhere(quote)) + ' su ' + (quoteVersions(quote).length > 1 ? 'altre versioni o ' : '') + 'altri preventivi del lavoro' : '') +
       ' · Mancano ' + fmtMoney(quoteDue(quote)) + '.';
   }
   if (!payments.length) {
@@ -1177,6 +1179,12 @@ function renderJobInterventions(jobId) {
 }
 
 function openInterventionModal(intervention, preset) {
+  fillInterventionModal(intervention, preset);
+  openModal('intervention-modal');
+}
+
+/* Come per il lavoro: la usa anche refreshOpenCards */
+function fillInterventionModal(intervention, preset) {
   rememberOpened(intervention);
   interventionEditingId = intervention ? intervention.id : null;
   const normalized = intervention ? normalizeIntervention(intervention) : null;
@@ -1215,8 +1223,8 @@ function openInterventionModal(intervention, preset) {
     intervention && jobById(intervention.job_id) ? { action: 'use-material', icon: 'wrench', label: 'Materiale' } : null,
     intervention && intervention.status !== 'Annullato' ? { action: 'intervention-to-calendar', icon: 'download', label: 'Calendario' } : null
   ]);
+  openAsCard('intervention-modal', intervention && intervention.id ? intervention : null);
   showStep($('#intervention-form'), presetJob ? 3 : 1, !!intervention);
-  openModal('intervention-modal');
 }
 
 /* Il materiale preso dal magazzino per questo intervento */

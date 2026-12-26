@@ -8,10 +8,10 @@
 
 'use strict';
 
-/* Preventivi inviati da più di 7 giorni senza risposta. */
+/* Preventivi inviati da più di 7 giorni senza risposta e senza una versione nuova. */
 function staleQuotes() {
   return state.quotes
-    .filter((q) => q.status === 'Inviato' && daysSinceISO(q.date) >= 7)
+    .filter((q) => q.status === 'Inviato' && daysSinceISO(q.date) >= 7 && !quoteAfter(q))
     .map((q) => ({ q, days: daysSinceISO(q.date) }))
     .sort((a, b) => b.days - a.days);
 }
@@ -42,9 +42,11 @@ function interventionsInPhase(phase) {
 
 const HOME_OTHER_MAX = 3;
 
-/* Elenco breve: toccando una riga si apre l'intervento. Con label la riga è una
-   cosa da sistemare e finisce con quella scritta. */
-function renderOtherInterventions(selector, title, list, label) {
+/* Il giorno senza l'anno, se è quello in corso */
+function shortDate(date) { return fmtDate(date).replace(' ' + new Date().getFullYear(), ''); }
+
+/* Elenco breve: toccando una riga si apre l'intervento */
+function renderOtherInterventions(selector, title, list) {
   const box = $(selector);
   if (!box) return;
   box.hidden = !list.length;
@@ -56,12 +58,13 @@ function renderOtherInterventions(selector, title, list, label) {
   box.innerHTML = '<h4 class="other-title">' + esc(title) + '</h4>' +
     visible.map((i) => {
       const job = jobById(i.job_id);
-      const when = interventionDiffDays(i.date) === 1 ? 'Domani' : fmtDate(i.date).replace(' ' + new Date().getFullYear(), '');
+      const when = shortDate(i.date);
       return '<button type="button" class="other-row" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
-        (unplanned ? '' : '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> ') +
-        '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + ' · ' +
-          esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +
-        (label ? '<span class="btn small ghost">' + ICONS.calendar + esc(label) + '</span>' : '') +
+        '<span class="other-main">' +
+          '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + '</span> ' +
+          '<span class="other-sub">' + (unplanned ? '' : '<span class="other-when">' + esc(when) + (interventionStart(i) ? ' ' + esc(interventionStart(i)) : '') + '</span> · ') +
+            esc(job ? clientName(job.client_id) : 'Lavoro eliminato') + '</span>' +
+        '</span>' + ROW_GO +
       '</button>';
     }).join('') +
     (unplanned ? moreRowsButton('unplanned', list, visible) : '') +
@@ -92,10 +95,10 @@ let phasesShown = '';
 
 function refreshPhases() {
   if (document.hidden || document.querySelector('.modal-backdrop:not([hidden]), .dragging')) return;
-  const phases = todayISO() + state.interventions.map((i) => i.id + interventionPhase(i)).join();
+  const phases = todayISO() + state.interventions.map((i) => i.id + interventionPhase(i)).join() + dueNotes().map((n) => n.id).join();
   if (phases === phasesShown) return;
   phasesShown = phases;
-  if (['dashboard', 'calendar', 'jobs'].includes(state.view)) renderCurrentView();
+  if (['dashboard', 'calendar', 'jobs', 'notes'].includes(state.view)) renderCurrentView();
   else state.dataMutatedAt = Date.now();
 }
 
@@ -134,21 +137,35 @@ function todayNowHtml(i) {
 
 function todayLaterItem(i) {
   const { job, where } = interventionPlace(i);
-  return '<li class="row-open"><div class="t num">' + esc(interventionStart(i) || '—') + '</div><div>' +
-    rowTitle(i.title || (job && job.title) || 'Intervento', 'edit-intervention', i.id) +
-    '<p class="row-sub">' + esc([i.all_day ? 'Tutto il giorno' : (hourText(i.end_time) ? 'Fino alle ' + hourText(i.end_time) : ''), where, i.assigned_to ? 'Assegnato a ' + i.assigned_to : ''].filter(Boolean).join(' · ')) + '</p></div>' +
-    (interventionPhase(i) === 'Programmato' ? '' : statusBadge(interventionPhase(i))) + ROW_GO + '</li>';
+  return '<li class="row-open"><div class="t num">' + esc(interventionStart(i) || '—') + '</div>' +
+    '<button type="button" class="row-title other-main" data-action="edit-intervention" data-id="' + esc(i.id) + '">' +
+    '<span class="other-what">' + esc(i.title || (job && job.title) || 'Intervento') + '</span> <span class="other-sub">' + esc([i.all_day ? 'Tutto il giorno' : (hourText(i.end_time) ? 'Fino alle ' + hourText(i.end_time) : ''), where, i.assigned_to ? 'Assegnato a ' + i.assigned_to : ''].filter(Boolean).join(' · ')) + '</span>' +
+    (interventionPhase(i) === 'Programmato' ? '' : ' ' + statusBadge(interventionPhase(i))) + '</button>' + ROW_GO + '</li>';
 }
 
 function renderTodayAgenda(list) {
   const box = $('#today-agenda');
   if (!box) return;
   const current = currentToday(list);
-  /* Quelli da confermare stanno in "Da sistemare" */
-  const later = list.filter((i) => i !== current && interventionPhase(i) !== 'Da confermare');
+  /* Tutta la giornata, anche quelli finiti o da confermare (richiesta del 26 dicembre 2026) */
+  const later = list.filter((i) => i !== current);
   box.innerHTML = current ? todayNowHtml(current)
     : '<p class="panel agenda-empty">' + (list.length ? (list.every((i) => i.status === 'Completato') ? 'Interventi di oggi finiti.' : 'Per oggi non c’è altro in programma.') : 'Nessun intervento in programma oggi.') + '</p>';
-  $('#today-later').innerHTML = later.length ? '<ul class="agenda">' + later.map(todayLaterItem).join('') + '</ul>' : '';
+  $('#today-later').innerHTML = agendaPart('Oggi', later);
+}
+
+function agendaPart(title, list) {
+  return list.length ? '<h4 class="other-title">' + title + '</h4><ul class="agenda">' + list.map(todayLaterItem).join('') + '</ul>' : '';
+}
+
+/* Sotto la giornata di oggi, quella di domani; gli altri giorni solo contati */
+function renderTomorrow(next) {
+  const tomorrow = next.filter((i) => interventionDiffDays(i.date) === 1);
+  const more = next.length - tomorrow.length;
+  const box = $('#today-next');
+  box.hidden = !next.length;
+  box.innerHTML = !next.length ? '' : (agendaPart('Domani', tomorrow) || '<h4 class="other-title">Domani</h4><p class="other-more">Nessun intervento.</p>') +
+    (more ? '<p class="other-more">' + (more === 1 ? 'Un altro' : 'Altri ' + more) + ' nei giorni dopo.</p>' : '');
 }
 
 /* Pannello "Da sollecitare": preventivi inviati da più di 7 giorni. */
@@ -167,14 +184,12 @@ function renderQuoteReminders() {
     '<h4 class="other-title">Da sollecitare</h4>' +
     visible.map(({ q, days }) => {
       const waHref = quoteWhatsAppHref(q);
-      return '<div class="reminder-row">' +
+      return '<div class="reminder-row row-open">' +
+        '<button type="button" class="row-title reminder-main" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
         '<span class="m-name">' + esc(clientName(q.client_id)) + '</span> ' +
-        '<span class="m-meta">N. ' + esc(q.number || '—') + ' · ' + esc(fmtDate(q.date)) + '<span class="m-days"> · ' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span></span> ' +
+        '<span class="m-meta">N. ' + esc(q.number || '—') + ' · ' + esc(shortDate(q.date)) + ' <span class="m-days">' + days + (days === 1 ? ' giorno fa' : ' giorni fa') + '</span></span></button> ' +
         '<span class="m-amt">' + esc(fmtMoney(q.total)) + '</span> ' +
-        '<span class="reminder-actions">' +
-          (waHref ? '<a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a>' : '') +
-          '<button type="button" class="link-btn" data-action="edit-quote" data-id="' + esc(q.id) + '">Apri</button>' +
-        '</span>' +
+        (waHref ? '<span class="reminder-actions"><a class="btn small wa" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + ICONS.chat + ' Sollecita</a></span>' : '') +
       '</div>';
     }).join('') + moreRowsButton('reminders', stale, visible);
 }
@@ -233,11 +248,11 @@ function renderTodayJobs() {
   }
 
   box.innerHTML = open.map((j) => {
-    return '<article class="job row-open">' +
-      '<h4>' + rowTitle(j.title || 'Lavoro', 'edit-job', j.id) + '</h4>' +
-      '<p>' + esc(clientName(j.client_id)) + '</p>' +
-      statusBadge(jobStatus(j)) +
-    '</article>';
+    return '<button type="button" class="job other-row" data-action="edit-job" data-id="' + esc(j.id) + '">' +
+      '<span class="other-main"><span class="other-what">' + esc(j.title || 'Lavoro') + '</span> ' +
+      '<span class="other-sub">' + esc(clientName(j.client_id)) + '</span></span> ' +
+      statusBadge(jobStatus(j)) + ROW_GO +
+    '</button>';
   }).join('');
 }
 
@@ -262,11 +277,11 @@ function renderDashboard() {
   const todayList = todayInterventions();
   renderTodayAgenda(todayList);
   const late = interventionsInPhase('Da confermare');
-  renderOtherInterventions('#today-late', 'Com’è andata?', late, 'Rispondi');
+  renderOtherInterventions('#today-late', 'Com’è andata?', late);
   const unplanned = interventionsInPhase('Da programmare');
-  renderOtherInterventions('#today-unplanned', 'Da programmare', unplanned, 'Programma');
+  renderOtherInterventions('#today-unplanned', 'Da programmare', unplanned);
   const next = interventionsInPhase('Programmato').filter((i) => interventionDiffDays(i.date) > 0);
-  renderOtherInterventions('#today-next', 'Nei prossimi giorni', next);
+  renderTomorrow(next);
   const stale = staleQuotes();
   renderQuoteReminders();
   $('#today-todo').hidden = !late.length && !unplanned.length && !stale.length;
@@ -274,6 +289,7 @@ function renderDashboard() {
   const helloSub = $('#hello-sub');
   if (helloSub) helloSub.textContent = todaySummary(todayList.filter((i) => interventionPhase(i) !== 'Da confermare').length, stale.length, late.length, unplanned.length);
 
+  renderTodayNotes();
   renderTodayMoney();
   renderTodayJobs();
   renderOnboarding();

@@ -33,6 +33,14 @@
   margin-bottom: 14px;
 }
 .panel-top h3 { margin: 0; }
+/* Ogni blocco di Oggi ha la sua icona (richiesta del 26 dicembre 2026) */
+.home-board .panel-top, .today-notes .panel-top { align-items: center; }
+.block-title { display: flex; align-items: center; gap: 10px; }
+.block-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius); background: var(--info-soft); color: var(--info); }
+.block-icon svg { width: 18px; height: 18px; }
+.block-icon.amber { background: var(--amber-soft); color: var(--amber); }
+.block-icon.green { background: var(--green-soft); color: var(--green); }
+.block-icon.red { background: var(--red-soft); color: var(--red); }
 .home-board .panel-top .link-btn { padding: 4px 6px; font-size: .86rem; }
 
 .num { font-variant-numeric: tabular-nums; }
@@ -64,7 +72,9 @@
 .btn.on-dark:hover { background: var(--side-active); }
 .agenda-empty { margin: 0; color: var(--muted); }
 .agenda li.row-open { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.agenda li.row-open > div:nth-child(2) { flex: 1; min-width: 0; }
+.agenda .row-title { min-height: 44px; align-content: center; justify-items: start; }
+.agenda li.row-open .badge { margin-top: 4px; }
+.other-main .other-sub { font-weight: 400; }
 .agenda li.row-open .t { flex: 0 0 52px; font-weight: 700; }
 
 /* Interventi in ritardo (sopra l'agenda) e prossimi (sotto) */
@@ -89,10 +99,11 @@
   border-radius: var(--radius-sm);
 }
 .other-row:hover { background: var(--gray-soft); }
-.other-when { flex: none; width: 100px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.other-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-#today-late .other-row, #today-unplanned .other-row { flex-wrap: wrap; gap: 2px 12px; }
-#today-late .other-when { width: 100%; }
+/* Tutte le righe di Oggi: titolo, sotto quando e chi, freccia a destra */
+.other-main { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.other-what { font-size: .95rem; font-weight: 600; line-height: 1.35; }
+.other-sub { color: var(--muted); font-size: .86rem; line-height: 1.4; }
+.other-when { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .other-more { margin: 4px 0 0; font-size: .84rem; color: var(--muted); }
 
 /* ---------- Soldi del mese ---------- */
@@ -136,16 +147,14 @@
 
 /* ---------- Lavori aperti ---------- */
 .job-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.job { display: grid; gap: 6px; justify-items: start; align-content: start; padding: 14px 16px; background: var(--gray-soft); border-radius: var(--radius); }
-.job h4 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: 0; overflow-wrap: anywhere; }
-.job p { margin: 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.job.other-row { margin: 0; }
 
 /* ---------- Telefono e schermi stretti ---------- */
 @media (max-width: 959px) {
   .home-head { margin-bottom: 14px; }
   .home-actions { display: none; }
   .home-board .panel-top .link-btn,
-  .agenda-title, .job .row-title { min-height: 44px; }
+  .agenda-title { min-height: 44px; }
   .home-board { grid-template-columns: 1fr; gap: 14px; }
   .home-side { gap: 14px; }
   .jobs-panel { grid-column: auto; }

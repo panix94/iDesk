@@ -456,7 +456,8 @@ function buildBackupJson(profile, data) {
     media: asArray(data && data.media),
     purchases: asArray(data && data.purchases),
     purchaseLines: asArray(data && data.purchaseLines),
-    measures: asArray(data && data.measures)
+    measures: asArray(data && data.measures),
+    notes: asArray(data && data.notes)
   };
 }
 
@@ -543,7 +544,7 @@ async function importBackupData(data) {
   const purchaseMap = new Map();
   const entryMap = new Map();
   const measureMap = new Map();
-  const counts = { clients: 0, apartments: 0, quotes: 0, payments: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, measures: 0, media: 0, mediaMissing: 0 };
+  const counts = { clients: 0, apartments: 0, quotes: 0, payments: 0, jobs: 0, interventions: 0, entries: 0, materials: 0, movements: 0, priceItems: 0, purchases: 0, measures: 0, notes: 0, media: 0, mediaMissing: 0 };
 
   /* Un inserimento a gruppi per tabella; "map" collega i vecchi id ai nuovi. */
   const insertAll = async (table, originals, toRecord, map) => {
@@ -619,7 +620,16 @@ async function importBackupData(data) {
     numbers.add(free);
     return free;
   };
-  counts.quotes = await insertAll('quotes', quotes, (q) => {
+  /* Le versioni prima vanno inserite prima: gli id nuovi si scelgono qui */
+  const quoteById = new Map(quotes.map((q) => [q.id, q]));
+  const versionDepth = (q) => {
+    const seen = new Set([q]);
+    for (let row = quoteById.get(q.replaces_id); row && !seen.has(row); row = quoteById.get(row.replaces_id)) seen.add(row);
+    return seen.size;
+  };
+  const inserted = new Map();
+  const ordered = quotes.map((q) => ({ q, depth: versionDepth(q) })).sort((a, b) => a.depth - b.depth).map((x) => x.q);
+  counts.quotes = await insertAll('quotes', ordered, (q) => {
     const lines = (Array.isArray(q.lines) ? q.lines : []).map((l) => ({
       description: String(l.description || '').trim(),
       qty: Math.max(0, Number(l.qty) || 0),
@@ -633,13 +643,21 @@ async function importBackupData(data) {
       if (accepted.has(jobId)) jobId = null;
       else accepted.add(jobId);
     }
+    const newId = uid();
+    const clientId = jobOwner.get(jobId) || clientMap.get(q.client_id) || null;
+    const before = inserted.get(q.replaces_id);
+    const follows = !!before && before.clientId === clientId && !before.followed;
+    if (follows) before.followed = true;
+    inserted.set(q.id, { newId, clientId, followed: false });
     return {
+      newId,
       job_id: jobId,
-      client_id: jobOwner.get(jobId) || clientMap.get(q.client_id) || null,
+      replaces_id: follows ? before.newId : null,
+      client_id: clientId,
       apartment_id: apartmentMap.get(q.apartment_id) || null,
       number: freeNumber(q),
       date: String(q.date || '').slice(0, 10) || todayISO(),
-      status: ['Bozza', 'Inviato', 'Accettato', 'Rifiutato'].includes(q.status) ? q.status : 'Bozza',
+      status: QUOTE_STATUSES.includes(q.status) ? q.status : 'Bozza',
       lines,
       subtotal: totals.subtotal,
       vat_total: totals.vatTotal,
@@ -675,6 +693,8 @@ async function importBackupData(data) {
       client_id: jobOwner.get(jobMap.get(e.job_id)) || clientMap.get(e.client_id) || null }), entryMap);
 
   counts.priceItems = await insertAll('price_items', priceItems, (p) => p);
+
+  counts.notes = await insertAll('notes', asArray(data.notes).filter((n) => n && String(n.body || '').trim()), (n) => n);
 
   counts.measures = await insertAll('measures', asArray(data.measures).filter((m) => apartmentMap.has(m.apartment_id)),
     (m) => ({ ...m, name: String(m.name || '').trim() || 'Misura importata', apartment_id: apartmentMap.get(m.apartment_id) }), measureMap);
@@ -736,6 +756,7 @@ async function handleImportBackupFile(file) {
     countOf('purchases') + ' acquisti, ' +
     countOf('priceItems') + ' voci di listino, ' +
     countOf('measures') + ' misure, ' +
+    countOf('notes') + ' note, ' +
     countOf('media') + ' foto e documenti. ' +
     'I dati saranno aggiunti a quelli che hai già (niente viene cancellato) e i collegamenti saranno ricostruiti. ' +
     'I dati attività del file sostituiranno quelli attuali. Continuare?';

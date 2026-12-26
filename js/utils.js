@@ -72,6 +72,7 @@ const ICONS = {
   x: svgWrap('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   arrowLeft: svgWrap('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
   download: svgWrap('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
+  note: svgWrap('<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"/><path d="M15 3v6h6"/><path d="M7 13h8"/><path d="M7 17h5"/>'),
   check: svgWrap('<path d="M20 6 9 17l-5-5"/>'),
   clock: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
   euro: svgWrap('<path d="M4.5 10h9"/><path d="M4.5 14h9"/><path d="M16.5 6.6A7 7 0 1 0 16.5 17.4"/>'),
@@ -114,6 +115,7 @@ const MENU_ITEMS = [
   { name: 'clients', label: 'Clienti', icon: 'users' },
   { name: 'money', label: 'Soldi', icon: 'euro' },
   { name: 'warehouse', label: 'Magazzino', icon: 'package' },
+  { name: 'notes', label: 'Note', icon: 'note' },
   { name: 'settings', label: 'Impostazioni', icon: 'settings' }
 ];
 
@@ -132,6 +134,7 @@ const state = {
   payments: [],
   priceItems: [],
   measures: [],
+  notes: [],
   interventions: [],
   media: [],
   purchases: [],
@@ -347,6 +350,7 @@ function conflictError() {
 function friendlyError(err) {
   if (err && err.code === CONFLICT_CODE) return err.message;
   if (err && err.code === '23505' && String(err.message).includes('quotes_one_accepted')) return 'In questo lavoro c’è già un preventivo accettato.';
+  if (err && err.code === '23505' && String(err.message).includes('quotes_one_next')) return 'C’è già una versione più nuova: tocca “Aggiorna i dati” per vederla.';
   if (err && err.code === '23505' && String(err.message).includes('quotes_number')) return 'C’è già un preventivo con questo numero: scrivine un altro.';
   if (err && err.code === '23503') return 'Ci sono dati collegati, forse aggiunti da un altro dispositivo: premi “Aggiorna i dati” e riprova.';
   const msg = String(err && err.message ? err.message : err || '').toLowerCase();
@@ -607,17 +611,63 @@ function jobQuotes(jobId) {
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.number).localeCompare(String(b.number), 'it', { numeric: true }));
 }
 
-/* Quello che conta: l'accettato, altrimenti l'ultimo non rifiutato */
-function jobQuote(jobId) {
-  const quotes = jobQuotes(jobId);
-  return quotes.find((q) => q.status === 'Accettato') || quotes.filter((q) => q.status !== 'Rifiutato').pop() || quotes.pop() || null;
+/* ---------- Versioni dei preventivi (deciso il 26 dicembre 2026) ----------
+   replaces_id è la versione prima; ogni versione ne ha al massimo una dopo. */
+const QUOTE_STATUSES = ['Bozza', 'Inviato', 'Accettato', 'Rifiutato', 'Annullato', 'Sostituito'];
+const QUOTE_ENDED = ['Rifiutato', 'Annullato', 'Sostituito'];
+
+function quoteAfter(quote) {
+  return (quote && rowsOf('quotes', 'replaces_id', quote.id)[0]) || null;
 }
 
-/* Pagato su altri preventivi dello stesso lavoro: per esempio l'acconto su una
-   versione poi sostituita. Quello che manca all'accettato è già meno. */
+/* Le versioni prima, dalla più vecchia */
+function quotesBefore(quote) {
+  const list = [];
+  let row = quote && quote.replaces_id ? rowById('quotes', quote.replaces_id) : null;
+  while (row && row.id !== quote.id && !list.includes(row)) {
+    list.unshift(row);
+    row = row.replaces_id ? rowById('quotes', row.replaces_id) : null;
+  }
+  return list;
+}
+
+/* Tutte, compresa questa, dalla più vecchia */
+function quoteVersions(quote) {
+  const list = quotesBefore(quote).concat(quote || []);
+  let row = quoteAfter(quote);
+  while (row && !list.includes(row)) {
+    list.push(row);
+    row = quoteAfter(row);
+  }
+  return list;
+}
+
+/* « · versione 2», niente se è la prima */
+function quoteVersionText(quote, before = ' · ') {
+  const older = quotesBefore(quote).length;
+  return older ? before + 'versione ' + (older + 1) : '';
+}
+
+/* Negli elenchi si vede solo l'ultima versione. Quella accettata torna a
+   vedersi se la nuova è stata rifiutata o annullata: è ancora lei che vale. */
+function quoteListed(quote) {
+  if (!quoteAfter(quote)) return true;
+  return quote.status === 'Accettato' && QUOTE_ENDED.includes(quoteVersions(quote).pop().status);
+}
+
+/* Quello che conta: l'accettato, altrimenti l'ultimo ancora valido */
+function jobQuote(jobId) {
+  const quotes = jobQuotes(jobId);
+  return quotes.find((q) => q.status === 'Accettato') || quotes.filter((q) => !QUOTE_ENDED.includes(q.status)).pop() || quotes.pop() || null;
+}
+
+/* Pagato sulle altre versioni e, per l'accettato, sugli altri preventivi dello
+   stesso lavoro. Quello che manca è già meno. Stessa regola di save_payment. */
 function quotePaidElsewhere(quote) {
-  if (!quote || !quote.job_id || quote.status !== 'Accettato') return 0;
-  return round2(jobQuotes(quote.job_id).filter((q) => q.id !== quote.id).reduce((sum, q) => sum + quotePaidTotal(q), 0));
+  if (!quote) return 0;
+  const others = new Set(quoteVersions(quote));
+  if (quote.job_id && quote.status === 'Accettato') jobQuotes(quote.job_id).forEach((q) => others.add(q));
+  return round2([...others].filter((q) => q.id !== quote.id).reduce((sum, q) => sum + quotePaidTotal(q), 0));
 }
 
 function quoteDue(quote) {

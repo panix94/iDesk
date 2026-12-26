@@ -14,6 +14,88 @@
 
 let duplicatingQuote = false; // un doppio tocco non fa due copie
 
+/* ---------- Passaggi e versioni dei preventivi ---------- */
+const QUOTE_STEPS = {
+  'quote-send': { from: ['Bozza'], to: 'Inviato' },
+  'quote-accept': { from: ['Inviato'], to: 'Accettato' },
+  'quote-refuse': { from: ['Inviato'], to: 'Rifiutato' },
+  'quote-cancel': { from: ['Inviato', 'Accettato'], to: 'Annullato' },
+  'quote-reopen': { from: ['Rifiutato', 'Annullato', 'Sostituito'], to: 'Inviato' }
+};
+
+function quoteStepQuestion(action, quote, href) {
+  const name = 'Il preventivo n. ' + (quote.number || '—');
+  const older = quotesBefore(quote);
+  const accepted = older.some((q) => q.status === 'Accettato');
+  const waiting = older.some((q) => q.status === 'Inviato');
+  if (action === 'quote-send') {
+    const effect = (waiting ? ' La versione prima diventa “Sostituito”.' : '') +
+      (accepted ? ' La versione già accettata resta valida finché il cliente non accetta questa.' : '');
+    return href
+      ? { title: 'Inviare il preventivo?', message: 'Si apre WhatsApp con il testo pronto. ' + name + ' diventa “Inviato”.' + effect, confirmLabel: 'Invia' }
+      : { title: 'Segnare come inviato?', message: 'Il cliente non ha un telefono per WhatsApp: consegna il preventivo con “Stampa”, anche in PDF.' + effect, confirmLabel: 'Segna inviato' };
+  }
+  if (action === 'quote-accept') {
+    return { title: 'Il cliente ha accettato?', message: name + ' diventa “Accettato”.' + (accepted || waiting ? ' La versione prima diventa “Sostituito”.' : ''), confirmLabel: 'Accettato' };
+  }
+  if (action === 'quote-refuse') return { title: 'Il cliente ha rifiutato?', message: name + ' diventa “Rifiutato”.', confirmLabel: 'Rifiutato' };
+  if (action === 'quote-reopen') return { title: 'Riaprire il preventivo?', message: name + ' torna “Inviato”.', confirmLabel: 'Riapri' };
+  return {
+    title: 'Annullare il preventivo?',
+    message: name + ' diventa “Annullato”: lo ritiri tu.' + (jobFromQuote(quote.id) ? ' Il lavoro collegato resta.' : '') +
+      (quotePaidTotal(quote) ? ' I pagamenti registrati restano.' : ''),
+    confirmLabel: 'Annulla preventivo',
+    cancelLabel: 'Lascia com’è',
+    danger: true
+  };
+}
+
+/* Una bozza già compilata: indipendente (Duplica) oppure la versione dopo */
+async function copyQuote(source, asVersion) {
+  if (duplicatingQuote || (asVersion && (quoteAfter(source) || !['Inviato', 'Accettato'].includes(source.status)))) return;
+  duplicatingQuote = true;
+  try {
+    if (asVersion && !await askConfirm({
+      title: 'Il cliente chiede modifiche?',
+      message: 'Nasce la versione ' + (quotesBefore(source).length + 2) + ', una bozza già compilata da correggere e inviare. Il preventivo n. ' + (source.number || '—') +
+        (source.status === 'Accettato' ? ' resta valido finché il cliente non accetta la nuova.' : ' resta e si può rileggere.'),
+      confirmLabel: 'Crea la nuova versione'
+    })) return;
+    const lines = (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
+      description: l.description || '',
+      qty: Number(l.qty) || 0,
+      price: Number(l.price) || 0,
+      vat: Number(l.vat) || 0
+    }));
+    const totals = calculateTotals(lines);
+    const saved = await Store.saveQuote({
+      id: null,
+      client_id: source.client_id || null,
+      job_id: asVersion ? source.job_id || null : null,
+      replaces_id: asVersion ? source.id : null,
+      is_sample: asVersion && source.is_sample === true,
+      apartment_id: source.apartment_id || null,
+      number: await Store.nextQuoteNumber(),
+      date: todayISO(),
+      status: 'Bozza',
+      lines,
+      subtotal: totals.subtotal,
+      vat_total: totals.vatTotal,
+      total: totals.total,
+      notes: source.notes || ''
+    });
+    renderCurrentView();
+    toast((asVersion ? 'Nuova versione: bozza n. ' : 'Preventivo duplicato: nuova bozza n. ') + saved.number + '.', 'success');
+    openQuoteModal(saved);
+    editCard('quote-modal');
+  } catch (err) {
+    console.error(err);
+    toast(friendlyError(err), 'error');
+  } finally {
+    duplicatingQuote = false;
+  }
+}
+
 async function handleAction(action, id) {
   if (action.startsWith('photo-')) { await handlePhotoAction(action, id); return; }
 
@@ -87,6 +169,7 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (['new-note', 'edit-note', 'done-note', 'undo-note', 'delete-note'].includes(action)) { await handleNoteAction(action, id); return; }
   if (['new-measure', 'edit-measure', 'delete-measure'].includes(action)) { await handleMeasureAction(action, id); return; }
   if (action === 'open-search') { openSearch(); return; }
   if (action === 'edit-card') { editCard(id); return; }
@@ -245,62 +328,22 @@ async function handleAction(action, id) {
     return;
   }
 
-  if (action === 'duplicate-quote') {
+  if (action === 'duplicate-quote' || action === 'quote-revise') {
     const source = state.quotes.find((q) => q.id === id);
-    if (!source || duplicatingQuote) return;
-
-    const lines = (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
-      description: l.description || '',
-      qty: Number(l.qty) || 0,
-      price: Number(l.price) || 0,
-      vat: Number(l.vat) || 0
-    }));
-    const totals = calculateTotals(lines);
-
-    const copy = {
-      id: null,
-      client_id: source.client_id || null,
-      job_id: source.job_id || null,
-      apartment_id: source.apartment_id || null,
-      number: '',
-      date: todayISO(),
-      status: 'Bozza',
-      lines,
-      subtotal: totals.subtotal,
-      vat_total: totals.vatTotal,
-      total: totals.total,
-      notes: source.notes || ''
-    };
-
-    duplicatingQuote = true;
-    try {
-      const number = await Store.nextQuoteNumber();
-      copy.number = number;
-      await Store.saveQuote(copy);
-      renderCurrentView();
-      toast('Preventivo duplicato: nuova bozza n. ' + number + '.', 'success');
-
-      const saved = state.quotes.find((q) => q.number === number && q.status === 'Bozza');
-      if (saved) { openQuoteModal(saved); editCard('quote-modal'); }
-    } catch (err) {
-      console.error(err);
-      toast(friendlyError(err), 'error');
-    } finally {
-      duplicatingQuote = false;
-    }
+    if (source) await copyQuote(source, action === 'quote-revise');
     return;
   }
 
-  /* Stato del preventivo: solo passaggi, mai scelto da un elenco */
-  if (['quote-send', 'quote-accept', 'quote-refuse', 'quote-back'].includes(action)) {
+  /* Stato del preventivo: solo passaggi, sempre con una conferma */
+  if (QUOTE_STEPS[action]) {
     const quote = state.quotes.find((q) => q.id === id);
-    if (!quote) return;
-    const [from, to] = { 'quote-send': ['Bozza', 'Inviato'], 'quote-accept': ['Inviato', 'Accettato'], 'quote-refuse': ['Inviato', 'Rifiutato'] }[action] ||
-      [quote.status, QUOTE_BACK[quote.status]];
-    if (quote.status !== from || !to) return;
-    const other = action === 'quote-accept' && quote.job_id && jobQuotes(quote.job_id).find((q) => q.status === 'Accettato');
+    const step = QUOTE_STEPS[action];
+    if (!quote || !step.from.includes(quote.status)) return;
+    if (action === 'quote-reopen' && quoteAfter(quote)) return;
+    const versions = quoteVersions(quote);
+    const other = action === 'quote-accept' && quote.job_id && jobQuotes(quote.job_id).find((q) => q.status === 'Accettato' && !versions.includes(q));
     if (other) {
-      toast('Il lavoro ha già il preventivo n. ' + (other.number || '—') + ' accettato: prima riportalo a “Inviato”.', 'error');
+      toast('Il lavoro ha già il preventivo n. ' + (other.number || '—') + ' accettato: prima annulla quello.', 'error');
       return;
     }
     state.savingQuotes = state.savingQuotes || new Set();
@@ -308,22 +351,11 @@ async function handleAction(action, id) {
     state.savingQuotes.add(id);
     try {
       const href = action === 'quote-send' ? quoteSendHref(quote) : '';
-      if (action === 'quote-back' && !await askConfirm({
-        title: 'Tornare indietro?',
-        message: 'Il preventivo n. ' + (quote.number || '—') + ' torna “' + to + '”.' +
-          (from === 'Accettato' && jobFromQuote(id) ? ' Il lavoro collegato resta.' : '') +
-          (from === 'Accettato' && quotePaidTotal(quote) ? ' I pagamenti registrati restano.' : ''),
-        confirmLabel: 'Torna indietro'
-      })) return;
-      if (action === 'quote-send' && !href && !await askConfirm({
-        title: 'Segnare come inviato?',
-        message: 'Il cliente non ha un telefono per WhatsApp: consegna il preventivo con “Stampa”, anche in PDF.',
-        confirmLabel: 'Segna inviato'
-      })) return;
+      if (!await askConfirm(quoteStepQuestion(action, quote, href))) return;
       if (href) window.open(href, '_blank', 'noopener');
-      await Store.updateQuoteStatus(id, to);
+      await Store.updateQuoteStatus(id, step.to);
       renderCurrentView();
-      toast('Preventivo segnato come “' + to + '”.', 'success');
+      toast('Preventivo segnato come “' + step.to + '”.', 'success');
     } catch (err) {
       console.error(err);
       toast(friendlyError(err), 'error');
@@ -339,6 +371,11 @@ async function handleAction(action, id) {
   if (action === 'delete-quote') {
     const quote = state.quotes.find((q) => q.id === id);
     if (!quote) return;
+    /* Tolta una versione in mezzo, le altre non saprebbero più dei suoi pagamenti */
+    if (quoteAfter(quote)) {
+      toast('C’è una versione più nuova, la n. ' + (quoteAfter(quote).number || '—') + ': prima elimina quella.', 'error');
+      return;
+    }
     const ok = await askConfirm({
       title: 'Eliminare il preventivo?',
       message: 'Vuoi eliminare il preventivo n. ' + (quote.number || '—') + '?' + (quotePaidTotal(quote) ? ' Si eliminano anche i pagamenti registrati, ' + fmtMoney(quotePaidTotal(quote)) + '.' : '') + ' L’operazione non si può annullare.',

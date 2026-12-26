@@ -8,12 +8,15 @@
 .modal form:not(.reading) > .modal-view, .modal form:not(.reading) > .view-actions { display: none; }
 .modal form.reading > :not(.modal-view, .modal-tools, .view-actions) { display: none; }
 .modal-view { display: grid; gap: 14px; }
-.modal-view:empty { display: none; }
+.modal-view:empty, .modal-view[hidden] { display: none; }
+/* In modifica restano solo i campi (richiesta del 26 dicembre 2026) */
+#job-form:not(.reading) > .modal-tools, #intervention-form:not(.reading) > .modal-tools { display: none; }
 .reading .modal-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); border-bottom: 0; padding-bottom: 0; }
 .reading .modal-tools .btn { flex-direction: column; gap: 5px; min-width: 0; min-height: 62px; padding: 8px 2px; font-size: .8rem; }
 .view-actions .btn { min-height: 48px; }
 .view-actions .btn.primary { flex: 1 1 0; }
-.view-card [data-action="quote-back"] { margin-top: 12px; }
+.quote-tools { margin-top: 12px; }
+.quote-tools .btn { flex: 1 1 auto; }
 .step-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Tre pulsanti sul telefono: quello principale sotto, a tutta larghezza */
 @media (max-width: 480px) {
@@ -289,3 +292,31 @@ form > .client-line, #job-client-line { margin-bottom: 16px; }
 .print-photos figure { margin: 0; }
 .print-photos img { display: block; width: 100%; max-height: 95mm; object-fit: contain; object-position: left top; }
 .print-photos figcaption { margin-top: 4px; font-size: .8rem; }
+
+/* ---------- Elenchi a card (richiesta del 26 dicembre 2026) ----------
+   Ogni riga è una card a sé, in tutte le schermate e nelle schede. */
+.client-book:has(.c-list), .stack:has(.quote-card), .stack:has(.job-card) { background: none; border: 0; box-shadow: none; }
+.quote-card, .job-card, .c-item, .note-card, .mini-row, .other-row, .reminder-row, .search-hit, .view-row, .apt-row,
+.agenda li.row-open, .payment-row:not(.cal-day-row) {
+  margin: 0 0 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.quote-card + .quote-card, .job-card + .job-card, .c-item + .c-item { border-top: 1px solid var(--line); }
+.mini-row, .other-row, .reminder-row, .search-hit, .view-row, .apt-row, .agenda li.row-open, .payment-row:not(.cal-day-row) { padding: 12px 14px; }
+.sub-head { margin-bottom: 12px; }
+#price-items-list, #payment-list { margin-top: 12px; }
+.mini-row:last-child, .reminder-row:last-child, .apt-row:last-child, .payment-row:not(.cal-day-row):last-child { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.c-item { overflow: hidden; }
+/* Oggi: l'ultima card non lascia spazio doppio in fondo al riquadro */
+#today-todo > :last-child > .reminder-row:last-child { margin-bottom: 0; }
+.letter, .letter:first-child { padding: 12px 4px 8px; background: none; border: 0; border-radius: 0; }
+.money-month { padding-bottom: 12px; border-bottom: 0; }
+.other-title { margin-bottom: 8px; }
+
+.note-card { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.note-card .row-main { flex: 1; }
+.note-text { margin: 2px 0 0; font-size: .92rem; color: var(--ink-soft); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.note-card .note-due { color: var(--red); font-weight: 600; }
+.note-done { opacity: .65; }
+.today-notes { margin-bottom: 16px; }
+.today-notes .note-card:last-child { margin-bottom: 0; }
+.note-card .btn { min-height: 44px; }

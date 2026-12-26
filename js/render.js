@@ -20,6 +20,7 @@ const VIEW_TITLES = {
   jobs: 'Lavori',
   money: 'Soldi',
   warehouse: 'Magazzino',
+  notes: 'Note',
   calendar: 'Agenda',
   settings: 'Impostazioni'
 };
@@ -80,6 +81,7 @@ function drawView(name) {
   if (name === 'jobs') renderJobs();
   if (name === 'money') renderMoney();
   if (name === 'warehouse') renderMaterials();
+  if (name === 'notes') renderNotes();
   if (name === 'calendar') renderCalendar();
   if (name === 'settings') { renderPriceItems(); renderSettingsInfo(); }
 }
@@ -148,6 +150,7 @@ function renderAll() {
   renderJobs();
   renderMoney();
   renderMaterials();
+  renderNotes();
   renderCalendar();
   renderPriceItems();
   renderSettingsInfo();
@@ -381,7 +384,7 @@ function renderOnboarding() {
       '</div>'
     : '';
   box.innerHTML =
-    '<h3>Per iniziare in 4 passi</h3>' +
+    '<h3 class="block-title"><span class="block-icon blue" aria-hidden="true">' + ICONS.check + '</span>Per iniziare in 4 passi</h3>' +
     '<p class="muted small">' + steps.filter((s) => s.done).length + ' passi fatti su 4.</p>' +
     '<ul class="onboarding-list">' +
     steps.map((s) =>
@@ -744,6 +747,7 @@ const LONG_LISTS = {
   jobs: { draw: () => renderJobs(), row: '#jobs-list .job-card' },
   unplanned: { draw: () => renderDashboard(), row: '#today-unplanned .other-row' },
   materials: { draw: () => renderMaterials(), row: '#materials-list .payment-row' },
+  notes: { draw: () => renderNotes(), row: '#notes-list .note-card' },
   prices: { draw: () => renderPriceItems(), row: '#price-items-list .payment-row' },
   reminders: { draw: () => renderQuoteReminders(), row: '#quote-reminders .reminder-row' }
 };
@@ -1005,10 +1009,10 @@ function renderClientDetail() {
   const initial = (client.name || '?').trim().charAt(0).toUpperCase();
 
   const quoteRows = quotes.length
-    ? quotes.map((q) =>
+    ? quotes.filter(quoteListed).map((q) =>
       '<button type="button" class="mini-row" data-action="edit-quote" data-id="' + esc(q.id) + '">' +
         '<span class="mini-main">' +
-          '<span class="mini-title">Preventivo n. ' + esc(q.number || '—') + '</span>' +
+          '<span class="mini-title">Preventivo n. ' + esc(q.number || '—') + quoteVersionText(q) + '</span>' +
           '<span class="mini-sub">' + esc(fmtDate(q.date)) + (apartmentName(q.apartment_id) ? ' · ' + esc(apartmentName(q.apartment_id)) : '') + '</span>' +
         '</span>' +
         statusBadge(q.status) +
@@ -1128,9 +1132,10 @@ function renderQuotes() {
   });
 
   const query = normalizeText(state.quoteSearch);
+  const listed = state.quotes.filter(quoteListed);
   const byStatus = state.quoteFilter === 'all'
-    ? state.quotes
-    : state.quotes.filter((q) => q.status === state.quoteFilter);
+    ? listed
+    : listed.filter((q) => q.status === state.quoteFilter);
 
   const filtered = query
     ? byStatus.filter((q) => {
@@ -1144,8 +1149,8 @@ function renderQuotes() {
   const countEl = $('#quote-count');
   if (countEl) {
     countEl.textContent = (query || state.quoteFilter !== 'all')
-      ? filtered.length + ' di ' + state.quotes.length
-      : state.quotes.length + (state.quotes.length === 1 ? ' preventivo' : ' preventivi');
+      ? filtered.length + ' di ' + listed.length
+      : listed.length + (listed.length === 1 ? ' preventivo' : ' preventivi');
   }
 
   if (!state.quotes.length) {
@@ -1185,7 +1190,7 @@ function renderQuotes() {
     return '<article class="quote-card row-open">' +
       '<div class="row-main">' +
         rowTitle(clientName(q.client_id), 'edit-quote', q.id) +
-        '<p class="row-sub">N. ' + esc(q.number || '—') + (apartment ? ' · ' + esc(apartment) : '') + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
+        '<p class="row-sub">N. ' + esc(q.number || '—') + quoteVersionText(q) + (apartment ? ' · ' + esc(apartment) : '') + ' · ' + righe + (righe === 1 ? ' riga' : ' righe') + '</p>' +
       '</div>' +
       '<p class="row-date">' + esc(fmtDate(q.date)) + '</p>' +
       '<div class="row-status">' + statusBadge(q.status) + '</div>' +

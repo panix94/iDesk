@@ -75,6 +75,9 @@
         <button type="button" class="nav-item" data-nav="warehouse">
           <span data-icon="package"></span><span>Magazzino</span>
         </button>
+        <button type="button" class="nav-item" data-nav="notes">
+          <span data-icon="note"></span><span>Note</span>
+        </button>
       </nav>
 
       <div class="sidebar-foot">
@@ -138,12 +141,20 @@
 
           <section class="panel onboarding-box" id="onboarding-box" hidden></section>
 
+          <section class="panel today-notes" id="today-notes" hidden>
+            <div class="panel-top">
+              <h3 class="block-title"><span class="block-icon amber" data-icon="note" aria-hidden="true"></span>Da ricordare</h3>
+              <button type="button" class="link-btn" data-nav="notes">Tutte le note</button>
+            </div>
+            <div id="today-notes-list"></div>
+          </section>
+
           <div class="home-board">
             <div class="home-main">
               <div id="today-agenda"></div>
               <section class="panel today-panel" id="today-after">
                 <div class="panel-top">
-                  <h3>In agenda</h3>
+                  <h3 class="block-title"><span class="block-icon blue" data-icon="calendar" aria-hidden="true"></span>In agenda</h3>
                   <button type="button" class="link-btn" data-nav="calendar">Apri l'agenda</button>
                 </div>
                 <div id="today-later"></div>
@@ -153,7 +164,7 @@
 
             <div class="home-side">
               <section class="panel" id="today-todo" hidden>
-                <div class="panel-top"><h3>Da sistemare</h3></div>
+                <div class="panel-top"><h3 class="block-title"><span class="block-icon red" data-icon="clock" aria-hidden="true"></span>Da sistemare</h3></div>
                 <div id="today-late" hidden></div>
                 <div id="today-unplanned" hidden></div>
                 <div class="reminder-box" id="quote-reminders" hidden></div>
@@ -161,7 +172,7 @@
 
               <section class="panel money-panel" id="today-money">
                 <div class="panel-top">
-                  <h3 id="today-money-title">Soldi del mese</h3>
+                  <h3 class="block-title"><span class="block-icon green" data-icon="euro" aria-hidden="true"></span><span id="today-money-title">Soldi del mese</span></h3>
                   <button type="button" class="link-btn" data-nav="money">Dettagli</button>
                 </div>
                 <div class="money-pair">
@@ -176,7 +187,7 @@
 
             <section class="panel jobs-panel">
               <div class="panel-top">
-                <h3>Lavori aperti</h3>
+                <h3 class="block-title"><span class="block-icon amber" data-icon="briefcase" aria-hidden="true"></span>Lavori aperti</h3>
                 <button type="button" class="link-btn" data-nav="jobs">Tutti i lavori</button>
               </div>
               <div id="today-jobs" class="job-list"></div>
@@ -242,6 +253,7 @@
               <button type="button" class="chip" data-filter="Inviato">Inviato</button>
               <button type="button" class="chip" data-filter="Accettato">Accettato</button>
               <button type="button" class="chip" data-filter="Rifiutato">Rifiutato</button>
+              <button type="button" class="chip" data-filter="Annullato">Annullato</button>
             </div>
             <span class="count-pill" id="quote-count"></span>
           </div>
@@ -387,6 +399,26 @@
             <h3 class="sub-head">Ultimi movimenti</h3>
             <div id="movements-list" class="mini-list"></div>
           </section>
+        </section>
+
+        <!-- ---------- NOTE ---------- -->
+        <section class="view" id="view-notes" hidden>
+          <div class="view-head">
+            <div>
+              <h2>Note</h2>
+            </div>
+            <button type="button" class="btn primary" data-action="new-note">
+              <span data-icon="plus"></span> Nuova nota
+            </button>
+          </div>
+          <div class="search-row">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input type="search" id="note-search" placeholder="Cerca nelle note…" aria-label="Cerca nelle note">
+            </div>
+            <span class="count-pill" id="note-count"></span>
+          </div>
+          <div id="notes-list"></div>
         </section>
 
         <!-- ---------- CALENDARIO ---------- -->
@@ -578,6 +610,7 @@
       <button type="button" class="qa-item" role="menuitem" data-action="new-entry" data-id="spesa"><span data-icon="euro"></span>Spesa</button>
       <button type="button" class="qa-item" role="menuitem" data-action="new-purchase"><span data-icon="package"></span>Acquisto</button>
       <button type="button" class="qa-item" role="menuitem" data-action="new-material"><span data-icon="package"></span>Materiale</button>
+      <button type="button" class="qa-item" role="menuitem" data-action="new-note"><span data-icon="note"></span>Nota</button>
     </div>
   </div>
 
@@ -1324,9 +1357,12 @@
       </div>
       <form id="intervention-form" class="step-form" novalidate>
         <input type="hidden" id="intervention-id">
-        <div id="intervention-outcome" class="outcome" hidden></div>
+        <div id="intervention-outcome" class="modal-view outcome" hidden></div>
+        <div class="modal-view view-top"></div>
         <div class="modal-tools" hidden></div>
-        <p id="intervention-materials" class="view-text" hidden></p>
+        <div class="modal-view view-body"></div>
+        <p id="intervention-materials" class="modal-view view-text" hidden></p>
+        <div class="modal-actions view-actions"></div>
         <nav class="step-path" aria-label="Passaggi"></nav>
         <p class="step-count" aria-live="polite"></p>
         <section class="step" data-name="Cliente">
@@ -1384,6 +1420,47 @@
           <button type="button" class="btn ghost" data-step-back>Indietro</button>
           <button type="button" class="btn primary" data-step-next>Avanti</button>
           <button type="submit" class="btn primary" id="intervention-submit">Salva intervento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= NOTA ================= -->
+  <div class="modal-backdrop" id="note-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+      <div class="modal-head">
+        <h2 id="note-modal-title">Nuova nota</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Chiudi"><span data-icon="x"></span></button>
+      </div>
+      <div class="modal-tools" hidden></div>
+      <form id="note-form" class="step-form" novalidate>
+        <nav class="step-path" aria-label="Passaggi"></nav>
+        <p class="step-count" aria-live="polite"></p>
+        <section class="step" data-name="Nota">
+          <h3 tabindex="-1">Che cosa vuoi ricordare?</h3>
+          <div class="field">
+            <label for="note-body">Nota *</label>
+            <textarea id="note-body" rows="6" maxlength="4000" placeholder="Es. Richiamare il marmista per il top"></textarea>
+          </div>
+        </section>
+        <section class="step" data-name="Avviso">
+          <h3 tabindex="-1">Quando te la ricordo?</h3>
+          <p class="muted small">Da quel momento la nota compare in Oggi, finché non tocchi «Fatto». Se non serve, lascia vuoto.</p>
+          <div class="field">
+            <label for="note-date">Giorno (facoltativo)</label>
+            <input id="note-date" type="date">
+          </div>
+          <div class="field">
+            <label for="note-time">Ora (facoltativa)</label>
+            <input id="note-time" type="time">
+          </div>
+          <button type="button" class="btn ghost danger modal-delete" data-action="delete-note" hidden><span data-icon="trash"></span> Elimina nota</button>
+        </section>
+        <p id="note-error" class="form-error" hidden></p>
+        <div class="modal-actions step-actions">
+          <button type="button" class="btn ghost" data-step-back>Indietro</button>
+          <button type="button" class="btn primary" data-step-next>Avanti</button>
+          <button type="submit" class="btn primary" id="note-submit">Salva nota</button>
         </div>
       </form>
     </div>
@@ -1743,6 +1820,7 @@
   <script src="js/soldi.js"></script>
   <script src="js/acquisti.js"></script>
   <script src="js/misure.js"></script>
+  <script src="js/note.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/actions.js"></script>
   <script src="js/print.js"></script>
