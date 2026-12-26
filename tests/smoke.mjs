@@ -1729,6 +1729,53 @@ async function run() {
   check('Scelta del cliente: ricerca in tutti i moduli, «nessun cliente» è una scelta a parte',
     Object.values(picks).every((v) => v === true), JSON.stringify(picks));
 
+  // Passo 5.1: rapporto del lavoro. Al cliente mai soldi, note o come si entra
+  const report = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const real = { print: window.print, urls: mediaUrls, media: state.media };
+    let printed = 0;
+    window.print = () => { printed += 1; };
+    const client = { id: 'rc', name: 'Rapporto <b>', phones: [], address: '' };
+    const kept = {};
+    ['clients', 'apartments', 'jobs', 'interventions', 'quotes', 'payments', 'entries', 'purchases', 'purchaseLines', 'materials', 'materialMovements'].forEach((key) => { kept[key] = state[key]; });
+    try {
+      const c = document.createElement('canvas');
+      c.width = 40; c.height = 30;
+      const photo = c.toDataURL('image/jpeg');
+      state.clients = [client];
+      state.apartments = [{ id: 'ra', client_id: 'rc', label: '', address: 'Via Rapporto 5', city: 'Lecco', kind: 'appartamento', notes: 'CHIAVI sotto il vaso' }];
+      state.jobs = [{ id: 'rj', title: 'Bagno', client_id: 'rc', apartment_id: 'ra', status: 'Da iniziare', notes: 'NOTA PRIVATA' }];
+      state.interventions = [{ id: 'r1', job_id: 'rj', title: 'Posa', date: '2026-12-01', status: 'Completato', notes: 'NOTA VISITA' }, { id: 'r2', job_id: 'rj', title: 'Saltato', date: '2026-12-02', status: 'Annullato' }];
+      state.quotes = [{ id: 'rq', job_id: 'rj', client_id: 'rc', number: 'R-1', date: '2026-12-01', status: 'Accettato', subtotal: 1000, vat_total: 220, total: 1220, lines: [] }];
+      state.payments = [{ id: 'rp', quote_id: 'rq', date: '2026-12-03', amount: 500, method: 'Bonifico' }];
+      state.entries = [{ id: 're', kind: 'spesa', amount: 33.3, date: '2026-12-04', category: 'Trasporto', job_id: 'rj' }];
+      state.purchases = [{ id: 'ru', supplier: 'Ferramenta', date: '2026-12-05' }];
+      state.purchaseLines = [{ id: 'rl', purchase_id: 'ru', position: 0, job_id: 'rj', description: 'Colla', quantity: 2, unit_cost: 10, vat: 22, destination: 'lavoro' }];
+      state.materials = []; state.materialMovements = [];
+      state.media = ['prima', 'dopo', ''].map((phase, i) => ({ id: 'rm' + i, job_id: 'rj', kind: 'foto', mime: 'image/jpeg', phase, caption: i ? '' : 'Vecchie <i>', storage_path: 'x' + i }));
+      mediaUrls = async (rows) => new Map(rows.filter((m) => m.id !== 'rm2').map((m) => [m.id, photo]));
+      openJobModal(jobById('rj'));
+      out.pulsanti = !!q('#job-modal [data-action="print-job"]') && !!q('#job-modal [data-action="print-job-costs"]');
+      await printJob('rj', false);
+      const area = q('#print-area');
+      const text = () => area.textContent.replace(/\\s/g, ' ');
+      out.cliente = printed === 1 && ['Bagno', 'Rapporto <b>', 'Via Rapporto 5', 'Posa', 'Fatto', 'Prima', 'Dopo', 'Vecchie <i>'].every((part) => text().includes(part));
+      out.senzaSegreti = !/€|NOTA|CHIAVI|Saltato|Speso|Margine|Ferramenta/.test(text());
+      out.foto = area.querySelectorAll('.print-photos img').length === 2 && !area.querySelector('b, i') && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Una foto non è entrata'));
+      await printJob('rj', true);
+      out.costi = printed === 2 && ['Trasporto', 'Colla, Ferramenta', '53,30 €', '946,70 €', '500,00 €', '720,00 €', 'NOTA PRIVATA', 'NOTA VISITA', 'non darla al cliente'].every((part) => text().includes(part)) && !text().includes('CHIAVI');
+      out.finestraAperta = !q('#job-modal').hidden;
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    closeModal(q('#job-modal'));
+    Object.assign(state, kept, { media: real.media });
+    window.print = real.print; mediaUrls = real.urls;
+    q('#print-area').innerHTML = '';
+    return out;
+  })()`);
+  check('Rapporto del lavoro: al cliente senza costi e note, a te con i conti giusti, foto comprese',
+    Object.values(report).every((v) => v === true), JSON.stringify(report));
+
   // Cliente privato oppure no (richiesta del 26 dicembre 2026)
   const kinds = await evaluate(`(async () => {
     const out = {};
