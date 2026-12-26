@@ -1931,6 +1931,41 @@ async function run() {
   check('Azienda: Partita IVA e persona di riferimento, in scheda, ricerca e preventivo stampato',
     Object.values(company).every((v) => v === true), JSON.stringify(company));
 
+  // Soldi: nome del cliente al posto del numero, entrate verdi e spese rosse, mesi staccati (richiesta del 26 dicembre 2026)
+  const moneyLook = await evaluate(`(() => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const kept = {};
+    ['clients', 'jobs', 'quotes', 'payments', 'entries', 'purchases', 'materialMovements', 'moneyKind', 'moneyCategory', 'moneyPeriod', 'moneySearch'].forEach((key) => { kept[key] = state[key]; });
+    try {
+      state.clients = [{ id: 'sc', name: 'Soldi <b>', phones: [] }];
+      state.jobs = []; state.purchases = []; state.materialMovements = [];
+      state.quotes = [{ id: 'sq', client_id: 'sc', number: 'NUM-77', date: '2026-11-02', status: 'Accettato', subtotal: 100, vat_total: 22, total: 122, lines: [] }];
+      state.payments = [{ id: 'sp', quote_id: 'sq', date: '2026-11-03', amount: 50, method: 'Bonifico' }];
+      state.entries = [{ id: 'se', kind: 'spesa', amount: 20, date: '2026-10-04', category: 'Trasporto', description: 'Furgone' }];
+      state.moneyKind = 'all'; state.moneyCategory = 'all'; state.moneyPeriod = 'all'; state.moneySearch = '';
+      showView('money');
+      renderMoney();
+      const ink = (name) => { const x = document.createElement('i'); x.style.color = 'var(' + name + ')'; document.body.append(x); const c = getComputedStyle(x).color; x.remove(); return c; };
+      const same = (row, name) => [row.querySelector('.row-title'), row.querySelector('.m-amt')].every((el) => getComputedStyle(el).color === ink(name));
+      const income = q('#money-list .money-row.in');
+      const spent = q('#money-list .money-row.out');
+      out.nome = income.querySelector('.row-title').textContent.trim() === 'Pagamento Soldi <b>' && !income.textContent.includes('NUM-77') && income.textContent.split('Soldi <b>').length === 2;
+      out.colori = same(income, '--green') && same(spent, '--red') && ink('--green') !== ink('--red');
+      const months = document.querySelectorAll('#money-list .money-month');
+      out.mesi = months.length === 2 && parseFloat(getComputedStyle(months[1]).paddingTop) >= 30 && parseFloat(getComputedStyle(months[0]).paddingTop) === 0;
+      state.moneySearch = 'num-77';
+      renderMoney();
+      out.siCerca = document.querySelectorAll('#money-list .money-row').length === 1;
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    Object.assign(state, kept);
+    showView('dashboard');
+    renderMoney();
+    return out;
+  })()`);
+  check('Soldi: pagamento con il nome del cliente, entrate verdi, spese rosse, mesi staccati',
+    Object.values(moneyLook).every((v) => v === true), JSON.stringify(moneyLook));
+
   const linkedSafety = await evaluate(`(async () => {
     const sampleClient = state.clients.find((c) => c.name === 'Giulia Conti' && c.is_sample === true);
     await Store.saveApartment({ client_id: sampleClient.id, label: 'Immobile vero', address: 'Via Vera 1', city: 'Milano', postal_code: '20100', lat: null, lng: null, verified: false, source: '', notes: '' });

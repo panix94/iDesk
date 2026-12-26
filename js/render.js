@@ -624,8 +624,8 @@ function buildMoneyRows() {
       rows.push({
         key: 'quote-' + p.id, source: 'quote', kind: 'entrata',
         amount: Number(p.amount || 0), date: p.date, category: 'Preventivi',
-        description: 'Pagamento preventivo n. ' + (q.number || '—'),
-        contact: clientName(q.client_id), method: p.method,
+        description: 'Pagamento ' + clientName(q.client_id), number: q.number,
+        contact: '', method: p.method,
         job_id: linked ? linked.id : null, quote_id: q.id, notes: p.notes
       });
     });
@@ -757,7 +757,7 @@ function renderMoney() {
     if (!moneyPeriodMatch(r.date, state.moneyPeriod)) return false;
     if (!query) return true;
     const job = jobById(r.job_id);
-    return normalizeText([r.description, r.category, r.contact, r.method, r.notes, job ? job.title : '', r.client_id ? clientName(r.client_id) : ''].join(' ')).includes(query);
+    return normalizeText([r.description, r.number, r.category, r.contact, r.method, r.notes, job ? job.title : '', r.client_id ? clientName(r.client_id) : ''].join(' ')).includes(query);
   });
 
   const totIn = round2(filtered.filter((r) => r.kind === 'entrata').reduce((sum, r) => sum + r.amount, 0));
@@ -797,10 +797,10 @@ function renderMoney() {
     /* Un acquisto di materiale non si modifica da qui: la riga non si apre */
     const title = r.description || r.category || 'Movimento';
     const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : (r.source === 'bill' ? ['edit-purchase', r.id] : null));
-    return monthHead + '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
+    return monthHead + '<div class="payment-row money-row ' + (r.kind === 'entrata' ? 'in' : 'out') + (opens ? ' row-open' : '') + '">' +
       '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
       '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (r.client_id && clientName(r.client_id) !== r.contact ? ' · ' + esc(clientName(r.client_id)) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
-      '<span class="m-amt' + (r.kind === 'entrata' ? ' in' : '') + '">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
+      '<span class="m-amt">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
       (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
   }).join('') + (filtered.length > visible.length

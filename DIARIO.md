@@ -3608,6 +3608,8 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 **Test:** in locale 231/232, e l'unico rosso era il controllo «Immobile:» appena detto; da rifare sull'unione. Su GitHub la correzione delle foto, da sola: 253/253, compresa la foto dentro un lavoro sul database di prova. Database in locale: 6 prove su 6 per `clients.kind`.
 
+**Soldi** (l'utente: «deve solo dirmi "Pagamento nome del cliente". la riga deve essere verde come la cifra. per le spese invece rossa come la cifra»; «i vari mesi devono avere leggermente piu stacoc»): titolo e cifra colorati, data e dettagli grigi per leggerli bene. Il numero del preventivo non si vede più, ma cercandolo la riga si trova.
+
 **Partita IVA e persona di riferimento** (l'utente: «sì, aggiungi partita iva e persona di riferimento»): `clients.vat_number` e `clients.contact_name`, facoltative, visibili solo per chi non è un privato; migrazione `20261226120000_dati_azienda.sql`. Tornando a «Privato» si nascondono e non si perdono. La Partita IVA esce sul preventivo stampato.
 
 **Revisione indipendente su b5c8e37: da correggere.** Corretti:

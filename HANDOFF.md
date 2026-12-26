@@ -11,7 +11,7 @@
 | **Sito online** | `idesk-v142`: voci brevi nel tasto «+», Fase 4 (acquisti, pagamenti, conti del lavoro, registro Soldi), 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 scritti. Fase 4 online, l’utente la prova. Vedi §2 |
-| **Pronti ma non online** | Ramo `feat/cliente-azienda` (`idesk-v147`), **in attesa di revisione**: ricerca del cliente, cliente privato o azienda, rapporto del lavoro, file per Excel, «Ti restano», motivo delle foto non caricate |
+| **Pronti ma non online** | Ramo `feat/cliente-azienda` (`idesk-v148`), **in attesa di revisione**: ricerca del cliente, cliente privato o azienda, rapporto del lavoro, file per Excel, «Ti restano», motivo delle foto non caricate |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 26 dicembre 2026: 251/251 su GitHub con la parte cloud (`idesk-v141`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
