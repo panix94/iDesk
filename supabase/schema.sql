@@ -1219,3 +1219,25 @@ $$;
 drop trigger if exists quotes_payments_closed on public.quotes;
 create trigger quotes_payments_closed before insert or update of payments on public.quotes
   for each row execute function public.quotes_payments_closed();
+
+-- ------------------------------------------------------------
+-- LOGO dell'attività: fuori dai dati dell'accesso, che viaggiano con ogni richiesta
+-- ------------------------------------------------------------
+create table if not exists public.business_logos (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  logo text not null default '' check (char_length(logo) <= 300000 and (logo = '' or logo like 'data:image/%')),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.business_logos enable row level security;
+drop policy if exists "business_logos_owner_all" on public.business_logos;
+create policy "business_logos_owner_all" on public.business_logos
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+revoke all on public.business_logos from anon;
+grant select, insert, update, delete on public.business_logos to authenticated, service_role;
+
+drop trigger if exists business_logos_set_updated_at on public.business_logos;
+create trigger business_logos_set_updated_at before update on public.business_logos
+  for each row execute function public.set_updated_at();

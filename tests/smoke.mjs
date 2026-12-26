@@ -818,6 +818,31 @@ async function cloudPart() {
     })()`);
     check("Parte cloud: foto caricata, mostrata, scaricata ed eliminata dall'app", Object.values(appFiles).every(Boolean), JSON.stringify(appFiles));
 
+    // La causa delle foto non caricate: un logo nei dati dell'accesso rende la richiesta troppo grande
+    const bigLogo = await evaluate(`(async () => {
+      const out = {};
+      try {
+        const c = document.createElement('canvas');
+        c.width = 60; c.height = 60;
+        const photo = await new Promise((r) => c.toBlob(r, 'image/png'));
+        const logo = 'data:image/jpeg;base64,' + 'A'.repeat(30000);
+        const auth = state.supa.auth;
+        await auth.updateUser({ data: { business_profile: { ...emptyBusinessProfile(), name: 'Con logo', logo } } });
+        await auth.refreshSession();
+        out.primaRifiutata = await uploadMedia(photo, {}).then(() => false, (err) => /400/.test(String(err.message) + err.status));
+        await moveLogo((await auth.getUser()).data.user.user_metadata);
+        out.logoSalvo = state.profile.logo === logo && await Store.loadLogo() === logo && state.profile.name === 'Con logo';
+        const row = await uploadMedia(photo, {});
+        out.poiCaricata = !!row.id;
+        await Store.deleteMedia(row.id);
+        await saveBusinessProfile({ ...state.profile, logo: '' });
+        out.pulito = await Store.loadLogo() === '';
+      } catch (err) { out.errore = String(err && err.message || err); }
+      return out;
+    })()`);
+    check('Parte cloud: con un logo grande la foto era rifiutata, spostato il logo si carica',
+      Object.values(bigLogo).every((v) => v === true), JSON.stringify(bigLogo));
+
     // Foto dentro un lavoro e un intervento, dal pulsante della scheda (segnalazione del 26 dicembre 2026)
     const jobPhoto = await evaluate(`(async () => {
       const out = {};
@@ -880,7 +905,7 @@ let fakeSupabaseScriptId = null;
 function fakeSupabaseBootstrap() {
   'use strict';
   const KEY = 'idesk_fake_supabase_v1';
-  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments'];
+  const TABLES = ['clients', 'apartments', 'quotes', 'jobs', 'entries', 'materials', 'material_movements', 'price_items', 'interventions', 'media', 'purchases', 'purchase_lines', 'payments', 'business_logos'];
 
   const emptyDb = () => {
     const tables = {};
@@ -1036,6 +1061,14 @@ function fakeSupabaseBootstrap() {
         }
         save(db);
         return { data: { user: publicUser(user) }, error: null };
+      },
+      async getUser() {
+        const user = currentUser(load());
+        return user ? { data: { user: publicUser(user) }, error: null } : { data: { user: null }, error: { message: 'No session' } };
+      },
+      async refreshSession() {
+        window.__fakeRefresh = (window.__fakeRefresh || 0) + 1;
+        return { data: {}, error: null };
       },
       async resetPasswordForEmail() {
         return { data: {}, error: null };
@@ -3985,6 +4018,44 @@ async function run() {
   })`);
 
   check('Logo attività salvato nel profilo', logoCheck.logo && logoCheck.preview);
+
+  // Il logo non viaggia più con l'accesso: bloccava le foto (segnalazione del 26 dicembre 2026)
+  const logoMove = await evaluate(`(async () => {
+    const out = {};
+    const auth = state.supa.auth;
+    const inMeta = async () => (await auth.getUser()).data.user.user_metadata.business_profile;
+    const logo = state.profile.logo;
+    const other = 'data:image/png;base64,QUJD';
+    const name = state.profile.name;
+    try {
+      out.fuori = logo.startsWith('data:image/') && (await inMeta()).logo === '' && await Store.loadLogo() === logo;
+      /* Account di prima: logo dentro l'accesso. Se la copia fallisce resta lì */
+      await auth.updateUser({ data: { business_profile: { ...state.profile, logo: other } } });
+      const old = (await auth.getUser()).data.user.user_metadata;
+      window.__fakeFail = { table: 'business_logos', op: 'update' };
+      out.nonSiPerde = await moveLogo(old).then(() => false, () => true) && (await inMeta()).logo === other;
+      window.__fakeFail = null;
+      const renewed = window.__fakeRefresh || 0;
+      await moveLogo(old);
+      out.spostato = (await inMeta()).logo === '' && (await inMeta()).name === name && await Store.loadLogo() === other && state.profile.logo === other && window.__fakeRefresh === renewed + 1;
+      /* Un dispositivo con i dati vecchi non rimette il logo di prima */
+      await saveBusinessProfile({ ...state.profile, logo });
+      await moveLogo(old);
+      out.vecchioNonVince = await Store.loadLogo() === logo && state.profile.logo === logo;
+      /* Salvare il resto non tocca il logo, toglierlo lo toglie */
+      window.__fakeCalls = [];
+      await saveBusinessProfile({ ...state.profile });
+      out.soloSeCambia = !window.__fakeCalls.some((c) => c.includes('business_logos'));
+      await saveBusinessProfile({ ...state.profile, logo: '' });
+      out.togli = await Store.loadLogo() === '';
+      await saveBusinessProfile({ ...state.profile, logo });
+      out.rimesso = await Store.loadLogo() === logo;
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    window.__fakeFail = null;
+    return out;
+  })()`);
+  check('Logo fuori dai dati dell’accesso: si sposta da solo e non si perde',
+    Object.values(logoMove).every((v) => v === true), JSON.stringify(logoMove));
 
   const onboardingProgress = await evaluate(
     `document.querySelectorAll('#onboarding-box .onboarding-list li.done').length`
