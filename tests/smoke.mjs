@@ -5924,6 +5924,49 @@ async function run() {
   check('Conti del lavoro: preventivato, speso, incassato e margine senza IVA, in scheda e in elenco',
     !accounts.errore && Object.keys(accounts).length === 6 && Object.values(accounts).every((value) => value === true), JSON.stringify(accounts));
 
+  // Passo 4.7: registro Soldi con i totali di ogni mese, 50 righe alla volta
+  const register = await evaluate(`(async () => {
+    const KEY = 'idesk_fake_supabase_v1';
+    const before = localStorage.getItem(KEY);
+    const q = (s) => document.querySelector(s);
+    const text = (el) => el.textContent.replace(/\\s/g, ' ');
+    const heads = () => [...document.querySelectorAll('#money-list .money-month')].map(text);
+    const rows = () => document.querySelectorAll('#money-list .money-row').length;
+    const out = {};
+    try {
+      state.moneySearch = 'registro prova';
+      const add = (kind, date, amount, count) => Store.insertRecords('entries', Array.from({ length: count }, () =>
+        ({ kind, date, amount, category: 'Varie', method: 'Carta', description: 'Registro prova' })));
+      await add('entrata', '2024-03-31', 0.1, 55);
+      await add('spesa', '2024-03-01', 2.05, 2);
+      await add('spesa', '2024-02-29', 7, 1);
+      showView('money');
+      renderMoney();
+      /* Il totale di marzo conta anche le righe non ancora mostrate */
+      out.pagina = rows() === 50 && heads().length === 1 && heads()[0] === 'Marzo 2024Entrate 5,50 € · Spese 4,10 € · Netto 1,40 €' || heads();
+      q('#money-list [data-action="more-money"]').click();
+      await new Promise((r) => setTimeout(r, 50));
+      out.altri = rows() === 58 && !q('#money-list [data-action="more-money"]') && heads().length === 2 &&
+        heads()[1] === 'Febbraio 2024Entrate 0,00 € · Spese 7,00 € · Netto -7,00 €' || heads();
+      out.fuoco = document.activeElement === document.querySelectorAll('#money-list .money-row')[50].querySelector('button');
+      out.somma = text(q('#money-net')) === '-5,60 €' || text(q('#money-net'));
+      q('[data-money-kind="spesa"]').click();
+      out.filtro = rows() === 3 && heads()[0] === 'Marzo 2024Entrate 0,00 € · Spese 4,10 € · Netto -4,10 €' || heads();
+      q('[data-money-kind="all"]').click();
+      out.daCapo = rows() === 50;
+    } catch (err) {
+      out.errore = String(err && err.stack || err);
+    }
+    state.moneySearch = '';
+    state.moneyKind = 'all';
+    localStorage.setItem(KEY, before);
+    await Store.loadAll();
+    renderAll();
+    return out;
+  })()`);
+  check('Registro Soldi: totali di ogni mese sui filtri scelti, 50 righe alla volta',
+    !register.errore && Object.keys(register).length === 6 && Object.values(register).every((value) => value === true), JSON.stringify(register));
+
   // Cliente con lavori collegati: eliminazione bloccata dentro la scheda
   await evaluate(`(() => {
     state.clientSearch = '';

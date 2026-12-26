@@ -542,6 +542,11 @@ async function handleAction(action, id) {
     return;
   }
 
+  if (action === 'more-money') {
+    showMoreMoney();
+    return;
+  }
+
   if (action === 'new-entry') {
     openEntryModal(null, id === 'spesa' ? 'spesa' : 'entrata');
     return;

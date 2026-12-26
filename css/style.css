@@ -1326,6 +1326,10 @@ span.chip.late { background: var(--red-soft); color: var(--red); }
 .money-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .money-filters .search-box { flex: 1 1 220px; min-width: 0; }
 .money-filters select { width: auto; min-width: 160px; }
+.money-month { padding: 18px 0 6px; border-bottom: 1px solid var(--line); }
+.money-month:first-child { padding-top: 0; }
+.money-month h3, .money-month p { margin: 0; }
+#money-list > .btn { width: 100%; min-height: 44px; margin-top: 12px; }
 
 /* Calendario: titolo, filtri e periodo nella barra in alto; la griglia usa
    tutto lo spazio della pagina e le attività stanno dentro il loro giorno. */

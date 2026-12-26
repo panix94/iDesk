@@ -711,6 +711,26 @@ function renderMaterials() {
   }
 }
 
+const MONEY_PAGE = 50;
+let moneyPage = { filter: '', shown: MONEY_PAGE };
+
+function moneyMonthHead(month, totals) {
+  const date = new Date(month + '-01T00:00:00');
+  const name = Number.isNaN(date.getTime()) ? 'Senza data' : date.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  return '<div class="money-month"><h3>' + esc(name.charAt(0).toUpperCase() + name.slice(1)) + '</h3>' +
+    '<p class="row-sub">Entrate ' + esc(fmtMoney(totals.entrata)) + ' · Spese ' + esc(fmtMoney(totals.spesa)) +
+    ' · Netto ' + esc(fmtMoney(round2(totals.entrata - totals.spesa))) + '</p></div>';
+}
+
+function showMoreMoney() {
+  const from = moneyPage.shown;
+  moneyPage.shown += MONEY_PAGE;
+  renderMoney();
+  const next = $$('#money-list .money-row')[from];
+  const button = next && next.querySelector('button');
+  if (button) button.focus({ preventScroll: true });
+}
+
 function renderMoney() {
   const list = $('#money-list');
   if (!list) return;
@@ -757,19 +777,34 @@ function renderMoney() {
     return;
   }
 
-  list.innerHTML = filtered.map((r) => {
+  /* Totali di ogni mese su tutte le righe filtrate, anche quelle non ancora mostrate */
+  const months = new Map();
+  filtered.forEach((r) => {
+    const key = String(r.date || '').slice(0, 7);
+    if (!months.has(key)) months.set(key, { entrata: 0, spesa: 0 });
+    months.get(key)[r.kind] += r.amount;
+  });
+  /* Al massimo 50 righe alla volta (PRE-2); cambiando filtro si riparte */
+  const filterKey = [state.moneyKind, state.moneyCategory, state.moneyPeriod, query].join('|');
+  if (moneyPage.filter !== filterKey) moneyPage = { filter: filterKey, shown: MONEY_PAGE };
+  const visible = filtered.slice(0, moneyPage.shown);
+
+  list.innerHTML = visible.map((r, i) => {
+    const month = String(r.date || '').slice(0, 7);
+    const monthHead = i && String(visible[i - 1].date || '').slice(0, 7) === month ? '' : moneyMonthHead(month, months.get(month));
     const job = jobById(r.job_id);
     const sign = r.kind === 'entrata' ? '+' : '−';
     /* Un acquisto di materiale non si modifica da qui: la riga non si apre */
     const title = r.description || r.category || 'Movimento';
     const opens = r.source === 'manual' ? ['edit-entry', r.id] : (r.source === 'quote' ? ['edit-quote', r.quote_id] : (r.source === 'bill' ? ['edit-purchase', r.id] : null));
-    return '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
+    return monthHead + '<div class="payment-row money-row' + (opens ? ' row-open' : '') + '">' +
       '<span class="m-main"><span class="m-name">' + (opens ? rowTitle(title, opens[0], opens[1]) : esc(title)) + '</span> ' +
       '<span class="m-meta">' + esc(fmtDate(r.date)) + ' · ' + esc(r.category) + (r.source === 'purchase' ? ' · Acquisto materiale' : '') + (r.contact ? ' · ' + esc(r.contact) : '') + (r.method ? ' · ' + esc(r.method) : '') + (r.client_id && clientName(r.client_id) !== r.contact ? ' · ' + esc(clientName(r.client_id)) : '') + (job ? ' · ' + esc(job.title) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</span></span> ' +
       '<span class="m-amt' + (r.kind === 'entrata' ? ' in' : '') + '">' + esc(sign + ' ' + fmtMoney(r.amount)) + '</span>' +
       (opens ? ROW_GO : '<span class="row-go"></span>') +
     '</div>';
-  }).join('');
+  }).join('') + (filtered.length > visible.length
+    ? '<button type="button" class="btn ghost" data-action="more-money">Mostra altri (' + (filtered.length - visible.length) + ')</button>' : '');
 }
 
 /* ---------- Clienti ---------- */

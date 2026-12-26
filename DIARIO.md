@@ -3531,6 +3531,20 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 26 dicembre 2026 - Registro Soldi con i totali di ogni mese (4.7)
+
+**Obiettivo:** passo 4.7: Soldi come registro di tutto, con filtri e totali per mese.
+
+**Fatto:** le righe sono divise per mese, ognuno con entrate, spese e netto; i totali seguono i filtri scelti. Pagamenti, acquisti, spese ed entrate a mano c'erano già tutti. Se ne vedono 50 alla volta, con «Mostra altri».
+
+**Scelte:** il totale del mese conta anche le righe non ancora mostrate. Nessun filtro nuovo: categoria e tipo separano già pagamenti, acquisti e spese.
+
+**Test:** smoke locale 226/226 (due controlli nuovi, 4.6 e 4.7); parte cloud saltata (vuole le quattro migrazioni). Foto guardate a 360 e 1366 px, larghezza controllata anche a 390 px, solo Metro.
+
+**Prossimo:** la Fase 4 è scritta tutta. Mancano revisione, quattro migrazioni e pubblicazione: `HANDOFF.md` §2.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.
