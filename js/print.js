@@ -79,6 +79,7 @@ function printQuote(id) {
 
   const clientBlock = client
     ? '<strong>' + esc(client.name) + '</strong>' +
+      (client.kind === 'azienda' && client.vat_number ? '\nP.IVA ' + esc(client.vat_number) : '') +
       (client.address ? '\n' + esc(client.address) : '') +
       (apartmentBlock ? '\n' + esc(apartmentBlock) : '') +
       (client.phone ? '\n' + esc(client.phone) : '')
@@ -110,6 +111,7 @@ function printQuote(id) {
   try { localStorage.setItem(LS.printed, '1'); } catch (e) { /* niente */ }
   renderOnboarding();
 
+  reportTurn += 1; // un rapporto che aspetta le foto non stampa sopra questo
   setTimeout(() => window.print(), 80);
 }
 

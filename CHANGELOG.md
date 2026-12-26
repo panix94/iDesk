@@ -8,6 +8,7 @@ versioni con [Semantic Versioning](https://semver.org/lang/it/).
 
 ### Added
 - **Cliente privato oppure azienda o altro** (condominio, negozio, studio): si sceglie nel modulo e si vede in rubrica, nella scheda e nella ricerca. Quelli già scritti restano privati.
+- **Partita IVA e persona di riferimento** per i clienti non privati, facoltative. La Partita IVA esce anche sul preventivo stampato.
 - **Rapporto del lavoro** da stampare o salvare in PDF: per il cliente, senza costi e senza note, oppure per te, con i conti; con le foto prima, durante e dopo.
 - **Scelta del cliente con la ricerca** in tutti i moduli: per nome, telefono, indirizzo o appartamento, con gli ultimi usati già pronti. In entrate, spese e movimenti «nessun cliente» è un pulsante a parte.
 - **File per Excel** di ogni archivio, da Impostazioni: anche appartamenti, pagamenti, interventi, entrate e spese, acquisti, magazzino e listino. I numeri hanno la virgola, come vuole l'Excel italiano.

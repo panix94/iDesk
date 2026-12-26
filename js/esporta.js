@@ -13,7 +13,9 @@
 function csvCell(value) {
   let text = value === null || value === undefined ? '' : String(value);
   if (typeof value === 'number') text = Number.isFinite(value) ? text.replace('.', ',') : '';
-  else if (/^\s*[=@+-]/.test(text) && !/^\s*[+-][\d\s().,/-]*$/.test(text)) text = "'" + text;
+  else if (/^\s*[=@+-]/.test(text) && !/^\s*[+-][\d\s().,/|+-]*$/.test(text)) text = "'" + text;
+  /* Partita IVA, CAP e telefoni che iniziano con zero: Excel lo toglierebbe */
+  if (typeof value === 'string' && /^0\d+$/.test(text)) text = '="' + text + '"';
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
@@ -52,6 +54,8 @@ const CSV_TABLES = {
   clients: { label: 'Clienti', file: 'clienti', rows: () => state.clients, columns: () => [
     ['Nome', (c) => c.name],
     ['Tipo', (c) => CLIENT_KINDS[c.kind] || CLIENT_KINDS.privato],
+    ['Partita IVA', (c) => c.vat_number],
+    ['Persona di riferimento', (c) => c.contact_name],
     ['Telefono', (c) => c.phone],
     ['Telefoni (tutti)', (c) => clientPhones(c).join(' | ')],
     ['Email', (c) => c.email],

@@ -123,3 +123,4 @@ create policy "esempio_owner_all" on public.esempio
 | [`20261225190000_pagamenti.sql`](20261225190000_pagamenti.sql) | Tabella `payments`, copia da `quotes.payments`, funzione `save_payment()`. Non rilanciarla da sola a mano: tornerebbero i pagamenti eliminati |
 | [`20261226100000_pagamenti_vecchi_chiusi.sql`](20261226100000_pagamenti_vecchi_chiusi.sql) | `quotes.payments` non si scrive più: la vecchia app riceve un errore invece di perdere un pagamento |
 | [`20261226110000_tipo_cliente.sql`](20261226110000_tipo_cliente.sql) | `clients.kind`: cliente `privato` oppure `azienda`; quelli già scritti restano `privato` |
+| [`20261226120000_dati_azienda.sql`](20261226120000_dati_azienda.sql) | `clients`: `vat_number` (Partita IVA) e `contact_name` (persona di riferimento), facoltativi |

@@ -434,6 +434,9 @@ async function importBackupData(data) {
     const importedPhones = (Array.isArray(c.phones) ? c.phones.map((p) => String(p || '').trim()).filter(Boolean) : []);
     if (!importedPhones.length && String(c.phone || '').trim()) importedPhones.push(String(c.phone).trim());
     return {
+      kind: c.kind,
+      vat_number: c.vat_number,
+      contact_name: c.contact_name,
       name: String(c.name || '').trim() || 'Cliente importato',
       phones: importedPhones,
       email: c.email,

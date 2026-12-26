@@ -1685,6 +1685,8 @@ async function run() {
     } catch (err) { out.errore = String(err && err.stack || err); } finally { downloadFile = previous; }
     out.numeri = csvCell(1234.5) === '"1234,5"' && csvCell(-2) === '"-2"' && csvCell(0) === '"0"';
     out.formule = csvCell('=1+1') === '"' + "'" + '=1+1"' && csvCell('@x') === '"' + "'" + '@x"' && csvCell('-2+cmd|x') === '"' + "'" + '-2+cmd|x"';
+    out.zeri = csvCell('00100') === '"=""00100"""' && csvCell('0') === '"0"';
+    out.piuTelefoni = csvCell('+39 333 1 | +39 334 2') === '"+39 333 1 | +39 334 2"';
     out.telefoni = csvCell('+39 333 12-34') === '"+39 333 12-34"' && csvCell('dice "ciao"') === '"dice ""ciao"""';
     return out;
   })()`);
@@ -1750,6 +1752,35 @@ async function run() {
       mode('expense', 'none').click();
       out.ripensato = q('#expense-client').value === '';
       shut('expense');
+      /* Cambia, scrivo e non tocco: né Avanti né Salva tengono in silenzio il cliente di prima */
+      open.quote();
+      type('quote', 'mario');
+      q('#quote-client-pick [data-pick-client]').click();
+      q('#quote-client-pick .pick-chosen button').click();
+      out.adesso = q('#quote-client-pick').textContent.includes('Adesso: Mario Rossi');
+      type('quote', 'rosa');
+      next('quote');
+      const says = () => { const box = q('#quote-form .form-error'); const said = !box.hidden && box.textContent.includes('Tocca il cliente giusto'); box.hidden = true; return said; };
+      out.avantiFermo = step('quote') === 1 && says();
+      q('#quote-form').classList.add('step-free');
+      q('#quote-form').requestSubmit();
+      out.salvaFermo = says() && !q('#quote-modal').hidden;
+      type('quote', '');
+      next('quote');
+      out.cancellato = step('quote') > 1 && q('#quote-client').value === 'k1';
+      shut('quote');
+      /* Un cliente arrivato a modulo aperto si può scegliere */
+      open.job();
+      state.clients = state.clients.concat({ id: 'k9', name: 'Zorro Nuovo', phones: [], phone: '', email: '', address: '' });
+      type('job', 'zorro');
+      q('#job-client-pick [data-pick-client]').click();
+      out.appenaArrivato = q('#job-client').value === 'k9';
+      shut('job');
+      open.intervention();
+      mode('intervention', 'none').click();
+      next('intervention');
+      out.tuttiILavori = step('intervention') === 2;
+      shut('intervention');
     } catch (err) { out.errore = String(err && err.stack || err); }
     [state.clients, state.apartments] = kept;
     return out;
@@ -1794,10 +1825,27 @@ async function run() {
       await printJob('rj', true);
       out.costi = printed === 2 && ['Trasporto', 'Colla, Ferramenta', '53,30 €', '946,70 €', '500,00 €', '720,00 €', 'NOTA PRIVATA', 'NOTA VISITA', 'non darla al cliente'].every((part) => text().includes(part)) && !text().includes('CHIAVI');
       out.finestraAperta = !q('#job-modal').hidden;
+      /* Stampando altro, o eliminando il lavoro, mentre si aspettano le foto */
+      const slow = mediaUrls;
+      let go = null;
+      mediaUrls = (rows) => new Promise((resolve) => { go = () => resolve(slow(rows)); });
+      printed = 0;
+      let waiting = printJob('rj', true);
+      printQuote('rq');
+      go();
+      await waiting;
+      await new Promise((r) => setTimeout(r, 150));
+      out.unaStampa = printed === 1 && area.querySelector('h1').textContent === 'Preventivo';
+      waiting = printJob('rj', true);
+      state.jobs = [];
+      go();
+      await waiting;
+      out.eliminato = printed === 1;
     } catch (err) { out.errore = String(err && err.stack || err); }
     closeModal(q('#job-modal'));
     Object.assign(state, kept, { media: real.media });
     window.print = real.print; mediaUrls = real.urls;
+    localStorage.removeItem(LS.printed); // la guida dei primi passi conta le stampe
     q('#print-area').innerHTML = '';
     return out;
   })()`);
@@ -1831,6 +1879,57 @@ async function run() {
   })()`);
   check('Cliente privato oppure azienda: si sceglie, si salva e si vede nella scheda',
     Object.values(kinds).every((v) => v === true), JSON.stringify(kinds));
+
+  // Partita IVA e persona di riferimento, solo per chi non è un privato (richiesta del 26 dicembre 2026)
+  const company = await evaluate(`(async () => {
+    const out = {};
+    const q = (s) => document.querySelector(s);
+    const wait = async (test) => { for (let i = 0; i < 60 && !test(); i += 1) await new Promise((r) => setTimeout(r, 50)); return !!test(); };
+    const saved = () => state.clients.find((c) => c.name === 'Ditta Prova Dati');
+    try {
+      openClientModal(null);
+      out.privatoNo = q('#client-company').hidden;
+      q('[data-client-kind="azienda"]').click();
+      out.aziendaSi = !q('#client-company').hidden;
+      q('#client-name').value = 'Ditta Prova Dati';
+      q('#client-vat').value = ' 12345678901 ';
+      q('#client-contact').value = 'Bruno <b>';
+      __save('#client-form');
+      out.salva = await wait(() => saved() && q('#client-modal').hidden) && saved().vat_number === '12345678901' && saved().contact_name === 'Bruno <b>';
+      state.selectedClientId = saved().id;
+      showView('client-detail');
+      const card = q('#client-detail-content');
+      out.scheda = card.textContent.includes('Partita IVA 12345678901') && card.textContent.includes('Bruno <b>');
+      out.cerca = findClients('bruno').some((c) => c.id === saved().id) && findClients('12345678901').some((c) => c.id === saved().id);
+      const quote = { id: 'pv', client_id: saved().id, number: 'PV-1', date: todayISO(), status: 'Bozza', lines: [], subtotal: 0, vat_total: 0, total: 0 };
+      const realPrint = window.print;
+      window.print = () => {};
+      state.quotes = state.quotes.concat(quote);
+      printQuote('pv');
+      out.stampa = q('#print-area').textContent.includes('P.IVA 12345678901') && !q('#print-area').textContent.includes('Bruno');
+      await new Promise((r) => setTimeout(r, 120));
+      window.print = realPrint;
+      localStorage.removeItem(LS.printed); // la guida dei primi passi conta le stampe
+      state.quotes = state.quotes.filter((x) => x.id !== 'pv');
+      /* Il ripristino di un backup non trasforma le aziende in privati */
+      const first = saved().id;
+      await importBackupData(buildBackupJson(null, { clients: [{ ...saved(), id: 'dal-file', name: 'Ditta Dal File' }] }));
+      const copy = state.clients.find((c) => c.name === 'Ditta Dal File');
+      out.ripristino = copy.kind === 'azienda' && copy.vat_number === '12345678901' && copy.contact_name === 'Bruno <b>' && saved().id === first;
+      await Store.deleteClient(copy.id);
+      /* Tornando a privato i dati si nascondono, ma non si perdono */
+      openClientModal(saved());
+      q('[data-client-kind="privato"]').click();
+      __save('#client-form');
+      out.nonSiPerde = await wait(() => saved().kind === 'privato' && q('#client-modal').hidden) && saved().vat_number === '12345678901' && !q('#client-detail-content').textContent.includes('12345678901');
+      const old = ROW_BUILDERS.clients({ name: 'X' });
+      out.backupVecchi = old.vat_number === '' && old.contact_name === '';
+      await Store.deleteClient(saved().id);
+    } catch (err) { out.errore = String(err && err.stack || err); }
+    return out;
+  })()`);
+  check('Azienda: Partita IVA e persona di riferimento, in scheda, ricerca e preventivo stampato',
+    Object.values(company).every((v) => v === true), JSON.stringify(company));
 
   const linkedSafety = await evaluate(`(async () => {
     const sampleClient = state.clients.find((c) => c.name === 'Giulia Conti' && c.is_sample === true);

@@ -676,6 +676,16 @@
             <label for="client-name" id="client-name-label">Nome e cognome *</label>
             <input id="client-name" type="text" placeholder="Es. Mario Rossi" autocomplete="name" required>
           </div>
+          <div class="form-grid" id="client-company" hidden>
+            <div class="field">
+              <label for="client-vat">Partita IVA (se serve)</label>
+              <input id="client-vat" type="text" maxlength="20" autocomplete="off" placeholder="Es. 12345678901">
+            </div>
+            <div class="field">
+              <label for="client-contact">Persona di riferimento (se serve)</label>
+              <input id="client-contact" type="text" maxlength="120" autocomplete="off" placeholder="Es. Sig. Bruno">
+            </div>
+          </div>
           <div class="field">
             <label>Telefoni</label>
             <div id="client-phones" class="phones-list"></div>

@@ -11,7 +11,7 @@
 | **Sito online** | `idesk-v142`: voci brevi nel tasto «+», Fase 4 (acquisti, pagamenti, conti del lavoro, registro Soldi), 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 scritti. Fase 4 online, l’utente la prova. Vedi §2 |
-| **Pronti ma non online** | Ramo `feat/5-rifiniture` (`idesk-v146`), **in attesa di revisione**: ricerca del cliente, cliente privato o azienda, rapporto del lavoro, file per Excel, «Ti restano», motivo delle foto non caricate |
+| **Pronti ma non online** | Ramo `feat/cliente-azienda` (`idesk-v147`), **in attesa di revisione**: ricerca del cliente, cliente privato o azienda, rapporto del lavoro, file per Excel, «Ti restano», motivo delle foto non caricate |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 26 dicembre 2026: 251/251 su GitHub con la parte cloud (`idesk-v141`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
@@ -70,13 +70,13 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 - «se chiudo un form con dei dati non ancora salvati, mi deve chiedere conferma».
 - «le impostazioni nel menu le voglio in alto a destra del nome iDesk».
 
-**Domande messe da parte per l'utente:** per un cliente non privato servono anche Partita IVA e persona di riferimento? (consigliate, facoltative); regole più leggere e controllo delle consegne (sotto).
+**Domande messe da parte per l'utente:** regole più leggere e controllo delle consegne (sotto).
 **Risposte del 26 dicembre 2026, chiuse:** nell'app si scrive «appartamento»; indirizzi col servizio gratuito, niente Google Maps.
 
 **Da dove riprendere:** in quest'ordine.
-1. **Pubblicare `feat/5-rifiniture`**: revisione, poi **prima** la migrazione `20261226110000_tipo_cliente.sql`
-   (Actions → Migrazioni Supabase sul ramo), poi `sh tests/pubblica.sh`. L'app nuova scrive `clients.kind`:
-   senza la colonna non si salvano i clienti. Contiene già `feat/ti-restano` e `fix/foto-motivo` (richiesta 48, da chiudere).
+1. **Pubblicare `feat/cliente-azienda`** (contiene `feat/5-rifiniture`): revisione, poi **prima** le migrazioni `20261226110000` e `20261226120000`
+   (Actions → Migrazioni Supabase sul ramo), poi `sh tests/pubblica.sh`. L'app nuova scrive `clients.kind`, `vat_number`, `contact_name`:
+   senza le colonne non si salvano i clienti. Contiene già `feat/ti-restano` e `fix/foto-motivo` (richiesta 48, da chiudere).
    Poi **foto che non si caricano**: l'utente legge il motivo nel riquadro e ce lo dice. Sul database di prova funziona.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere

@@ -196,6 +196,7 @@ function setClientKind(kind) {
   $('#client-name-label').textContent = company ? 'Nome o ragione sociale *' : 'Nome e cognome *';
   $('#client-name').placeholder = company ? 'Es. Condominio Le Querce' : 'Es. Mario Rossi';
   $('#client-name').autocomplete = company ? 'organization' : 'name';
+  $('#client-company').hidden = !company;
   $('#client-where').textContent = company ? 'Dove si trova?' : 'Dove abita?';
 }
 
@@ -207,6 +208,8 @@ function openClientModal(client) {
   $('#client-id').value = client ? client.id : '';
   setClientKind(client ? client.kind : 'privato');
   $('#client-name').value = client ? client.name : '';
+  $('#client-vat').value = client ? (client.vat_number || '') : '';
+  $('#client-contact').value = client ? (client.contact_name || '') : '';
   renderClientPhoneRows(client ? clientPhones(client) : []);
   $('#client-email').value = client ? (client.email || '') : '';
   openAddress('client', splitClientAddress(client && client.address));
@@ -229,6 +232,8 @@ async function handleClientSubmit(event) {
   const client = {
     id: $('#client-id').value || null,
     kind: $('#client-kind').value,
+    vat_number: $('#client-vat').value.trim(),
+    contact_name: $('#client-contact').value.trim(),
     name: $('#client-name').value.trim(),
     phone: phones[0] || '',
     phones,

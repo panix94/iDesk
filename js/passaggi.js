@@ -90,6 +90,14 @@ function bindSteps() {
   /* Invio in un campo va avanti, non salva un modulo a metà */
   document.addEventListener('submit', (event) => {
     const form = event.target;
+    const wrong = form.dataset.step ? clientSearchError(form) : '';
+    if (wrong) {
+      event.preventDefault();
+      event.stopPropagation();
+      form.querySelector('.form-error').textContent = wrong;
+      form.querySelector('.form-error').hidden = false;
+      return;
+    }
     if (!form.dataset.step || form.classList.contains('step-free') || formStep(form) === form.querySelectorAll('.step').length) return;
     event.preventDefault();
     event.stopPropagation();

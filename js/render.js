@@ -874,6 +874,8 @@ function renderClients() {
       normalizeText(clientPhones(c).join(' ')).includes(query) ||
       normalizeText(c.email).includes(query) ||
       normalizeText(c.address).includes(query) ||
+      normalizeText(c.contact_name).includes(query) ||
+      normalizeText(c.vat_number).includes(query) ||
       normalizeText(c.notes).includes(query);
   });
 
@@ -1034,6 +1036,8 @@ function renderClientDetail() {
         '</div>' +
       '</div>' +
       '<div class="detail-meta">' +
+        (client.kind === 'azienda' && client.vat_number ? '<p>Partita IVA ' + esc(client.vat_number) + '</p>' : '') +
+        (client.kind === 'azienda' && client.contact_name ? '<p>Persona di riferimento: ' + esc(client.contact_name) + '</p>' : '') +
         (client.address ? '<p class="detail-meta-line">' + ICONS.pin + '<span>' + esc(client.address) + '</span></p>' : '') +
         phones.map((p) =>
           '<div class="detail-phone-row">' +

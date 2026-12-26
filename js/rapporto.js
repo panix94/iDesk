@@ -81,6 +81,7 @@ async function printJob(id, costs) {
     toast('Preparo il rapporto con le foto…', 'info');
     try { urls = await mediaUrls(photos, false); } catch (err) { console.error(err); }
     if (turn !== reportTurn) return;
+    if (!jobById(id)) { toast('Questo lavoro non c’è più.', 'error'); return; }
   }
   const client = clientById(job.client_id);
   const apartment = apartmentById(job.apartment_id);

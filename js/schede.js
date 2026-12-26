@@ -234,7 +234,7 @@ function renderSearch() {
     return;
   }
   const has = (parts) => normalizeText(parts.join(' ')).includes(query);
-  const html = searchGroup('Clienti', state.clients.filter((c) => has([c.name, c.email, c.address].concat(clientPhones(c)))),
+  const html = searchGroup('Clienti', state.clients.filter((c) => has([c.name, c.email, c.address, c.contact_name, c.vat_number].concat(clientPhones(c)))),
     'open-client', (c) => [c.name, clientPrimaryPhone(c) || c.address || '']) +
     searchGroup('Appartamenti', state.apartments.filter((a) => has([apartmentText(a), a.contact_name, a.contact_phone])),
       'edit-apartment', (a) => [apartmentName(a.id), clientName(a.client_id)]) +

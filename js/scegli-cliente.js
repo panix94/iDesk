@@ -14,7 +14,8 @@ const PICK_MAX = 6;
 const PICK_CHOICES = {
   'income-client': ['Un cliente', 'Nessun cliente'],
   'expense-client': ['Un cliente', 'La mia attività'],
-  'movement-client': ['Un cliente', 'Nessuno in particolare']
+  'movement-client': ['Un cliente', 'Nessuno in particolare'],
+  'intervention-client': ['Un cliente', 'Tutti i clienti']
 };
 
 const pickBox = (select) => $('#' + select.id + '-pick');
@@ -53,6 +54,8 @@ function buildClientPick(select) {
 
 function pickClient(select, id) {
   const changed = select.value !== id;
+  /* Arrivato con «Aggiorna i dati» a modulo già aperto */
+  if (id && ![...select.options].some((o) => o.value === id)) select.add(new Option(clientName(id), id));
   select.value = id;
   select.dataset.pick = id ? 'client' : 'none';
   if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -76,6 +79,7 @@ function renderClientPick(select) {
       choices.map((label, i) => '<button type="button" data-pick-mode="' + (i ? 'none' : 'client') + '" aria-pressed="' + ((mode === 'none') === (i === 1)) + '">' + esc(label) + '</button>').join('') + '</div>' : '') +
     (mode === 'client' ? '<div class="pick-chosen"><p><span class="view-name">' + esc(client ? client.name : 'Nessun cliente') + '</span> <span class="row-sub">' + esc(client ? pickDetail(client) : '') + '</span></p>' +
       (select.disabled ? '' : '<button type="button" class="btn small ghost" data-pick-mode="client">Cambia</button>') + '</div>' : '') +
+    (mode === 'search' && client ? '<p class="row-sub">Adesso: ' + esc(client.name) + '</p>' : '') +
     (mode === 'search' ? '<input type="search" id="' + select.id + '-search" autocomplete="off" placeholder="Nome, telefono o indirizzo…">' +
       '<div class="pick-results" aria-live="polite"></div>' : '');
   if (mode === 'search') renderPickResults(select);
@@ -105,7 +109,7 @@ function findClients(query) {
   const found = [];
   state.clients.forEach((c) => {
     const name = normalizeText(c.name);
-    const all = name + ' ' + normalizeText([clientPhones(c).join(' '), query.includes('@') ? c.email : String(c.email || '').split('@')[0], c.address, homes.get(c.id)].filter(Boolean).join(' '));
+    const all = name + ' ' + normalizeText([clientPhones(c).join(' '), query.includes('@') ? c.email : String(c.email || '').split('@')[0], c.address, c.contact_name, c.vat_number, homes.get(c.id)].filter(Boolean).join(' '));
     const byPhone = digits.length > 2 && clientPhones(c).some((phone) => phone.replace(/\D/g, '').includes(digits));
     if (!byPhone && !words.every((word) => all.includes(word))) return;
     found.push({ c, rank: name.startsWith(words[0]) ? 0 : (words.every((word) => name.includes(word)) ? 1 : 2) });
@@ -125,9 +129,17 @@ function renderPickResults(select) {
         (more > 0 ? '<p class="row-sub">' + (more === 1 ? 'E un altro' : 'E altri ' + more) + (query ? ': scrivi qualche lettera in più.' : ': cercali per nome.') + '</p>' : ''));
 }
 
+/* Ha scritto un nome senza toccare il risultato: resterebbe il cliente di prima.
+   Vale per Avanti e per Salva. */
+function clientSearchError(box) {
+  const typed = box && box.querySelector('.client-pick [type="search"]');
+  return typed && typed.value.trim() ? 'Tocca il cliente giusto nell’elenco, oppure cancella quello che hai scritto nella ricerca.' : '';
+}
+
 /* Ha toccato «Un cliente» senza dire quale */
 function clientPickError(step) {
   const select = step && step.querySelector('select.pick-source');
+  if (clientSearchError(step)) return clientSearchError(step);
   const choices = select && PICK_CHOICES[select.id];
   return choices && !select.value && select.dataset.pick !== 'none' ? 'Scegli il cliente dall’elenco, oppure tocca «' + choices[1] + '».' : '';
 }
