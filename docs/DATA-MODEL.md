@@ -218,7 +218,8 @@ Migrazione `20261225190000_pagamenti.sql` (passo 4.5), non ancora applicata.
   sceglie l'app: riprovando non nascono doppioni. Su un preventivo di esempio il
   pagamento è di esempio.
 - La migrazione copia i pagamenti da `quotes.payments` solo per i preventivi che
-  non hanno ancora righe.
+  non hanno ancora righe. Poi la vecchia colonna è chiusa (`quotes_payments_closed`,
+  errore `ID426`): una versione vecchia dell'app non può più scriverci.
 - Backup: elenco `payments`; nei file vecchi stanno dentro il preventivo e si
   importano ancora.
 

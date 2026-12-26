@@ -3545,6 +3545,30 @@ Le migrazioni già salvate non sono cambiate: il controllo delle consegne lo vie
 
 ---
 
+## 26 dicembre 2026 - Revisione della Fase 4 e correzioni
+
+**Obiettivo:** richiesta dell'utente: «sì, fai la revisione e poi pubblica».
+
+**Come:** due agenti che non hanno scritto il codice, uno su database e salvataggi, uno su soldi e schermate. Tutti e due al primo giro: non pubblicare.
+
+**Corretto:**
+- la vecchia app ancora aperta poteva registrare pagamenti che la nuova non vede: nuova migrazione `20261226100000_pagamenti_vecchi_chiusi.sql`, ora riceve un errore;
+- modificando un'entrata si cancellava il nome di chi ha pagato;
+- passando a un lavoro con preventivo si perdevano importo e note già scritti; con allegati ora si chiede conferma;
+- pagamento già salvato, ma chiudendo diceva «andrà perso»;
+- entrata o spesa doppia se si perdeva la risposta del server;
+- doppio tocco su «Avanti»: salvava, o registrava un pagamento nella finestra dopo;
+- tre decimali arrotondati di nascosto in acquisti e movimenti; nota del pagamento oltre 120 caratteri tagliata; un centesimo di differenza fra modulo acquisto e database;
+- lentezza con molti acquisti; pulsanti sotto 44 px sul telefono.
+
+**Annotati e non corretti (bassi):** un backup nuovo aperto con la vecchia app perde i pagamenti senza avviso; una data impossibile in un pagamento vecchio fermerebbe la migrazione, senza perdere niente; modifica di un acquisto con risposta persa dice «modificato su un altro dispositivo»; il controllo automatico delle regole di accesso guarda solo le 9 tabelle vecchie; anche il modulo del materiale arrotonda il costo a due decimali.
+
+**Esito:** via libera di tutti e due gli agenti: database su `a718c47`, app su `dbc2fa7`.
+
+**Test:** smoke locale 227/227 (un controllo nuovo con 19 prove, una per ogni difetto); parte cloud da eseguire su GitHub dopo le migrazioni. Database in locale: 138 prove verdi, da zero e aggiornando; prove dei revisori anche su PostgreSQL 17 con più scritture insieme.
+
+---
+
 ## Modello per una nuova voce
 
 > Copia questo schema, aggiungilo in fondo e compila solo le parti utili.

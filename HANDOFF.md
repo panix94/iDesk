@@ -11,9 +11,9 @@
 | **Sito online** | `idesk-v130`: galleria foto e Fase 1, 25 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 4**, acquisti e soldi del lavoro, ramo `feat/4-acquisti` partito da `main`. Vedi §2 |
-| **Pronti ma non online** | Fase 4 intera (4.1-4.7), ramo `feat/4-acquisti`, da revisionare |
+| **Pronti ma non online** | Fase 4 intera (4.1-4.7), ramo `feat/4-acquisti`, revisionata |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
-| **Ultimi test** | 25 dicembre 2026: online 240/240 con la parte cloud (`idesk-v130`). 26 dicembre 2026, ramo `feat/4-acquisti`: smoke locale 226/226 (due controlli nuovi, 4.6 e 4.7); parte cloud saltata (vuole le quattro migrazioni). |
+| **Ultimi test** | 25 dicembre 2026: online 240/240 con la parte cloud (`idesk-v130`). 26 dicembre 2026, ramo `feat/4-acquisti`: smoke locale 227/227; parte cloud dopo le migrazioni. |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
 | **Chi lavora** | Qualsiasi modello, alla lettera secondo [AGENTS.md §7 e §8](AGENTS.md) |
 
@@ -82,12 +82,13 @@ delle consegne (sotto).
      Tutti gli altri moduli a card; materiale usato da un lavoro o da un intervento (4.4);
      pagamenti in tabella propria (4.5), dettagli in `docs/DATA-MODEL.md` §5.
      Conti del lavoro (4.6) e registro Soldi con i totali per mese (4.7).
-   - **La fase è scritta tutta.** Resta: revisione di un agente che non l'ha scritta, chiesta
-     dall'utente; poi migrazioni, prima prova e poi vero; poi pubblicazione.
+   - **Revisionata il 26 dicembre 2026** da due agenti che non l'hanno scritta (diario). Resta:
+     migrazioni, prima prova e poi vero; poi pubblicazione.
    - **Migrazioni non applicate**, in quest'ordine, prova e poi vero:
      `20261225160000_acquisti.sql`, `20261225170000_soldi_cliente.sql`,
-     `20261225180000_materiale_intervento.sql`, `20261225190000_pagamenti.sql`. Senza, l'app di questo ramo non si apre. La parte cloud dello smoke per gli acquisti è scritta e mai
-     eseguita. Il ramo non è revisionato.
+     `20261225180000_materiale_intervento.sql`, `20261225190000_pagamenti.sql`,
+     `20261226100000_pagamenti_vecchi_chiusi.sql`. Senza, l'app di questo ramo non si apre. La parte cloud dello smoke per gli acquisti è scritta e mai
+     eseguita.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati), con
