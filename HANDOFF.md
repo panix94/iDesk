@@ -11,7 +11,7 @@
 | **Sito online** | `idesk-v148`: ricerca del cliente in tutti i moduli, privato o azienda con Partita IVA e persona di riferimento, rapporto del lavoro, file per Excel, «Ti restano», Soldi con righe verdi e rosse, motivo delle foto non caricate, 26 dicembre 2026 |
 | **Fatto** | Fase R, passi 0.1a-0.6b, 0.8a-0.8c, nuovo aspetto Metro in tutta l'app, correzioni a schede e doppi tocchi, Salva che aspetta le foto, pagine pubbliche nel nuovo aspetto; **database** 2.1a già applicato (prova e vero) |
 | **Fase attuale** | **Fase 5** (rifiniture): 5.1 e 5.2 online, mancano 5.3 e 5.4. L’utente prova Fase 4 e novità. Vedi §2 |
-| **Pronti ma non online** | Ramo `feat/esempi-acquisti-foto` (`idesk-v149`): 5 acquisti e 8 foto disegnate nei dati di esempio. Da finire di provare, poi revisione (tocca caricamento ed eliminazione dei dati) |
+| **Pronti ma non online** | Ramo `feat/foto-ed-esempi` (`idesk-v153`): correzione delle foto, acquisti e foto negli esempi. Prima la migrazione `20261226130000`, poi l'app |
 | **Dati** | Tutti **inventati**: le migrazioni possono ricreare le tabelle (vedi piano §1) |
 | **Ultimi test** | 26 dicembre 2026: 260/260 su GitHub con la parte cloud (`idesk-v148`) |
 | **Rami da non usare** | `feat/0-4-salvataggi-mirati` (richiesta n. 8, chiusa: errori gravi) e gli accantonamenti Git. Si parte da `main`, tranne la Fase 4 (vedi §2) |
@@ -74,17 +74,16 @@ artigiani veri: ci si ferma ancora (AGENTS §5).
 **Risposte del 26 dicembre 2026, chiuse:** nell'app si scrive «appartamento»; indirizzi col servizio gratuito, niente Google Maps.
 
 **Da dove riprendere:** in quest'ordine.
-1. **Foto che non si caricano** sul database vero, causa **non trovata**. Dalla v148 il riquadro scrive «Motivo: …»:
-   chiedere all'utente quel testo e se usa iPhone, Android o PC. Già esclusi: migrazioni, archivio `idesk-files`,
-   permessi del browser. Sul database di prova la foto dentro un lavoro si carica (prova cloud nuova).
+1. **Foto che non si caricavano**: causa trovata (il logo nei dati dell'accesso) e corretta nella `idesk-v153`.
+   Chiedere all'utente se adesso si caricano; il logo si sposta da solo al primo ingresso.
 2. **Una migrazione sola** che toglie le colonne non più usate `jobs.photos` (3.5) e
    `jobs.quote_id` (1.4, ripetendo prima la copia in `quotes.job_id`) e `quotes.payments` (4.5, **senza** ripetere
    la copia: tornerebbero i pagamenti eliminati; prima si toglie il trigger `quotes_payments_closed`), con
    `supabase/schema.sql` e `docs/DATA-MODEL.md`. Solo dopo che l'utente ha provato la Fase 4 e
    aggiornato iDesk su tutti i dispositivi: la vecchia app legge ancora quelle colonne.
 3. **Fase 5**: 5.3 (tempi) e 5.4 (difetti noti).
-4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Mancano
-   acquisti e foto negli esempi: scritti sul ramo `feat/esempi-acquisti-foto`, da revisionare e pubblicare. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
+4. **Dati inventati**: l'utente li vuole nel **suo** account e li carica da Impostazioni → Dati di esempio. Con la
+   `idesk-v153` hanno anche acquisti e foto. Da proporre: «Nuovo cliente» direttamente dalla ricerca.
 
 **In sospeso:**
 - **Controllo «Consegne rispettate» rosso su `main`** dopo le richieste 42 e 44: non è

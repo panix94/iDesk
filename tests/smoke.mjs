@@ -4131,8 +4131,40 @@ async function run() {
       out.togli = await Store.loadLogo() === '';
       await saveBusinessProfile({ ...state.profile, logo });
       out.rimesso = await Store.loadLogo() === logo;
+      /* Accesso ancora pesante: si rinnova all'ingresso, dopo un salvataggio e prima di una foto */
+      const session = auth.getSession;
+      auth.getSession = async () => ({ data: { session: { access_token: 'x'.repeat(40000) } }, error: null });
+      const count = async (fn) => { const from = window.__fakeRefresh || 0; await fn(); return (window.__fakeRefresh || 0) - from; };
+      const now = (await auth.getUser()).data.user.user_metadata;
+      out.siRinnova = await count(() => moveLogo(now)) === 1 && await count(() => saveBusinessProfile({ ...state.profile })) === 1 &&
+        await count(() => Store.addMedia({}, {}).catch(() => 0)) === 1;
+      auth.getSession = session;
+      /* Il logo che non risponde non tiene fermo l'ingresso, e intanto si vede quello del dispositivo */
+      const load = Store.loadLogo;
+      let answer = null;
+      Store.loadLogo = () => new Promise((resolve) => { answer = resolve; });
+      state.user = (await auth.getUser()).data.user;
+      const start = Date.now();
+      await enterCloud();
+      out.entraSubito = Date.now() - start < 6000 && !document.querySelector('#app').hidden && state.profile.logo === logo;
+      /* Salva intanto l'attività: la risposta lenta non rimette i dati di prima */
+      await saveBusinessProfile({ ...state.profile, phone: '02 777' });
+      answer(other);
+      await new Promise((r) => setTimeout(r, 100));
+      out.lentoNonVince = state.profile.phone === '02 777' && state.profile.logo === logo;
+      Store.loadLogo = load;
+      out.intatto = await Store.loadLogo() === logo;
+      /* Su un altro account il logo del dispositivo non si vede */
+      Store.loadLogo = async () => { throw new Error('Failed to fetch'); };
+      localStorage.setItem(LS.logoOwner, 'altro');
+      await enterCloud();
+      out.nonDiAltri = state.profile.logo === '';
+      Store.loadLogo = load;
+      await enterCloud();
+      out.torna = state.profile.logo === logo;
     } catch (err) { out.errore = String(err && err.stack || err); }
     window.__fakeFail = null;
+    showView('settings');
     return out;
   })()`);
   check('Logo fuori dai dati dell’accesso: si sposta da solo e non si perde',

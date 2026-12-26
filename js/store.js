@@ -597,6 +597,7 @@ const Store = {
      Percorso: {utente}/{tabella}/{id}/{nome}. Prima i file, poi la riga: se il
      caricamento si interrompe non resta una riga senza foto. */
   async addMedia(ready, info) {
+    await renewHeavyAccess();
     const box = state.supa.storage.from(MEDIA_BUCKET);
     const id = uid();
     const owner = info.job_id ? 'jobs/' + info.job_id : (info.intervention_id ? 'interventions/' + info.intervention_id : (info.purchase_id ? 'purchases/' + info.purchase_id : (info.entry_id ? 'entries/' + info.entry_id : 'media/' + id)));
@@ -798,12 +799,12 @@ const Store = {
     if (!state.supa || !state.user) throw new Error('Account non collegato.');
     const userId = state.user.id;
     const realRows = (key) => (Array.isArray(state[key]) ? state[key] : []).filter((row) => row && row.is_sample !== true);
-    const realIds = (key) => new Set(realRows(key).map((row) => row.id));
+    const [realJobs, realMaterials, realClients, realQuotes] = ['jobs', 'materials', 'clients', 'quotes'].map((key) => new Set(realRows(key).map((row) => row.id)));
     const idsOf = (list, field) => new Set(list.map((row) => row && row[field]).filter(Boolean));
     /* Un acquisto di esempio con una ricevuta vera resta, con le sue righe e il suo carico */
     const keptPurchases = new Set([...idsOf(realRows('media'), 'purchase_id'), ...idsOf(realRows('purchaseLines'), 'purchase_id'), ...idsOf(realRows('materialMovements'), 'purchase_id'),
       /* Anche se l'utente ci ha messo un suo lavoro o un suo materiale: le righe restano segnate come esempio */
-      ...idsOf(state.purchaseLines.filter((l) => realIds('jobs').has(l.job_id) || realIds('materials').has(l.material_id)), 'purchase_id')]);
+      ...idsOf(state.purchaseLines.filter((l) => realJobs.has(l.job_id) || realMaterials.has(l.material_id)), 'purchase_id')]);
     const keptLines = state.purchaseLines.filter((l) => keptPurchases.has(l.purchase_id));
     const protectedIds = {
       purchases: keptPurchases,
@@ -836,7 +837,7 @@ const Store = {
       interventions: new Set([...idsOf(realRows('media'), 'intervention_id'), ...idsOf(realRows('materialMovements'), 'intervention_id')]),
       entries: new Set([...idsOf(realRows('media'), 'entry_id'),
         /* e la spesa di esempio spostata su un lavoro, un cliente o un preventivo vero */
-        ...state.entries.filter((e) => realIds('jobs').has(e.job_id) || realIds('clients').has(e.client_id) || realIds('quotes').has(e.quote_id)).map((e) => e.id)]),
+        ...state.entries.filter((e) => realJobs.has(e.job_id) || realClients.has(e.client_id) || realQuotes.has(e.quote_id)).map((e) => e.id)]),
       price_items: new Set()
     };
     /* Un preventivo che resta tiene i suoi pagamenti */

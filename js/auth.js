@@ -113,7 +113,12 @@ async function enterCloud() {
   state.mode = 'cloud';
 
   const meta = state.user && state.user.user_metadata ? state.user.user_metadata : {};
+  /* Finché il logo vero non è letto si tiene quello del dispositivo, se è di questo account */
+  let deviceLogo = '';
+  try { if (localStorage.getItem(LS.logoOwner) === state.user.id) deviceLogo = safeLogoSrc(loadBusinessProfile().logo); } catch (e) { /* niente */ }
   profileFromMeta(meta);
+  state.profile = { ...state.profile, logo: safeLogoSrc((meta.business_profile || {}).logo) || deviceLogo };
+  persistBusinessLocal();
 
   if (meta.trial_started_at) {
     state.trialStartedAt = String(meta.trial_started_at);
@@ -136,7 +141,10 @@ async function enterCloud() {
   }
 
   /* Se il logo non si legge si entra lo stesso: riprova al prossimo accesso */
-  const logo = moveLogo(meta).catch((err) => console.error(err));
+  let entered = false;
+  const logo = moveLogo(meta).catch((err) => console.error(err)).then(() => {
+    if (entered && state.user) { updateModeUI(); renderLogoPreview(); }
+  });
   try {
     await Store.loadAll();
   } catch (err) {
@@ -144,7 +152,10 @@ async function enterCloud() {
     showLoadFailed(err);
     return;
   }
-  await logo;
+  /* Un logo lento non tiene fermi: arriva dopo */
+  await Promise.race([logo, new Promise((resolve) => setTimeout(resolve, LOGO_WAIT_MS))]);
+  if (!state.user) return;
+  entered = true;
 
   renderAll();
   showScreen('app');
@@ -154,29 +165,64 @@ async function enterCloud() {
 
 /* Il logo che c'è nel database; null = non ancora letto */
 let storedLogo = null;
+/* Il logo sta ancora nei dati dell'accesso, come nelle versioni vecchie */
+let logoInAccess = false;
+/* Aumenta a ogni salvataggio dell'attività: uno spostamento lento non deve
+   rimettere i dati di prima */
+let profileSaves = 0;
+const LOGO_WAIT_MS = 2000;
+const HEAVY_ACCESS = 8000;
+
+/* L'accesso rilasciato quando il logo era ancora lì dentro resta pesante fino al
+   rinnovo, e l'archivio delle foto lo rifiuta: si rinnova subito */
+async function renewHeavyAccess() {
+  try {
+    const { data } = await state.supa.auth.getSession();
+    if (!data.session || String(data.session.access_token || '').length <= HEAVY_ACCESS) return;
+    const { error } = await state.supa.auth.refreshSession();
+    if (error) console.error(error);
+  } catch (err) { console.error(err); /* si riprova alla prossima foto o al prossimo ingresso */ }
+}
+
+function keepLogoOnDevice() {
+  persistBusinessLocal();
+  try { localStorage.setItem(LS.logoOwner, state.user.id); } catch (e) { /* niente */ }
+}
 
 /* Il logo salvato dalle versioni vecchie nei dati dell'accesso: prima si copia
    nella sua tabella, poi si toglie da lì e si rinnova l'accesso. */
 async function moveLogo(meta) {
   const auth = state.supa.auth;
+  const user = state.user.id;
+  const saves = profileSaves;
+  /* Nel frattempo ha salvato l'attività, è uscito o è entrato un altro */
+  const late = () => profileSaves !== saves || !state.user || state.user.id !== user;
   storedLogo = null;
-  if (meta.business_profile && meta.business_profile.logo) {
+  logoInAccess = !!(meta.business_profile && meta.business_profile.logo);
+  if (logoInAccess) {
     /* Quelli del dispositivo possono essere vecchi: si chiedono al server */
     const { data, error } = await auth.getUser();
     if (error) throw error;
+    if (late()) return;
     const fresh = data.user.user_metadata || {};
     if (fresh.business_profile && fresh.business_profile.logo) {
       await Store.saveLogo(safeLogoSrc(fresh.business_profile.logo));
+      if (late()) return;
       const moved = await auth.updateUser({ data: { business_profile: { ...fresh.business_profile, logo: '' } } });
       if (moved.error) throw moved.error;
+      if (late()) return;
     }
+    logoInAccess = false;
+    const shown = state.profile.logo;
     profileFromMeta(fresh);
-    const renewed = await auth.refreshSession();
-    if (renewed.error) console.error(renewed.error);
+    state.profile.logo = state.profile.logo || shown;
   }
-  storedLogo = safeLogoSrc(await Store.loadLogo());
-  state.profile = { ...(state.profile || emptyBusinessProfile()), logo: storedLogo };
-  persistBusinessLocal();
+  const found = safeLogoSrc(await Store.loadLogo());
+  if (late()) return;
+  storedLogo = found;
+  state.profile = { ...(state.profile || emptyBusinessProfile()), logo: found };
+  keepLogoOnDevice();
+  await renewHeavyAccess();
 }
 
 async function loadAndRender() {
@@ -291,6 +337,7 @@ async function saveBusinessProfile(profile) {
   const incoming = profile || {};
   const vat = Number(incoming.defaultVat);
   const before = state.profile;
+  profileSaves += 1;
   state.profile = {
     ...emptyBusinessProfile(),
     name: String(incoming.name || '').trim(),
@@ -306,7 +353,9 @@ async function saveBusinessProfile(profile) {
 
   if (state.mode === 'cloud' && state.supa) {
     const logoBefore = storedLogo;
-    const newLogo = state.profile.logo !== (logoBefore || '');
+    /* Non ancora letto: si scrive solo se è cambiato, o se è ancora nell'accesso e lì si toglie */
+    const newLogo = storedLogo !== null ? state.profile.logo !== storedLogo
+      : logoInAccess || state.profile.logo !== safeLogoSrc((before || {}).logo);
     const { error } = await countWrite(async () => {
       if (newLogo) {
         await Store.saveLogo(state.profile.logo);
@@ -321,6 +370,11 @@ async function saveBusinessProfile(profile) {
       if (saved.error && newLogo && logoBefore !== null) {
         await Store.saveLogo(logoBefore);
         storedLogo = logoBefore;
+      }
+      if (!saved.error) {
+        logoInAccess = false;
+        keepLogoOnDevice();
+        await renewHeavyAccess();
       }
       return saved;
     }).catch((err) => ({ error: err }));
